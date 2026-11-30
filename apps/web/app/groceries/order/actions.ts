@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { InstamartRefusal, type InstamartCart, type InstamartVariant } from "@wonderhome/core/commerce/instamart/client";
+import { explainBill, InstamartRefusal, McpError, type ExplainedBill, type InstamartCart, type InstamartVariant } from "@wonderhome/core/commerce/instamart/client";
 import { suggest } from "@wonderhome/core/commerce/instamart/match";
 import {
   cartFingerprint,
@@ -13,6 +13,7 @@ import {
   InstamartUnavailable,
   placeInstamartOrder,
   refreshInstamartOrders,
+  rememberInstamartAddress,
   type Actor,
 } from "@wonderhome/core/commerce/instamart/service";
 import { listGroceries, markBought } from "@wonderhome/core/commerce/inventory";
@@ -42,6 +43,8 @@ async function actorFor(householdId: string): Promise<{ actor: Actor; supabase: 
 
 function problemOf(thrown: unknown): Problem {
   if (thrown instanceof InstamartUnavailable) return thrown.reason;
+  // Swiggy asking us to slow down is "try again in a minute", not "unreachable".
+  if (thrown instanceof McpError && thrown.code === "rate_limited") return "busy";
   return "unreachable";
 }
 
@@ -73,6 +76,8 @@ export type MatchedLine = {
   unit: string;
   options: ProductOption[];
   pick: { spinId: string; packs: number } | null;
+  /** Instamart could not be searched for this line just now (not the same as "not found"). */
+  failed?: boolean;
 };
 
 export type MatchResult = { lines: MatchedLine[] } | { problem: Problem };
@@ -89,19 +94,27 @@ export async function matchListAction(input: { householdId: string; addressId: s
     const [shop, items] = await Promise.all([instamartFor(admin, actor), listGroceries(supabase, actor.householdId)]);
     const toBuy = items.filter((item) => item.toBuy).slice(0, MAX_LINES);
     if (toBuy.length === 0) return { problem: "nothing" };
+    // The address this member picked is where their next order starts too.
+    await rememberInstamartAddress(admin, actor, parsed.data.addressId);
     // A few searches at a time: a person's list, not a burst against Swiggy.
     const lines: MatchedLine[] = [];
     for (let start = 0; start < toBuy.length; start += 4) {
       const batch = await Promise.all(
         toBuy.slice(start, start + 4).map(async (item) => {
           const line = { entryId: item.toBuy!.entryId, itemId: item.id, name: item.name, quantity: item.toBuy!.quantity, unit: item.toBuy!.unit };
+          // One line Swiggy could not search leaves that line empty, not the whole list;
+          // a sign-in that has run out still stops everything (connect again).
+          let failed = false;
           const results = await shop.search(item.name, parsed.data.addressId).catch((thrown) => {
-            if (thrown instanceof InstamartRefusal) return [];
-            throw thrown;
+            if (thrown instanceof InstamartUnavailable) throw thrown;
+            if (!(thrown instanceof InstamartRefusal)) failed = true;
+            return [];
           });
           const pick = suggest(line, results);
-          const options = results.filter((option) => option.inStock).slice(0, 8);
-          return { ...line, options, pick: pick ? { spinId: pick.variant.spinId, packs: pick.packs } : null };
+          // The suggested product is always among the choices shown, first, so a pick is never dropped silently.
+          const inStock = results.filter((option) => option.inStock && option.spinId !== pick?.variant.spinId);
+          const options = [...(pick ? [pick.variant] : []), ...inStock].slice(0, 8);
+          return { ...line, options, pick: pick ? { spinId: pick.variant.spinId, packs: pick.packs } : null, ...(failed ? { failed } : {}) };
         }),
       );
       lines.push(...batch);
@@ -119,7 +132,7 @@ const picksSchema = z
   .min(1)
   .max(MAX_LINES);
 
-export type CartView = InstamartCart & { fingerprint: string };
+export type CartView = Omit<InstamartCart, "codId"> & { fingerprint: string; explained: ExplainedBill };
 
 export type ReviewResult = { cart: CartView } | { problem: Problem } | { refused: string };
 
@@ -139,7 +152,10 @@ export async function reviewCartAction(input: { householdId: string; addressId: 
       parsed.data.addressId,
       picks.map((pick) => ({ spinId: pick.spinId, skuId: pick.skuId, quantity: pick.packs })),
     );
-    return { cart: { ...cart, fingerprint: cartFingerprint(cart) } };
+    // Swiggy's cash id stays on the server: checkout reads it again itself.
+    const { codId, ...shown } = cart;
+    void codId;
+    return { cart: { ...shown, fingerprint: cartFingerprint(cart), explained: explainBill(cart) } };
   } catch (thrown) {
     if (thrown instanceof InstamartRefusal) return { refused: thrown.swiggyMessage };
     return { problem: problemOf(thrown) };

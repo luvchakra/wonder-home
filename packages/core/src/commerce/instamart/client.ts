@@ -14,6 +14,9 @@ import { McpError, mcpSession, type McpSession, type ToolEnvelope } from "./mcp"
 
 export type InstamartAddress = { id: string; label: string | null; line: string };
 
+/** Swiggy's addresses, its own default first when it names one. */
+export type InstamartAddressBook = { addresses: InstamartAddress[]; defaultId: string | null };
+
 export type InstamartVariant = {
   spinId: string;
   skuId: string;
@@ -39,12 +42,16 @@ export type InstamartCart = {
   toPay: { label: string; value: string } | null;
   /** What Swiggy will charge, in rupees, when it can be read as a number. */
   total: number | null;
-  /** Where it will be delivered, as Swiggy words it; shown, never stored. */
+  /** Where it will be delivered, as Swiggy words it; shown, never stored. Never an id. */
   deliverTo: string | null;
+  /** The id of the address the cart is set to, when Swiggy says it. */
+  addressId: string | null;
   warnings: string[];
   unserviceable: string[];
   /** Payment groups Swiggy says are available now, among the ones WonderHome can complete. */
   payments: InstamartPayment[];
+  /** Swiggy's own id for cash on delivery, passed back at checkout when Swiggy gave one. */
+  codId?: string | null;
 };
 
 /** WonderHome completes cash on delivery and Swiggy Money; UPI needs a payment hand-off it does not do yet. */
@@ -55,7 +62,7 @@ export type InstamartPlaced = { orderIds: string[]; failed: number; total: numbe
 export type InstamartOrderState = { orderId: string; statusText: string; total: number | null; items: { name: string; quantity: number; removed: boolean }[] };
 
 export type InstamartPort = {
-  addresses(): Promise<InstamartAddress[]>;
+  addresses(): Promise<InstamartAddressBook>;
   search(query: string, addressId: string): Promise<InstamartVariant[]>;
   /** Replaces the whole Instamart cart with these lines, then reads it back. */
   setCart(addressId: string, lines: { spinId: string; skuId: string; quantity: number }[]): Promise<InstamartCart>;
@@ -77,22 +84,42 @@ export { McpError };
 export function liveInstamart(input: { endpoint: string; accessToken: string; fetch?: typeof fetch }): InstamartPort {
   const session: McpSession = mcpSession(input);
   const call = async (name: string, args?: Record<string, unknown>, timeoutMs?: number) => unwrap(await session.callTool(name, args, { timeoutMs }));
+  let codId: string | null = null;
+  /**
+   * Swiggy's docs: the cart "may not contain the full live payment list";
+   * `get_payment_options` is the source. Read it with every cart, so a cart
+   * that takes cash is never mistaken for a UPI-only one. When it cannot be
+   * read, the cart's own list stands.
+   */
+  const withPayments = async (cart: InstamartCart): Promise<InstamartCart> => {
+    if (cart.items.length === 0) return cart;
+    const options = await session
+      .callTool("get_payment_options", {})
+      .then((envelope) => (envelope.success ? readPaymentOptions(envelope.data) : null))
+      .catch(() => null);
+    if (!options) return cart;
+    codId = options.codId;
+    const payments = (["COD", "SwiggyPay"] as const).filter((method) => cart.payments.includes(method) || options.payments.includes(method));
+    return { ...cart, payments, codId: options.codId };
+  };
   return {
     async addresses() {
-      return readAddresses(await call("get_addresses", { page: 1, pageSize: 10 }));
+      return readAddressBook(await call("get_addresses", { page: 1, pageSize: 10 }));
     },
     async search(query, addressId) {
       return readSearch(await call("search_products", { query: query.slice(0, 80), addressId }));
     },
     async setCart(addressId, lines) {
-      return readCart(await call("update_cart", { selectedAddressId: addressId, items: lines.map(({ spinId, skuId, quantity }) => ({ spinId, skuId, quantity })) }));
+      return withPayments(readCart(await call("update_cart", { selectedAddressId: addressId, items: lines.map(({ spinId, skuId, quantity }) => ({ spinId, skuId, quantity })) })));
     },
     async cart() {
-      return readCart(await call("get_cart"));
+      return withPayments(readCart(await call("get_cart")));
     },
     async checkout(addressId, payment) {
       // Swiggy asks for its own success message to be shown as it is, so the envelope's message is kept.
-      const envelope = await session.callTool("checkout", { addressId, paymentMethod: payment }, { timeoutMs: 30_000 });
+      // Cash on delivery goes by the id Swiggy's payment options gave, when they gave one.
+      const paymentMethod = payment === "COD" ? (codId ?? "COD") : payment;
+      const envelope = await session.callTool("checkout", { addressId, paymentMethod }, { timeoutMs: 30_000 });
       const placed = readPlaced(unwrap(envelope), payment);
       return { ...placed, message: envelope.success ? envelope.message : null };
     },
@@ -113,18 +140,44 @@ type Loose = Record<string, unknown>;
 const str = (value: unknown): string | null => (typeof value === "string" && value.trim() ? value.trim() : null);
 const num = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : typeof value === "string" ? rupees(value) : null);
 
-/** "₹1,234.50" or "1234.5" in rupees; null when it is not a number. */
+/** "₹1,234.50", "1234.5" or "−₹20" in rupees; null when it is not a number. */
 export function rupees(text: string): number | null {
-  const cleaned = text.replace(/[₹,\s]|Rs\.?|INR/gi, "");
+  const cleaned = text.replace(/[\u2212\u2013]/g, "-").replace(/[₹,\s]|Rs\.?|INR/gi, "");
   if (!/^-?\d+(\.\d+)?$/.test(cleaned)) return null;
   return Number(cleaned);
 }
 
 export function readAddresses(data: unknown): InstamartAddress[] {
-  const list = ((data as Loose | null)?.addresses ?? []) as Loose[];
-  return list
-    .map((row) => ({ id: str(row.id), label: str(row.addressTag) ?? str(row.addressCategory), line: str(row.addressLine) ?? "" }))
+  return readAddressBook(data).addresses;
+}
+
+/** Swiggy's `get_addresses`: `addresses[]` of id, addressLine, addressTag/addressCategory, and `resolution.defaultAddressId`. */
+export function readAddressBook(data: unknown): InstamartAddressBook {
+  const root = (data ?? {}) as Loose;
+  const list = (root.addresses ?? []) as Loose[];
+  const addresses = list
+    .map((row) => ({ id: str(row.id) ?? str(row.addressId), label: str(row.addressTag) ?? str(row.addressCategory) ?? str(row.annotation), line: str(row.addressLine) ?? str(row.address) ?? "" }))
     .filter((row): row is InstamartAddress => Boolean(row.id));
+  const named = str((root.resolution as Loose | undefined)?.defaultAddressId);
+  return { addresses, defaultId: named && addresses.some((address) => address.id === named) ? named : null };
+}
+
+/** An opaque id ("clcr4hhck2brsvvebi6g"), never something to show a person as an address. */
+export function looksLikeId(text: string): boolean {
+  return !/[\s,]/.test(text) && /\d/.test(text) && /[a-z]/i.test(text);
+}
+
+/** Swiggy's `get_payment_options`: which of cash and Swiggy Money it offers for this cart now. */
+export function readPaymentOptions(data: unknown): { payments: InstamartPayment[]; codId: string | null } {
+  const root = (data ?? {}) as Loose;
+  const cod = root.cod as Loose | undefined;
+  const money = root.swiggyMoney as Loose | undefined;
+  const all = ((root.allMethods ?? []) as Loose[]).filter((method) => method.enabled !== false).map((method) => String(method.id ?? ""));
+  const payments: InstamartPayment[] = [];
+  const codOn = cod?.available === true || all.some((id) => /^(cod|cash)/i.test(id));
+  if (codOn) payments.push("COD");
+  if (money?.available === true || all.some((id) => /swiggy ?(pay|money)/i.test(id))) payments.push("SwiggyPay");
+  return { payments, codId: codOn ? (str(cod?.id) ?? null) : null };
 }
 
 export function readSearch(data: unknown): InstamartVariant[] {
@@ -190,11 +243,45 @@ export function readCart(data: unknown): InstamartCart {
     bill,
     toPay,
     total: (toPay ? rupees(toPay.value) : null) ?? num(cart.cartTotalAmount),
-    deliverTo: str(cart.selectedAddress) ?? (details ? [str(details.flatNo), str(details.address), str(details.area), str(details.city)].filter(Boolean).join(", ") || null : null),
+    // Swiggy's `selectedAddress` can be the address id itself; an id is never shown as where it goes.
+    deliverTo: (details ? [str(details.flatNo), str(details.address), str(details.area), str(details.city)].filter(Boolean).join(", ") || null : null) ?? readableOnly(str(cart.selectedAddress)),
+    addressId: str(details?.id) ?? (str(cart.selectedAddress) && looksLikeId(str(cart.selectedAddress)!) ? str(cart.selectedAddress) : null),
     warnings: [str(cart.addressWarning), str(warning?.message), cart.cartAbsent ? str(cart.cartAbsentReason) : null].filter((line): line is string => Boolean(line)),
     unserviceable: ((cart.unserviceableItems ?? []) as Loose[]).map((item) => str(item.itemName)).filter((name): name is string => Boolean(name)),
     payments,
   };
+}
+
+function readableOnly(text: string | null): string | null {
+  return text && !looksLikeId(text) ? text : null;
+}
+
+// --- The bill, as arithmetic someone can explain (rules 9 and 22) ------------------
+
+export type BillRow = { label: string; minor: number | null; note: "free" | "no_tip" | null; text: string | null };
+
+/**
+ * Swiggy's bill in paise, line by line, so the lines add up to what it
+ * charges: a sub-rupee gap is Swiggy rounding and gets its own "Rounding"
+ * line; a larger one is said as "Other changes by Swiggy". A tip Swiggy
+ * offers ("Add a tip") is no tip: WonderHome does not set one.
+ */
+export type ExplainedBill = { rows: BillRow[]; roundingMinor: number; otherMinor: number; toPayLabel: string | null; toPayMinor: number | null };
+
+export function explainBill(cart: Pick<InstamartCart, "bill" | "toPay">): ExplainedBill {
+  const rows: BillRow[] = cart.bill.map((line) => {
+    const amount = rupees(line.value);
+    if (amount !== null) return { label: line.label, minor: Math.round(amount * 100), note: null, text: null };
+    if (/tip/i.test(line.label)) return { label: line.label, minor: 0, note: "no_tip", text: null };
+    if (/^\s*free\s*$/i.test(line.value)) return { label: line.label, minor: 0, note: "free", text: null };
+    return { label: line.label, minor: null, note: null, text: line.value };
+  });
+  const toPayAmount = cart.toPay ? rupees(cart.toPay.value) : null;
+  const toPayMinor = toPayAmount === null ? null : Math.round(toPayAmount * 100);
+  const sum = rows.reduce((total, row) => total + (row.minor ?? 0), 0);
+  const gap = toPayMinor === null || rows.length === 0 ? 0 : toPayMinor - sum;
+  const rounding = Math.abs(gap) < 100 ? gap : 0;
+  return { rows, roundingMinor: rounding, otherMinor: gap - rounding, toPayLabel: cart.toPay?.label ?? null, toPayMinor };
 }
 
 export function readPlaced(data: unknown, payment: string): InstamartPlaced {
@@ -256,6 +343,9 @@ const FIXTURE_CATALOGUE: { keywords: string[]; variants: Omit<InstamartVariant, 
  * account, and
  * an order that is "placed" without leaving the machine.
  */
+/** The practice store offers only UPI from this item total, like the owner's ₹1,566 cart on 30 Nov. */
+export const FIXTURE_UPI_ONLY_FROM = 1000;
+
 const fixtureCarts = new Map<string, { spinId: string; skuId: string; quantity: number }[]>();
 
 export function fixtureInstamart(account = "fixture"): InstamartPort {
@@ -275,29 +365,39 @@ export function fixtureInstamart(account = "fixture"): InstamartPort {
         return item;
       })
       .filter((item): item is InstamartCartItem => item !== null);
+    // Shaped like Swiggy's real answers: a paise handling fee, a tip offer, a
+    // whole-rupee "To Pay", the address as its id, and UPI only on a large cart.
     const itemTotal = items.reduce((sum, item) => sum + item.price, 0);
-    const handling = items.length > 0 ? 4 : 0;
+    const handling = items.length > 0 ? 3.01 : 0;
     const delivery = itemTotal >= 199 || items.length === 0 ? 0 : 30;
-    const total = itemTotal + handling + delivery;
+    const total = Math.round(itemTotal + handling + delivery);
     return {
       cartId: items.length > 0 ? "fx-cart" : null,
       items,
       bill: [
-        { label: "Item total", value: `₹${itemTotal}` },
-        { label: "Handling fee", value: `₹${handling}` },
-        { label: "Delivery fee", value: delivery === 0 ? "FREE" : `₹${delivery}` },
+        { label: "Item Total", value: `₹${itemTotal.toFixed(2)}` },
+        { label: "Handling Fee", value: `₹${handling.toFixed(2)}` },
+        { label: "Delivery Partner Tip", value: "Add a tip" },
+        { label: "Delivery Partner Fee", value: delivery === 0 ? "FREE" : `₹${delivery.toFixed(2)}` },
       ],
-      toPay: { label: "To pay", value: `₹${total}` },
+      toPay: { label: "To Pay", value: `₹${total}` },
       total,
-      deliverTo: "Flat 12, Sample Apartments, Indiranagar, Bengaluru",
+      deliverTo: null,
+      addressId: lines.length > 0 ? "fxhome7k2q9" : null,
       warnings: itemTotal > 0 && itemTotal < 99 ? ["Add items worth ₹99 or more to place this order."] : [],
       unserviceable: [],
-      payments: ["COD", "SwiggyPay"],
+      payments: itemTotal >= FIXTURE_UPI_ONLY_FROM ? [] : ["COD", "SwiggyPay"],
     };
   };
   return {
     async addresses() {
-      return [{ id: "fx-home", label: "Home", line: "Flat 12, Sample Apartments, Indiranagar, Bengaluru" }];
+      return {
+        addresses: [
+          { id: "fxhome7k2q9", label: "Home", line: "Flat 12, Sample Apartments, 80 Feet Road, Indiranagar, Bengaluru 560038" },
+          { id: "fxwork3m8p1", label: "Work", line: "4th Floor, Example Tech Park, Outer Ring Road, Bellandur, Bengaluru 560103" },
+        ],
+        defaultId: "fxhome7k2q9",
+      };
     },
     async search(query) {
       const words = query.toLowerCase();
@@ -314,6 +414,7 @@ export function fixtureInstamart(account = "fixture"): InstamartPort {
       const cart = cartOf();
       if (cart.items.length === 0) throw new InstamartRefusal("Your cart is empty.");
       if ((cart.total ?? 0) < 99) throw new InstamartRefusal("Add items worth ₹99 or more to place this order.");
+      if (cart.payments.length === 0) throw new InstamartRefusal("This payment needs the Swiggy app.");
       keep([]);
       return { orderIds: [`FX${Date.now()}`], failed: 0, total: cart.total, message: "Instamart order placed successfully", paymentMethod: "COD" };
     },

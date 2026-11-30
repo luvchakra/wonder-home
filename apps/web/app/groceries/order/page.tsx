@@ -72,10 +72,11 @@ export default async function InstamartOrderPage({ searchParams }: { searchParam
 
   // The person's Swiggy addresses, read live and never kept.
   let addresses: InstamartAddress[] = [];
+  let swiggyDefault: string | null = null;
   let state: "connect" | "reconnect" | "ready" | "unreachable" = connection?.status === "connected" ? "ready" : connection?.status === "needs_reconnect" ? "reconnect" : "connect";
   if (state === "ready") {
     try {
-      addresses = await (await instamartFor(admin, actor)).addresses();
+      ({ addresses, defaultId: swiggyDefault } = await (await instamartFor(admin, actor)).addresses());
     } catch (thrown) {
       state = thrown instanceof InstamartUnavailable && (thrown.reason === "reconnect" || thrown.reason === "not_connected") ? "reconnect" : "unreachable";
     }
@@ -94,6 +95,14 @@ export default async function InstamartOrderPage({ searchParams }: { searchParam
 
   const words: InstamartWords = {
     deliverTo: t("instamart.address.label"),
+    addressFallback: t("instamart.address.saved", { n: "{n}" }),
+    searchFailed: t("instamart.line.failed"),
+    billFree: t("instamart.bill.free"),
+    billNoTip: t("instamart.bill.noTip"),
+    billRounding: t("instamart.bill.rounding"),
+    billOther: t("instamart.bill.other"),
+    handoff: t("instamart.handoff.button"),
+    unserviceable: t("instamart.cart.unserviceable", { names: "{names}" }),
     match: t("instamart.match.button"),
     matching: t("instamart.match.working"),
     matchLede: t("instamart.match.lede"),
@@ -187,7 +196,7 @@ export default async function InstamartOrderPage({ searchParams }: { searchParam
           addresses.length === 0 ? (
             <EmptyState icon={Store} tone="home" title={t("instamart.address.label")} description={t("instamart.address.none")} />
           ) : (
-            <InstamartOrder householdId={householdId} addresses={addresses} defaultAddressId={addresses[0]?.id ?? null} language={viewer.language ?? "en"} words={words} />
+            <InstamartOrder householdId={householdId} addresses={addresses} defaultAddressId={[connection?.preferredAddressId, swiggyDefault].find((id) => id && addresses.some((address) => address.id === id)) ?? addresses[0]?.id ?? null} language={viewer.language ?? "en"} words={words} />
           )
         ) : state === "unreachable" ? (
           <Alert tone="attention">{t("instamart.problem.unreachable")}</Alert>

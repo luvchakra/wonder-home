@@ -1,8 +1,9 @@
 "use client";
 
-import { Minus, Plus, ShoppingBasket } from "lucide-react";
+import { ExternalLink, Minus, Plus, ShoppingBasket } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 
+import { SWIGGY_INSTAMART_APP_URL } from "@wonderhome/core/commerce/instamart/links";
 import { displayAmount } from "@wonderhome/core/commerce/units";
 import { Alert } from "@wonderhome/core/ui/alert";
 import { Button } from "@wonderhome/core/ui/button";
@@ -22,6 +23,14 @@ import { matchListAction, placeOrderAction, reviewCartAction, type CartView, typ
 
 export type InstamartWords = {
   deliverTo: string;
+  addressFallback: string;
+  searchFailed: string;
+  billFree: string;
+  billNoTip: string;
+  billRounding: string;
+  billOther: string;
+  handoff: string;
+  unserviceable: string;
   match: string;
   matching: string;
   matchLede: string;
@@ -75,7 +84,13 @@ export function InstamartOrder({
   const [pending, start] = useTransition();
   const [busy, setBusy] = useState<"match" | "review" | "place" | null>(null);
 
-  const rupees = useMemo(() => new Intl.NumberFormat(language, { style: "currency", currency: "INR", maximumFractionDigits: 2 }), [language]);
+  // Money is decimal and always shown to the paisa, so every line adds up (rules 9, 22).
+  const rupees = useMemo(() => new Intl.NumberFormat(language, { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }), [language]);
+  const paise = (minor: number) => rupees.format(minor / 100);
+  const addressName = (address: { label: string | null }, index: number) => address.label ?? fill(words.addressFallback, { n: String(index + 1) });
+  const chosenAddress = addresses.find((address) => address.id === addressId) ?? null;
+  // A Swiggy warning (minimum order, address) or an item it cannot deliver stops the cart here.
+  const blocked = cart ? cart.items.length === 0 || cart.warnings.length > 0 || cart.unserviceable.length > 0 : true;
   const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? "");
 
   const run = (step: "match" | "review" | "place", work: () => Promise<void>) => {
@@ -144,15 +159,33 @@ export function InstamartOrder({
       {message ? <Alert tone={message.tone}>{message.text}</Alert> : null}
 
       <Card className="space-y-3">
-        <Select label={words.deliverTo} name="addressId" value={addressId} onChange={(event) => { setAddressId(event.target.value); setCart(null); setLines(null); }}>
-          {addresses.map((address) => (
-            <option key={address.id} value={address.id}>
-              {[address.label, address.line].filter(Boolean).join(" — ")}
-            </option>
+        {/* Picked from Swiggy's own saved addresses, each said in full (rules 15, 20); the choice is remembered. */}
+        <fieldset className="space-y-2">
+          <legend className="mb-2 text-sm font-medium">{words.deliverTo}</legend>
+          {addresses.map((address, index) => (
+            <label
+              key={address.id}
+              className="flex min-h-11 cursor-pointer items-start gap-3 rounded-[var(--wh-radius-sm)] border border-[var(--wh-border)] bg-[var(--wh-surface)] px-3 py-2.5 has-[:checked]:border-[var(--wh-primary)] has-[:checked]:bg-[var(--wh-primary-soft)]"
+            >
+              <input
+                type="radio"
+                name="addressId"
+                value={address.id}
+                checked={addressId === address.id}
+                onChange={() => {
+                  setAddressId(address.id);
+                  setCart(null);
+                  setLines(null);
+                }}
+                className="mt-1 size-4 shrink-0 accent-[var(--wh-primary)]"
+              />
+              <span className="min-w-0 space-y-0.5">
+                <span className="block text-sm font-semibold">{addressName(address, index)}</span>
+                {address.line ? <span className="block text-sm break-words text-[var(--wh-foreground-muted)]">{address.line}</span> : null}
+              </span>
+            </label>
           ))}
-        </Select>
-        {/* The picker can cut a long address short; the whole of it is said here (rule 15). */}
-        {addresses.find((address) => address.id === addressId)?.line ? <p className="text-sm break-words text-[var(--wh-foreground-muted)]">{addresses.find((address) => address.id === addressId)!.line}</p> : null}
+        </fieldset>
         <Button type="button" onClick={match} disabled={pending || !addressId} className="w-full sm:w-auto">
           {busy === "match" ? words.matching : words.match}
         </Button>
@@ -189,7 +222,7 @@ export function InstamartOrder({
                       ) : null}
                     </div>
                     {line.options.length === 0 ? (
-                      <p className="text-sm text-[var(--wh-foreground-muted)]">{words.notFound}</p>
+                      <p className="text-sm text-[var(--wh-foreground-muted)]">{line.failed ? words.searchFailed : words.notFound}</p>
                     ) : pick?.include ? (
                       <div className="space-y-3">
                       {/* The chosen product in full, wrapping: a picker may cut a long name short (rules 11, 15). */}
@@ -252,17 +285,30 @@ export function InstamartOrder({
               </li>
             ))}
           </ul>
+          {/* Swiggy's bill to the paisa: its lines, any rounding, and To pay add up (rules 9, 22). */}
           <dl className="space-y-1 rounded-[var(--wh-radius-sm)] bg-[var(--wh-surface-muted)] px-3 py-2 text-sm">
-            {cart.bill.map((line) => (
-              <div key={line.label} className="flex justify-between gap-3">
-                <dt className="text-[var(--wh-foreground-muted)]">{line.label}</dt>
-                <dd className="tabular-nums">{line.value}</dd>
+            {cart.explained.rows.map((row) => (
+              <div key={row.label} className="flex justify-between gap-3">
+                <dt className="text-[var(--wh-foreground-muted)]">{row.label}</dt>
+                <dd className="text-right tabular-nums">{row.note === "free" ? words.billFree : row.note === "no_tip" ? words.billNoTip : row.minor !== null ? paise(row.minor) : row.text}</dd>
               </div>
             ))}
-            {cart.toPay ? (
+            {cart.explained.roundingMinor !== 0 ? (
+              <div className="flex justify-between gap-3">
+                <dt className="text-[var(--wh-foreground-muted)]">{words.billRounding}</dt>
+                <dd className="tabular-nums">{paise(cart.explained.roundingMinor)}</dd>
+              </div>
+            ) : null}
+            {cart.explained.otherMinor !== 0 ? (
+              <div className="flex justify-between gap-3">
+                <dt className="text-[var(--wh-foreground-muted)]">{words.billOther}</dt>
+                <dd className="tabular-nums">{paise(cart.explained.otherMinor)}</dd>
+              </div>
+            ) : null}
+            {cart.explained.toPayMinor !== null ? (
               <div className="flex justify-between gap-3 border-t border-[var(--wh-border)] pt-1 font-semibold">
-                <dt>{cart.toPay.label}</dt>
-                <dd className="tabular-nums">{cart.toPay.value}</dd>
+                <dt>{cart.explained.toPayLabel}</dt>
+                <dd className="tabular-nums">{paise(cart.explained.toPayMinor)}</dd>
               </div>
             ) : null}
           </dl>
@@ -271,26 +317,48 @@ export function InstamartOrder({
               {warning}
             </Alert>
           ))}
-          {cart.deliverTo ? <p className="text-sm">{fill(words.deliveredTo, { address: cart.deliverTo })}</p> : null}
-          {cart.payments.length > 0 ? (
-            <fieldset className="space-y-2">
-              <legend className="text-sm font-medium">{words.payWith}</legend>
-              <div className="flex flex-wrap gap-2">
-                {cart.payments.map((method) => (
-                  <label key={method} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--wh-radius-pill)] border border-[var(--wh-border)] bg-[var(--wh-surface)] px-4 text-sm has-[:checked]:border-[var(--wh-primary)] has-[:checked]:bg-[var(--wh-primary-soft)]">
-                    <input type="radio" name="payment" value={method} checked={payment === method} onChange={() => setPayment(method)} className="accent-[var(--wh-primary)]" />
-                    {words.payments[method]}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+          {/* Items Swiggy cannot deliver here are named, so the person knows what to leave out. */}
+          {cart.unserviceable.length > 0 ? <Alert tone="attention">{fill(words.unserviceable, { names: cart.unserviceable.join(", ") })}</Alert> : null}
+          {/* Where it goes, as the person knows it: the address they picked, never Swiggy's id for it. */}
+          {chosenAddress ? (
+            <p className="text-sm break-words">{fill(words.deliveredTo, { address: [addressName(chosenAddress, addresses.indexOf(chosenAddress)), chosenAddress.line].filter(Boolean).join(" · ") })}</p>
+          ) : cart.deliverTo ? (
+            <p className="text-sm break-words">{fill(words.deliveredTo, { address: cart.deliverTo })}</p>
+          ) : null}
+          {blocked ? null : cart.payments.length === 0 ? (
+            // Instamart takes only UPI for this cart. The cart is already in the person's Swiggy
+            // account, so the one thing to do is finish it there; WonderHome never pays.
+            <div className="space-y-3">
+              <Alert tone="info">{words.noPayment}</Alert>
+              <a
+                href={SWIGGY_INSTAMART_APP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--wh-radius-sm)] bg-[var(--wh-primary)] px-4 text-sm font-medium text-[var(--wh-primary-foreground)] hover:bg-[var(--wh-primary-hover)] sm:w-auto"
+              >
+                {words.handoff}
+                <ExternalLink aria-hidden className="size-4" />
+              </a>
+            </div>
           ) : (
-            <Alert tone="info">{words.noPayment}</Alert>
+            <>
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-medium">{words.payWith}</legend>
+                <div className="flex flex-wrap gap-2">
+                  {cart.payments.map((method) => (
+                    <label key={method} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--wh-radius-pill)] border border-[var(--wh-border)] bg-[var(--wh-surface)] px-4 text-sm has-[:checked]:border-[var(--wh-primary)] has-[:checked]:bg-[var(--wh-primary-soft)]">
+                      <input type="radio" name="payment" value={method} checked={payment === method} onChange={() => setPayment(method)} className="accent-[var(--wh-primary)]" />
+                      {words.payments[method]}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <p className="text-xs text-[var(--wh-foreground-subtle)]">{words.placeNote}</p>
+              <Button type="button" onClick={place} disabled={pending || !payment} className="w-full sm:w-auto">
+                {busy === "place" ? words.placing : words.place}
+              </Button>
+            </>
           )}
-          <p className="text-xs text-[var(--wh-foreground-subtle)]">{words.placeNote}</p>
-          <Button type="button" onClick={place} disabled={pending || !payment || cart.items.length === 0 || cart.warnings.length > 0 || cart.unserviceable.length > 0} className="w-full sm:w-auto">
-            {busy === "place" ? words.placing : words.place}
-          </Button>
         </Card>
       ) : null}
     </div>
