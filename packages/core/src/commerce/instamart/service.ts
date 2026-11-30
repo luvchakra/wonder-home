@@ -28,7 +28,7 @@ export const INSTAMART_PROVIDER = "Swiggy Instamart";
 
 export type Actor = { householdId: string; memberId: string; memberType: string };
 
-export type InstamartConnection = { status: "connected" | "needs_reconnect" | "disconnected"; connectedAt: string | null } | null;
+export type InstamartConnection = { status: "connected" | "needs_reconnect" | "disconnected"; connectedAt: string | null; preferredAddressId: string | null } | null;
 
 export class InstamartUnavailable extends Error {
   constructor(readonly reason: "off" | "not_adult" | "not_connected" | "reconnect") {
@@ -42,9 +42,23 @@ function requireAdult(actor: Actor): void {
 }
 
 export async function connectionFor(admin: SupabaseClient, memberId: string): Promise<InstamartConnection> {
-  const { data } = await admin.from("instamart_connections").select("status, connected_at").eq("member_id", memberId).maybeSingle();
-  const row = data as { status: "connected" | "needs_reconnect" | "disconnected"; connected_at: string } | null;
-  return row ? { status: row.status, connectedAt: row.connected_at } : null;
+  // `preferred_address_id` arrives with migration 20261130120000; until it is
+  // applied the read falls back to the columns that were always there.
+  const withPreferred = await admin.from("instamart_connections").select("status, connected_at, preferred_address_id").eq("member_id", memberId).maybeSingle();
+  const { data } = withPreferred.error ? await admin.from("instamart_connections").select("status, connected_at").eq("member_id", memberId).maybeSingle() : withPreferred;
+  const row = data as { status: "connected" | "needs_reconnect" | "disconnected"; connected_at: string; preferred_address_id?: string | null } | null;
+  return row ? { status: row.status, connectedAt: row.connected_at, preferredAddressId: row.preferred_address_id ?? null } : null;
+}
+
+/**
+ * Remembers which of the member's Swiggy addresses they deliver to, so the
+ * next order starts there. Only Swiggy's opaque id is kept, never the
+ * address. Best effort: an unapplied migration or a failed write never stops
+ * an order.
+ */
+export async function rememberInstamartAddress(admin: SupabaseClient, actor: Actor, addressId: string): Promise<void> {
+  const { error } = await admin.from("instamart_connections").update({ preferred_address_id: addressId.slice(0, 200) }).eq("member_id", actor.memberId);
+  if (error) log.warn("instamart address not remembered", { code: error.code ?? "unknown" });
 }
 
 // --- Signing in ------------------------------------------------------------------
@@ -127,6 +141,8 @@ async function saveTokens(admin: SupabaseClient, actor: Pick<Actor, "householdId
 
 /** Forgets this member's Swiggy tokens. Their orders stay on record. */
 export async function disconnectInstamart(admin: SupabaseClient, actor: Actor): Promise<void> {
+  // Forget the remembered address too (best effort before the migration is applied).
+  await admin.from("instamart_connections").update({ preferred_address_id: null }).eq("member_id", actor.memberId);
   await admin.from("instamart_tokens").delete().eq("member_id", actor.memberId);
   await admin.from("instamart_oauth_states").delete().eq("member_id", actor.memberId);
   const now = new Date().toISOString();

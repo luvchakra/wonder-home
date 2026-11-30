@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { fixtureInstamart, orderStatusFrom, readCart, readPlaced, readSearch, rupees, type InstamartVariant } from "./client";
+import { explainBill, fixtureInstamart, looksLikeId, orderStatusFrom, readAddressBook, readCart, readPaymentOptions, readPlaced, readSearch, rupees, type InstamartVariant } from "./client";
 import { instamartEndpoint, instamartMode, swiggyBase } from "./config";
 import { packAmount, packsFor, suggest } from "./match";
 import { McpError, mcpSession, toEnvelope } from "./mcp";
@@ -89,6 +89,61 @@ describe("reading Swiggy's answers", () => {
     expect(cart).toMatchObject({ cartId: "c1", total: 168, deliverTo: "Flat 12, Indiranagar", payments: ["COD"], items: [{ spinId: "a", quantity: 2, price: 144 }] });
   });
 
+  it("never shows Swiggy's address id as where the order goes", () => {
+    const cart = readCart({ selectedAddress: "clcr4hhck2brsvvebi6g", items: [], billBreakdown: { lineItems: [] } });
+    expect(cart.deliverTo).toBeNull();
+    expect(cart.addressId).toBe("clcr4hhck2brsvvebi6g");
+    expect(looksLikeId("clcr4hhck2brsvvebi6g")).toBe(true);
+    expect(looksLikeId("Flat 12, Indiranagar")).toBe(false);
+    expect(readCart({ selectedAddressDetails: { id: "a1", flatNo: "Flat 12", address: "80 Feet Road", city: "Bengaluru" } })).toMatchObject({ deliverTo: "Flat 12, 80 Feet Road, Bengaluru", addressId: "a1" });
+  });
+
+  it("reads Swiggy's saved addresses by their tag and line, its default first choice", () => {
+    expect(
+      readAddressBook({
+        addresses: [
+          { id: "h1", addressLine: "Flat 12, Indiranagar", addressTag: "Home", phoneNumber: "98xxxxxx01" },
+          { id: "w1", addressLine: "Tech Park, Bellandur", addressCategory: "Work" },
+          { addressLine: "no id" },
+        ],
+        resolution: { defaultAddressId: "w1" },
+      }),
+    ).toEqual({ addresses: [{ id: "h1", label: "Home", line: "Flat 12, Indiranagar" }, { id: "w1", label: "Work", line: "Tech Park, Bellandur" }], defaultId: "w1" });
+    expect(readAddressBook({ addresses: [{ id: "h1" }], resolution: { defaultAddressId: "gone" } }).defaultId).toBeNull();
+  });
+
+  it("explains the owner's 30 Nov bill: ₹1,566.00 + ₹3.01, rounded by Swiggy to ₹1,569", () => {
+    const bill = explainBill({
+      bill: [
+        { label: "Item Total", value: "₹1566.00" },
+        { label: "Handling Fee", value: "₹3.01" },
+        { label: "Delivery Partner Tip", value: "Add a tip" },
+        { label: "Delivery Partner Fee", value: "FREE" },
+      ],
+      toPay: { label: "To Pay", value: "₹1569" },
+    });
+    expect(bill.rows).toEqual([
+      { label: "Item Total", minor: 156600, note: null, text: null },
+      { label: "Handling Fee", minor: 301, note: null, text: null },
+      { label: "Delivery Partner Tip", minor: 0, note: "no_tip", text: null },
+      { label: "Delivery Partner Fee", minor: 0, note: "free", text: null },
+    ]);
+    expect(bill).toMatchObject({ roundingMinor: -1, otherMinor: 0, toPayMinor: 156900 });
+    // The lines always add up to To pay.
+    expect(bill.rows.reduce((sum, row) => sum + (row.minor ?? 0), 0) + bill.roundingMinor + bill.otherMinor).toBe(bill.toPayMinor);
+  });
+
+  it("says a larger gap as other changes by Swiggy, and reads a discount", () => {
+    const bill = explainBill({ bill: [{ label: "Item total", value: "₹500" }, { label: "Discount", value: "−₹20" }], toPay: { label: "To pay", value: "₹530" } });
+    expect(bill.rows[1]!.minor).toBe(-2000);
+    expect(bill).toMatchObject({ roundingMinor: 0, otherMinor: 5000, toPayMinor: 53000 });
+  });
+
+  it("reads cash and Swiggy Money from Swiggy's payment options, with cash's own id", () => {
+    expect(readPaymentOptions({ cod: { available: true, id: "CASH_ON_DELIVERY" }, swiggyMoney: { available: false } })).toEqual({ payments: ["COD"], codId: "CASH_ON_DELIVERY" });
+    expect(readPaymentOptions({ cod: { available: false }, platforms: { mobile: { methods: [{ id: "gpay" }] } } })).toEqual({ payments: [], codId: null });
+  });
+
   it("never reports a UPI order waiting on payment as placed", () => {
     expect(() => readPlaced({ orderId: "o1", status: "PENDING_PAYMENT", paymentMethod: "UPI" }, "UPI")).toThrow();
     expect(readPlaced({ orders: [{ orderId: "o1" }, { error: "store closed" }], orderCount: 2 }, "COD")).toMatchObject({ orderIds: ["o1"], failed: 1 });
@@ -160,13 +215,26 @@ describe("signing in to Swiggy", () => {
 describe("the fixture", () => {
   it("keeps a cart per account and places an order only above Instamart's minimum", async () => {
     const shop = fixtureInstamart("test-account");
-    const [milk] = await shop.search("Milk", "fx-home");
-    await shop.setCart("fx-home", [{ spinId: milk!.spinId, skuId: milk!.skuId, quantity: 1 }]);
-    await expect(shop.checkout("fx-home", "COD")).rejects.toMatchObject({ swiggyMessage: expect.stringContaining("₹99") });
-    await fixtureInstamart("test-account").setCart("fx-home", [{ spinId: milk!.spinId, skuId: milk!.skuId, quantity: 4 }]);
+    const [milk] = await shop.search("Milk", "fxhome7k2q9");
+    await shop.setCart("fxhome7k2q9", [{ spinId: milk!.spinId, skuId: milk!.skuId, quantity: 1 }]);
+    await expect(shop.checkout("fxhome7k2q9", "COD")).rejects.toMatchObject({ swiggyMessage: expect.stringContaining("₹99") });
+    await fixtureInstamart("test-account").setCart("fxhome7k2q9", [{ spinId: milk!.spinId, skuId: milk!.skuId, quantity: 4 }]);
     expect((await fixtureInstamart("test-account").cart()).items).toHaveLength(1);
-    const placed = await fixtureInstamart("test-account").checkout("fx-home", "COD");
+    const placed = await fixtureInstamart("test-account").checkout("fxhome7k2q9", "COD");
     expect(placed.orderIds).toHaveLength(1);
     expect((await fixtureInstamart("test-account").cart()).items).toHaveLength(0);
+  });
+
+  it("is shaped like Swiggy: an address id, a paise fee, a tip offer, and UPI only on a large cart", async () => {
+    const shop = fixtureInstamart("test-upi");
+    const book = await shop.addresses();
+    expect(book.defaultId).toBe("fxhome7k2q9");
+    const [rice] = (await shop.search("Basmati rice", "fxhome7k2q9")).filter((v) => v.pack === "5 kg");
+    const cart = await shop.setCart("fxhome7k2q9", [{ spinId: rice!.spinId, skuId: rice!.skuId, quantity: 2 }]);
+    expect(cart.deliverTo).toBeNull();
+    expect(cart.addressId).toBe("fxhome7k2q9");
+    expect(cart.payments).toEqual([]);
+    expect(explainBill(cart)).toMatchObject({ roundingMinor: -1, toPayMinor: 109300 });
+    await expect(shop.checkout("fxhome7k2q9", "COD")).rejects.toBeInstanceOf(Error);
   });
 });

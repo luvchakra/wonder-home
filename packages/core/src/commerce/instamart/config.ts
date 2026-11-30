@@ -41,3 +41,5 @@ export function instamartEndpoint(env: Record<string, string | undefined> = runt
 export function instamartRedirectUri(origin: string): string {
   return new URL("/groceries/order/callback", origin).toString();
 }
+
+export { SWIGGY_INSTAMART_APP_URL } from "./links";
