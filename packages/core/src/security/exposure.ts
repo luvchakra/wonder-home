@@ -13,6 +13,8 @@
  * domain services and RLS.
  */
 
+import { isHostedProduction } from "../platform/environment";
+
 /** Pages a signed-out visitor, and a search engine, may read. */
 export const PUBLIC_MARKETING_PATHS = ["/", "/legal", "/careers"] as const;
 
@@ -97,7 +99,7 @@ export function robotsRules(): RobotsRule[] {
  * read anonymously.
  */
 export function apiDocsNeedSession(env: Readonly<Record<string, string | undefined>> = process.env): boolean {
-  return env.VERCEL_ENV === "production";
+  return isHostedProduction(env);
 }
 
 /** The robots meta every signed-in page carries: never indexed, never used for AI. */

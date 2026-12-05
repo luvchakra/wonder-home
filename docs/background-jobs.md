@@ -1,5 +1,7 @@
 # Background jobs: what runs where
 
+> **Web host (2026-12-05):** "Vercel" below means the web app's host. That becomes Google Cloud Run at the production cutover, with CPU always allocated so `after()` work still finishes (`docs/hosting.md`). The two Vercel crons are also called by pg_cron since migration `20261205120000_daily_jobs_on_pg_cron.sql`.
+
 Since 2026-11-07, scheduled and batch work runs on **GitHub Actions** where it can (`.github/workflows/background-jobs.yml`). This follows the WonderWorks pattern (`luvchakra/wonder-jobs`, `gateway-collect.yml`). The workflow runs the app's own core code in Node (`scripts/jobs.mjs` loads `packages/core/src/jobs/runner.ts` through jiti) straight against Supabase with the service-role key. It never calls the site. Vercel keeps what people wait on, the inbound webhooks, and the five-minute delivery tick.
 
 

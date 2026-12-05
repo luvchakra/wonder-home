@@ -1,0 +1,223 @@
+name: Deploy to Cloud Run
+
+# The web app on Google Cloud Run (owner, 2026-12-05; docs/hosting.md).
+#   push to main  -> service `wonderhome`       (production, home.wonderapps.biz)
+#   push to test  -> service `wonderhome-test`  (test, test.home.wonderapps.biz)
+# Both in asia-south1, beside Supabase ap-south-1.
+#
+# Each push builds the image for its environment (NEXT_PUBLIC_* values are
+# inlined at build time), pushes it to Artifact Registry, and deploys a new
+# revision with NO traffic, tagged `candidate`. Only when that revision answers
+# /api/v1/health/ready does it take all the traffic; otherwise the revision
+# that was serving keeps serving. After the switch the service URL is checked
+# again and, on failure, traffic goes back to the previous revision.
+#
+# Sign-in to Google is Workload Identity Federation: GitHub's OIDC token is
+# exchanged for the deploy service account, which the setup script
+# (scripts/cloud-run/setup.sh) lets only this repository's main and test
+# branches use. No JSON key exists anywhere. Until the owner has run the setup
+# and saved the repository variables, every run is skipped.
+#
+# Repository variables (non-secret, printed by the setup script):
+#   GCP_PROJECT_ID, GCP_REGION, GCP_WIF_PROVIDER, GCP_DEPLOY_SA,
+#   PROD_SUPABASE_URL, PROD_SUPABASE_PUBLISHABLE_KEY
+# Test's public values come from the existing secrets TEST_SUPABASE_URL and
+# TEST_SUPABASE_PUBLISHABLE_KEY (docs/test-environment.md).
+
+on:
+  push:
+    branches: [main, test]
+  # A pull request that changes how the image is built only builds it (no
+  # sign-in, no push, no deploy), so a broken Dockerfile is caught before main.
+  pull_request:
+    paths:
+      - apps/web/Dockerfile
+      - .dockerignore
+      - apps/web/next.config.ts
+      - package-lock.json
+      - .github/workflows/deploy-cloud-run.yml
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Which service to deploy from the chosen branch"
+        type: choice
+        options: [test, production]
+        default: test
+
+# One deploy per environment at a time; a newer push waits for the running one
+# rather than cancelling it halfway through a traffic switch.
+concurrency:
+  group: deploy-cloud-run-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || inputs.environment || (github.ref_name == 'main' && 'production' || 'test') }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  image:
+    name: Build the image (pull request)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build with placeholder public values
+        run: |
+          docker build -f apps/web/Dockerfile \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL=https://ci.placeholder.supabase.co \
+            --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_ci_placeholder_key \
+            --build-arg NEXT_PUBLIC_SITE_URL=http://localhost:8080 \
+            --build-arg WONDERHOME_ENV=test -t wonderhome-web:pr .
+      - name: The image boots and answers
+        run: |
+          docker run -d --name web -p 8080:8080 wonderhome-web:pr
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/v1/health || true)
+            [ "$code" = "200" ] && { echo "healthy after ${i}s"; exit 0; }
+            sleep 1
+          done
+          docker logs web | tail -n 40
+          exit 1
+
+  deploy:
+    name: Deploy ${{ inputs.environment || (github.ref_name == 'main' && 'production' || 'test') }}
+    if: github.event_name != 'pull_request' && vars.GCP_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      ENVIRONMENT: ${{ inputs.environment || (github.ref_name == 'main' && 'production' || 'test') }}
+      PROJECT: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION || 'asia-south1' }}
+      WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+      DEPLOY_SA: ${{ vars.GCP_DEPLOY_SA }}
+    steps:
+      - name: Refuse production from any branch but main
+        run: |
+          if [ "$ENVIRONMENT" = "production" ] && [ "$GITHUB_REF_NAME" != "main" ]; then
+            echo "::error::Production deploys only from main (this is $GITHUB_REF_NAME)."; exit 1
+          fi
+
+      - uses: actions/checkout@v7
+
+      - name: Settings for ${{ env.ENVIRONMENT }}
+        env:
+          PROD_URL: ${{ vars.PROD_SUPABASE_URL }}
+          PROD_KEY: ${{ vars.PROD_SUPABASE_PUBLISHABLE_KEY }}
+          TEST_URL: ${{ secrets.TEST_SUPABASE_URL }}
+          TEST_KEY: ${{ secrets.TEST_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ "$ENVIRONMENT" = "production" ]; then
+            {
+              echo "SERVICE=wonderhome"
+              echo "SECRET_PREFIX=prod"
+              echo "SITE_URL=https://home.wonderapps.biz"
+              echo "SUPABASE_URL=$PROD_URL"
+              echo "SUPABASE_KEY=$PROD_KEY"
+              # Production: CPU stays allocated so after() work finishes
+              # (docs/hosting.md, "Background work and billing").
+              echo "SCALING=--min-instances=0 --max-instances=4 --no-cpu-throttling"
+            } >> "$GITHUB_ENV"
+          else
+            {
+              echo "SERVICE=wonderhome-test"
+              echo "SECRET_PREFIX=test"
+              echo "SITE_URL=https://test.home.wonderapps.biz"
+              echo "SUPABASE_URL=$TEST_URL"
+              echo "SUPABASE_KEY=$TEST_KEY"
+              echo "SCALING=--min-instances=0 --max-instances=1 --no-cpu-throttling"
+            } >> "$GITHUB_ENV"
+          fi
+          if [ "$ENVIRONMENT" = "test" ] && printf '%s' "$TEST_URL" | grep -q kqxndableyysxqhxiorz; then
+            echo "::error::TEST_SUPABASE_URL names the production project."; exit 1
+          fi
+
+      - name: Sign in to Google Cloud (Workload Identity Federation)
+        run: |
+          set -euo pipefail
+          token=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=//iam.googleapis.com/$WIF_PROVIDER" | jq -r .value)
+          echo "::add-mask::$token"
+          printf '%s' "$token" > "$RUNNER_TEMP/oidc.jwt"
+          gcloud iam workload-identity-pools create-cred-config "$WIF_PROVIDER" \
+            --service-account="$DEPLOY_SA" \
+            --credential-source-file="$RUNNER_TEMP/oidc.jwt" \
+            --output-file="$RUNNER_TEMP/gcp-credentials.json" --quiet
+          gcloud auth login --cred-file="$RUNNER_TEMP/gcp-credentials.json" --quiet
+          gcloud config set project "$PROJECT" --quiet
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+
+      - name: Build and push the image
+        run: |
+          set -euo pipefail
+          repo="$REGION-docker.pkg.dev/$PROJECT/wonderhome"
+          image="$repo/web-$ENVIRONMENT:$GITHUB_SHA"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          docker buildx create --use --driver docker-container >/dev/null
+          docker buildx build -f apps/web/Dockerfile \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL="$SUPABASE_URL" \
+            --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$SUPABASE_KEY" \
+            --build-arg NEXT_PUBLIC_SITE_URL="$SITE_URL" \
+            --build-arg WONDERHOME_ENV="$ENVIRONMENT" \
+            --build-arg WONDERHOME_COMMIT_SHA="$GITHUB_SHA" \
+            --cache-from "type=registry,ref=$repo/web-$ENVIRONMENT:cache" \
+            --cache-to "type=registry,ref=$repo/web-$ENVIRONMENT:cache,mode=max" \
+            --tag "$image" --push .
+
+      - name: Deploy a candidate revision (no traffic)
+        run: |
+          set -euo pipefail
+          p="$SECRET_PREFIX"
+          secrets="SUPABASE_SERVICE_ROLE_KEY=$p-supabase-service-role-key:latest,CRON_SECRET=$p-cron-secret:latest,WONDERHOME_PLATFORM_ADMINS=$p-platform-admins:latest"
+          [ "$ENVIRONMENT" = "test" ] && secrets="$secrets,WONDERHOME_TEST_RECIPIENTS=test-recipients:latest"
+          previous=$(gcloud run services describe "$SERVICE" --region "$REGION" \
+            --format='value(status.traffic[0].revisionName)' 2>/dev/null || true)
+          echo "PREVIOUS=$previous" >> "$GITHUB_ENV"
+          echo "Serving before this deploy: ${previous:-nothing}"
+          gcloud run deploy "$SERVICE" --region "$REGION" --image "$IMAGE" \
+            --service-account "$SERVICE-run@$PROJECT.iam.gserviceaccount.com" \
+            --set-secrets "$secrets" \
+            --set-env-vars "NEXT_PUBLIC_SUPABASE_URL=$SUPABASE_URL,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$SUPABASE_KEY,NEXT_PUBLIC_SITE_URL=$SITE_URL,WONDERHOME_ENV=$ENVIRONMENT,WONDERHOME_COMMIT_SHA=$GITHUB_SHA" \
+            --cpu 1 --memory 1Gi --concurrency 80 --timeout 300 \
+            --cpu-boost --execution-environment gen2 \
+            $SCALING \
+            --no-traffic --tag candidate --quiet
+          described=$(gcloud run services describe "$SERVICE" --region "$REGION" --format=json)
+          echo "CANDIDATE_URL=$(jq -r '.status.traffic[] | select(.tag=="candidate") | .url' <<<"$described")" >> "$GITHUB_ENV"
+          echo "REVISION=$(jq -r '.status.latestCreatedRevisionName' <<<"$described")" >> "$GITHUB_ENV"
+
+      - name: Health check the candidate
+        run: |
+          set -uo pipefail
+          for i in $(seq 1 12); do
+            code=$(curl -s -o /tmp/ready.json -w '%{http_code}' --max-time 30 "$CANDIDATE_URL/api/v1/health/ready")
+            echo "attempt $i: $code $(head -c 300 /tmp/ready.json)"
+            [ "$code" = "200" ] && exit 0
+            sleep 10
+          done
+          echo "::error::Revision $REVISION never became ready. $SERVICE keeps serving ${PREVIOUS:-nothing}."
+          exit 1
+
+      - name: Send all traffic to the new revision
+        run: |
+          gcloud run services update-traffic "$SERVICE" --region "$REGION" \
+            --to-revisions "$REVISION=100" --quiet
+
+      - name: Check the service URL, roll back on failure
+        run: |
+          set -uo pipefail
+          url=$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')
+          for i in $(seq 1 6); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$url/api/v1/health/ready")
+            echo "attempt $i: $code"
+            if [ "$code" = "200" ]; then
+              echo "### $SERVICE now serves $REVISION ($GITHUB_SHA)" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          if [ -n "${PREVIOUS:-}" ]; then
+            echo "::error::$SERVICE failed after the switch; rolling back to $PREVIOUS."
+            gcloud run services update-traffic "$SERVICE" --region "$REGION" --to-revisions "$PREVIOUS=100" --quiet
+          fi
+          exit 1

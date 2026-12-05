@@ -11,6 +11,7 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-05 | [Web hosting moves to Google Cloud Run: build, deploy, setup](2026-12-05-cloud-run.md) |
 | 2026-11-30 | [Instamart review: the address by name, a bill that adds up, a way through UPI-only](2026-11-30-instamart-review.md) |
 | 2026-11-25 | [A full test environment, separate from production](2026-11-25-test-environment.md) |
 | 2026-11-23 | [The delivery clock moves to GitHub Actions](2026-11-23-delivery-clock-github.md) |

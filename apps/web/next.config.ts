@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import type { NextConfig } from "next";
 
 import { publicFileCacheHeaders } from "@wonderhome/core/security/cache-policy";
@@ -6,6 +8,14 @@ import { securityHeaders } from "@wonderhome/core/security/headers";
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@wonderhome/core"],
+  // The Cloud Run image (apps/web/Dockerfile, docs/hosting.md) runs the
+  // self-contained server Next traces into .next/standalone. Only that build
+  // asks for it, so `next start` (local runs, the E2E suite) is unchanged.
+  // The trace root is the monorepo (the build runs in apps/web), so
+  // packages/core's files come along.
+  ...(process.env.NEXT_OUTPUT === "standalone"
+    ? { output: "standalone" as const, outputFileTracingRoot: path.join(process.cwd(), "../..") }
+    : {}),
   poweredByHeader: false,
   // The invitation postcard reads its fonts from disk at request time.
   outputFileTracingIncludes: { "/e/[token]/opengraph-image": ["./assets/invite/**"], "/e/[token]/card": ["./assets/invite/**"] },

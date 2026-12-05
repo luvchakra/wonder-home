@@ -39,8 +39,9 @@ const caveat = Caveat({
  *
  * Open Graph URLs must be absolute — a chat app fetching the card has no
  * page to resolve `/og.png` against — so `metadataBase` supplies the
- * origin. A preview deployment overrides it through `VERCEL_URL`, which is
- * what stops a preview's card silently pointing at production.
+ * origin. Each Cloud Run image is built with its own `NEXT_PUBLIC_SITE_URL`
+ * (test's cards point at test); a Vercel preview falls back to `VERCEL_URL`,
+ * which is what stops its card silently pointing at production.
  */
 const SITE = new URL(
   process.env.NEXT_PUBLIC_SITE_URL ??

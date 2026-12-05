@@ -9,7 +9,9 @@
  *
  * Fails closed: a Vercel Preview deployment counts as test even when
  * `WONDERHOME_ENV` was forgotten, so the only server that sends freely is
- * Vercel Production, or a local one nobody marked.
+ * Vercel Production, a Cloud Run service built for production, or a local
+ * one nobody marked. The Cloud Run image sets `WONDERHOME_ENV` itself
+ * (`apps/web/Dockerfile`, production unless built for test).
  */
 
 type Env = Record<string, string | undefined>;
@@ -25,6 +27,18 @@ export function deploymentEnvironment(env: Env = process.env): DeploymentEnviron
 
 export function isTestEnvironment(env: Env = process.env): boolean {
   return deploymentEnvironment(env) === "test";
+}
+
+/**
+ * Whether this is the hosted production server, as opposed to test, a
+ * preview, CI or someone's laptop: Vercel Production, or the Cloud Run
+ * service whose image was built with `WONDERHOME_ENV=production`. Used where
+ * production is stricter than development (the API description needs a
+ * session; sign-in returns to the one allow-listed origin).
+ */
+export function isHostedProduction(env: Env = process.env): boolean {
+  if (deploymentEnvironment(env) === "test") return false;
+  return env.VERCEL_ENV === "production" || (env.WONDERHOME_ENV ?? "").trim().toLowerCase() === "production";
 }
 
 /** A recipient as the allow-list compares it: an email lower-cased, a phone as "+" and its digits. */

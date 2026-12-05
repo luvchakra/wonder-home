@@ -30,7 +30,7 @@ export default async function AboutPage() {
   const { t, format } = locale;
 
   const latest = RELEASE_NOTES[0] ?? null;
-  const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? null;
+  const commit = (process.env.WONDERHOME_COMMIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA)?.slice(0, 7) ?? null;
   // The one release number: apps/web/package.json, shown as MAJOR.MINOR (1.0.0 -> "1.0"). 0.0.0 is the old placeholder.
   const [major, minor] = packageJson.version.split(".");
   const version = packageJson.version !== "0.0.0" ? `${major}.${minor}` : null;
