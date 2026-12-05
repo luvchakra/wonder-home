@@ -7,8 +7,8 @@
  * the settings store lives in the database, and a copied or edited store must
  * never be able to turn a test server into one that messages real people.
  *
- * Fails closed: a Vercel Preview deployment counts as test even when
- * `WONDERHOME_ENV` was forgotten, so the only server that sends freely is
+ * Fails closed: a Vercel Preview deployment, or the Cloud Run service
+ * `wonderhome-test`, counts as test even when `WONDERHOME_ENV` was forgotten, so the only server that sends freely is
  * Vercel Production, a Cloud Run service built for production, or a local
  * one nobody marked. The Cloud Run image sets `WONDERHOME_ENV` itself
  * (`apps/web/Dockerfile`, production unless built for test).
@@ -22,6 +22,9 @@ export function deploymentEnvironment(env: Env = process.env): DeploymentEnviron
   const named = (env.WONDERHOME_ENV ?? "").trim().toLowerCase();
   if (named === "test") return "test";
   if (env.VERCEL_ENV === "preview") return "test";
+  // Cloud Run names the service in K_SERVICE: the test service is test even
+  // if its WONDERHOME_ENV were lost (docs/hosting.md).
+  if ((env.K_SERVICE ?? "").trim() === "wonderhome-test") return "test";
   return "production";
 }
 
