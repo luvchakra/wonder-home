@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 
-import { requireDatabaseUrl, requireTestRef, testProjectRef } from "./lib.mjs";
+import { TEST_PROJECT_REF, requireDatabaseUrl, requireTestRef, testProjectRef } from "./lib.mjs";
 import { migrationFiles, pending, retargetSql } from "./migrate.mjs";
 
 test("the test project ref comes from the ref or the URL", () => {
@@ -36,6 +36,12 @@ test("the connection string must be the test project's, never production's", () 
   assert.throws(() => requireDatabaseUrl({}), /TEST_DATABASE_URL/);
   assert.throws(() => requireDatabaseUrl({ TEST_DATABASE_URL: conn("postgres.kqxndableyysxqhxiorz", "aws-0-ap-south-1.pooler.supabase.com") }), /production/);
   assert.throws(() => requireDatabaseUrl({ TEST_SUPABASE_PROJECT_REF: "testref", TEST_DATABASE_URL: conn("postgres.otherref", "host") }), /does not name/);
-  const ok = conn("postgres.testref", "aws-0-ap-south-1.pooler.supabase.com");
-  assert.equal(requireDatabaseUrl({ TEST_SUPABASE_PROJECT_REF: "testref", TEST_DATABASE_URL: ok }), ok);
+  // Some other Supabase project on the account, with nothing else set: refused.
+  assert.throws(() => requireDatabaseUrl({ TEST_DATABASE_URL: conn("postgres.otherref", "aws-0-ap-south-1.pooler.supabase.com") }), /other than wonderhome-test/);
+  assert.throws(() => requireDatabaseUrl({ TEST_DATABASE_URL: conn("postgres", "db.otherref.supabase.co") }), /other than wonderhome-test/);
+  const ok = conn(`postgres.${TEST_PROJECT_REF}`, "aws-0-ap-south-1.pooler.supabase.com");
+  assert.equal(requireDatabaseUrl({ TEST_DATABASE_URL: ok }), ok);
+  assert.equal(requireDatabaseUrl({ TEST_SUPABASE_URL: `https://${TEST_PROJECT_REF}.supabase.co`, TEST_DATABASE_URL: ok }), ok);
+  // A local Postgres for trying the scripts out is not a Supabase project.
+  assert.equal(requireDatabaseUrl({ TEST_DATABASE_URL: "postgresql:///wh_envtest" }), "postgresql:///wh_envtest");
 });

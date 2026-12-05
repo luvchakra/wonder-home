@@ -15,6 +15,8 @@
 import { execFileSync } from "node:child_process";
 
 export const PRODUCTION_PROJECT_REFS = ["kqxndableyysxqhxiorz"];
+/** The Supabase project `wonderhome-test` (ap-south-1), created by the owner on 2026-12-05. Not a secret. */
+export const TEST_PROJECT_REF = "nqadkrxwzivnpqtolloq";
 export const TEST_HOST = "https://test.home.wonderapps.biz";
 export const PRODUCTION_HOST = "https://home.wonderapps.biz";
 
@@ -46,6 +48,11 @@ export function requireDatabaseUrl(env = process.env) {
   if (PRODUCTION_PROJECT_REFS.some((ref) => url.includes(ref))) throw new Error("Refusing: TEST_DATABASE_URL points at the production project.");
   const ref = testProjectRef(env);
   if (ref && !url.includes(ref)) throw new Error(`Refusing: TEST_DATABASE_URL does not name the test project ${ref}.`);
+  // Any Supabase database must be wonderhome-test itself, whatever else is or is not set: a string for
+  // some other project on the account is refused. A local Postgres (no Supabase host) is still allowed.
+  if (/supabase\.(co|com)\b/.test(url) && !url.includes(TEST_PROJECT_REF)) {
+    throw new Error(`Refusing: TEST_DATABASE_URL is a Supabase database other than wonderhome-test (${TEST_PROJECT_REF}).`);
+  }
   return url;
 }
 
