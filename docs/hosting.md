@@ -74,12 +74,9 @@ Min instances stay at 0. Production is warm anyway from the 5-minute calls. A co
 - **With Cloudflare plus a Worker** in front of `run.app` instead of the load balancer: about US$2–3 a month. It needs `wonderapps.biz` DNS moved to Cloudflare and a proxy that rewrites the `Host` header.
 
 ## Where it is hosted (Vercel)
-Since October 2026 WonderHome lives in the Vercel account **Kunal** (team `kunals-projects-9f64757f`, `team_nGnxn1FrUI78kVpMm12R7FIF`, Hobby plan) — the account the Vercel connector is signed in to. The earlier teams (`wonder-team4`, `luvchakras-projects`) are history; older progress notes that name them are superseded.
+Checked through the Vercel connector on 2026-12-05: WonderHome is the project **`wonder-home`** (`prj_kQ8Yy1VUSvw8NncR9O0zMW72wHkz`, created 2026-11-22) in the team **WonderHomeTeam** (`wonder-home-team`, `team_t1QQKW2ZVb3jt7R1FcSkyelC`, Hobby plan). It serves `home.wonderapps.biz`, production from `main`; its deployment URLs end in `-wonder-home-team.vercel.app`. Call the connector with that `teamId`.
 
-| Vercel project | Id | Serves |
-|---|---|---|
-| `wonderhome` | `prj_wmkKrjqrezwGc8av9LEdjbcU46cO` | `home.wonderapps.biz` (this app, production from `main`) |
-| `wonder-apps` | `prj_eAN93HE8LG4URCWU0JlhBQtokWuM` | `wonderapps.biz`, `www.wonderapps.biz` |
+History, no longer where the app is served from: the team `kunals-projects-9f64757f` (`team_nGnxn1FrUI78kVpMm12R7FIF`) with projects `wonderhome` (`prj_wmkKrjqrezwGc8av9LEdjbcU46cO`) and `wonder-apps` (`prj_eAN93HE8LG4URCWU0JlhBQtokWuM`, `wonderapps.biz`), and before it `wonder-team4` and `luvchakras-projects`. Notes that name them are superseded. Where `wonderapps.biz` itself is served from now was not checked.
 
 ## Environments (2026-11-25)
 
@@ -88,9 +85,8 @@ Since October 2026 WonderHome lives in the Vercel account **Kunal** (team `kunal
 | **production** | `home.wonderapps.biz` | Production | `main` | Supabase `wonderhome` (`kqxndableyysxqhxiorz`, ap-south-1) | Platform admin in that database |
 | **test** | `test.home.wonderapps.biz` | Preview (branch-scoped variables) | `test`, deployed only when pushed | Supabase `wonderhome-test` (ap-south-1) | Platform admin in that database, test credentials only |
 
-Both are the one Vercel project `wonderhome`. Test is marked `WONDERHOME_ENV=test`, shows a **TEST** badge and sends only to `WONDERHOME_TEST_RECIPIENTS`. How to migrate, seed and reset it: `docs/test-environment.md`.
+Both are the one Vercel project `wonder-home`. Test is marked `WONDERHOME_ENV=test`, shows a **TEST** badge and sends only to `WONDERHOME_TEST_RECIPIENTS`. How to migrate, seed and reset it: `docs/test-environment.md`.
 
-New deployment URLs end in `-kunals-projects-9f64757f.vercel.app`. Deployments made before the move still end in `-wonder-team4.vercel.app`; that is the old team's URL slug, not a second team. Call the Vercel connector **without** a `teamId`/`slug` — it then works against this team, the account's default; naming the team explicitly is refused with 403 until the connector is re-authorized for that scope. The live database is Supabase project `wonderhome` (`kqxndableyysxqhxiorz`, ap-south-1).
 
 
 ## Configuration lives in Platform admin

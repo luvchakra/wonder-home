@@ -166,8 +166,8 @@ The user guide is for signed-in members only.
 - Scheduled and batch work runs on GitHub Actions (`background-jobs.yml`); Vercel keeps delivery, people's requests and webhooks, and takes a step back when its heartbeat goes stale (`docs/background-jobs.md`).
 - Two environments, both on Vercel (owner, 2026-12-05: "i will stay with vercel hobby for now"): **production** (`main`, `home.wonderapps.biz`, Supabase `wonderhome`) and **test** (Preview of the same project on branch `test`, `test.home.wonderapps.biz`, Supabase `wonderhome-test`, `nqadkrxwzivnpqtolloq`; `docs/test-environment.md`). Never "staging".
 - **Google Cloud Run is ready but off**: the image, `deploy-cloud-run.yml` and the setup script are merged, and every run skips until the owner runs the setup and saves the repository variables. Nothing is served from it. Detail: `docs/hosting.md`.
-- Vercel team `kunals-projects-9f64757f` (Hobby). Projects: `wonderhome` (`prj_wmkKrjqrezwGc8av9LEdjbcU46cO`, serves `home.wonderapps.biz`, production from `main`); `wonder-apps` (`prj_eAN93HE8LG4URCWU0JlhBQtokWuM`, `wonderapps.biz`). Table and history: `docs/hosting.md`.
-- Call the Vercel connector without `teamId`/`slug`; naming the team returns 403 until it is re-authorised.
+- Vercel project `wonder-home` (`prj_kQ8Yy1VUSvw8NncR9O0zMW72wHkz`) in team WonderHomeTeam (`wonder-home-team`, `team_t1QQKW2ZVb3jt7R1FcSkyelC`, Hobby): serves `home.wonderapps.biz`, production from `main` (checked 2026-12-05). The older `kunals-projects` ids are history: `docs/hosting.md`.
+- Call the Vercel connector with that `teamId`; without it the connector may answer for another account and report the project as not found.
 
 ## Build-slot budget (Vercel's daily deployment cap)
 Vercel allows 100 deployments a day, and every deployment it creates counts, including one `scripts/vercel-should-build.sh` cancels. At the cap, production is refused too.
