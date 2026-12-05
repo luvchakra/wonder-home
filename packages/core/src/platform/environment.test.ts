@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { deploymentEnvironment, isTestEnvironment, normaliseRecipient, outboundAllowed, testRecipients } from "./environment";
+import { deploymentEnvironment, isHostedProduction, isTestEnvironment, normaliseRecipient, outboundAllowed, testRecipients } from "./environment";
 
 describe("deployment environment", () => {
+  it("knows the hosted production server on Vercel and on Cloud Run", () => {
+    expect(isHostedProduction({ VERCEL_ENV: "production" })).toBe(true);
+    expect(isHostedProduction({ WONDERHOME_ENV: "production", K_SERVICE: "wonderhome" })).toBe(true);
+    expect(isHostedProduction({ WONDERHOME_ENV: "test", K_SERVICE: "wonderhome-test" })).toBe(false);
+    expect(isHostedProduction({ VERCEL_ENV: "preview" })).toBe(false);
+    expect(isHostedProduction({})).toBe(false);
+  });
+
   it("is production unless marked test", () => {
     expect(deploymentEnvironment({})).toBe("production");
     expect(deploymentEnvironment({ VERCEL_ENV: "production" })).toBe("production");

@@ -41,5 +41,8 @@ describe("what crawlers and anonymous callers may read", () => {
     expect(apiDocsNeedSession({ VERCEL_ENV: "production" })).toBe(true);
     expect(apiDocsNeedSession({ VERCEL_ENV: "preview" })).toBe(false);
     expect(apiDocsNeedSession({})).toBe(false);
+    // Cloud Run: the image says which environment it was built for.
+    expect(apiDocsNeedSession({ WONDERHOME_ENV: "production", K_SERVICE: "wonderhome" })).toBe(true);
+    expect(apiDocsNeedSession({ WONDERHOME_ENV: "test", K_SERVICE: "wonderhome-test" })).toBe(false);
   });
 });

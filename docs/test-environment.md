@@ -4,7 +4,7 @@ A full WonderHome, completely separate from production (owner, 2026-11-25: "not 
 
 | | Production | Test |
 |---|---|---|
-| Web | Vercel `wonderhome`, Production, branch `main` | same Vercel project, **Preview** environment, long-lived branch `test` |
+| Web | Vercel `wonderhome`, Production, branch `main` (Cloud Run `wonderhome` after the cutover) | Cloud Run service `wonderhome-test`, asia-south1, deployed from the long-lived branch `test` (`docs/hosting.md`; owner, 2026-12-05) |
 | URL | `home.wonderapps.biz` | `test.home.wonderapps.biz` |
 | Database | Supabase `wonderhome` (`kqxndableyysxqhxiorz`, ap-south-1) | Supabase `wonderhome-test` (ap-south-1) |
 | Platform admin settings | in the production database | in the test database: its own, separate |
@@ -16,13 +16,13 @@ A full WonderHome, completely separate from production (owner, 2026-11-25: "not 
 
 ## The guard: a test server never messages a real person
 
-`packages/core/src/platform/environment.ts`. A server is **test** when `WONDERHOME_ENV=test`, or when it is any Vercel Preview deployment (fails closed if the variable is forgotten). Both are read from the deployment's own variables, never from Platform admin, so the settings store cannot switch it off.
+`packages/core/src/platform/environment.ts`. A server is **test** when `WONDERHOME_ENV=test` (the Cloud Run test image sets it itself), or when it is any Vercel Preview deployment (fails closed if the variable is forgotten). Both are read from the deployment's own variables, never from Platform admin, so the settings store cannot switch it off.
 
 On test:
 - **Email** (`email/mailer.ts`, every mail WonderHome sends): only to an address on `WONDERHOME_TEST_RECIPIENTS`; anything else is refused as `rejected` and logged without the address.
 - **WhatsApp** (`notifications/whatsapp.ts`: reminders, replies, choices): only to a number on the list.
 - **Push** (`notifications/deliver.ts`): only to devices of a member whose account email is on the list.
-- `WONDERHOME_TEST_RECIPIENTS`: comma-separated emails and E.164 numbers, a Vercel Preview variable for branch `test`. Empty (the default) means nobody.
+- `WONDERHOME_TEST_RECIPIENTS`: comma-separated emails and E.164 numbers, Secret Manager `test-recipients` on Cloud Run. Empty (the default) means nobody.
 - A **TEST** badge sits at the top of every screen (`apps/web/app/_components/test-environment-badge.tsx`); production renders nothing.
 
 ## Settings for test (Platform admin on test.home.wonderapps.biz)
@@ -36,20 +36,21 @@ Each database has its own Platform admin store, so test starts empty. Save only 
 - **Background jobs → Scheduler key**: Generate new key. pg_cron on test sends it; until it exists the hourly schedules send nothing.
 - Leave **GitHub delivery-clock token** empty: the test project never dispatches GitHub.
 
-## Vercel (Preview, branch `test`)
+## The test web: Cloud Run `wonderhome-test` (owner, 2026-12-05)
 
-| Variable | Value |
+It was planned as a Vercel Preview of branch `test`. It now runs on Google Cloud Run instead (`docs/hosting.md`, "Moving to Google Cloud Run"). A push to `test` builds an image with the test project's public values (the `TEST_SUPABASE_URL` and `TEST_SUPABASE_PUBLISHABLE_KEY` secrets) and `WONDERHOME_ENV=test`, then deploys it through `.github/workflows/deploy-cloud-run.yml`, at most one instance.
+
+| Setting | Where |
 |---|---|
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | the test project's |
-| `CRON_SECRET` | its own random value |
-| `WONDERHOME_ENV` | `test` |
-| `NEXT_PUBLIC_SITE_URL` | `https://test.home.wonderapps.biz` |
-| `WONDERHOME_PLATFORM_ADMINS` | the owner's email `:owner` |
-| `WONDERHOME_TEST_RECIPIENTS` | the testers' emails and numbers |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL=https://test.home.wonderapps.biz`, `WONDERHOME_ENV=test` | set by the workflow (the image and the service) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Secret Manager `test-supabase-service-role-key` |
+| `CRON_SECRET` | Secret Manager `test-cron-secret` (its own random value) |
+| `WONDERHOME_PLATFORM_ADMINS` | Secret Manager `test-platform-admins` (the owner's email `:owner`) |
+| `WONDERHOME_TEST_RECIPIENTS` | Secret Manager `test-recipients` (the testers' emails and numbers) |
 
-The domain `test.home.wonderapps.biz` is assigned to branch `test` (Vercel → Domains), with a DNS CNAME `test.home` → `cname.vercel-dns.com`.
+Only `wonderhome-test-run` can read those secrets. `test.home.wonderapps.biz` reaches the service through the shared load balancer: an `A` record to its IP, plus the certificate's `_acme-challenge` CNAME. In Supabase `wonderhome-test` → Authentication → URL Configuration, the Site URL is `https://test.home.wonderapps.biz` and `https://test.home.wonderapps.biz/**` is a redirect URL.
 
-**Build slots.** `vercel.json` deploys only `main` and `test` (`"**": false`), and `scripts/vercel-should-build.sh` skips any other branch as a second lock. `test` deploys only when someone pushes it, never per PR. To update it: `git push origin origin/main:test` (one deployment), and only when a test run needs the newer code. Count the day's deployments first (CLAUDE.md, "Build-slot budget").
+**Deploying test.** `git push origin origin/main:test` deploys the newest `main` to test. It no longer uses a Vercel build slot: `vercel.json` stops deploying `test`.
 
 ## Migrate, seed, reset
 
