@@ -11,6 +11,14 @@ describe("deployment environment", () => {
     expect(isHostedProduction({})).toBe(false);
   });
 
+  it("treats the Cloud Run test service as test even without WONDERHOME_ENV", () => {
+    expect(deploymentEnvironment({ K_SERVICE: "wonderhome-test" })).toBe("test");
+    expect(deploymentEnvironment({ K_SERVICE: "wonderhome-test", WONDERHOME_ENV: "production" })).toBe("test");
+    expect(isHostedProduction({ K_SERVICE: "wonderhome-test", WONDERHOME_ENV: "production" })).toBe(false);
+    expect(outboundAllowed("+919999999999", { K_SERVICE: "wonderhome-test" })).toBe(false);
+    expect(deploymentEnvironment({ K_SERVICE: "wonderhome", WONDERHOME_ENV: "production" })).toBe("production");
+  });
+
   it("is production unless marked test", () => {
     expect(deploymentEnvironment({})).toBe("production");
     expect(deploymentEnvironment({ VERCEL_ENV: "production" })).toBe("production");

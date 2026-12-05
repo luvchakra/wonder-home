@@ -186,6 +186,19 @@ jobs:
           echo "CANDIDATE_URL=$(jq -r '.status.traffic[] | select(.tag=="candidate") | .url' <<<"$described")" >> "$GITHUB_ENV"
           echo "REVISION=$(jq -r '.status.latestCreatedRevisionName' <<<"$described")" >> "$GITHUB_ENV"
 
+      - name: Test never runs as production
+        if: env.ENVIRONMENT == 'test'
+        run: |
+          set -euo pipefail
+          # The send guard (platform/environment.ts) reads WONDERHOME_ENV at
+          # request time; the test service must carry it, or stop here.
+          value=$(gcloud run services describe "$SERVICE" --region "$REGION" --format=json \
+            | jq -r '.spec.template.spec.containers[0].env[] | select(.name=="WONDERHOME_ENV") | .value')
+          if [ "$value" != "test" ]; then
+            echo "::error::Revision $REVISION has WONDERHOME_ENV='$value', not 'test'. It takes no traffic."
+            exit 1
+          fi
+
       - name: Health check the candidate
         run: |
           set -uo pipefail

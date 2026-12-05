@@ -39,7 +39,7 @@ Decision (owner, 2026-12-05: "Cloud Run"): the web app leaves Vercel for **Googl
 1. The `_acme-challenge` CNAME is in place, and `gcloud certificate-manager certificates describe wonderhome-<prod|test>-cert` shows `ACTIVE`.
 2. The service's `run.app` URL is green: `/api/v1/health/ready` answers 200, sign-in works, and `node scripts/ui-check.mjs` passes.
 3. Replace the host's Vercel record with an `A` record to the load balancer IP, TTL 60. Check over the domain.
-4. Production only: in the same PR, remove `crons` from `vercel.json`, because pg_cron now makes those calls (see below).
+4. Production only: add the pg_cron schedule for the two daily routes, and in the same PR remove `crons` from `vercel.json` (see below).
 
 **Rollback**: point the record back at Vercel (`cname.vercel-dns.com`). Vercel keeps the project for at least a week after production moves.
 
@@ -64,9 +64,14 @@ The cheaper path is a follow-up: move the `after()` work onto the delivery clock
 
 Min instances stay at 0. Production is warm anyway from the 5-minute calls. A cold start (an image of about 130 MB of traced server) answered its first request in 1.6 s in a local container; the Cloud Run figure is recorded in the progress note once measured.
 
-### Daily calls that were Vercel Cron
+### Daily calls on Vercel Cron
 
-`/api/v1/platform/retention` (03:00 UTC) and `/api/v1/platform/webhook-delivery` (03:30 UTC) were Vercel crons. Migration `20261205120000_daily_jobs_on_pg_cron.sql` has pg_cron call them at 03:05 and 03:35 UTC with the scheduler key, like every other pg_cron call. While both run, the second call finds nothing to do. The `crons` entry in `vercel.json` goes at the production cutover.
+`vercel.json` keeps the two daily crons (`/api/v1/platform/retention`, `/api/v1/platform/webhook-delivery`). A pg_cron migration for them was written, then removed unapplied when the move was called off, so the routes are not double-scheduled. A real cutover adds it back and removes the Vercel crons in the same step.
+
+### Cost, as found (owner chose Vercel, 2026-12-05)
+- **As designed**, with CPU always allocated and a load balancer: about US$80 a month. This is set by the `after()` work: pg_cron's 5-minute calls keep production billing all day.
+- **Lean**: move the `after()` work to the `jobs` queue or the delivery clock (about 1–1.5 sessions), switch to request-based billing, and keep the load balancer. About US$20 a month.
+- **With Cloudflare plus a Worker** in front of `run.app` instead of the load balancer: about US$2–3 a month. It needs `wonderapps.biz` DNS moved to Cloudflare and a proxy that rewrites the `Host` header.
 
 ## Where it is hosted (Vercel)
 Since October 2026 WonderHome lives in the Vercel account **Kunal** (team `kunals-projects-9f64757f`, `team_nGnxn1FrUI78kVpMm12R7FIF`, Hobby plan) — the account the Vercel connector is signed in to. The earlier teams (`wonder-team4`, `luvchakras-projects`) are history; older progress notes that name them are superseded.
