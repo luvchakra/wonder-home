@@ -24,3 +24,8 @@ Typecheck; ESLint on the changed web files; vitest on platform, notifications an
 - Then: run **Test environment database** with seed, push the `test` branch once, save test-only settings in its Platform admin (Scheduler key: Generate), and finish #641 against it.
 
 No test data was created in this session.
+
+## Update, 2026-12-05
+- The owner created Supabase `wonderhome-test` (`nqadkrxwzivnpqtolloq`); the scripts accept only that project (#647).
+- Web hosting for test was moved to Cloud Run in #646 and moved back the same day (owner: "i will stay with vercel hobby for now"): `vercel.json` and `scripts/vercel-should-build.sh` deploy `main` and `test` again, and the docs describe the Vercel Preview. Cloud Run stays merged but off (`docs/hosting.md`).
+- Still open: the four GitHub secrets, the Vercel Preview variables and domain for branch `test`, the Supabase Auth URLs on the test project; then migrate, seed, push `test`, and #641.

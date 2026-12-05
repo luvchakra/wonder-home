@@ -117,7 +117,7 @@ Targets are in `TECH-STACK-AND-NFR.md`. P0 security and authorisation tests are 
 - `scripts/test-setup-counts-rls.mjs` fails if a policy still uses a per-row helper.
 
 ## Performance: what every change keeps
-Production runs beside the database (Vercel `bom1`, moving to Cloud Run asia-south1; Supabase ap-south-1). A page is as slow as its longest chain of awaits plus its slowest query.
+Production runs beside the database (Vercel `bom1`, Supabase ap-south-1). A page is as slow as its longest chain of awaits plus its slowest query.
 - **One wave, not a chain.** Start every independent read in one `Promise.all`. A plan check starts alongside the read it gates; drop the read's result if the check refuses (`_lib/agenda.ts`).
 - **Read a thing once per request.** An agenda returns the rows it assessed; pages reuse them. Share per-render data through React `cache()`.
 - **One call for many counts.** Reads that always go together become one security-invoker RPC (like `public.household_setup_counts`).
@@ -164,13 +164,12 @@ The user guide is for signed-in members only.
 
 ## Where it is hosted
 - Scheduled and batch work runs on GitHub Actions (`background-jobs.yml`); Vercel keeps delivery, people's requests and webhooks, and takes a step back when its heartbeat goes stale (`docs/background-jobs.md`).
-- **Moving to Google Cloud Run** (owner, 2026-12-05): services `wonderhome` (from `main`) and `wonderhome-test` (from `test`) in asia-south1, deployed by `deploy-cloud-run.yml`; test first, production only when the coordinator says. Detail, costs and rollback: `docs/hosting.md`.
-- Two environments: **production** (`main`, `home.wonderapps.biz`, Supabase `wonderhome`; Vercel until the cutover) and **test** (Cloud Run `wonderhome-test` from branch `test`, `test.home.wonderapps.biz`, Supabase `wonderhome-test`; `docs/test-environment.md`). Never "staging".
+- Two environments, both on Vercel (owner, 2026-12-05: "i will stay with vercel hobby for now"): **production** (`main`, `home.wonderapps.biz`, Supabase `wonderhome`) and **test** (Preview of the same project on branch `test`, `test.home.wonderapps.biz`, Supabase `wonderhome-test`, `nqadkrxwzivnpqtolloq`; `docs/test-environment.md`). Never "staging".
+- **Google Cloud Run is ready but off**: the image, `deploy-cloud-run.yml` and the setup script are merged, and every run skips until the owner runs the setup and saves the repository variables. Nothing is served from it. Detail: `docs/hosting.md`.
 - Vercel team `kunals-projects-9f64757f` (Hobby). Projects: `wonderhome` (`prj_wmkKrjqrezwGc8av9LEdjbcU46cO`, serves `home.wonderapps.biz`, production from `main`); `wonder-apps` (`prj_eAN93HE8LG4URCWU0JlhBQtokWuM`, `wonderapps.biz`). Table and history: `docs/hosting.md`.
 - Call the Vercel connector without `teamId`/`slug`; naming the team returns 403 until it is re-authorised.
 
 ## Build-slot budget (Vercel's daily deployment cap)
-Applies while production is on Vercel; it goes at the Cloud Run cutover.
 Vercel allows 100 deployments a day, and every deployment it creates counts, including one `scripts/vercel-should-build.sh` cancels. At the cap, production is refused too.
 1. Create no deployment you don't need. `vercel.json` `git.deploymentEnabled` deploys only `main` and `test` (pushed by hand, never per PR); keep it that way. Previews stay off unless someone will open one. Only one Vercel project may link to this repo.
 2. One merge to `main` is one production deploy: merge in larger pieces, squash. Never open a docs-only PR while a code PR is open or about to open.

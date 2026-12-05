@@ -11,7 +11,7 @@
       "claude/**": false,
       "feature/**": false,
       "main": true,
-      "test": false
+      "test": true
     }
   },
   "regions": [

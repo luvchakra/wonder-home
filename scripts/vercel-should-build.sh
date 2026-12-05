@@ -32,13 +32,14 @@ DOCS_ONLY_PATHS=(
 build() { echo "Building: $1"; exit 1; }
 skip()  { echo "Skipping build: $1"; exit 0; }
 
-# Only main (production, until it moves to Cloud Run) ever builds on Vercel.
-# The test environment runs on Cloud Run since 2026-12-05 (docs/hosting.md).
+# Only main (production) and test (the test environment, a Preview deployment
+# of the same project; docs/test-environment.md) ever build. The owner stays on
+# Vercel for now (2026-12-05); Cloud Run is ready but off (docs/hosting.md).
 # vercel.json's `git.deploymentEnabled` already keeps every other branch from
 # deploying; this is the second lock, in case a deployment is created anyway.
 ref="${VERCEL_GIT_COMMIT_REF:-}"
-if [ -n "$ref" ] && [ "$ref" != "main" ]; then
-  skip "branch $ref is not main"
+if [ -n "$ref" ] && [ "$ref" != "main" ] && [ "$ref" != "test" ]; then
+  skip "branch $ref is neither main nor test"
 fi
 
 # No parent commit to compare against (first commit, or a clone too shallow to
