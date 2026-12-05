@@ -4,7 +4,7 @@ A full WonderHome, completely separate from production (owner, 2026-11-25: "not 
 
 | | Production | Test |
 |---|---|---|
-| Web | Vercel `wonderhome`, Production, branch `main` | same Vercel project, **Preview** environment, long-lived branch `test` |
+| Web | Vercel `wonder-home`, Production, branch `main` | same Vercel project, **Preview** environment, long-lived branch `test` |
 | URL | `home.wonderapps.biz` | `test.home.wonderapps.biz` |
 | Database | Supabase `wonderhome` (`kqxndableyysxqhxiorz`, ap-south-1) | Supabase `wonderhome-test` (ap-south-1) |
 | Platform admin settings | in the production database | in the test database: its own, separate |
@@ -40,7 +40,7 @@ Each database has its own Platform admin store, so test starts empty. Save only 
 
 The owner stays on Vercel Hobby for now (2026-12-05). Cloud Run for test is built but off (`docs/hosting.md`, "Google Cloud Run: ready but off").
 
-Vercel → project `wonderhome` → Settings → Environment Variables → **Preview**, branch `test`:
+Vercel → team WonderHomeTeam → project `wonder-home` → Settings → Environment Variables → **Preview**, branch `test`:
 
 | Variable | Value |
 |---|---|
@@ -50,6 +50,8 @@ Vercel → project `wonderhome` → Settings → Environment Variables → **Pre
 | `NEXT_PUBLIC_SITE_URL` | `https://test.home.wonderapps.biz` |
 | `WONDERHOME_PLATFORM_ADMINS` | the owner's email `:owner` |
 | `WONDERHOME_TEST_RECIPIENTS` | the testers' emails and numbers |
+
+**Never deploy `test` before `SUPABASE_SERVICE_ROLE_KEY` is set for branch `test`.** A Preview variable with no branch applies to every branch, so until the branch-scoped one exists a `test` deployment would run with the generic Preview value, which is production's service-role key (found 2026-12-05). The same goes for any other secret that only has a generic Preview value.
 
 The domain `test.home.wonderapps.biz` is assigned to branch `test` (Vercel → Domains), with a DNS CNAME `test.home` → `cname.vercel-dns.com`. In Supabase `wonderhome-test` → Authentication → URL Configuration, the Site URL is `https://test.home.wonderapps.biz` and `https://test.home.wonderapps.biz/**` is a redirect URL.
 
