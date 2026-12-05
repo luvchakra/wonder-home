@@ -2,7 +2,9 @@
 
 Reference detail moved verbatim from CLAUDE.md (2026-10-24, token-economy pass). Summary rules stay in `CLAUDE.md` under *Where it is hosted*.
 
-## Moving to Google Cloud Run (owner, 2026-12-05)
+## Google Cloud Run: ready but off (owner, 2026-12-05)
+
+**Status.** The owner decided the same day to stay on Vercel Hobby for now ("i will stay with vercel hobby for now"). Production and test are both served by Vercel (see "Environments" below). Everything in this section is built and merged but serves nothing: `deploy-cloud-run.yml` skips every run until the owner runs `scripts/cloud-run/setup.sh` and saves the repository variables. It stays as the plan for when the move happens; read it as "how it would work", not "how it works".
 
 Decision (owner, 2026-12-05: "Cloud Run"): the web app leaves Vercel for **Google Cloud Run**, one Google Cloud project, two services, both in **asia-south1 (Mumbai)** beside Supabase ap-south-1. Why: Vercel Hobby's limits (the Fluid CPU pause, 100 deployments a day) and Hobby being non-commercial, with Razorpay plans coming; Google's US$300 credit and Cloud Run's free monthly allowance.
 
@@ -66,7 +68,7 @@ Min instances stay at 0. Production is warm anyway from the 5-minute calls. A co
 
 `/api/v1/platform/retention` (03:00 UTC) and `/api/v1/platform/webhook-delivery` (03:30 UTC) were Vercel crons. Migration `20261205120000_daily_jobs_on_pg_cron.sql` has pg_cron call them at 03:05 and 03:35 UTC with the scheduler key, like every other pg_cron call. While both run, the second call finds nothing to do. The `crons` entry in `vercel.json` goes at the production cutover.
 
-## Where it was hosted until the move (Vercel)
+## Where it is hosted (Vercel)
 Since October 2026 WonderHome lives in the Vercel account **Kunal** (team `kunals-projects-9f64757f`, `team_nGnxn1FrUI78kVpMm12R7FIF`, Hobby plan) — the account the Vercel connector is signed in to. The earlier teams (`wonder-team4`, `luvchakras-projects`) are history; older progress notes that name them are superseded.
 
 | Vercel project | Id | Serves |
