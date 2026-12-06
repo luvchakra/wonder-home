@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { activeNavKey, PRIMARY_NAVIGATION } from "./primary-navigation";
+import { activeNavKey, PRIMARY_NAVIGATION, SIDEBAR_AREAS } from "./primary-navigation";
 
 describe("primary navigation", () => {
   it("exposes the five information areas from the UI spec, in order", () => {
@@ -11,6 +11,10 @@ describe("primary navigation", () => {
       "family",
       "more",
     ]);
+  });
+
+  it("leaves More out of the desktop sidebar only", () => {
+    expect(SIDEBAR_AREAS.map((item) => item.key)).toEqual(["home", "calendar", "ai", "family"]);
   });
 
   it("treats the root path as Home", () => {

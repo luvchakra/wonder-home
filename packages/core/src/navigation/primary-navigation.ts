@@ -61,6 +61,14 @@ export const PRIMARY_NAVIGATION: readonly PrimaryNavItem[] = [
 ] as const;
 
 /**
+ * The desktop sidebar lists four of the five areas: no "More" (owner,
+ * 2026-12-06). Everything More opens is already on screen there: every
+ * domain in the Household list, Settings at the foot, and Help, About and
+ * Sign out in the profile card. The phone's tab bar keeps all five.
+ */
+export const SIDEBAR_AREAS: readonly PrimaryNavItem[] = PRIMARY_NAVIGATION.filter((item) => item.key !== "more");
+
+/**
  * Resolves the active primary area for a pathname. The deepest matching item
  * wins so that `/more/bills` keeps "More" active rather than falling back to Home.
  */
