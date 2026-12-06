@@ -26,6 +26,7 @@ import type { ComponentType } from "react";
 import { cn } from "../../lib/cn";
 import {
   PRIMARY_NAVIGATION,
+  SIDEBAR_AREAS,
   type PrimaryNavItem,
   type PrimaryNavKey,
 } from "../../navigation/primary-navigation";
@@ -114,7 +115,7 @@ export function PrimaryNav({ active, variant, secondary = [], pathname, labels, 
     const settings = secondary.find((item) => item.key === "settings");
     const currentHref = currentNavHref(pathname, secondary);
 
-    // The mark and bell, the five areas, then the household list, which
+    // The mark and bell, the areas (no More), then the household list, which
     // scrolls on its own between them and the pinned card at the foot when the
     // window is shorter than the list, so every area stays reachable (rule 6).
     return (
@@ -131,9 +132,9 @@ export function PrimaryNav({ active, variant, secondary = [], pathname, labels, 
         </div>
 
         <ul className="shrink-0 space-y-0.5 px-3">
-          {PRIMARY_NAVIGATION.map((item) => {
+          {SIDEBAR_AREAS.map((item) => {
             const Icon = ICONS[item.icon];
-            const isActive = item.key === active && !(item.key === "more" && pathname && pathname !== "/more");
+            const isActive = item.key === active;
             return (
               <li key={item.key}>
                 <SidebarAreaLink href={item.href} icon={Icon} label={labelOf(item)} active={isActive} />
