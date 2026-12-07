@@ -3,6 +3,8 @@ import { Caveat, Sora } from "next/font/google";
 import { connection } from "next/server";
 
 import { TAGLINE } from "@wonderhome/core/brand/mark";
+import { TEST_APP_SHORT_NAME } from "@wonderhome/core/brand/test-icons";
+import { isTestEnvironment } from "@wonderhome/core/platform/environment";
 import { InstallPromptCapture } from "@wonderhome/core/shell/install-prompt-capture";
 import { LiveTalkProvider } from "@wonderhome/core/ui/live-talk";
 
@@ -102,7 +104,9 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     images: ["/og.png"],
   },
-  appleWebApp: { capable: true, title: "WonderHome", statusBarStyle: "default" },
+  // iOS names a home-screen app from this, not the manifest: the test
+  // environment's install says so under its TEST-marked icon.
+  appleWebApp: { capable: true, title: isTestEnvironment() ? TEST_APP_SHORT_NAME : "WonderHome", statusBarStyle: "default" },
   // Next writes `mobile-web-app-capable` for `capable`; older iOS only reads
   // Apple's own name, so it is written too (story 00-011).
   other: { "apple-mobile-web-app-capable": "yes" },
