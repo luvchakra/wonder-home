@@ -1,0 +1,26 @@
+{
+  "mcpServers": {
+    "supabase-prod": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@supabase/mcp-server-supabase@0.21.0",
+        "--project-ref=${SUPABASE_PROD_REF:-kqxndableyysxqhxiorz}"
+      ],
+      "env": {
+        "SUPABASE_ACCESS_TOKEN": "${SUPABASE_ACCESS_TOKEN}"
+      }
+    },
+    "supabase-test": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@supabase/mcp-server-supabase@0.21.0",
+        "--project-ref=${SUPABASE_TEST_REF:-nqadkrxwzivnpqtolloq}"
+      ],
+      "env": {
+        "SUPABASE_ACCESS_TOKEN": "${SUPABASE_ACCESS_TOKEN}"
+      }
+    }
+  }
+}
