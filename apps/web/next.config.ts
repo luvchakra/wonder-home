@@ -2,6 +2,8 @@ import path from "node:path";
 
 import type { NextConfig } from "next";
 
+import { testIconRewrites } from "@wonderhome/core/brand/test-icons";
+import { isTestEnvironment } from "@wonderhome/core/platform/environment";
 import { publicFileCacheHeaders } from "@wonderhome/core/security/cache-policy";
 import { MEMBERS_ROBOTS_META } from "@wonderhome/core/security/exposure";
 import { securityHeaders } from "@wonderhome/core/security/headers";
@@ -60,6 +62,12 @@ const nextConfig: NextConfig = {
       { source: "/household/address", destination: "/settings?tab=household#address", permanent: true },
       { source: "/household/activity", destination: "/settings?tab=household#activity", permanent: true },
     ];
+  },
+  // On the test environment the icons and manifest carry a TEST band, so an
+  // installed test app reads apart from the real one (brand/test-icons.ts).
+  // Production gets no rewrites and serves exactly the files it did.
+  async rewrites() {
+    return { beforeFiles: testIconRewrites(isTestEnvironment()), afterFiles: [], fallback: [] };
   },
   async headers() {
     // The user guide is for signed-in members: never stored by a shared

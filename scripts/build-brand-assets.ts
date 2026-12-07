@@ -36,6 +36,12 @@ import {
   WORDMARK_LETTERS,
   TAGLINE,
 } from "../packages/core/src/brand/mark.ts";
+import {
+  TEST_APP_NAME,
+  TEST_APP_SHORT_NAME,
+  TEST_BAND_COLOR,
+  TEST_ICON_DIR,
+} from "../packages/core/src/brand/test-icons.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC = join(ROOT, "apps", "web", "public");
@@ -52,8 +58,8 @@ type Scheme = "light" | "dark";
  * `padding` is in viewBox units, and is the only difference between an icon
  * meant to be shown whole and a maskable one a launcher may crop.
  */
-function markSvg(options: { scheme: Scheme; padding?: number }): string {
-  const { padding = 0 } = options;
+function markSvg(options: { scheme: Scheme; padding?: number; test?: boolean }): string {
+  const { padding = 0, test = false } = options;
   const span = VIEW_BOX + padding * 2;
   const tile = GRADIENTS.tile;
 
@@ -70,9 +76,35 @@ function markSvg(options: { scheme: Scheme; padding?: number }): string {
   </defs>
   ${background}
   <path d="${HOUSE_PATH}" fill="#ffffff"/>
-  <path d="${HEART_PATH}" fill="url(#tile)"/>
+  <path d="${HEART_PATH}" fill="url(#tile)"/>${test ? testBand(padding, span) : ""}
 </svg>
 `;
+}
+
+/**
+ * The test environment's marker: a band across the foot of the tile reading
+ * TEST (brand/test-icons.ts). The letters are drawn as strokes, not text, so
+ * the PNGs do not depend on the fonts of the machine that renders them and
+ * `--check` stays byte-stable in CI. Kept inside the maskable safe zone.
+ */
+function testBand(padding: number, span: number): string {
+  const top = 51;
+  const bottom = 60;
+  const mid = (top + bottom) / 2;
+  const width = 6;
+  const gap = 2.5;
+  const left = (VIEW_BOX - (width * 4 + gap * 3)) / 2;
+  const letter = (shape: "T" | "E" | "S", x: number): string => {
+    const r = x + width;
+    if (shape === "T") return `M${x} ${top + 1}H${r}M${x + width / 2} ${top + 1}V${bottom}`;
+    if (shape === "E") return `M${r} ${top + 1}H${x + 1}V${bottom - 1}H${r}M${x + 1} ${mid}H${r - 1}`;
+    return `M${r} ${top + 1}H${x + 1}V${mid}H${r - 1}V${bottom - 1}H${x}`;
+  };
+  const letters = (["T", "E", "S", "T"] as const).map((shape, i) => letter(shape, left + i * (width + gap))).join("");
+  return `
+  <clipPath id="band"><rect x="${-padding}" y="${-padding}" width="${span}" height="${span}" rx="${span * 0.2237}"/></clipPath>
+  <rect x="${-padding}" y="47" width="${span}" height="${span - padding - 47}" fill="${TEST_BAND_COLOR}" clip-path="url(#band)"/>
+  <path d="${letters}" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="miter"/>`;
 }
 
 
@@ -192,10 +224,33 @@ async function build(): Promise<Asset[]> {
   // shown on the user's own wallpaper — so it is the light tile, full bleed.
   add("apple-touch-icon.png", await png(markSvg({ scheme: "light" }), 180));
 
+  // The test environment's copies, marked TEST (brand/test-icons.ts); a test
+  // server serves these in place of the ones above.
+  for (const scheme of ["light", "dark"] as Scheme[]) {
+    const tile = markSvg({ scheme, test: true });
+    const maskable = markSvg({ scheme, padding: VIEW_BOX * 0.14, test: true });
+    const suffix = scheme === "light" ? "" : "-dark";
+    add(`${TEST_ICON_DIR}/icon${suffix}.svg`, tile);
+    add(`${TEST_ICON_DIR}/icon-192${suffix}.png`, await png(tile, 192));
+    add(`${TEST_ICON_DIR}/icon-512${suffix}.png`, await png(tile, 512));
+    add(`${TEST_ICON_DIR}/icon-maskable-512${suffix}.png`, await png(maskable, 512));
+  }
+  add(`${TEST_ICON_DIR}/apple-touch-icon.png`, await png(markSvg({ scheme: "light", test: true }), 180));
+  add(`${TEST_ICON_DIR}/manifest.webmanifest`, await testManifest());
+
   // What a shared link looks like in a group chat.
   add("og.png", await shareCard());
 
   return assets;
+}
+
+/** The production manifest with the test app's name, so the two installs read apart. */
+async function testManifest(): Promise<string> {
+  const manifest = JSON.parse(await readFile(join(PUBLIC, "manifest.webmanifest"), "utf8"));
+  manifest.name = TEST_APP_NAME;
+  manifest.short_name = TEST_APP_SHORT_NAME;
+  delete manifest.related_applications;
+  return `${JSON.stringify(manifest, null, 2)}\n`;
 }
 
 async function main(): Promise<void> {
