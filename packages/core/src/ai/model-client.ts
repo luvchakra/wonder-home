@@ -4,7 +4,7 @@ import { zodResponseFormat } from "openai/helpers/zod";
 import { z } from "zod";
 
 import type { ConversationTurn, RuntimeContext, Understanding } from "../conversation/engine";
-import { INTENT_ACTIONS, type HouseholdIntent, type IntentTarget, type UnderstandingTrace } from "../conversation/intent";
+import { INTENT_ACTIONS, TURN_SHAPES, type HouseholdIntent, type IntentTarget, type UnderstandingTrace } from "../conversation/intent";
 import { SCREEN_KEYS } from "../conversation/screens";
 import { describeReplyFormat } from "../conversation/reply-format";
 import type { ReplyTranslator } from "../conversation/reply-language";
@@ -103,6 +103,11 @@ const ModelParametersSchema = z.object({
 });
 const MODEL_PARAMETER_KEYS = Object.keys(ModelParametersSchema.shape);
 
+const TurnOutputSchema = z.object({
+  shape: z.enum(TURN_SHAPES),
+  parts: z.array(z.string().trim().min(1).max(300)).max(5).nullable(),
+});
+
 const IntentOutputSchema = z.object({
   action: z.enum(INTENT_ACTIONS),
   target: z.object({
@@ -119,6 +124,12 @@ const IntentOutputSchema = z.object({
    * beside one is discarded, and the server resolves it itself.
    */
   references: z.array(z.object({ phrase: z.string().trim().min(1).max(120), confidence: z.number().min(0).max(1).nullable() })).nullable(),
+  /**
+   * What kind of turn this is (owner, 2026-12-09: AI first): one request,
+   * several, a correction, or "undo". For several, each request's words as
+   * said; the server keeps them only if every word was in the message.
+   */
+  turn: TurnOutputSchema,
 });
 
 type IntentOutput = z.infer<typeof IntentOutputSchema>;
@@ -135,6 +146,7 @@ const LenientIntentOutputSchema = IntentOutputSchema.extend({
   target: z.object({ kind: z.enum(TARGET_KINDS), reference: z.string().trim().min(1).max(120).nullable().optional() }),
   parameters: ModelParametersSchema.partial(),
   references: IntentOutputSchema.shape.references.optional(),
+  turn: z.object({ shape: z.enum(TURN_SHAPES), parts: TurnOutputSchema.shape.parts.optional() }).optional(),
 });
 
 type LenientIntentOutput = z.infer<typeof LenientIntentOutputSchema>;
@@ -196,7 +208,18 @@ export function tidyIntentOutput(raw: unknown): unknown {
     : null;
   const confidence = typeof raw.confidence === "number" ? tidyConfidence(raw.confidence) : raw.confidence;
 
-  return { ...raw, target, parameters: tidied, confidence, references };
+  return { ...raw, target, parameters: tidied, confidence, references, turn: tidyTurn(raw.turn) };
+}
+
+/** A turn shape it cannot read costs only the shape: the rules read it instead (`turn-lead.ts`). */
+function tidyTurn(value: unknown): { shape: string; parts: string[] | null } | undefined {
+  if (!isRecord(value) || typeof value.shape !== "string") return undefined;
+  const shape = value.shape.trim().toLowerCase();
+  if (!(TURN_SHAPES as readonly string[]).includes(shape)) return undefined;
+  const parts = Array.isArray(value.parts)
+    ? value.parts.map((part) => tidyText(part, TEXT_LIMIT)).filter((part): part is string => part !== null).slice(0, 5)
+    : [];
+  return { shape, parts: parts.length > 0 ? parts : null };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -257,7 +280,7 @@ const SYSTEM_PROMPT = `You translate one thing a household member said to their 
 Available actions:
 - record_absence: someone (a member, a helper) will not be present for a period. parameters.when is the day word as said ("today", "tomorrow", "friday").
 - add_to_list: add an item to a household list, usually groceries. parameters.item is the item, singular, without "a"/"some"; when several things were named, parameters.items is the list of them instead ("add milk and bananas" → ["milk", "bananas"]). "add a grocery item of milk", "we're out of milk", "put milk on the list" all mean this. "Make sure we have everything for X" / "get what we need for X" means this with parameters.ingredientsOf set to X as said ("that" when it points back at a meal just planned).
-- ask_status: a question that changes nothing — "what's going on", "what needs my attention", "how is X going", "what's on tomorrow", "any events in December?". parameters.when holds the day word, month or span as said ("tomorrow", "december", "next month", "the next few months") when one was said; parameters.scope is "schedule" for a question about plans, events, birthdays or the calendar, "home" otherwise.
+- ask_status: a question that changes nothing — "what's going on", "what needs my attention", "how is X going", "what's on tomorrow", "any events in December?". parameters.when holds the day word, month or span as said ("tomorrow", "december", "next month", "the next few months") when one was said; parameters.scope is one of: "agenda" when it asks for what is on, planned or coming up over a day, a span or next on the calendar ("what's on tomorrow?", "anything this weekend?", "what's the next event?", "any birthdays coming up?", "when is the next public holiday?"); "schedule" for any other question about plans, events or someone's time ("is Child A free on Friday?", "who is coming to the party?"); "people" for who is in the household or what you know about the family; "relations" for how people in the household are related ("who is Child A's father?"); "likes" for what someone, or the family, likes or dislikes (target.kind "member" and target.reference the person's placeholder when one is named); "documents" for what a document, notice, bill, photo or message that was sent changed or added ("what did the school notice change?"), with parameters.what the document as said; "home" otherwise.
 - plan_event: propose a family or social event or outing, or keep time free ("protect Saturday evening for family time"). parameters.window is the time window as said; parameters.what what it is for.
 - plan_meal: plan a meal of the day ("plan pasta for dinner tonight"). parameters.what is the dish as said, parameters.slot "breakfast", "lunch", "snack" or "dinner" when said, parameters.when the day as said.
 - set_reminder: remind the speaker themself about something at a time ("remind me to buy them tomorrow"). parameters.what is what to be reminded of, in the speaker's words; parameters.when the day, part of the day or moment exactly as said ("tomorrow", "this evening", "tomorrow morning", "tonight", "later today", "in 2 hours", "on my way home") — never left inside what, wherever in the sentence it was said ("add a reminder for tomorrow parents meeting at 5" → what "parents meeting", when "tomorrow", time "5"); parameters.time a time of day exactly as said if said ("1 o'clock", "half past 6", "7 in the evening").
@@ -288,6 +311,13 @@ target.kind is whichever the request is really about. target.reference is a shor
 parameters holds whatever concrete detail was actually given, as plain key/value pairs. Set only the parameters the chosen action uses and the sentence actually stated; every other parameter is null — never "none", "n/a", false or a guess. Never invent a value nobody stated.
 
 confidence is 0 to 1. A vague or ambiguous request for something consequential — paying, ordering, reassigning, rescheduling — should get a LOW confidence rather than a guessed target. The household would rather be asked than have you guess wrong about money or responsibility.
+
+turn.shape says what kind of message this is:
+- "request": one request or question — almost every message.
+- "several": two or more separate requests in one message ("add milk and bananas, and remind me to buy them tomorrow", "plan pasta for tonight and make sure we have everything"). turn.parts is each request, in order, in the person's own words copied exactly from the message — never reworded or added to — each able to stand alone. The action, target and parameters describe the first part. A list of things in one request ("milk and bananas", "mac and cheese") is one request.
+- "correction": the message fixes something just said, asked, done or recorded ("No, I meant Child B", "actually make that Friday", "not milk, almond milk", "No, it's on the 12th", "That's for Child A, not Child B", "the amount is 1,240" right after something was recorded). Fill action, target and parameters as the corrected request would read, if you can tell.
+- "undo": asks to take back the last thing done ("undo", "take that back", "scratch that", "revert that").
+turn.parts is null unless turn.shape is "several".
 
 Earlier turns of the same conversation may precede the last message. Translate only the last message; use the earlier turns solely to resolve what "it", "that", "also" or "actually make it 7" refer to.
 
@@ -408,6 +438,14 @@ const INTENT_JSON_SCHEMA = {
         required: ["phrase"],
       },
     },
+    turn: {
+      type: "object",
+      properties: {
+        shape: { type: "string", enum: TURN_SHAPES },
+        parts: { type: "array", items: { type: "string" } },
+      },
+      required: ["shape"],
+    },
   },
   required: ["action", "target", "parameters", "confidence"],
 } as const;
@@ -437,6 +475,7 @@ export function intentFromModelOutput(
   }
 
   const references = (parsed.references ?? []).map((reference) => reference.phrase).slice(0, 8);
+  const turn = parsed.turn ? { shape: parsed.turn.shape, ...(parsed.turn.parts && parsed.turn.parts.length > 0 ? { parts: parsed.turn.parts } : {}) } : {};
   const stated = Object.fromEntries(Object.entries(parsed.parameters as Record<string, unknown>).filter(([, value]) => value !== null && value !== undefined));
   const target: IntentTarget = parsed.target.reference ? { kind: parsed.target.kind, reference: parsed.target.reference } : { kind: parsed.target.kind };
   return {
@@ -447,7 +486,7 @@ export function intentFromModelOutput(
     confidence: parsed.confidence,
     channel: context.channel,
     utterance: context.utterance,
-    ...(trace ? { understanding: { ...trace, ...(references.length > 0 ? { references } : {}) } } : {}),
+    ...(trace ? { understanding: { ...trace, ...(references.length > 0 ? { references } : {}), ...turn } } : {}),
   };
 }
 

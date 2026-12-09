@@ -498,14 +498,20 @@ export function restoreParameterNames<T extends Record<string, unknown>>(paramet
  * placeholder stored as-is ("Child B has a karate exam") is a name nobody in
  * the household has, filed where the household reads it.
  */
-export function reidentifyIntent<I extends { utterance: string; parameters: Record<string, unknown>; target: { kind: string; reference?: string }; understanding?: { references?: string[] } }>(
+export function reidentifyIntent<I extends { utterance: string; parameters: Record<string, unknown>; target: { kind: string; reference?: string }; understanding?: { references?: string[]; parts?: string[] } }>(
   understood: I,
   said: string,
   pseudonyms: Record<string, string>,
   people: readonly Person[],
 ): I {
-  const understanding = understood.understanding?.references
-    ? { ...understood.understanding, references: understood.understanding.references.map((reference) => restoreNames(reference, pseudonyms, people)) }
+  const restore = (texts: string[] | undefined) => texts?.map((text) => restoreNames(text, pseudonyms, people));
+  const understanding = understood.understanding?.references || understood.understanding?.parts
+    ? {
+        ...understood.understanding,
+        ...(understood.understanding.references ? { references: restore(understood.understanding.references) } : {}),
+        // The parts of a message with several requests name people by placeholder too (AI first, 2026-12-09).
+        ...(understood.understanding.parts ? { parts: restore(understood.understanding.parts) } : {}),
+      }
     : understood.understanding;
   const intent: I = {
     ...understood,

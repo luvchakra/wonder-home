@@ -16,7 +16,7 @@ import { forgetHouseholdContext, householdContext, householdMemory, type Househo
 import { personItems, type PersonLike } from "@wonderhome/core/context/builders";
 import { converse, pendingFrom, previewOf, PROPOSAL_TTL_MINUTES, resolveDeterministicIntent, type ConversationTurn, type RuntimeContext, type Understanding } from "@wonderhome/core/conversation/engine";
 import { canExecute, executeIntent, failedReply, notYetDoable, undoExecuted, zonedTimeToUtcIso, type ExecutionContext } from "@wonderhome/core/conversation/executor";
-import { isUndo } from "@wonderhome/core/conversation/consent";
+import { asksAgenda, asksCalendar, documentQuestionOf, lookAheadOf, turnShape } from "@wonderhome/core/conversation/turn-lead";
 import { UNDO_LINE, warmReply, warmUndo } from "@wonderhome/core/conversation/warmth";
 import { loadConfirmRequested } from "@wonderhome/core/conversation/consent-repository";
 import { approvalRefusal } from "@wonderhome/core/conversation/approval";
@@ -24,7 +24,7 @@ import { referToAdult } from "@wonderhome/core/conversation/referral";
 import { loadDirectAdd } from "@wonderhome/core/household/direct-add-repository";
 import { readPlainCorrection } from "@wonderhome/core/conversation/plain-corrections";
 import { applyCorrection, describeCorrection, readCorrection, TARGET_KIND_FOR_ACTION, type CorrectableAction } from "@wonderhome/core/conversation/corrections";
-import { heldBecause, leansOnEarlier, partialSummary, splitRequest, type PartOutcome } from "@wonderhome/core/conversation/decompose";
+import { heldBecause, leansOnEarlier, partialSummary, type PartOutcome } from "@wonderhome/core/conversation/decompose";
 import { confidenceLead, groundIntent, type GroundingEnv, type SchoolItemRef } from "@wonderhome/core/conversation/grounding";
 import { classifyShortReply, type HouseholdIntent } from "@wonderhome/core/conversation/intent";
 import { UNDOABLE } from "@wonderhome/core/conversation/undo-offer";
@@ -84,7 +84,7 @@ import { createClient } from "@wonderhome/core/db/server";
 import { listEvents } from "@wonderhome/core/family/repository";
 import { listHomeSendChanges } from "@wonderhome/core/homesend/changes";
 import { getHomeSendItem, listHomeSendItems } from "@wonderhome/core/homesend/repository";
-import { answerDocumentChanges, documentReplyClasses, documentReplyText, readDocumentChangeQuestion } from "@wonderhome/core/homesend/talk";
+import { answerDocumentChanges, documentReplyClasses, documentReplyText } from "@wonderhome/core/homesend/talk";
 import { listCatalogRecipes } from "@wonderhome/core/meals/recipe-catalog";
 import { listObligations } from "@wonderhome/core/finance/repository";
 import { ingredientNames, listRecipeNames } from "@wonderhome/core/meals/repository";
@@ -105,7 +105,7 @@ import { placeRequestForTurn, placeRequestFrom, type PlaceRequest } from "@wonde
 import { tripDestinationRequest, withDestinations } from "@wonderhome/core/homeplaces/trip";
 import { minuteOf } from "@wonderhome/core/household/day-hours";
 import { householdNow, suggestPlaces, type PlaceSuggestion, type PlacesOutcome } from "@wonderhome/core/homeplaces/service";
-import { asksTheCalendar, asksWhatIsOn, calendarKindIn, calendarSpanReply, lookAheadReply, lookAheadSpan, memberNamedIn, readLookAhead, scheduleReply, scheduleSpanOf } from "@wonderhome/core/calendar/answer";
+import { calendarKindIn, calendarSpanReply, lookAheadReply, lookAheadSpan, memberNamedIn, scheduleReply, scheduleSpanOf } from "@wonderhome/core/calendar/answer";
 import { calendarRange, readCalendarPreferences } from "@wonderhome/core/calendar/repository";
 import { resolveCalendarSpan } from "@wonderhome/core/conversation/temporal";
 import { listWorkPlaces } from "@wonderhome/core/household/work-place";
@@ -194,8 +194,6 @@ const FEATURE_FOR_ACTION: Partial<
 
 export type HomeTalkBody = z.infer<typeof bodySchema>;
 
-/** What the rules read with certainty, so no model is asked to read it again. */
-const RULES_SETTLE: ReadonlySet<HouseholdIntent["action"]> = new Set(["ask_status", "greet", "find_places", "open_screen", "check_agents"]);
 
 
 /** What one HomeTalk turn is given. */
@@ -459,13 +457,50 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     metadata: { channel: body.channel },
   });
 
+  // AI first (owner, 2026-12-09: "i want the hometalk to use AI primarily"): the household's model reads the whole
+  // turn before anything else decides — what is asked, and whether it is one request, several, a correction or
+  // "undo" (`conversation/turn-lead.ts`). The rules read the turn only where no model did: no key or consent, past
+  // the budget, an outage, or an answer that would not parse. Two turns skip the model: a voice tool's own sentence
+  // the rules read with certainty (`rulesFirst`, WonderHome's words rather than the person's), and a bare yes or no
+  // to what is waiting, which the engine settles against it.
+  const quick = resolveDeterministicIntent(body.utterance, { actorMemberId: membership.memberId, channel: body.channel });
+  const rulesRead = input.rulesFirst === true && quick.action !== "unknown" && quick.confidence >= 0.8;
+  const answersWaiting = pending !== null && classifyShortReply(body.utterance) !== "unclear";
+  const leadRead: Promise<HouseholdIntent | null> =
+    routing.understand && !rulesRead && !answersWaiting
+      ? Promise.resolve()
+          .then(() => routing.understand!(body.utterance, { actorMemberId: membership.memberId, channel: body.channel }))
+          .catch(
+            (): HouseholdIntent => ({
+              action: "unknown",
+              actorMemberId: membership.memberId,
+              target: { kind: "unspecified" },
+              parameters: {},
+              confidence: 0,
+              channel: body.channel,
+              utterance: body.utterance,
+              understanding: { source: "model", failure: "provider_error" },
+            }),
+          )
+      : Promise.resolve(null);
+  // Something to keep is HomeBrain's decision (below), asked alongside the reading.
+  const keepRead =
+    !pending && !clarifying && (source === "web" || source === "app")
+      ? fileFromTalk(routing.sentUtterance ?? body.utterance, routing.channel ?? null)
+      : Promise.resolve(false);
+  keepRead.catch(() => undefined);
+  const lead = await leadRead;
+  const shape = turnShape(lead, body.utterance, people.map((person) => person.displayName));
+  // The engine reads this turn from the model's answer already in hand, never by asking again.
+  const leadUnderstand: Understanding | undefined = lead ? (spoken) => ({ ...lead, utterance: spoken }) : undefined;
+
   // "What did the school notice change?" (DDU 2.0 §33) is answered from what
   // the document actually did — its receipt and the change rows undo reads —
   // never from what a model read in it. Anything the rules do not place as
   // such a question goes on as any other turn.
   // Not over a voice link: what an external assistant may hear is narrowed
   // by the HomeBrain path, which such a turn takes instead.
-  const documentQuestion = !limits && !readCorrection(body.utterance) ? readDocumentChangeQuestion(body.utterance) : null;
+  const documentQuestion = !limits && shape.kind !== "correction" ? documentQuestionOf(lead, body.utterance) : null;
   if (documentQuestion) {
     const [items, changes] = await Promise.all([
       listHomeSendItems(supabase, householdId, { limit: 50 }).catch(() => []),
@@ -481,15 +516,10 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     }
   }
 
-  // A plain question about the home, or a hello, is read by the rules with
-  // certainty; asking a model to confirm it is a round trip that changes
-  // nothing downstream, because the answer comes from the HomeBrain
-  // either way. "Check on things" is the same: it takes no parameters, and a
-  // model once read it as a question, so no check ran (integration test
-  // IT-OUT-01). Everything else still goes to the model to be understood.
-  const quick = resolveDeterministicIntent(body.utterance, { actorMemberId: membership.memberId, channel: body.channel });
-  const plainQuestion = RULES_SETTLE.has(quick.action) && quick.confidence >= 0.8;
-  const rulesRead = input.rulesFirst === true && quick.action !== "unknown" && quick.confidence >= 0.8;
+  // Every turn the model can read is read by it (above), a hello or a plain
+  // question included: the rules no longer settle a turn ahead of the model
+  // (owner, 2026-12-09). `quick` is only a hint for starting the HomeBrain
+  // read early, never a decision.
 
   // The HomeBrain reads the home while the request is being
   // understood — the two need nothing from each other, and together they
@@ -519,11 +549,9 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   // Something to keep — a pasted notice, a bill's text — goes through the same HomeSend path as a WhatsApp forward
   // (`file_with_homesend` → `ingestText`: the same reading, memory, scam rule and bar). A WhatsApp turn was
   // decided before it arrived; an answer to an open question is HomeTalk's.
-  const keep =
-    !pending && !clarifying && (source === "web" || source === "app")
-      ? await fileFromTalk(routing.sentUtterance ?? body.utterance, routing.channel ?? null)
-      : false;
-  const parts = keep || readCorrection(body.utterance) ? [body.utterance] : splitRequest(body.utterance);
+  const keep = await keepRead.catch(() => false);
+  // Several requests in one message: the parts the model read (checked word by word), or the rules' split.
+  const parts = !keep && shape.kind === "several" ? shape.parts : [body.utterance];
   const mayBeQuestion = parts.length === 1 && (routing.compose !== undefined || quick.action === "ask_status" || quick.action === "unknown");
   // When the household's facts were in hand, for the turn's timings (14-027).
   let storeReadAt: number | null = null;
@@ -551,8 +579,12 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   // Plain corrections (the owner, 2026-11-14): "No, it's on the 12th", "That's
   // for Kabir, not Meera", "The amount is 1,240" — first against what HomeTalk
   // just did here, then the speaker's most recent matching HomeSend entry.
-  const plain = readCorrection(body.utterance) ? null : readPlainCorrection(body.utterance, { timezone: membership.household.timezone, now: new Date() });
-  const correction = readCorrection(body.utterance) ?? (plain && plain.field !== "amount" ? { kind: "value" as const, to: plain.field === "person" ? plain.to : plain.text } : null);
+  // Whether this is a correction at all is the model's reading when it read the turn; the rules then read exactly
+  // what changes. With no model, the rules read both, as before.
+  const mayCorrect = shape.by === "rules" || shape.kind === "correction";
+  const ruleCorrection = mayCorrect ? readCorrection(body.utterance) : null;
+  const plain = mayCorrect && !ruleCorrection ? readPlainCorrection(body.utterance, { timezone: membership.household.timezone, now: new Date() }) : null;
+  const correction = ruleCorrection ?? (plain && plain.field !== "amount" ? { kind: "value" as const, to: plain.field === "person" ? plain.to : plain.text } : null);
   let correcting: CorrectableAction | null = null;
   let corrected: HouseholdIntent | null = null;
   if (correction) {
@@ -648,7 +680,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   // taken back through the same service a manual remove uses, and only the
   // last thing it did in this conversation in the last half hour. Nothing
   // older, and nothing anyone else asked for.
-  if (isUndo(body.utterance)) {
+  if (shape.kind === "undo") {
     const done = await recentExecutedActions(admin, { sessionId, since: new Date(Date.now() - 30 * 60_000) }).catch(() => []);
     const last = done.find((entry) => !entry.result.undoneAt);
     const memberMessageId = await memberMessageWrite;
@@ -867,7 +899,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     confirmRequestedChanges,
     moneyHealthReview,
     sessionId,
-    understand: corrected ? () => corrected : filed ? () => filed : plainQuestion || rulesRead ? undefined : routing.understand,
+    understand: corrected ? () => corrected : filed ? () => filed : rulesRead ? undefined : (leadUnderstand ?? routing.understand),
     history: routing.history,
     clarifying: corrected ? null : clarifying,
     ground: (intent) => groundIntent(intent, groundingEnv(references)),
@@ -1062,7 +1094,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     result.intent.action === "ask_status" &&
     result.proposal.kind === "answer" &&
     (!limits || (limits.scopes as readonly string[]).includes("calendar.read")) &&
-    asksTheCalendar(body.utterance) &&
+    asksCalendar(result.intent, body.utterance) &&
     calendarSpanOf(result.intent.parameters.when, membership.household.timezone)
   ) {
     // "Do you see any events in December?": a month-sized span, answered
@@ -1080,7 +1112,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     ((result.intent.action === "ask_status" && result.proposal.kind === "answer" && typeof result.intent.parameters.explain !== "string") ||
       (result.intent.action === "unknown" && result.proposal.kind === "clarify" && !result.intent.understanding?.failure && typeof result.intent.parameters.clarify !== "string")) &&
     (!limits || (limits.scopes as readonly string[]).includes("calendar.read")) &&
-    asksWhatIsOn(body.utterance) &&
+    asksAgenda(result.intent, body.utterance) &&
     scheduleSpanOf(result.intent.parameters.when, body.utterance, { timezone: membership.household.timezone, now: new Date() })
   ) {
     // "What's happening tomorrow?", "anything on this weekend?": a day or a
@@ -1107,7 +1139,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     ((result.intent.action === "ask_status" && result.proposal.kind === "answer" && typeof result.intent.parameters.explain !== "string") ||
       (result.intent.action === "unknown" && result.proposal.kind === "clarify" && !result.intent.understanding?.failure && typeof result.intent.parameters.clarify !== "string")) &&
     (!limits || (limits.scopes as readonly string[]).includes("calendar.read")) &&
-    readLookAhead(body.utterance)
+    lookAheadOf(result.intent, body.utterance)
   ) {
     // "What's the next upcoming event?", "how about the public holiday?":
     // what comes next, from the calendar itself over the next year, by rules.
@@ -1116,7 +1148,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     const now = new Date();
     const read = await readCalendarSpan(supabase, membership, lookAheadSpan(now, membership.household.timezone));
     composedAt = Date.now();
-    text = lookAheadReply({ lookAhead: readLookAhead(body.utterance)!, entries: read.entries, failedSources: read.failedSources, now, timeZone: membership.household.timezone });
+    text = lookAheadReply({ lookAhead: lookAheadOf(result.intent, body.utterance)!, entries: read.entries, failedSources: read.failedSources, now, timeZone: membership.household.timezone });
     carry(speaking, people.some((person) => person.memberType === "child") ? ["child"] : []);
     brain = { source: "deterministic", factsSent: 0 };
   } else if (result.kind === "reply" && result.intent.action === "ask_status" && result.proposal.kind === "answer" && typeof result.intent.parameters.explain === "string") {
@@ -1301,6 +1333,8 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
       // code and a count, never the content either way.
       provider: routing.code,
       providerItemsSent: routing.itemsSent + brain.factsSent,
+      // Who read what kind of turn this was (AI first, 2026-12-09): the model, or the rules where none did.
+      turnReadBy: shape.by,
       brain: brain.source,
       // What HomeBrain's validation refused, if anything (Wave 2 §7): codes
       // and a count of drafts, never the draft itself.
@@ -1315,7 +1349,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
         understand: understoodAt - startedAt,
         compose: composedAt - understoodAt,
         total: Date.now() - startedAt,
-        quick: plainQuestion,
+        quick: rulesRead,
         ...(storeReadAt !== null ? { store: storeReadAt - startedAt } : {}),
         ...(brainAnswer?.timings ? { retrieve: brainAnswer.timings.retrieveMs } : {}),
         ...(brainAnswer?.timings?.firstTokenAt ? { firstToken: brainAnswer.timings.firstTokenAt - startedAt } : {}),

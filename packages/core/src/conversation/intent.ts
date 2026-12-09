@@ -103,8 +103,19 @@ export const INTENT_ACTIONS = [
 export type IntentAction = (typeof INTENT_ACTIONS)[number];
 
 /**
- * How an intent came to be understood. Never a decision input — every gate
- * downstream runs the same whatever produced the intent — but the honest
+ * What kind of turn a message is, read by the model first (owner, 2026-12-09:
+ * "i want the hometalk to use AI primarily"): one request, several requests
+ * in one message, a correction of what was just said or done, or "undo".
+ * The rules read the same four only when no model read the turn
+ * (`conversation/turn-lead.ts`).
+ */
+export const TURN_SHAPES = ["request", "several", "correction", "undo"] as const;
+export type TurnShapeKind = (typeof TURN_SHAPES)[number];
+
+/**
+ * How an intent came to be understood. Never a gate input — every gate
+ * downstream runs the same whatever produced the intent (the model's turn
+ * shape only chooses which path a turn takes) — but the honest
  * reply depends on it: "I did not follow that" and "I could not reach my
  * model" are different sentences, and only one of them is true at a time.
  */
@@ -115,6 +126,10 @@ export type UnderstandingTrace = {
   failure?: "provider_error" | "unparseable";
   /** The words the model said pointed at something (§5) — phrases only, never an id it resolved. */
   references?: string[];
+  /** The kind of turn the model read (`TURN_SHAPES`); checked in `turn-lead.ts` before anything acts on it. */
+  shape?: TurnShapeKind;
+  /** For "several": each request's words as the model copied them; kept only if every word was said. */
+  parts?: string[];
 };
 
 export type IntentTarget = {

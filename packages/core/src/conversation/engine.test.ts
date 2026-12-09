@@ -316,3 +316,26 @@ describe("a link is never a thing to buy", () => {
     expect(result.kind === "reply" ? result.clarification?.parameters.awaiting : null).not.toBe("quantity");
   });
 });
+
+// AI first (owner, 2026-12-09: "i want the hometalk to use AI primarily"): a model sure of its reading leads, and the
+// rules' reading of a question they answer themselves stands only where the model was not sure.
+describe("the model leads a question the rules also answer", () => {
+  const modelReads = (scope: string, confidence: number): TurnInput["understand"] =>
+    async (utterance, context) => ({ action: "ask_status", actorMemberId: context.actorMemberId, target: { kind: "unspecified" }, parameters: { scope }, confidence, channel: context.channel, utterance, understanding: { source: "model", provider: "anthropic" } });
+
+  it("keeps a confident model reading", async () => {
+    const result = await converse(turn({ utterance: "who is in the family?", understand: modelReads("schedule", 0.9) }));
+    expect(result.kind === "reply" && result.intent.parameters.scope).toBe("schedule");
+  });
+
+  it("takes the rules' reading when the model was not sure", async () => {
+    const result = await converse(turn({ utterance: "who is in the family?", understand: modelReads("home", 0.5) }));
+    expect(result.kind === "reply" && result.intent.parameters.scope).toBe("people");
+  });
+
+  it("reads the person a likes question names as its subject", async () => {
+    const understand: TurnInput["understand"] = async (utterance, context) => ({ action: "ask_status", actorMemberId: context.actorMemberId, target: { kind: "member", reference: "Asmi" }, parameters: { scope: "likes" }, confidence: 0.9, channel: context.channel, utterance, understanding: { source: "model", provider: "anthropic" } });
+    const result = await converse(turn({ utterance: "anything Asmi is keen on eating?", understand }));
+    expect(result.kind === "reply" && result.intent.parameters.subject).toBe("Asmi");
+  });
+});
