@@ -179,6 +179,12 @@ WonderHome's AI layer is one pipeline with three named, real surfaces —
   rules' value; no model, a failure, a timeout or an empty reading falls back
   to the rules in `question.ts` whole. `reading.readBy` and the answer's
   `questionRead` say which read it.
+  Tests: mocked readings field by field in `homebrain/evaluations.test.ts`,
+  each provider's reader with its client mocked in `ai/question-reader.test.ts`,
+  and HomeSend's model decisions in `homebrain/intake/decision.test.ts`. Eval
+  HB-48–61 (questions) and HS-125–136 (HomeSend decisions, `decides`) in
+  `evaluation/cases-ai-first.ts`; HB-56, 57 and 61 are outside the gate
+  (`RULES_STILL_WEAK`) and run only by id in a provider run.
   Since HomeBrain 3.0 phase A (spec `design/HOMEBRAIN-3.0-HOUSEHOLD-CONTEXT.md`,
   story 14-020) the household's context is kept whole in one server-only
   row (`household_context`, deny-all RLS, `homebrain/context-store.ts`):

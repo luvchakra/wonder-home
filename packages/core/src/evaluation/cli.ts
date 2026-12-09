@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { platformKey } from "../ai/model-key";
 import { allowAiSettingsFromEnvironment } from "../platform/settings/runtime-env";
-import { GOLDEN_CASES } from "./cases";
+import { GOLDEN_CASES, MEASURED_ONLY } from "./cases";
 import { UNDERSTANDING_SET } from "./cases-understanding";
 import { formatLatency, formatRatio, measure } from "./metrics";
 import { measureLearning } from "./learning";
@@ -64,9 +64,10 @@ function valueOf(args: readonly string[], flag: string): string | null {
 
 /** Only the named cases, each run `runs` times: every failing stage printed, no gates. */
 async function focusedRun(target: RunTarget, ids: readonly string[], runs: number): Promise<number> {
-  const unknown = ids.filter((id) => !GOLDEN_CASES.some((c) => c.id === id));
+  const pool = [...GOLDEN_CASES, ...MEASURED_ONLY];
+  const unknown = ids.filter((id) => !pool.some((c) => c.id === id));
   if (unknown.length > 0) throw new Error(`No golden case ${unknown.join(", ")}.`);
-  const cases = GOLDEN_CASES.filter((c) => ids.includes(c.id));
+  const cases = pool.filter((c) => ids.includes(c.id));
   let failed = 0;
   for (let round = 1; round <= runs; round += 1) {
     const run = await runEvaluation(target, cases);
