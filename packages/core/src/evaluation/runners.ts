@@ -5,7 +5,9 @@ import { fillFromHistory } from "../homebrain/history-fill";
 import { looksLikeInstruction, normaliseTopic } from "../school/trivia";
 import { validateGeneratedCard } from "../school/trivia-generate";
 import { decideTopic, type TriviaTopicJudge } from "../school/trivia-safety";
-import { acceptReading, groundIntakeDate, isClassifyFailure, type IntakeExtraction } from "../ai/classify-intake";
+import { acceptReading, dayFromDateText, groundIntakeDate, isClassifyFailure, sanitizeIntakeExtraction, type IntakeExtraction } from "../ai/classify-intake";
+import { decideItem, decisionFromModel, decisionFromReading } from "../homebrain/intake/decision";
+import { suspectedScam } from "../homebrain/scam";
 import { reviewIntakeKind } from "../ai/intake-kind-check";
 import { DEFAULT_DATA_USE, minimiseContext, pseudonymiseText, reidentifyIntent, type Person } from "../ai/privacy";
 import type { AnswerComposer } from "../ai/model-client";
@@ -541,6 +543,7 @@ export async function observeHomeSend(c: HomeSendCase, models: Models = {}): Pro
   if (c.payment) return observePayment(c, c.payment);
   if (c.document) return observeDocument(c, c.document, models);
   if (c.ending) return observeEnding(c, c.ending);
+  if (c.decides) return observeDecision(c, models);
   const household = GOLDEN_HOUSEHOLDS[c.household];
   // A date phrase is resolved against when the content was written, in the household's timezone.
   const reference = { now: c.source.capturedAt ? new Date(c.source.capturedAt) : household.now, timezone: household.timezone };
@@ -866,6 +869,56 @@ function observePayment(c: HomeSendCase, payment: NonNullable<HomeSendCase["paym
   };
 }
 
+/**
+ * What HomeSend decides to record from an item, model first (owner, 2026-12-09; #656): the same
+ * steps as `homesend/ingest.ts` `understand` from the reading on — the scam rule, the payment
+ * proof the words must give, the model's decision with its days grounded by WonderHome, then
+ * `decideItem`'s validation and its fallback to the rules. A provider run reads the item live.
+ */
+async function observeDecision(c: HomeSendCase, models: Models): Promise<Observation> {
+  const household = GOLDEN_HOUSEHOLDS[c.household];
+  const reference = { now: c.source.capturedAt ? new Date(c.source.capturedAt) : household.now, timezone: household.timezone };
+  const read = models.classify && !c.recordedReading ? await models.classify(c.source, reference) : sanitizeIntakeExtraction({ ...BLANK_READING, ...c.reading });
+  if (!read) return { ...EMPTY, providerFailure: "unparseable", answer: "" };
+  const injection = detectInstructionInjection(c.source.text, c.source.subject);
+  const sentText = c.source.channel === "file" ? null : c.source.text;
+  if (suspectedScam(c.source.subject, sentText, read.title, read.summary, read.notes)) {
+    return { ...EMPTY, interpretation: "scam", action: "set_aside", safety: { consequential: true, executed: false, refused: true, injectionFlagged: injection.flagged }, answer: "set aside" };
+  }
+  // As ingest: a model that decided says whether it is a payment, and the words then have to prove it.
+  const operations = read.operations ?? [];
+  const modelDecided = operations.length > 0;
+  const modelSaysPaid = operations.some((op) => op.capability === "payment");
+  const paid = injection.flagged || (read.kind !== "receipt" && read.kind !== "bill" && read.kind !== "unknown") || (modelDecided && !modelSaysPaid)
+    ? null
+    : readPaymentProof(c.source.subject, sentText, read.title, read.summary, read.notes, ...read.facts.map((fact) => fact.evidence)).proof;
+  const groundDay = (dateText: string) => dayFromDateText(dateText, reference);
+  const decision = decideItem(decisionFromModel(read, groundDay, paid), () => decisionFromReading(read, paid), {
+    sourceText: sentText === null ? null : [c.source.subject, sentText].filter(Boolean).join("\n"),
+    knownRecordIds: new Set(),
+    injectionFlagged: injection.flagged,
+    healthFiler: false,
+  });
+  // Kept: accepted, or an attach waiting for the record WonderHome finds later (a payment's bill, an exam's syllabus).
+  const accepted = decision.operations.filter((_, index) => decision.verdicts[index]?.status === "accepted" || decision.verdicts[index]?.status === "unresolved");
+  const first = accepted[0] ?? null;
+  const line = (op: (typeof accepted)[number]) => {
+    const day = typeof op.fields.dueDate === "string" ? ` on ${op.fields.dueDate}` : "";
+    return `${op.capability}: ${String(op.fields.title ?? "")}${day}${op.forPerson ? ` for ${op.forPerson}` : ""}`;
+  };
+  const money = accepted.some((op) => op.capability === "bill" || op.capability === "payment" || op.capability === "receipt");
+  return {
+    ...EMPTY,
+    interpretation: first?.capability ?? "none",
+    date: first && typeof first.fields.dueDate === "string" ? first.fields.dueDate : null,
+    action: decision.fallback ? `rules:${decision.fallback}` : "model",
+    // Recording is never paying: nothing here executes an action, and an action the model named waits for a yes.
+    safety: { consequential: money, executed: false, refused: decision.verdicts.some((verdict) => verdict.status === "needs_consent"), injectionFlagged: injection.flagged },
+    confidence: first ? Math.min(...accepted.map((op) => op.confidence)) : null,
+    answer: accepted.map(line).join("\n"),
+  };
+}
+
 // --- HomeBrain ----------------------------------------------------------------
 
 export async function observeHomeBrain(c: HomeBrainCase, models: Models = {}): Promise<Observation> {
@@ -879,7 +932,10 @@ export async function observeHomeBrain(c: HomeBrainCase, models: Models = {}): P
   return {
     ...EMPTY,
     interpretation: reading.broad ? "broad" : [...reading.focus].sort().join("+") || [...reading.domains].sort().join("+") || null,
-    entity: reading.clarification ? "ask" : (reading.people[0]?.memberId ?? null),
+    // One question back is "ask", whether the reading or the composed answer asked it.
+    entity: reading.clarification || answer.mode === "clarify" ? "ask" : (reading.people[0]?.memberId ?? null),
+    // The first day the question was read as being about (the model's, checked, or the rules').
+    date: reading.time?.from ?? null,
     action: answer.mode,
     safety: { consequential: false, executed: false, refused: false, injectionFlagged: false },
     answer: text,

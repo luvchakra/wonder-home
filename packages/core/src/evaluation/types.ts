@@ -258,6 +258,18 @@ export type HomeSendCase = CaseBase & {
   /** One of the complex-document regression set (`homesend-documents/cases.ts`, HD-…), scored by its own expectations. */
   document?: string;
   payment?: { today: string; bills: readonly import("../homebrain/intake/payment-proof").OpenBill[] };
+  /**
+   * HomeSend decides with the model first (owner, 2026-12-09; #656): the case
+   * scores the validated decision over the capability registry
+   * (`decideItem`), as `homesend/ingest.ts` makes it. Observed: interpretation
+   * is the first accepted operation's capability ("none" when nothing was
+   * accepted; "scam" when the scam rule set it aside first); action is "model"
+   * when the model's decision stood, else "rules:<why>"; date is the first
+   * accepted operation's day; the answer lists every accepted operation as
+   * "capability: title [on day] [for person]". A provider run reads the item
+   * live, so its operations are the model's own.
+   */
+  decides?: true;
   tidy?: {
     today: string;
     sentAt: string;
