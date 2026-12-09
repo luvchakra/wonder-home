@@ -332,3 +332,35 @@ describe("email attachments (Wave 3 §7)", () => {
     expect(seen).toHaveLength(1);
   });
 });
+
+describe("AI first (owner, 2026-12-09): the model decides, the rules check it", () => {
+  const UPI = "Rs.1,240.00 debited from A/c XX1234 on 18-11-26 to VPA bescom.billdesk@hdfcbank BESCOM. UPI Ref No 432198765.";
+  const op = (capability: "payment" | "note" | "event", quote: string) => ({ capability, title: "Paid BESCOM", notes: null, dateText: null, person: null, quote, confidence: "high" as const });
+
+  it("the model says it is a payment and the words prove it: recorded as paid, the amount from the words", async () => {
+    const db = fakeSupabase();
+    const { classify } = model(reading({ kind: "unknown", title: "Paid BESCOM", operations: [op("payment", "debited from A/c XX1234")] }));
+    const outcome = await ingestText(db.client, actor, { text: UPI }, { classify });
+    expect(outcome.item.classifiedKind).toBe("receipt");
+    const decision = outcome.item.understanding!.decision!;
+    expect(decision.source).toBe("model");
+    expect(decision.operations[0]).toMatchObject({ capability: "payment", fields: { amount: 1240 } });
+  });
+
+  it("the model decided it is not a payment: the word pattern does not overrule it", async () => {
+    const db = fakeSupabase();
+    const { classify } = model(reading({ kind: "unknown", title: "Bank message", operations: [op("note", "UPI Ref No 432198765")] }));
+    const outcome = await ingestText(db.client, actor, { text: UPI }, { classify });
+    expect(outcome.item.classifiedKind).toBe("unknown");
+    expect(outcome.item.understanding!.payment ?? null).toBeNull();
+    expect(outcome.item.understanding!.decision!.source).toBe("model");
+  });
+
+  it("no decision from the model: the rules read the payment as before, and the decision says they did", async () => {
+    const db = fakeSupabase();
+    const { classify } = model(reading({ kind: "unknown", title: "Paid BESCOM" }));
+    const outcome = await ingestText(db.client, actor, { text: UPI }, { classify });
+    expect(outcome.item.classifiedKind).toBe("receipt");
+    expect(outcome.item.understanding!.decision).toMatchObject({ source: "reading", fallback: "no_model_decision" });
+  });
+});

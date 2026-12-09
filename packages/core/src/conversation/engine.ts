@@ -9,6 +9,7 @@ import { answerClarification, clarificationFrom, escalatedQuestion, isFreshReque
 import { resolveFixtureIntent } from "./fixtures";
 import { needsGrounding, type Grounding } from "./grounding";
 import {
+  CLARIFY_BELOW_CONFIDENCE,
   isConsequential,
   resolveShortReply,
   type HouseholdIntent,
@@ -281,14 +282,15 @@ export async function converse(raw: TurnInput): Promise<TurnResult> {
       // groceries"). A lone thing with a question mark is a question, not a request: the rules' reading
       // (what is on record about it, and one question) stands over any change the model would make.
       intent = rules;
-    } else if (rulesAnswerItself(rules) && !sameRuleReading(rules, intent)) {
+    } else if (rulesAnswerItself(rules) && !sameRuleReading(rules, intent) && intent.confidence < CLARIFY_BELOW_CONFIDENCE) {
       // A question the rules answer from the whole record — who is in the
-      // family, how they are related, who likes what, where to go — keeps the
-      // rules' reading. A real model (Anthropic, 21 Oct 2026) read "who is in
-      // the family?" as a general status question and "suggest a two-day
-      // vacation plan" as an event to put on the calendar; the roster, the
-      // relationships and the place search never ran. These are reads, so the
-      // rules can only make the turn safer, never do more than was asked.
+      // family, how they are related, who likes what, where to go. The model
+      // leads (owner, 2026-12-09: AI first), and its prompt names these
+      // questions ("people", "relations", "likes", find_places) since a real
+      // model (Anthropic, 21 Oct 2026) read "who is in the family?" as a
+      // general status question. The rules' reading stands only where the
+      // model was not sure of its own. These are reads, so the rules can
+      // only make the turn safer, never do more than was asked.
       intent = rules;
     } else if (rules.action === intent.action) {
       const filled: Record<string, unknown> = { ...intent.parameters };
@@ -301,6 +303,10 @@ export async function converse(raw: TurnInput): Promise<TurnResult> {
       // plainly, and the turn asked "which bill?". The higher of the two
       // stands; a consequential act still waits for a person's yes.
       intent = { ...intent, parameters: filled, confidence: Math.max(intent.confidence, rules.confidence) };
+    }
+    // "What does Asmi like?" read by the model names her as the target; the likes answer reads her as the subject.
+    if (intent.action === "ask_status" && intent.parameters.scope === "likes" && typeof intent.parameters.subject !== "string" && intent.target.kind === "member" && intent.target.reference) {
+      intent = { ...intent, parameters: { ...intent.parameters, subject: intent.target.reference } };
     }
   }
 

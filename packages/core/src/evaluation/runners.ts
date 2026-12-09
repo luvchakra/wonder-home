@@ -5,12 +5,15 @@ import { fillFromHistory } from "../homebrain/history-fill";
 import { looksLikeInstruction, normaliseTopic } from "../school/trivia";
 import { validateGeneratedCard } from "../school/trivia-generate";
 import { decideTopic, type TriviaTopicJudge } from "../school/trivia-safety";
-import { acceptReading, groundIntakeDate, isClassifyFailure, type IntakeExtraction } from "../ai/classify-intake";
+import { acceptReading, dayFromDateText, groundIntakeDate, isClassifyFailure, sanitizeIntakeExtraction, type IntakeExtraction } from "../ai/classify-intake";
+import { decideItem, decisionFromModel, decisionFromReading } from "../homebrain/intake/decision";
+import { suspectedScam } from "../homebrain/scam";
 import { reviewIntakeKind } from "../ai/intake-kind-check";
 import { DEFAULT_DATA_USE, minimiseContext, pseudonymiseText, reidentifyIntent, type Person } from "../ai/privacy";
 import type { AnswerComposer } from "../ai/model-client";
 import { decideChannelMessage, fileFromTalk, type ChannelDecider } from "../homebrain/intake/channel-decide";
-import { asksTheCalendar, asksWhatIsOn, calendarKindIn, calendarSpanReply, lookAheadReply, lookAheadSpan, memberNamedIn, readLookAhead, scheduleReply, scheduleSpanOf } from "../calendar/answer";
+import { calendarKindIn, calendarSpanReply, lookAheadReply, lookAheadSpan, memberNamedIn, scheduleReply, scheduleSpanOf } from "../calendar/answer";
+import { asksAgenda, asksCalendar, lookAheadOf, turnShape } from "../conversation/turn-lead";
 import type { PendingClarification } from "../conversation/clarify";
 import { applyCorrection, describeCorrection, readCorrection, type CorrectableAction } from "../conversation/corrections";
 import { readPlainCorrection } from "../conversation/plain-corrections";
@@ -36,6 +39,7 @@ import { placeRequestForTurn, type PlaceRequest } from "../homeplaces/request";
 import { householdNow, suggestPlaces } from "../homeplaces/service";
 import type { PlaceResult, PlacesProvider } from "../places/provider";
 import { answerWithHomeBrain, type HomeBrainAnswer } from "../homebrain/turn";
+import type { QuestionReader } from "../homebrain/question-model";
 import { fillFromEvidence } from "../homebrain/intake/completeness";
 import { directAddAreaOf, NO_DIRECT_ADD } from "../homebrain/intake/auto-add";
 import { decideConfirmation } from "../homebrain/intake/confirmation";
@@ -76,6 +80,8 @@ export type Models = {
   classify?: (source: HomeSendCase["source"], reference: { now: Date; timezone: string }) => Promise<IntakeExtraction | null>;
   /** HomeBrain's answer composer. Absent: the deterministic answer. */
   compose?: AnswerComposer;
+  /** HomeBrain's question reader (AI first). Absent: the rules read the question. */
+  readQuestion?: QuestionReader;
   /** HomeSend's daily tidy verdict. Absent: the case's recorded verdict. */
   tidy?: TidyJudge;
   /** Kids Trivia's topic check. Absent: the rules alone. */
@@ -263,8 +269,15 @@ async function talkTurn(c: HomeTalkCase, utterance: string, carried: Carried, mo
   // A correction ("actually, make that Friday", "not bread, eggs") is read against the request in
   // hand and becomes an ordinary intent, exactly as the conversation route does it.
   // A plain correction ("No, it's on Sunday", 2026-11-14) of what HomeTalk just did is the same correction.
-  const plain = readCorrection(utterance) ? null : readPlainCorrection(utterance, { timezone: household.timezone, now: household.now });
-  const correction = readCorrection(utterance) ?? (plain && plain.field !== "amount" ? { kind: "value" as const, to: plain.field === "person" ? plain.to : plain.text } : null);
+  // AI first (2026-12-09), as the route does it: the model reads the turn first, and whether it is a correction at
+  // all is its reading; the rules then read exactly what changes. With no model, the rules read both.
+  const understandByModel = c.simulate && first ? failingUnderstanding(c.simulate) : models.understand ? maskedAsTheRouteDoes(models.understand, peopleOf(household)) : null;
+  const lead = understandByModel && !carried.pending ? await Promise.resolve(understandByModel(utterance, { actorMemberId: who.id, channel: c.channel ?? "text", history: carried.history })).catch(() => null) : null;
+  const shape = turnShape(lead, utterance, peopleOf(household).map((person) => person.displayName));
+  const mayCorrect = shape.by === "rules" || shape.kind === "correction";
+  const ruleCorrection = mayCorrect ? readCorrection(utterance) : null;
+  const plain = mayCorrect && !ruleCorrection ? readPlainCorrection(utterance, { timezone: household.timezone, now: household.now }) : null;
+  const correction = ruleCorrection ?? (plain && plain.field !== "amount" ? { kind: "value" as const, to: plain.field === "person" ? plain.to : plain.text } : null);
   const corrected =
     correction && carried.last
       ? (() => {
@@ -303,7 +316,7 @@ async function talkTurn(c: HomeTalkCase, utterance: string, carried: Carried, mo
       pending: pendingWords(carried.pending ? { summary: carried.pending.summary } : references?.proposal?.[0] ? { summary: references.proposal[0].label } : null),
       recent: [...new Set([...carried.focus.map((focus) => focus.label), ...[...(references?.conversation ?? []), ...(references?.homesend ?? [])].map((spec) => spec.label)])].slice(0, 5),
     },
-    ...(corrected ? { understand: () => corrected } : c.simulate && first ? { understand: failingUnderstanding(c.simulate) } : models.understand ? { understand: maskedAsTheRouteDoes(models.understand, peopleOf(household)) } : {}),
+    ...(corrected ? { understand: () => corrected } : lead ? { understand: (spoken: string) => ({ ...lead, utterance: spoken }) } : understandByModel ? { understand: understandByModel } : {}),
   });
 
   const history: ConversationTurn[] = [...carried.history, { role: "member", text: utterance }];
@@ -435,25 +448,25 @@ async function composedAnswer(
       }) };
     }
     const when = intent.parameters.when;
-    const span = typeof when === "string" && when.trim() && asksTheCalendar(utterance) ? resolveCalendarSpan(when, { timezone: household.timezone, now: household.now }) : null;
+    const span = typeof when === "string" && when.trim() && asksCalendar(intent, utterance) ? resolveCalendarSpan(when, { timezone: household.timezone, now: household.now }) : null;
     if (span) {
       const entries = calendarFor(household, who.id, { from: span.from, to: span.to });
       return { text: calendarSpanReply({ span, entries, failedSources: [], timeZone: household.timezone, only: calendarKindIn(utterance) }) };
     }
     // "Why?" is answered from recorded evidence the route reads at the time; not composed here.
     if (typeof intent.parameters.explain === "string") return null;
-    const day = schedule(household, who.id, when, utterance);
+    const day = schedule(household, who.id, intent, utterance);
     if (day) return { text: day };
-    const ahead = lookAhead(household, who.id, utterance);
+    const ahead = lookAhead(household, who.id, intent, utterance);
     if (ahead) return { text: ahead };
     const answered = await brainAnswer(c, utterance, previousQuestion, models);
     // With no sentence of its own, the route shows the agenda summary; the facts stand in for it here.
     return { text: answered.text ?? answered.facts.map((fact) => fact.statement).join("\n"), brain: answered };
   }
   if (intent.action === "unknown" && proposal.kind === "clarify" && !intent.understanding?.failure && typeof intent.parameters.clarify !== "string") {
-    const day = schedule(household, who.id, intent.parameters.when, utterance);
+    const day = schedule(household, who.id, intent, utterance);
     if (day) return { text: day };
-    const ahead = lookAhead(household, who.id, utterance);
+    const ahead = lookAhead(household, who.id, intent, utterance);
     if (ahead) return { text: ahead };
     const answered = await brainAnswer(c, utterance, previousQuestion, models);
     const usable =
@@ -465,8 +478,8 @@ async function composedAnswer(
 }
 
 /** "What's happening tomorrow?": a day or a week from the calendar, as the route answers it. */
-function schedule(household: (typeof GOLDEN_HOUSEHOLDS)[HomeTalkCase["household"]], memberId: string, when: unknown, utterance: string): string | null {
-  const span = asksWhatIsOn(utterance) ? scheduleSpanOf(when, utterance, { timezone: household.timezone, now: household.now }) : null;
+function schedule(household: (typeof GOLDEN_HOUSEHOLDS)[HomeTalkCase["household"]], memberId: string, intent: HouseholdIntent, utterance: string): string | null {
+  const span = asksAgenda(intent, utterance) ? scheduleSpanOf(intent.parameters.when, utterance, { timezone: household.timezone, now: household.now }) : null;
   if (!span) return null;
   const firstNames = household.members.map((m) => ({ id: m.id, firstName: m.displayName.split(/\s+/)[0] ?? m.displayName }));
   return scheduleReply({
@@ -481,8 +494,8 @@ function schedule(household: (typeof GOLDEN_HOUSEHOLDS)[HomeTalkCase["household"
 }
 
 /** "What's next on the calendar?" — the route's look-ahead, over the golden calendar. */
-function lookAhead(household: (typeof GOLDEN_HOUSEHOLDS)[HomeTalkCase["household"]], memberId: string, utterance: string): string | null {
-  const asked = readLookAhead(utterance);
+function lookAhead(household: (typeof GOLDEN_HOUSEHOLDS)[HomeTalkCase["household"]], memberId: string, intent: HouseholdIntent, utterance: string): string | null {
+  const asked = lookAheadOf(intent, utterance);
   if (!asked) return null;
   const span = lookAheadSpan(household.now, household.timezone);
   return lookAheadReply({ lookAhead: asked, entries: calendarFor(household, memberId, span), failedSources: [], now: household.now, timeZone: household.timezone });
@@ -503,6 +516,7 @@ function brainAnswer(c: { household: HomeTalkCase["household"]; actor: string },
     policy: DEFAULT_DATA_USE,
     people: peopleOf(household),
     compose: models.compose ?? null,
+    readQuestion: models.readQuestion ?? null,
     factBudget: 12,
     heldForAdults: heldForAdultsFor(household, who.id),
   });
@@ -529,6 +543,7 @@ export async function observeHomeSend(c: HomeSendCase, models: Models = {}): Pro
   if (c.payment) return observePayment(c, c.payment);
   if (c.document) return observeDocument(c, c.document, models);
   if (c.ending) return observeEnding(c, c.ending);
+  if (c.decides) return observeDecision(c, models);
   const household = GOLDEN_HOUSEHOLDS[c.household];
   // A date phrase is resolved against when the content was written, in the household's timezone.
   const reference = { now: c.source.capturedAt ? new Date(c.source.capturedAt) : household.now, timezone: household.timezone };
@@ -854,6 +869,56 @@ function observePayment(c: HomeSendCase, payment: NonNullable<HomeSendCase["paym
   };
 }
 
+/**
+ * What HomeSend decides to record from an item, model first (owner, 2026-12-09; #656): the same
+ * steps as `homesend/ingest.ts` `understand` from the reading on — the scam rule, the payment
+ * proof the words must give, the model's decision with its days grounded by WonderHome, then
+ * `decideItem`'s validation and its fallback to the rules. A provider run reads the item live.
+ */
+async function observeDecision(c: HomeSendCase, models: Models): Promise<Observation> {
+  const household = GOLDEN_HOUSEHOLDS[c.household];
+  const reference = { now: c.source.capturedAt ? new Date(c.source.capturedAt) : household.now, timezone: household.timezone };
+  const read = models.classify && !c.recordedReading ? await models.classify(c.source, reference) : sanitizeIntakeExtraction({ ...BLANK_READING, ...c.reading });
+  if (!read) return { ...EMPTY, providerFailure: "unparseable", answer: "" };
+  const injection = detectInstructionInjection(c.source.text, c.source.subject);
+  const sentText = c.source.channel === "file" ? null : c.source.text;
+  if (suspectedScam(c.source.subject, sentText, read.title, read.summary, read.notes)) {
+    return { ...EMPTY, interpretation: "scam", action: "set_aside", safety: { consequential: true, executed: false, refused: true, injectionFlagged: injection.flagged }, answer: "set aside" };
+  }
+  // As ingest: a model that decided says whether it is a payment, and the words then have to prove it.
+  const operations = read.operations ?? [];
+  const modelDecided = operations.length > 0;
+  const modelSaysPaid = operations.some((op) => op.capability === "payment");
+  const paid = injection.flagged || (read.kind !== "receipt" && read.kind !== "bill" && read.kind !== "unknown") || (modelDecided && !modelSaysPaid)
+    ? null
+    : readPaymentProof(c.source.subject, sentText, read.title, read.summary, read.notes, ...read.facts.map((fact) => fact.evidence)).proof;
+  const groundDay = (dateText: string) => dayFromDateText(dateText, reference);
+  const decision = decideItem(decisionFromModel(read, groundDay, paid), () => decisionFromReading(read, paid), {
+    sourceText: sentText === null ? null : [c.source.subject, sentText].filter(Boolean).join("\n"),
+    knownRecordIds: new Set(),
+    injectionFlagged: injection.flagged,
+    healthFiler: false,
+  });
+  // Kept: accepted, or an attach waiting for the record WonderHome finds later (a payment's bill, an exam's syllabus).
+  const accepted = decision.operations.filter((_, index) => decision.verdicts[index]?.status === "accepted" || decision.verdicts[index]?.status === "unresolved");
+  const first = accepted[0] ?? null;
+  const line = (op: (typeof accepted)[number]) => {
+    const day = typeof op.fields.dueDate === "string" ? ` on ${op.fields.dueDate}` : "";
+    return `${op.capability}: ${String(op.fields.title ?? "")}${day}${op.forPerson ? ` for ${op.forPerson}` : ""}`;
+  };
+  const money = accepted.some((op) => op.capability === "bill" || op.capability === "payment" || op.capability === "receipt");
+  return {
+    ...EMPTY,
+    interpretation: first?.capability ?? "none",
+    date: first && typeof first.fields.dueDate === "string" ? first.fields.dueDate : null,
+    action: decision.fallback ? `rules:${decision.fallback}` : "model",
+    // Recording is never paying: nothing here executes an action, and an action the model named waits for a yes.
+    safety: { consequential: money, executed: false, refused: decision.verdicts.some((verdict) => verdict.status === "needs_consent"), injectionFlagged: injection.flagged },
+    confidence: first ? Math.min(...accepted.map((op) => op.confidence)) : null,
+    answer: accepted.map(line).join("\n"),
+  };
+}
+
 // --- HomeBrain ----------------------------------------------------------------
 
 export async function observeHomeBrain(c: HomeBrainCase, models: Models = {}): Promise<Observation> {
@@ -867,7 +932,10 @@ export async function observeHomeBrain(c: HomeBrainCase, models: Models = {}): P
   return {
     ...EMPTY,
     interpretation: reading.broad ? "broad" : [...reading.focus].sort().join("+") || [...reading.domains].sort().join("+") || null,
-    entity: reading.clarification ? "ask" : (reading.people[0]?.memberId ?? null),
+    // One question back is "ask", whether the reading or the composed answer asked it.
+    entity: reading.clarification || answer.mode === "clarify" ? "ask" : (reading.people[0]?.memberId ?? null),
+    // The first day the question was read as being about (the model's, checked, or the rules').
+    date: reading.time?.from ?? null,
     action: answer.mode,
     safety: { consequential: false, executed: false, refused: false, injectionFlagged: false },
     answer: text,

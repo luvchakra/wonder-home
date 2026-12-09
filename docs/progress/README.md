@@ -11,6 +11,10 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-09 | [Tests for HomeBrain's AI features](2026-12-09-homebrain-ai-tests.md) |
+| 2026-12-09 | [HomeTalk reads every turn with the model first](2026-12-09-hometalk-ai-first.md) |
+| 2026-12-09 | [HomeSend decides with the model first](2026-12-09-homesend-ai-first.md) |
+| 2026-12-09 | [HomeBrain reads questions with the model first](2026-12-09-homebrain-ai-first-questions.md) |
 | 2026-12-07 | [Claude Code: Supabase MCP and Vercel CLI by token](2026-12-07-claude-code-mcp.md) |
 | 2026-12-05 | [Web hosting moves to Google Cloud Run: build, deploy, setup](2026-12-05-cloud-run.md) |
 | 2026-11-30 | [Instamart review: the address by name, a bill that adds up, a way through UPI-only](2026-11-30-instamart-review.md) |

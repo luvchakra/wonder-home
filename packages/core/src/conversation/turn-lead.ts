@@ -1,0 +1,112 @@
+import { asksTheCalendar, asksWhatIsOn, calendarKindIn, readLookAhead, type LookAhead } from "../calendar/answer";
+import { readDocumentChangeQuestion } from "../homesend/talk";
+import { isUndo } from "./consent";
+import { readCorrection } from "./corrections";
+import { splitRequest } from "./decompose";
+import type { HouseholdIntent, TurnShapeKind } from "./intent";
+
+/**
+ * AI first in HomeTalk (owner, 2026-12-09: "i want the hometalk to use AI
+ * primarily"). The household's model reads a turn first: what is asked, and
+ * what kind of turn it is — one request, several, a correction, or "undo".
+ * The rules read the same only when no model did (no key, no consent, past
+ * the budget, an outage, a timeout or an answer that would not parse), or
+ * when what the model said cannot be stood behind: parts with words nobody
+ * said are never acted on.
+ *
+ * The model only chooses the path. Every gate after it — grounding,
+ * permissions, consent, autonomy, the executor — runs the same whoever read
+ * the turn, and the rules still extract the exact detail a correction
+ * changes (`corrections.ts`, `plain-corrections.ts`).
+ */
+
+export type TurnShape =
+  | { kind: Exclude<TurnShapeKind, "several">; by: "model" | "rules" }
+  | { kind: "several"; parts: string[]; by: "model" | "rules" };
+
+/** The most requests one message is carried out as. */
+const MOST_PARTS = 5;
+
+/** Whether a model read this turn and answered usably. */
+export function readByModel(intent: HouseholdIntent | null | undefined): boolean {
+  return intent?.understanding?.source === "model" && !intent.understanding.failure;
+}
+
+/** The rules' reading of what kind of turn this is: the fallback when no model read it. */
+export function shapeByRules(utterance: string): TurnShape {
+  if (isUndo(utterance)) return { kind: "undo", by: "rules" };
+  if (readCorrection(utterance)) return { kind: "correction", by: "rules" };
+  const parts = splitRequest(utterance);
+  return parts.length > 1 ? { kind: "several", parts, by: "rules" } : { kind: "request", by: "rules" };
+}
+
+/**
+ * What kind of turn this is: the model's reading when it gave one, checked;
+ * the rules' otherwise. `names` are the household's names, which come back
+ * into a part where the model saw a placeholder.
+ */
+export function turnShape(lead: HouseholdIntent | null | undefined, utterance: string, names: readonly string[] = []): TurnShape {
+  const shape = readByModel(lead) ? lead!.understanding!.shape : undefined;
+  if (!shape) return shapeByRules(utterance);
+  if (shape !== "several") return { kind: shape, by: "model" };
+  const parts = checkedParts(lead!.understanding!.parts ?? [], utterance, names);
+  if (parts) return { kind: "several", parts, by: "model" };
+  // Several, said the model, in words that do not check: the rules split it, or it is one request.
+  const rules = splitRequest(utterance);
+  return rules.length > 1 ? { kind: "several", parts: rules, by: "rules" } : { kind: "request", by: "model" };
+}
+
+/**
+ * A model's parts, kept only when there are two to five and every word of
+ * each was in the message (a household name excepted: the model saw it as
+ * a placeholder). A part with a word nobody said is a request nobody made.
+ */
+export function checkedParts(parts: readonly string[], utterance: string, names: readonly string[] = []): string[] | null {
+  const kept = parts.map((part) => part.trim()).filter((part) => part.length > 0);
+  if (kept.length < 2 || kept.length > MOST_PARTS) return null;
+  const said = new Set([...wordsOf(utterance), ...names.flatMap(wordsOf)]);
+  return kept.every((part) => wordsOf(part).length > 0 && wordsOf(part).every((word) => said.has(word))) ? kept : null;
+}
+
+function wordsOf(text: string): string[] {
+  return text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+}
+
+/*
+ * Questions answered from the records themselves (the calendar, what a
+ * document did). The answer is always the records', never a model's; which
+ * question it is, is the model's reading when it read the turn (its
+ * `ask_status` scope) and the rules' otherwise.
+ */
+
+function scopeOf(intent: HouseholdIntent | null | undefined): string | null {
+  return readByModel(intent) && intent!.action === "ask_status" && typeof intent!.parameters.scope === "string" ? intent!.parameters.scope : null;
+}
+
+/** "What's on tomorrow?", "anything this weekend?": a list of what is on over a day or a span. */
+export function asksAgenda(intent: HouseholdIntent | null | undefined, utterance: string): boolean {
+  return readByModel(intent) ? scopeOf(intent) === "agenda" : asksWhatIsOn(utterance);
+}
+
+/** "Any events in December?": a question about the calendar itself, not one part of the home over a month. */
+export function asksCalendar(intent: HouseholdIntent | null | undefined, utterance: string): boolean {
+  if (!readByModel(intent)) return asksTheCalendar(utterance);
+  const scope = scopeOf(intent);
+  return scope === "agenda" || scope === "schedule";
+}
+
+/** "What's the next event?", "any birthdays coming up?": what comes next on the calendar. */
+export function lookAheadOf(intent: HouseholdIntent | null | undefined, utterance: string): LookAhead | null {
+  if (!readByModel(intent)) return readLookAhead(utterance);
+  if (scopeOf(intent) !== "agenda") return null;
+  // Which kind it names (birthdays, holidays) is read from the words, as the rules read it.
+  return readLookAhead(utterance) ?? { only: calendarKindIn(utterance) };
+}
+
+/** "What did the school notice change?": what a document that was sent did. */
+export function documentQuestionOf(intent: HouseholdIntent | null | undefined, utterance: string): { about: string } | null {
+  if (!readByModel(intent)) return readDocumentChangeQuestion(utterance);
+  if (scopeOf(intent) !== "documents") return null;
+  const what = intent!.parameters.what;
+  return { about: typeof what === "string" ? what : (readDocumentChangeQuestion(utterance)?.about ?? "") };
+}

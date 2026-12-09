@@ -64,6 +64,8 @@ export type ValidatedDecision = HomeSendDecision & {
   verdicts: OperationVerdict[];
   /** Operations that may be executed (accepted), in order. */
   accepted: number[];
+  /** Set when the rules decided because the model's decision was missing or rejected whole (`decideItem`). */
+  fallback?: DecisionFallback | null;
 };
 
 export type DecisionContext = {
@@ -257,35 +259,86 @@ export function decidedCapabilities(decision: ValidatedDecision): CapabilityId[]
 }
 
 /**
- * The model's own decision for an item of a kind the registry has no place for (14-082): the
- * notice kept as a household note, and each dated thing it names as an event or reminder. Its day
- * is WonderHome's, from the words the model copied (`groundDay`), never the model's arithmetic.
- * Null when the model named no new kind; today's reading then speaks for it (`decisionFromReading`).
+ * The model's own decision (owner, 2026-12-09: "i want the homesend to use AI primarily"). The model
+ * reads an item and says what to record from it, over the capability registry, for every kind:
+ *
+ *   - a known kind (a bill, a school notice, a party invitation): its operations, in the model's
+ *     order. Each one the reading also gave as a structured record (`decisionFromReading`, the same
+ *     model's fields) takes that record's fields — payee, amount, due day, subject — so nothing the
+ *     reading read is lost; the model's quote stays its evidence;
+ *   - a kind nobody anticipated (14-082): the notice kept as a household note, and each dated thing
+ *     it names as an event or reminder.
+ *
+ * A payment operation stands only when the words proved it (`payment`, from `readPaymentProof`);
+ * its amount and payee are those words', never the model's.
+ *
+ * A day is always WonderHome's, from the words the model copied (`groundDay`), never the model's
+ * arithmetic. Null when the model decided nothing (no operations, an older reading, no model at
+ * all): the rules' decision speaks for it then (`decisionFromReading`). `validateDecision` runs on
+ * whatever comes back, and when nothing the model decided survives it the caller falls back too.
  */
-export function decisionFromModel(reading: IntakeExtraction, groundDay: (dateText: string) => string | null): HomeSendDecision | null {
+export function decisionFromModel(reading: IntakeExtraction, groundDay: (dateText: string) => string | null, payment?: PaymentProof | null): HomeSendDecision | null {
+  const newKind = reading.kind === "unknown" && reading.newKind ? reading.newKind : null;
+  // A payment is only ever one the words prove (`readPaymentProof`): the model saying so is not enough.
+  const said = (reading.operations ?? []).filter((op) => op.capability !== "payment" || Boolean(payment));
   // A new kind with nothing dated in it (a bank statement) is still its new kind: kept as a note (14-085).
-  if (reading.kind !== "unknown" || !reading.newKind) return null;
-  const operations: DecisionOperation[] = (reading.operations ?? []).map((op) => ({
-    op: "create",
-    capability: op.capability,
-    ref: null,
-    fields: compact({
-      title: op.title,
-      notes: op.notes,
-      dateText: op.dateText,
-      dueDate: op.dateText && (op.capability === "event" || op.capability === "reminder" || op.capability === "task") ? groundDay(op.dateText) : null,
-      kindName: op.capability === "note" ? reading.newKind : null,
-    }),
-    forPerson: op.person,
-    evidence: [{ field: "title", quote: op.quote, recordId: null }],
-    confidence: CONFIDENCE[op.confidence],
-  }));
-  // The item itself is always kept, as a note of its new kind.
-  if (!operations.some((op) => op.capability === "note")) {
-    const title = reading.title ?? reading.whatIs ?? reading.newKind;
-    operations.unshift({ op: "create", capability: "note", ref: null, fields: compact({ title, notes: reading.notes, kindName: reading.newKind }), forPerson: null, evidence: [], confidence: CONFIDENCE[reading.confidence] });
+  if (!newKind && said.length === 0) return null;
+  // The reading's own structured records, matched to the model's operations by capability (and title where there are several).
+  const structured = newKind ? [] : decisionFromReading(reading, payment).operations;
+  const used = new Set<number>();
+  const structuredFor = (capabilityId: string, title: string): DecisionOperation | null => {
+    const same = structured.map((op, index) => ({ op, index })).filter(({ op, index }) => !used.has(index) && op.capability === capabilityId);
+    const match = same.find(({ op }) => fold(String(op.fields.title ?? "")) === fold(title)) ?? (same.length === 1 ? same[0] : null);
+    if (!match) return null;
+    used.add(match.index);
+    return match.op;
+  };
+  const operations: DecisionOperation[] = said.map((op) => {
+    const dated = op.dateText && (op.capability === "event" || op.capability === "reminder" || op.capability === "task") ? groundDay(op.dateText) : null;
+    const own = compact({ title: op.title, notes: op.notes, dateText: op.dateText, dueDate: dated, kindName: op.capability === "note" ? newKind : null });
+    const read = structuredFor(op.capability, op.title);
+    return {
+      op: read?.op ?? (op.capability === "payment" || op.capability === "exam_portion" ? "attach" : "create"),
+      capability: op.capability,
+      ref: null,
+      fields: read ? { ...own, ...read.fields } : own,
+      forPerson: op.person ?? read?.forPerson ?? null,
+      evidence: [{ field: "title", quote: op.quote, recordId: null }],
+      confidence: CONFIDENCE[op.confidence],
+    };
+  });
+  const whatIs = reading.whatIs ?? reading.summary ?? newKind ?? reading.title ?? "Something sent in";
+  if (newKind) {
+    // The item itself is always kept, as a note of its new kind.
+    if (!operations.some((op) => op.capability === "note")) {
+      const title = reading.title ?? reading.whatIs ?? newKind;
+      operations.unshift({ op: "create", capability: "note", ref: null, fields: compact({ title, notes: reading.notes, kindName: newKind }), forPerson: null, evidence: [], confidence: CONFIDENCE[reading.confidence] });
+    }
+    return { whatIs, nearestKind: "note", newKind, operations, question: null, source: "model" };
   }
-  return { whatIs: reading.whatIs ?? reading.summary ?? reading.newKind, nearestKind: "note", newKind: reading.newKind, operations, question: null, source: "model" };
+  return { whatIs, nearestKind: operations[0]?.capability ?? "note", newKind: null, operations, question: null, source: "model" };
+}
+
+/** Why the rules decided instead of the model, for "Why?" and metrics; null when the model's decision stood. */
+export type DecisionFallback = "no_model_decision" | "nothing_accepted";
+
+/**
+ * AI first, the rules behind it (owner, 2026-12-09). The model's decision is validated; when the
+ * model decided nothing, or `validateDecision` rejected everything it decided, the rules' decision over
+ * the same reading is validated and used instead, and the fallback says why.
+ */
+export function decideItem(
+  fromModel: HomeSendDecision | null,
+  fromRules: () => HomeSendDecision,
+  context: DecisionContext,
+): ValidatedDecision {
+  if (fromModel) {
+    const validated = validateDecision(fromModel, context);
+    // An attach waiting for the record WonderHome finds later (a payment's bill) or an action held for a yes still stands.
+    if (validated.verdicts.some((verdict) => verdict.status !== "rejected")) return { ...validated, fallback: null };
+    return { ...validateDecision(fromRules(), context), fallback: "nothing_accepted" };
+  }
+  return { ...validateDecision(fromRules(), context), fallback: "no_model_decision" };
 }
 
 /** The dated things a validated new-kind decision puts on the calendar: accepted event and reminder operations with a grounded day. */
