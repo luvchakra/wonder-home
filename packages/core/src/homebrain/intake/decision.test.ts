@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { IntakeExtraction } from "../../ai/classify-intake";
 import { CAPABILITIES, CAPABILITY_IDS, capabilityLines } from "./capabilities";
-import { datedOperations, decisionFromModel, decisionFromReading, newKindSentence, validateDecision, type DecisionContext, type HomeSendDecision } from "./decision";
+import { datedOperations, decideItem, decisionFromModel, decisionFromReading, newKindSentence, validateDecision, type DecisionContext, type HomeSendDecision } from "./decision";
 
 const reading = (overrides: Partial<IntakeExtraction>): IntakeExtraction => ({
   readable: true, kind: "unknown", title: null, notes: null, billKind: null, payee: null, amount: null, currency: null, dueDate: null,
@@ -149,9 +149,11 @@ describe("a kind nobody anticipated (14-082)", () => {
     expect(decision?.operations[0]?.fields.kindName).toBe("society notice");
   });
 
-  it("only for a new kind: a known kind keeps today's path", () => {
-    expect(decisionFromModel({ ...society, kind: "bill" }, ground)).toBeNull();
-    expect(decisionFromModel({ ...society, newKind: null }, ground)).toBeNull();
+  it("a known kind is the model's decision too, but never a new kind's note", () => {
+    const decision = decisionFromModel({ ...society, newKind: null }, ground);
+    expect(decision?.newKind).toBeNull();
+    expect(decision?.operations.map((op) => op.capability)).toEqual(["event", "reminder"]);
+    expect(decisionFromModel({ ...society, newKind: null, operations: [] }, ground)).toBeNull();
   });
 
   it("its dated things, once validated, are said plainly", () => {
@@ -165,5 +167,63 @@ describe("a kind nobody anticipated (14-082)", () => {
     const validated = validateDecision(decisionFromModel(made, () => "2026-12-02")!, context({ sourceText: NOTICE }));
     expect(datedOperations(validated)).toEqual([]);
     expect(newKindSentence(validated, "will")).toBe("This looks like a society maintenance notice. I'll keep the society notice as a note.");
+  });
+});
+
+describe("AI first: the model decides every kind, the rules behind it (owner, 2026-12-09)", () => {
+  const INVITE = "Asmi's birthday party on Saturday 12 Dec 2026 at Splendora clubhouse. Please RSVP by 8 Dec. Bring a gift under Rs 500.";
+  const party = reading({
+    kind: "event", title: "Asmi's birthday party", dueDate: "2026-12-12", dateText: "Saturday 12 Dec 2026", location: "Splendora clubhouse", whatIs: "a birthday party invitation",
+    operations: [
+      { capability: "event", title: "Asmi's birthday party", notes: null, dateText: "Saturday 12 Dec 2026", person: "Asmi", quote: "Asmi's birthday party on Saturday 12 Dec 2026", confidence: "high" },
+      { capability: "reminder", title: "RSVP for the party", notes: null, dateText: "8 Dec", person: null, quote: "Please RSVP by 8 Dec", confidence: "high" },
+      { capability: "to_buy", title: "Gift", notes: "under Rs 500", dateText: null, person: null, quote: "Bring a gift under Rs 500", confidence: "medium" },
+    ],
+  });
+  const ground = (text: string) => (text === "8 Dec" ? "2026-12-08" : text.includes("12 Dec") ? "2026-12-12" : null);
+
+  it("a known kind's decision is the model's, in its order, with the reading's own fields kept", () => {
+    const decision = decideItem(decisionFromModel(party, ground), () => decisionFromReading(party), context({ sourceText: INVITE }));
+    expect(decision.source).toBe("model");
+    expect(decision.fallback).toBeNull();
+    expect(decision.operations.map((op) => op.capability)).toEqual(["event", "reminder", "to_buy"]);
+    expect(decision.operations[0]?.fields).toMatchObject({ title: "Asmi's birthday party", dueDate: "2026-12-12", location: "Splendora clubhouse" });
+    expect(decision.operations[1]?.fields.dueDate).toBe("2026-12-08");
+    expect(decision.accepted).toEqual([0, 1, 2]);
+  });
+
+  it("a bill decided by the model keeps the payee and amount the reading read", () => {
+    const bill = reading({ kind: "bill", title: "Electricity", payee: "MSEDCL", amount: 1240.5, currency: "INR", dueDate: "2026-12-05",
+      operations: [{ capability: "bill", title: "Electricity bill", notes: null, dateText: null, person: null, quote: "MSEDCL", confidence: "high" }] });
+    const decision = decisionFromModel(bill, ground);
+    expect(decision?.operations[0]).toMatchObject({ capability: "bill", op: "create", fields: { payee: "MSEDCL", amount: 1240.5, dueDate: "2026-12-05" } });
+  });
+
+  it("no decision from the model: the rules decide, and say so", () => {
+    const decision = decideItem(decisionFromModel({ ...party, operations: [] }, ground), () => decisionFromReading(party), context({ sourceText: INVITE }));
+    expect(decision.source).toBe("reading");
+    expect(decision.fallback).toBe("no_model_decision");
+    expect(decision.operations.map((op) => op.capability)).toEqual(["event"]);
+  });
+
+  it("nothing the model decided is in what was sent: the rules decide instead", () => {
+    const madeUp = reading({ ...party, operations: party.operations!.map((op) => ({ ...op, quote: "a pool party on Sunday" })) });
+    const decision = decideItem(decisionFromModel(madeUp, ground), () => decisionFromReading(madeUp), context({ sourceText: INVITE }));
+    expect(decision.fallback).toBe("nothing_accepted");
+    expect(decision.source).toBe("reading");
+    expect(decision.accepted).toEqual([0]);
+  });
+
+  it("a payment is only one the words prove; its amount is theirs, never the model's", () => {
+    const sms = reading({ kind: "unknown", title: "Paid Airtel", operations: [{ capability: "payment", title: "Paid Airtel", notes: null, dateText: null, person: null, quote: "debited", confidence: "high" }] });
+    expect(decisionFromModel(sms, ground)).toBeNull();
+    const proved = decisionFromModel(sms, ground, { payee: "Airtel", amount: 899, currency: "INR", paidOn: "2026-12-01", method: "upi" });
+    expect(proved?.operations[0]).toMatchObject({ capability: "payment", op: "attach", fields: { payee: "Airtel", amount: 899 } });
+  });
+
+  it("the model can never name an action: an action stays a proposal even if one slipped in", () => {
+    const decision = validateDecision(modelDecision([{ op: "create", capability: "action_request", ref: null, fields: { title: "Pay maintenance", action: "pay" }, forPerson: null, evidence: [{ field: "title", quote: "Maintenance due", recordId: null }], confidence: 0.99 }], { newKind: null }), context({ sourceText: NOTICE }));
+    expect(decision.verdicts[0]).toEqual({ status: "needs_consent", safety: "action" });
+    expect(decision.accepted).toEqual([]);
   });
 });

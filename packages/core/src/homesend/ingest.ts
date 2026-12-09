@@ -1,4 +1,4 @@
-import { applyLearnedRule, buildUnderstanding, dayFromDateText, decisionFromModel, decisionFromReading, defaultClassify, defaultTranscribe, detectInstructionInjection, examplesText, fillFromEvidence, gateTranscript, learnedRuleFor, learnedRuleLine, listHouseholdRules, logTranscriptionFailure, newKindSentence, openExams, paymentTitle, readPaymentProof, recordsWhatWasHeard, recoverWhen, rememberDecision, senderKey, similarDecisions, strongerClassify, suspectedScam, uncertainTranscriptPrompt, unreadableUnderstanding, validateDecision, type ClassifyResult, type Embedder, type InjectionScan, type IntakeUnderstanding, type PaymentProof, type TranscribeResult, type UnderstandingMeta } from "../homebrain/intake-api";
+import { applyLearnedRule, buildUnderstanding, dayFromDateText, decideItem, decisionFromModel, decisionFromReading, defaultClassify, defaultTranscribe, detectInstructionInjection, examplesText, fillFromEvidence, gateTranscript, learnedRuleFor, learnedRuleLine, listHouseholdRules, logTranscriptionFailure, newKindSentence, openExams, paymentTitle, readPaymentProof, recordsWhatWasHeard, recoverWhen, rememberDecision, senderKey, similarDecisions, strongerClassify, suspectedScam, uncertainTranscriptPrompt, unreadableUnderstanding, type ClassifyResult, type Embedder, type InjectionScan, type IntakeUnderstanding, type PaymentProof, type TranscribeResult, type UnderstandingMeta } from "../homebrain/intake-api";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { listEnrolments, type Enrolment } from "../school/enrolments";
 import { listExams } from "../school/exams";
@@ -305,18 +305,25 @@ export async function understand(
   // screenshot. Never from content that tried to instruct WonderHome, and never from one asking for a payment.
   // Asks for a PIN or OTP, or demands payment through a link under a threat: never a bill (owner, 2026-11-22).
   if (suspectedScam(input.context?.subject, sentText, reading.title, reading.summary, reading.notes)) return scamOutcome(supabase, householdId, itemId, input.text ?? null, meta(injection));
-  const paid = injection.flagged || (result.kind !== "receipt" && result.kind !== "bill" && result.kind !== "unknown")
+  // AI first (owner, 2026-12-09: "i want the homesend to use AI primarily"): the model decides what to record, over the
+  // capability registry, for every kind. A model that decided says whether it is a payment; the words then have to prove
+  // it (`readPaymentProof`, which also supplies the amount and payee, never the model's). With no decision from the model
+  // (an older reading, or none) the rules read the words alone, as before.
+  const modelDecided = (reading.operations ?? []).length > 0;
+  const modelSaysPaid = (reading.operations ?? []).some((op) => op.capability === "payment");
+  const paid = injection.flagged || (result.kind !== "receipt" && result.kind !== "bill" && result.kind !== "unknown") || (modelDecided && !modelSaysPaid)
     ? null
     : readPaymentProof(input.context?.subject, sentText, reading.title, reading.summary, reading.notes, ...reading.facts.map((fact) => fact.evidence)).proof;
   const kind = paid ? "receipt" : result.kind;
   const built = buildUnderstanding(reading, meta(injection));
-  // The one decision over the capability registry (14-081), behind today's behaviour: stored for "Why?", learning and metrics.
-  // A kind nobody anticipated (14-082): the model's own decision, its days grounded by WonderHome.
+  // The one decision over the capability registry (14-081): the model's (14-082 for new kinds, every kind since
+  // 2026-12-09), its days grounded by WonderHome, validated; the rules' decision over the same reading when the model
+  // decided nothing or nothing it decided passed (`decideItem`). Stored for "Why?", learning and metrics.
   const groundDay = (dateText: string) => (context.timezone ? dayFromDateText(dateText, { timezone: context.timezone, now: context.now ?? new Date() }) : null);
-  const fromModel = paid ? null : decisionFromModel(reading, groundDay);
+  const fromModel = decisionFromModel(reading, groundDay, paid);
   // Held to the household's learned rule for its sender or its new kind (14-084); recorded as the rule's decision.
-  const decided = (fromModel && applyLearnedRule(fromModel, senderRule ?? learnedRuleFor(rules, { senderKey: null, newKind: fromModel.newKind }))) || decisionFromReading(reading, paid);
-  const decision = validateDecision(decided, { sourceText: sentText, knownRecordIds: new Set(), injectionFlagged: injection.flagged, healthFiler: false });
+  const decided = fromModel && applyLearnedRule(fromModel, senderRule ?? learnedRuleFor(rules, { senderKey: null, newKind: fromModel.newKind }));
+  const decision = decideItem(decided, () => decisionFromReading(reading, paid), { sourceText: sentText, knownRecordIds: new Set(), injectionFlagged: injection.flagged, healthFiler: false });
   const understanding: IntakeUnderstanding = { ...(paid ? { ...built, kind: "receipt" as const, contentSummary: paymentTitle(paid), payment: paid } : built), decision };
   // Its day and time, from its own words, whatever kind it was read as — so moving it to an event at review keeps them.
   const recovered = recoverWhen(toStoredExtraction(reading), { timezone: context.timezone ?? null, now: context.now ?? new Date() });

@@ -36,4 +36,6 @@
 | 4 | 14-084 | Promotion and demotion of learned rules; Admin view with "Why?" and Remove. |
 | 5 | 14-085 | Measures: unseen-kind eval cases, replay cases for learning, before/after report, Platform admin "decided by AI", "learned rule applied", "new kinds seen". |
 
+**AI first for every kind (owner, 2026-12-09).** "i want the homesend to use AI primarily": the model's decision now covers every kind, not only new ones; the rules' mapping is the validated fallback (`decideItem`), and payment proof follows the model's decision with the word pattern as its check. Progress: `docs/progress/2026-12-09-homesend-ai-first.md`.
+
 **Live model.** This container has no model key: PR 1 is verified on recorded readings only (`npm run eval`, deterministic). Each later PR states what is unverified live.
