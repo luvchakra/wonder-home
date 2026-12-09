@@ -25,6 +25,27 @@ const output = (value: Record<string, unknown>): Loose => value as unknown as Lo
 const CONTEXT = { actorMemberId: "priya", channel: "text" as const, utterance: "add milk" };
 
 describe("mapping a parsed model output to a household intent", () => {
+  it("carries the kind of turn the model read onto the trace (AI first, 2026-12-09)", () => {
+    const intent = intentFromModelOutput(
+      output({ action: "add_to_list", target: { kind: "list", reference: "groceries" }, parameters: { items: ["milk", "bananas"] }, confidence: 0.9, turn: { shape: "several", parts: ["add milk and bananas", "remind me tomorrow"] } }),
+      CONTEXT,
+      { source: "model", provider: "anthropic" },
+    );
+    expect(intent.understanding).toEqual({ source: "model", provider: "anthropic", shape: "several", parts: ["add milk and bananas", "remind me tomorrow"] });
+  });
+
+  it("drops a turn shape it cannot read, and keeps the rest", () => {
+    const tidied = tidyIntentOutput({ action: "add_to_list", target: { kind: "list" }, parameters: { item: "milk" }, confidence: 0.9, turn: { shape: "rant", parts: null } }) as Record<string, unknown>;
+    expect(tidied.turn).toBeUndefined();
+    const read = readIntentOutput("anthropic", JSON.stringify({ action: "greet", target: { kind: "unspecified" }, parameters: {}, confidence: 1, turn: { shape: "Undo", parts: [] } }));
+    expect(read?.turn).toEqual({ shape: "undo", parts: null });
+  });
+
+  it("tells the model the turn shapes and the record-answered scopes", () => {
+    const prompt = systemFor(undefined);
+    for (const word of ['"several"', '"correction"', '"undo"', '"agenda"', '"people"', '"relations"', '"likes"', '"documents"']) expect(prompt).toContain(word);
+  });
+
   it("carries through what the model extracted", () => {
     const intent = intentFromModelOutput(
       output({ action: "add_to_list", target: { kind: "list", reference: "groceries" }, parameters: { item: "milk", when: null }, confidence: 0.9 }),

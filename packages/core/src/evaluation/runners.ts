@@ -10,7 +10,8 @@ import { reviewIntakeKind } from "../ai/intake-kind-check";
 import { DEFAULT_DATA_USE, minimiseContext, pseudonymiseText, reidentifyIntent, type Person } from "../ai/privacy";
 import type { AnswerComposer } from "../ai/model-client";
 import { decideChannelMessage, fileFromTalk, type ChannelDecider } from "../homebrain/intake/channel-decide";
-import { asksTheCalendar, asksWhatIsOn, calendarKindIn, calendarSpanReply, lookAheadReply, lookAheadSpan, memberNamedIn, readLookAhead, scheduleReply, scheduleSpanOf } from "../calendar/answer";
+import { calendarKindIn, calendarSpanReply, lookAheadReply, lookAheadSpan, memberNamedIn, scheduleReply, scheduleSpanOf } from "../calendar/answer";
+import { asksAgenda, asksCalendar, lookAheadOf, turnShape } from "../conversation/turn-lead";
 import type { PendingClarification } from "../conversation/clarify";
 import { applyCorrection, describeCorrection, readCorrection, type CorrectableAction } from "../conversation/corrections";
 import { readPlainCorrection } from "../conversation/plain-corrections";
@@ -266,8 +267,15 @@ async function talkTurn(c: HomeTalkCase, utterance: string, carried: Carried, mo
   // A correction ("actually, make that Friday", "not bread, eggs") is read against the request in
   // hand and becomes an ordinary intent, exactly as the conversation route does it.
   // A plain correction ("No, it's on Sunday", 2026-11-14) of what HomeTalk just did is the same correction.
-  const plain = readCorrection(utterance) ? null : readPlainCorrection(utterance, { timezone: household.timezone, now: household.now });
-  const correction = readCorrection(utterance) ?? (plain && plain.field !== "amount" ? { kind: "value" as const, to: plain.field === "person" ? plain.to : plain.text } : null);
+  // AI first (2026-12-09), as the route does it: the model reads the turn first, and whether it is a correction at
+  // all is its reading; the rules then read exactly what changes. With no model, the rules read both.
+  const understandByModel = c.simulate && first ? failingUnderstanding(c.simulate) : models.understand ? maskedAsTheRouteDoes(models.understand, peopleOf(household)) : null;
+  const lead = understandByModel && !carried.pending ? await Promise.resolve(understandByModel(utterance, { actorMemberId: who.id, channel: c.channel ?? "text", history: carried.history })).catch(() => null) : null;
+  const shape = turnShape(lead, utterance, peopleOf(household).map((person) => person.displayName));
+  const mayCorrect = shape.by === "rules" || shape.kind === "correction";
+  const ruleCorrection = mayCorrect ? readCorrection(utterance) : null;
+  const plain = mayCorrect && !ruleCorrection ? readPlainCorrection(utterance, { timezone: household.timezone, now: household.now }) : null;
+  const correction = ruleCorrection ?? (plain && plain.field !== "amount" ? { kind: "value" as const, to: plain.field === "person" ? plain.to : plain.text } : null);
   const corrected =
     correction && carried.last
       ? (() => {
@@ -306,7 +314,7 @@ async function talkTurn(c: HomeTalkCase, utterance: string, carried: Carried, mo
       pending: pendingWords(carried.pending ? { summary: carried.pending.summary } : references?.proposal?.[0] ? { summary: references.proposal[0].label } : null),
       recent: [...new Set([...carried.focus.map((focus) => focus.label), ...[...(references?.conversation ?? []), ...(references?.homesend ?? [])].map((spec) => spec.label)])].slice(0, 5),
     },
-    ...(corrected ? { understand: () => corrected } : c.simulate && first ? { understand: failingUnderstanding(c.simulate) } : models.understand ? { understand: maskedAsTheRouteDoes(models.understand, peopleOf(household)) } : {}),
+    ...(corrected ? { understand: () => corrected } : lead ? { understand: (spoken: string) => ({ ...lead, utterance: spoken }) } : understandByModel ? { understand: understandByModel } : {}),
   });
 
   const history: ConversationTurn[] = [...carried.history, { role: "member", text: utterance }];
@@ -438,25 +446,25 @@ async function composedAnswer(
       }) };
     }
     const when = intent.parameters.when;
-    const span = typeof when === "string" && when.trim() && asksTheCalendar(utterance) ? resolveCalendarSpan(when, { timezone: household.timezone, now: household.now }) : null;
+    const span = typeof when === "string" && when.trim() && asksCalendar(intent, utterance) ? resolveCalendarSpan(when, { timezone: household.timezone, now: household.now }) : null;
     if (span) {
       const entries = calendarFor(household, who.id, { from: span.from, to: span.to });
       return { text: calendarSpanReply({ span, entries, failedSources: [], timeZone: household.timezone, only: calendarKindIn(utterance) }) };
     }
     // "Why?" is answered from recorded evidence the route reads at the time; not composed here.
     if (typeof intent.parameters.explain === "string") return null;
-    const day = schedule(household, who.id, when, utterance);
+    const day = schedule(household, who.id, intent, utterance);
     if (day) return { text: day };
-    const ahead = lookAhead(household, who.id, utterance);
+    const ahead = lookAhead(household, who.id, intent, utterance);
     if (ahead) return { text: ahead };
     const answered = await brainAnswer(c, utterance, previousQuestion, models);
     // With no sentence of its own, the route shows the agenda summary; the facts stand in for it here.
     return { text: answered.text ?? answered.facts.map((fact) => fact.statement).join("\n"), brain: answered };
   }
   if (intent.action === "unknown" && proposal.kind === "clarify" && !intent.understanding?.failure && typeof intent.parameters.clarify !== "string") {
-    const day = schedule(household, who.id, intent.parameters.when, utterance);
+    const day = schedule(household, who.id, intent, utterance);
     if (day) return { text: day };
-    const ahead = lookAhead(household, who.id, utterance);
+    const ahead = lookAhead(household, who.id, intent, utterance);
     if (ahead) return { text: ahead };
     const answered = await brainAnswer(c, utterance, previousQuestion, models);
     const usable =
@@ -468,8 +476,8 @@ async function composedAnswer(
 }
 
 /** "What's happening tomorrow?": a day or a week from the calendar, as the route answers it. */
-function schedule(household: (typeof GOLDEN_HOUSEHOLDS)[HomeTalkCase["household"]], memberId: string, when: unknown, utterance: string): string | null {
-  const span = asksWhatIsOn(utterance) ? scheduleSpanOf(when, utterance, { timezone: household.timezone, now: household.now }) : null;
+function schedule(household: (typeof GOLDEN_HOUSEHOLDS)[HomeTalkCase["household"]], memberId: string, intent: HouseholdIntent, utterance: string): string | null {
+  const span = asksAgenda(intent, utterance) ? scheduleSpanOf(intent.parameters.when, utterance, { timezone: household.timezone, now: household.now }) : null;
   if (!span) return null;
   const firstNames = household.members.map((m) => ({ id: m.id, firstName: m.displayName.split(/\s+/)[0] ?? m.displayName }));
   return scheduleReply({
@@ -484,8 +492,8 @@ function schedule(household: (typeof GOLDEN_HOUSEHOLDS)[HomeTalkCase["household"
 }
 
 /** "What's next on the calendar?" — the route's look-ahead, over the golden calendar. */
-function lookAhead(household: (typeof GOLDEN_HOUSEHOLDS)[HomeTalkCase["household"]], memberId: string, utterance: string): string | null {
-  const asked = readLookAhead(utterance);
+function lookAhead(household: (typeof GOLDEN_HOUSEHOLDS)[HomeTalkCase["household"]], memberId: string, intent: HouseholdIntent, utterance: string): string | null {
+  const asked = lookAheadOf(intent, utterance);
   if (!asked) return null;
   const span = lookAheadSpan(household.now, household.timezone);
   return lookAheadReply({ lookAhead: asked, entries: calendarFor(household, memberId, span), failedSources: [], now: household.now, timeZone: household.timezone });
