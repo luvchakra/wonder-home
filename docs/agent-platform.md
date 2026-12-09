@@ -166,6 +166,18 @@ WonderHome's AI layer is one pipeline with three named, real surfaces —
   nothing is on record. "Why?" questions are answered from recorded
   evidence in `homebrain/why.ts`, never by a model. Add to the validator
   when a new kind of invention shows up; never route an answer around it.
+  **AI first for questions** (owner, 2026-12-09: "i want the homebrain to use
+  AI primarily"; `homebrain/question-model.ts`): before retrieval, the
+  household's model reads the question (parts of the home, people, days,
+  goal, follow-up) from the same minimised, pseudonymised text the answer
+  composer gets, within 3.5 s. Its reading is checked field by field: domains
+  and goals come from closed lists, a person is a mention copied from what
+  was said and resolved by `resolvePerson` (two who fit is one question;
+  one never mentioned is refused, `invented_person`), days must be real,
+  in order and within reach (`checkedWindow`). A failed field takes the
+  rules' value; no model, a failure, a timeout or an empty reading falls back
+  to the rules in `question.ts` whole. `reading.readBy` and the answer's
+  `questionRead` say which read it.
   Since HomeBrain 3.0 phase A (spec `design/HOMEBRAIN-3.0-HOUSEHOLD-CONTEXT.md`,
   story 14-020) the household's context is kept whole in one server-only
   row (`household_context`, deny-all RLS, `homebrain/context-store.ts`):

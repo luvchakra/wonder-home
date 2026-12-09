@@ -36,6 +36,7 @@ import { placeRequestForTurn, type PlaceRequest } from "../homeplaces/request";
 import { householdNow, suggestPlaces } from "../homeplaces/service";
 import type { PlaceResult, PlacesProvider } from "../places/provider";
 import { answerWithHomeBrain, type HomeBrainAnswer } from "../homebrain/turn";
+import type { QuestionReader } from "../homebrain/question-model";
 import { fillFromEvidence } from "../homebrain/intake/completeness";
 import { directAddAreaOf, NO_DIRECT_ADD } from "../homebrain/intake/auto-add";
 import { decideConfirmation } from "../homebrain/intake/confirmation";
@@ -76,6 +77,8 @@ export type Models = {
   classify?: (source: HomeSendCase["source"], reference: { now: Date; timezone: string }) => Promise<IntakeExtraction | null>;
   /** HomeBrain's answer composer. Absent: the deterministic answer. */
   compose?: AnswerComposer;
+  /** HomeBrain's question reader (AI first). Absent: the rules read the question. */
+  readQuestion?: QuestionReader;
   /** HomeSend's daily tidy verdict. Absent: the case's recorded verdict. */
   tidy?: TidyJudge;
   /** Kids Trivia's topic check. Absent: the rules alone. */
@@ -503,6 +506,7 @@ function brainAnswer(c: { household: HomeTalkCase["household"]; actor: string },
     policy: DEFAULT_DATA_USE,
     people: peopleOf(household),
     compose: models.compose ?? null,
+    readQuestion: models.readQuestion ?? null,
     factBudget: 12,
     heldForAdults: heldForAdultsFor(household, who.id),
   });

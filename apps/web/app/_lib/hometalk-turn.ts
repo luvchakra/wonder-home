@@ -4,7 +4,7 @@ import { learnFromAnswer, listHouseholdRules } from "@wonderhome/core/homebrain/
 import { z } from "zod";
 
 import { readHouseholdKey } from "@wonderhome/core/ai/credentials";
-import { createAnswerComposer, createClaudeUnderstanding, createGeminiUnderstanding, createOpenAIUnderstanding, createReplyTranslator, type AnswerComposer } from "@wonderhome/core/ai/model-client";
+import { createAnswerComposer, createClaudeUnderstanding, createQuestionReader, createGeminiUnderstanding, createOpenAIUnderstanding, createReplyTranslator, type AnswerComposer } from "@wonderhome/core/ai/model-client";
 import { currentPlatformKey, resolveModelKey } from "@wonderhome/core/ai/model-key";
 import { createChannelDecider, fileFromTalk, type ChannelDecider } from "@wonderhome/core/homebrain/intake/channel-decide";
 import { minimiseContext, reidentifyIntent, routeToProvider, type ContentClass, type ContextCandidate, type DataUsePolicy, type Person } from "@wonderhome/core/ai/privacy";
@@ -113,6 +113,7 @@ import { placesProviderFromEnv } from "@wonderhome/core/places/google";
 import { modeFor, type BrainMode } from "@wonderhome/core/homebrain/answer";
 import { focusFromAnswer } from "@wonderhome/core/homebrain/focus";
 import { answerWithHomeBrain, type HomeBrainAnswer } from "@wonderhome/core/homebrain/turn";
+import type { QuestionReader } from "@wonderhome/core/homebrain/question-model";
 import { explain, type WhyTopic } from "@wonderhome/core/homebrain/why";
 import type { AutonomyMode } from "@wonderhome/core/household/autonomy";
 import { ageBandFor, parseDateOfBirth } from "@wonderhome/core/identity/age";
@@ -1570,6 +1571,7 @@ async function askHomeBrain(input: {
       policy: input.routing.policy,
       people: input.people,
       compose: input.routing.compose ?? null,
+      readQuestion: input.routing.readQuestion ?? null,
       factBudget: FACT_BUDGET,
       heldForAdults: context.snapshot.heldForAdults,
       semantic: input.semantic,
@@ -1866,6 +1868,8 @@ async function decideProviderRouting(
   sentUtterance?: string;
   /** Drafts an answer from grounded facts. Absent when nothing may be sent or no provider is wired. */
   compose?: AnswerComposer;
+  /** HomeBrain's reader for a question (AI first, owner 2026-12-09). Absent: the rules read it. */
+  readQuestion?: QuestionReader;
   /** HomeBrain's model for what a message is (answer, keep, or both), shared with WhatsApp. Absent: the rules decide. */
   channel?: ChannelDecider;
 }> {
@@ -1927,11 +1931,11 @@ async function decideProviderRouting(
 
   const provider =
     decision.provider === "anthropic" && key.key
-      ? { name: "Anthropic Claude", understand: createClaudeUnderstanding(key.key), compose: createAnswerComposer("anthropic", key.key) }
+      ? { name: "Anthropic Claude", understand: createClaudeUnderstanding(key.key), compose: createAnswerComposer("anthropic", key.key), readQuestion: createQuestionReader("anthropic", key.key) }
       : decision.provider === "google" && key.key
-        ? { name: "Google Gemini", understand: createGeminiUnderstanding(key.key), compose: createAnswerComposer("google", key.key) }
+        ? { name: "Google Gemini", understand: createGeminiUnderstanding(key.key), compose: createAnswerComposer("google", key.key), readQuestion: createQuestionReader("google", key.key) }
         : decision.provider === "openai" && key.key
-          ? { name: "OpenAI", understand: createOpenAIUnderstanding(key.key), compose: createAnswerComposer("openai", key.key) }
+          ? { name: "OpenAI", understand: createOpenAIUnderstanding(key.key), compose: createAnswerComposer("openai", key.key), readQuestion: createQuestionReader("openai", key.key) }
           : null;
 
   if (!provider) {
@@ -1987,6 +1991,7 @@ async function decideProviderRouting(
     policy,
     sentUtterance,
     compose: provider.compose,
+    readQuestion: provider.readQuestion,
     channel: createChannelDecider(decision.provider, key.key!),
   };
 }

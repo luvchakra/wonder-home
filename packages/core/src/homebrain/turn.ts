@@ -1,5 +1,5 @@
 import type { AnswerComposer, AnswerUsage } from "../ai/model-client";
-import { minimiseContext, pseudonymiseText, restoreNames, type DataUsePolicy, type Person } from "../ai/privacy";
+import { minimiseContext, placeholdersFor, pseudonymiseText, restoreNames, type DataUsePolicy, type Person } from "../ai/privacy";
 import { describeLocalNow } from "../context/format";
 import { isoDay } from "../context/normalize";
 import type { ContextDomain, HouseholdContextItem } from "../context/types";
@@ -8,6 +8,7 @@ import { answeredByArithmetic, answeringFacts, composeFromFacts, composeGrounded
 import { gateCandidates, groundFacts, type GroundedFact } from "./grounding";
 import { deepReadTargets, mergeLiveItems, withinDeepReadBudget, type DeepReadRecord } from "./deep-read";
 import { readBrainQuestion, type BrainReading } from "./question";
+import { readingFromModel, saysNothing, withinReadBudget, type QuestionModelReading, type QuestionReader, type ReadingRefusal } from "./question-model";
 import { isoDaysInWords } from "./say";
 import type { ViolationKind } from "./validate";
 
@@ -48,6 +49,12 @@ export type HomeBrainTurn = {
   people: readonly Person[];
   /** The model, when the household has one and has agreed to use it. Null answers deterministically. */
   compose: AnswerComposer | null;
+  /**
+   * The household's model for reading the question (owner, 2026-12-09: AI
+   * first). Absent or null — no key, or the data-use policy says no — the
+   * rules read it, as they do when the model fails or is slow.
+   */
+  readQuestion?: QuestionReader | null;
   /** Most facts that may go in one answer. */
   factBudget: number;
   /** The asker's own upcoming appointments they may not read (a child's): a count, never a detail. */
@@ -78,6 +85,8 @@ export type HomeBrainAnswer = {
   /** Model drafts attempted, and what validation refused. Codes only — never content. */
   validation: { attempts: number; rejected: ViolationKind[] };
   reading: BrainReading;
+  /** Who read the question, how long the model took and what of its reading was refused. Codes and numbers only. */
+  questionRead?: { by: "model" | "rules"; ms: number; refused: ReadingRefusal[] };
   facts: GroundedFact[];
   /** The deeper look, when one ran (§3.7): for `homebrain_misses` and the store repair. */
   deepRead?: DeepReadRecord;
@@ -97,7 +106,11 @@ export type HomeBrainAnswer = {
  * over the stored facts, and the question answered once more.
  */
 export async function answerWithHomeBrain(turn: HomeBrainTurn): Promise<HomeBrainAnswer> {
-  const first = await answerOnce(turn);
+  // The model reads the question once; a deeper look answers again from the same reading.
+  const readStarted = Date.now();
+  const modelReading = turn.readQuestion ? await withinReadBudget(readWithModel(turn, turn.readQuestion)) : null;
+  const read = { model: modelReading, ms: Date.now() - readStarted };
+  const first = await answerOnce(turn, read);
   const missed = first.mode === "unknown" || first.source === "not_on_record";
   if (!turn.deepRead || !(missed || turn.deeper) || first.mode === "clarify") return first;
 
@@ -112,7 +125,7 @@ export async function answerWithHomeBrain(turn: HomeBrainTurn): Promise<HomeBrai
   const merged = mergeLiveItems(turn.items, live);
   const found = merged.added + merged.changed > 0;
   if (!found && !turn.deeper) return { ...first, deepRead: { domains, trigger, found, latencyMs } };
-  const second = await answerOnce({ ...turn, items: merged.items });
+  const second = await answerOnce({ ...turn, items: merged.items }, read);
   // The second answer stands when it found something to say; otherwise the
   // honest first one does — and says it looked.
   const answer = second.mode === "answer" && second.text ? second : { ...first, text: first.text ? lookedEverywhere(first.text) : first.text };
@@ -129,15 +142,37 @@ function founding(fact: GroundedFact, reading: { focus: ReadonlySet<string>; con
   return fact.domain === "insight" || fact.domain === "profile" || (fact.domain !== "conflict" && (reading.focus.has(fact.domain) || reading.connected.has(fact.domain)));
 }
 
-async function answerOnce(turn: HomeBrainTurn): Promise<HomeBrainAnswer> {
-  const reading = readBrainQuestion(turn.question, turn.items, {
+/** What the household's model makes of the question, sent as the answer will be: minimised, names as placeholders. */
+function readWithModel(turn: HomeBrainTurn, reader: QuestionReader): Promise<QuestionModelReading | null> {
+  const pseudonyms = placeholdersFor(turn.people);
+  return reader({
+    question: pseudonymiseText(turn.sentQuestion, turn.people),
+    history: turn.sentHistory.map((entry) => ({ ...entry, text: pseudonymiseText(entry.text, turn.people) })),
+    localNow: describeLocalNow(turn.now, turn.timezone),
+    today: isoDay(turn.now, turn.timezone),
+    viewer: turn.viewer.roleLabel,
+    people: turn.people.map((person) => `${pseudonyms[person.id]} (${person.memberType})`),
+  });
+}
+
+/** The question's reading: the model's, checked, when it gave one; otherwise the rules'. */
+function readQuestionFor(turn: HomeBrainTurn, model: QuestionModelReading | null): { reading: BrainReading; refused: ReadingRefusal[] } {
+  const options = {
     viewerMemberId: turn.viewer.memberId,
     timezone: turn.timezone,
     now: turn.now,
     previousQuestion: turn.previousQuestion,
     guardianOf: turn.viewer.guardianOf ?? [],
-  });
-  const base = { reading, facts: [] as GroundedFact[], factsSent: 0, validation: { attempts: 0, rejected: [] as ViolationKind[] } };
+  };
+  if (!model || saysNothing(model)) return { reading: readBrainQuestion(turn.question, turn.items, options), refused: [] };
+  const shownText = [turn.sentQuestion, ...turn.sentHistory.map((entry) => entry.text)].map((text) => pseudonymiseText(text, turn.people)).join(" ");
+  return readingFromModel(turn.question, turn.items, model, { ...options, people: turn.people, pseudonyms: placeholdersFor(turn.people), shownText });
+}
+
+async function answerOnce(turn: HomeBrainTurn, read: { model: QuestionModelReading | null; ms: number } = { model: null, ms: 0 }): Promise<HomeBrainAnswer> {
+  const { reading, refused } = readQuestionFor(turn, read.model);
+  const questionRead = { by: reading.readBy ?? "rules", ms: read.ms, refused };
+  const base = { reading, questionRead, facts: [] as GroundedFact[], factsSent: 0, validation: { attempts: 0, rejected: [] as ViolationKind[] } };
 
   // A person who cannot be resolved is asked about, never guessed (§17: ambiguity creates focused clarification).
   if (reading.clarification) return { ...base, text: reading.clarification, mode: "clarify", source: "clarify" };
@@ -247,6 +282,7 @@ async function answerOnce(turn: HomeBrainTurn): Promise<HomeBrainAnswer> {
       if (outcome.status === "accepted" && !unfounded && outcome.draft.mode !== "unknown") {
         return {
           reading,
+          questionRead,
           facts,
           factsSent,
           validation,
@@ -262,7 +298,7 @@ async function answerOnce(turn: HomeBrainTurn): Promise<HomeBrainAnswer> {
 
   // No model, or none whose answer could be stood behind: the facts themselves.
   const deterministic = composeFromFacts(facts, reading);
-  if (deterministic) return { reading, facts, factsSent, validation, timings, text: deterministic, mode: "answer", source: "deterministic" };
-  if (reading.broad) return { reading, facts, factsSent, validation, timings, text: null, mode: "answer", source: "none" };
-  return { reading, facts, factsSent, validation, timings, text: unknownAnswer(reading), mode: "unknown", source: "not_on_record" };
+  if (deterministic) return { reading, questionRead, facts, factsSent, validation, timings, text: deterministic, mode: "answer", source: "deterministic" };
+  if (reading.broad) return { reading, questionRead, facts, factsSent, validation, timings, text: null, mode: "answer", source: "none" };
+  return { reading, questionRead, facts, factsSent, validation, timings, text: unknownAnswer(reading), mode: "unknown", source: "not_on_record" };
 }

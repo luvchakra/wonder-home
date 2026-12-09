@@ -75,6 +75,12 @@ export type BrainReading = {
    * you know about Asmi?" is answered by Asmi. Absent means no.
    */
   aboutFamily?: boolean;
+  /**
+   * Who read the question: the household's model (`question-model.ts`,
+   * checked before it is used) or the rules here — the fallback when there
+   * is no model, it failed, or it was too slow. Absent means the rules.
+   */
+  readBy?: "model" | "rules";
 };
 
 /**
@@ -215,25 +221,20 @@ export function readBrainQuestion(question: string, items: readonly HouseholdCon
   }
 
   const wantsConflicts = CONFLICT_WORDS.test(text);
-  // What a question connects to starts from what it is unmistakably about:
-  // "which bills are due this week?" reaches the calendar only through
-  // "week", a word too common to set the focus, so it is not a question
-  // about the week's events or the school work that falls in it.
-  const about = focus.size > 0 ? focus : domains;
-  const connected = new Set<ContextDomain>();
-  for (const domain of about) for (const next of CONNECTED[domain] ?? []) if (!domains.has(next)) connected.add(next);
-  if (NEED_WORDS.test(text) && (people.length > 0 || timeWindow(text, options))) {
-    for (const next of ["school", "calendar", "groceries"] as const) if (!domains.has(next)) connected.add(next);
-    // "What do we need today?" includes what today's meals still need.
-    if (timeWindow(text, options) && !domains.has("meals")) connected.add("meals");
-  }
-  if (MEAL_TIME_WORDS.test(text) && /\b(?:make|cook|have)\b/i.test(text) && !domains.has("groceries")) connected.add("groceries");
-  // "What's on tomorrow?" is a household's day, and school work due that day
-  // is part of it — the date window still keeps next week's project out.
-  if (about.has("calendar") && timeWindow(text, options) && !domains.has("school")) connected.add("school");
-  if (wantsConflicts) {
-    for (const next of ["calendar", "absences"] as const) if (!domains.has(next)) connected.add(next);
-  }
+  const time = timeWindow(text, options);
+  const connected = connectionsFor({
+    // What a question connects to starts from what it is unmistakably about:
+    // "which bills are due this week?" reaches the calendar only through
+    // "week", a word too common to set the focus, so it is not a question
+    // about the week's events or the school work that falls in it.
+    about: focus.size > 0 ? focus : domains,
+    domains,
+    needs: NEED_WORDS.test(text),
+    hasPerson: people.length > 0,
+    hasTime: time !== null,
+    makesMeal: MEAL_TIME_WORDS.test(text) && /\b(?:make|cook|have)\b/i.test(text),
+    wantsConflicts,
+  });
 
   return {
     retrievalText,
@@ -241,7 +242,7 @@ export function readBrainQuestion(question: string, items: readonly HouseholdCon
     focus,
     connected,
     people,
-    time: timeWindow(text, options),
+    time,
     followUp,
     wantsConflicts,
     broad: read.broad && people.length === 0,
@@ -250,7 +251,42 @@ export function readBrainQuestion(question: string, items: readonly HouseholdCon
     // The goal is the question's own: "and on Friday?" after "should we…?" is a plain question.
     goal: readGoal(question),
     ...(aboutFamily ? { aboutFamily: true } : {}),
+    readBy: "rules",
   };
+}
+
+/**
+ * The parts of the home a question reaches without naming them (§4), from
+ * what it is about. Shared by the rules' reading and the model's
+ * (`question-model.ts`), so both widen a question the same way.
+ */
+export function connectionsFor(input: {
+  about: ReadonlySet<ContextDomain>;
+  domains: ReadonlySet<ContextDomain>;
+  /** "Need", "bring", "carry", "prepare". */
+  needs: boolean;
+  hasPerson: boolean;
+  hasTime: boolean;
+  /** "Can we make pasta tonight?" */
+  makesMeal: boolean;
+  wantsConflicts: boolean;
+}): Set<ContextDomain> {
+  const { about, domains } = input;
+  const connected = new Set<ContextDomain>();
+  for (const domain of about) for (const next of CONNECTED[domain] ?? []) if (!domains.has(next)) connected.add(next);
+  if (input.needs && (input.hasPerson || input.hasTime)) {
+    for (const next of ["school", "calendar", "groceries"] as const) if (!domains.has(next)) connected.add(next);
+    // "What do we need today?" includes what today's meals still need.
+    if (input.hasTime && !domains.has("meals")) connected.add("meals");
+  }
+  if (input.makesMeal && !domains.has("groceries")) connected.add("groceries");
+  // "What's on tomorrow?" is a household's day, and school work due that day
+  // is part of it — the date window still keeps next week's project out.
+  if (about.has("calendar") && input.hasTime && !domains.has("school")) connected.add("school");
+  if (input.wantsConflicts) {
+    for (const next of ["calendar", "absences"] as const) if (!domains.has(next)) connected.add(next);
+  }
+  return connected;
 }
 
 /**
@@ -321,7 +357,7 @@ function capitalizeDay(word: string): string {
   return full;
 }
 
-function namedPeople(mentioned: readonly HouseholdContextItem[]): PersonRef[] {
+export function namedPeople(mentioned: readonly HouseholdContextItem[]): PersonRef[] {
   return mentioned
     .filter((item) => item.entityType === "member")
     .map((item) => {
@@ -343,12 +379,12 @@ function isFollowUp(question: string, own: ReturnType<typeof readQuestion>): boo
 }
 
 /** A member's name, first name and every alias the household gave them (nickname, relationship). */
-function namesOf(item: HouseholdContextItem): string[] {
+export function namesOf(item: HouseholdContextItem): string[] {
   const displayName = String(item.attributes.displayName ?? "");
   return [displayName, displayName.split(/\s+/)[0] ?? "", ...item.aliases];
 }
 
-function stripNames(text: string, names: readonly string[]): string {
+export function stripNames(text: string, names: readonly string[]): string {
   let out = text;
   // Longest first, so "Venkat Iyer" goes before "Venkat" leaves "Iyer" behind.
   for (const name of [...new Set(names)].sort((a, b) => b.length - a.length)) {
@@ -358,7 +394,7 @@ function stripNames(text: string, names: readonly string[]): string {
   return out.replace(/\s+/g, " ").trim();
 }
 
-function stripPersonPhrases(text: string): string {
+export function stripPersonPhrases(text: string): string {
   let out = text;
   for (const pattern of PERSON_PHRASES) out = out.replace(new RegExp(pattern.source, "gi"), " ");
   return out.replace(/\s+/g, " ").trim();

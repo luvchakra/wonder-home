@@ -385,6 +385,11 @@ export function minimiseContext(
  * conversation; one that sees a fresh random label each time cannot, and the
  * household pays for the difference in worse answers.
  */
+/** Each person's placeholder ("Child A"), by member id: the same ones `pseudonymiseText` writes. */
+export function placeholdersFor(people: readonly Person[]): Record<string, string> {
+  return pseudonymise(people);
+}
+
 function pseudonymise(people: readonly Person[]): Record<string, string> {
   const counts = new Map<string, number>();
   const out: Record<string, string> = {};
