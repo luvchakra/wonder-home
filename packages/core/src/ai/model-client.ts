@@ -9,6 +9,7 @@ import { SCREEN_KEYS } from "../conversation/screens";
 import { describeReplyFormat } from "../conversation/reply-format";
 import type { ReplyTranslator } from "../conversation/reply-language";
 import type { ModelDraft } from "../homebrain/answer";
+import { QUESTION_READER_SYSTEM_PROMPT, QuestionReadingSchema, questionReaderMessage, type QuestionReader } from "../homebrain/question-model";
 import type { ModelProvider } from "./model-key";
 import { runtimeEnv, whenSettingsChange, type Env } from "../platform/settings/runtime-env";
 import { anthropicClient, geminiClient, openaiClient } from "./provider-clients";
@@ -870,6 +871,75 @@ export function createAnswerComposer(provider: ModelProvider, apiKey: string): A
             response_format: zodResponseFormat(AnswerOutputSchema, "household_answer"),
           });
           return answerFromModelOutput(completion.choices[0]?.message.parsed ?? null);
+        } catch (thrown) {
+          logProviderFailure("openai", thrown);
+          return null;
+        }
+      };
+    }
+  }
+}
+
+const QUESTION_READING_JSON_SCHEMA = z.toJSONSchema(QuestionReadingSchema);
+
+/**
+ * A `QuestionReader` for whichever provider the household's key names
+ * (owner, 2026-12-09: HomeBrain reads questions with AI first). It uses the
+ * quick understanding model: reading a question is the same size of job as
+ * reading a request. Every failure resolves to null, and HomeBrain's rules
+ * read the question instead (`homebrain/question-model.ts`).
+ */
+export function createQuestionReader(provider: ModelProvider, apiKey: string): QuestionReader {
+  switch (provider) {
+    case "anthropic": {
+      const client = anthropicClient(apiKey, "understand");
+      return async (input) => {
+        try {
+          const response = await client.messages.parse({
+            model: CLAUDE_UNDERSTANDING_MODEL,
+            max_tokens: 600,
+            system: [{ type: "text", text: QUESTION_READER_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
+            messages: [{ role: "user", content: questionReaderMessage(input) }],
+            output_config: { format: zodOutputFormat(QuestionReadingSchema), effort: "low" },
+          });
+          if (response.stop_reason === "refusal") return null;
+          return response.parsed_output ?? null;
+        } catch (thrown) {
+          logProviderFailure("anthropic", thrown);
+          return null;
+        }
+      };
+    }
+    case "google": {
+      const client = geminiClient(apiKey, "understand");
+      return async (input) => {
+        try {
+          const response = await client.models.generateContent({
+            model: GEMINI_MODEL,
+            contents: [{ role: "user", parts: [{ text: questionReaderMessage(input) }] }],
+            config: { systemInstruction: QUESTION_READER_SYSTEM_PROMPT, responseMimeType: "application/json", responseJsonSchema: QUESTION_READING_JSON_SCHEMA, thinkingConfig: { thinkingBudget: 0 } },
+          });
+          const parsed = response.text ? QuestionReadingSchema.safeParse(JSON.parse(response.text)) : null;
+          return parsed?.success ? parsed.data : null;
+        } catch (thrown) {
+          logProviderFailure("google", thrown);
+          return null;
+        }
+      };
+    }
+    case "openai": {
+      const client = openaiClient(apiKey, "understand");
+      return async (input) => {
+        try {
+          const completion = await client.chat.completions.parse({
+            model: OPENAI_MODEL,
+            messages: [
+              { role: "system", content: QUESTION_READER_SYSTEM_PROMPT },
+              { role: "user", content: questionReaderMessage(input) },
+            ],
+            response_format: zodResponseFormat(QuestionReadingSchema, "question_reading"),
+          });
+          return completion.choices[0]?.message.parsed ?? null;
         } catch (thrown) {
           logProviderFailure("openai", thrown);
           return null;

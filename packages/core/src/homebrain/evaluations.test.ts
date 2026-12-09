@@ -21,6 +21,7 @@ import { buildHouseholdGraph } from "./graph";
 import { householdInsights } from "./insights";
 import { gateCandidates, groundFacts, relevantFacts, type GroundedFact } from "./grounding";
 import { readBrainQuestion } from "./question";
+import { checkedWindow, withinReadBudget, type QuestionModelReading, type QuestionReaderInput } from "./question-model";
 import { answerWithHomeBrain, type HomeBrainTurn } from "./turn";
 import { validateAnswer } from "./validate";
 import { explain, readWhyQuestion, type RecordedAction } from "./why";
@@ -1112,5 +1113,70 @@ describe("An answer composed from the facts is written for a person (the owner, 
     }, { items });
     expect(answer.source).toBe("model");
     expect(answer.text).toBe("The **Electricity** bill of ₹2,400 is due Fri 25 Sep → [Bills](/bills?due=2026-09-25)");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The question read by the model first (owner, 2026-12-09: AI first)
+// ---------------------------------------------------------------------------
+
+function reading(overrides: Partial<QuestionModelReading> = {}): QuestionModelReading {
+  return { domains: ["calendar"], focus: ["calendar"], people: [], time: null, goal: "find_out", followUp: false, wantsConflicts: false, needs: false, broad: false, aboutFamily: false, ...overrides };
+}
+
+describe("HomeBrain reads a question with the model first", () => {
+  it("sends the question pseudonymised and uses the model's checked reading", async () => {
+    const seen: QuestionReaderInput[] = [];
+    const answer = await turn("Is Manan busy on Saturday?", null, {
+      readQuestion: async (input) => {
+        seen.push(input);
+        return reading({ people: ["Child B"], time: { label: "on Saturday", from: "2026-09-26", to: "2026-09-26" }, goal: "check", wantsConflicts: true });
+      },
+    });
+    expect(seen[0]!.question).toBe("Is Child B busy on Saturday?");
+    expect(seen[0]!.today).toBe(TODAY);
+    expect(seen[0]!.people).toContain("Child B (child)");
+    expect(answer.reading.readBy).toBe("model");
+    expect(answer.questionRead?.by).toBe("model");
+    expect(answer.reading.people.map((person) => person.memberId)).toEqual(["manan"]);
+    expect(answer.reading.time).toMatchObject({ from: "2026-09-26", to: "2026-09-26" });
+    expect(answer.reading.goal).toBe("check");
+    expect(answer.reading.connected.has("absences")).toBe(true);
+  });
+
+  it("refuses a person the question never mentioned", async () => {
+    const answer = await turn("What's on the calendar this week?", null, { readQuestion: async () => reading({ people: ["Child A"] }) });
+    expect(answer.reading.people).toEqual([]);
+    expect(answer.questionRead?.refused).toContain("invented_person");
+  });
+
+  it("takes the rules' days when the model's are not real", async () => {
+    const answer = await turn("What's on tomorrow?", null, { readQuestion: async () => reading({ time: { label: "tomorrow", from: "2026-02-30", to: "2026-02-30" } }) });
+    expect(answer.reading.readBy).toBe("model");
+    expect(answer.reading.time).toMatchObject({ from: "2026-09-24", to: "2026-09-24" });
+    expect(answer.questionRead?.refused).toContain("bad_time");
+  });
+
+  it("asks which one when the model's mention fits two people", async () => {
+    const answer = await turn("Does the kid have homework?", null, { readQuestion: async () => reading({ domains: ["school"], focus: ["school"], people: ["the kid"] }) });
+    expect(answer.mode).toBe("clarify");
+  });
+
+  it("falls back to the rules when the model fails, says nothing, or is too slow", async () => {
+    const failed = await turn("Which bills are due this week?", null, { readQuestion: async () => null });
+    expect(failed.reading.readBy).toBe("rules");
+    expect(failed.reading.domains.has("bills")).toBe(true);
+    const empty = await turn("Which bills are due this week?", null, { readQuestion: async () => reading({ domains: [], focus: [] }) });
+    expect(empty.reading.readBy).toBe("rules");
+    const thrown = await turn("Which bills are due this week?", null, { readQuestion: () => Promise.reject(new Error("outage")) });
+    expect(thrown.reading.readBy).toBe("rules");
+    expect(await withinReadBudget(new Promise<QuestionModelReading>(() => undefined), 5)).toBeNull();
+  });
+
+  it("only takes real days, in order, within reach", () => {
+    expect(checkedWindow({ label: "x", from: "2026-09-24", to: "2026-09-24" }, TODAY)).not.toBeNull();
+    expect(checkedWindow({ label: "x", from: "2026-09-25", to: "2026-09-24" }, TODAY)).toBeNull();
+    expect(checkedWindow({ label: "x", from: "24/09/2026", to: "24/09/2026" }, TODAY)).toBeNull();
+    expect(checkedWindow({ label: "x", from: "2031-01-01", to: "2031-01-02" }, TODAY)).toBeNull();
   });
 });
