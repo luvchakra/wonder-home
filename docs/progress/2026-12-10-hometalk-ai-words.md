@@ -26,3 +26,11 @@ turn but rules wrote most replies).
 ## Open
 - Multi-part turns, approved actions and voice-link replies still confirm in the rules' words.
 - Each reworded reply adds one model call, about 2 s.
+
+## Balance for speed (same day, owner: "a balanced use of AI and rule based replies … the time it takes for the reply and also the quality")
+Production timings (last 45 days, p50 total): a reply the rules wrote 1.6 s, one the model wrote 4.7 s. A reword adds 1 to 2 s.
+- Said in WonderHome's own words, at once: what an action just did, opening a screen, places (shown as cards), and any
+  reply of fewer than four lines (`worthRewording`, `REWORD_MIN_LINES`).
+- Said by the model: a reply of four lines or more (a busy day, the family, a summary), and HomeBrain answers the rules wrote.
+- The reword runs on the fast tier (`createAnswerComposer(…, { quick: true })`, Haiku on Anthropic), with a 3 s limit (`REWORD_BUDGET_MS`).
+- HomeBrain's own answers keep the balanced tier: answering from the facts is where the model's judgement counts.
