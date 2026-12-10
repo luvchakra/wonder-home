@@ -18,7 +18,7 @@ import { converse, pendingFrom, previewOf, PROPOSAL_TTL_MINUTES, resolveDetermin
 import { canExecute, executeIntent, failedReply, notYetDoable, undoExecuted, zonedTimeToUtcIso, type ExecutionContext } from "@wonderhome/core/conversation/executor";
 import { asksAgenda, asksCalendar, documentQuestionOf, lookAheadOf, turnShape } from "@wonderhome/core/conversation/turn-lead";
 import { UNDO_LINE, warmReply, warmUndo } from "@wonderhome/core/conversation/warmth";
-import { rewordWithModel, type RewordOutcome, type RewordPurpose } from "@wonderhome/core/homebrain/reword";
+import { rewordWithModel, worthRewording, type RewordOutcome, type RewordPurpose } from "@wonderhome/core/homebrain/reword";
 import { loadConfirmRequested } from "@wonderhome/core/conversation/consent-repository";
 import { approvalRefusal } from "@wonderhome/core/conversation/approval";
 import { referToAdult } from "@wonderhome/core/conversation/referral";
@@ -994,7 +994,6 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     text = opened.text;
     navigate = opened.navigate;
     brain = { source: "deterministic", factsSent: 0 };
-    reword = "reword";
   } else if (result.kind === "reply" && result.intent.action === "find_places") {
     // HomePlaces: real places near home or a child's school, open when asked,
     // ranked by the rules and by what the family saved before. The request is
@@ -1019,8 +1018,8 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
         }
       : null;
     carry(speaking, ["location"]);
+    // The places themselves show as cards; their line is short and said as found.
     brain = { source: "deterministic", factsSent: 0 };
-    reword = "reword";
   } else if (
     result.kind === "reply" &&
     result.intent.action === "ask_status" &&
@@ -1224,7 +1223,6 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
         text = withDestinations(text, where.text);
         places = where.places;
         carry(speaking, ["location"]);
-        reword = "reword";
       }
     }
   } else if (
@@ -1266,8 +1264,8 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     if (done.ok) forgetHouseholdContext(householdId);
     // Done because it was asked: said with how to take it back (HomeBrain 4.0 §3.9).
     if (done.ok && UNDOABLE.has(result.intent.action) && !unchangedResult(done.result)) undoTail = true;
-    // What was done, told back in the model's words; a failure stays plain (CLAUDE.md, reply style).
-    if (done.ok) reword = "confirm";
+    // What was done is said in WonderHome's own words: a person who asked for something waits for nothing more
+    // (owner, 2026-12-10: "make the performance fast"); a failure stays plain (CLAUDE.md, reply style).
     // Then to the screen that shows it, refreshed (the owner, 2026-10-20): "add tomato" lands on the list with tomato on it.
     if (done.ok && source !== "alexa") navigate = screenShowing(text);
   } else if (result.kind === "reply" && result.memory) {
@@ -1275,14 +1273,15 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     forgetHouseholdContext(householdId);
   }
 
-  if (reword && text && result.kind === "reply" && routing.compose && mayTranslate(routing.policy, speaking.carried)) {
+  // Only a longer reply is said again: a short one is as clear in the rules' words and about 2 s sooner (`worthRewording`).
+  if (reword && text && result.kind === "reply" && routing.quickCompose && worthRewording(text) && mayTranslate(routing.policy, speaking.carried)) {
     reworded = await rewordWithModel({
       text,
       purpose: reword,
       question: routing.sentUtterance ?? body.utterance,
       history: routing.history ?? [],
       people,
-      compose: routing.compose,
+      compose: routing.quickCompose,
       viewer: view.roleLabel,
       now: new Date(),
       timezone: membership.household.timezone,
@@ -1944,6 +1943,8 @@ async function decideProviderRouting(
   sentUtterance?: string;
   /** Drafts an answer from grounded facts. Absent when nothing may be sent or no provider is wired. */
   compose?: AnswerComposer;
+  /** The same on the fast tier, for saying again what the rules found (`homebrain/reword.ts`). */
+  quickCompose?: AnswerComposer;
   /** HomeBrain's reader for a question (AI first, owner 2026-12-09). Absent: the rules read it. */
   readQuestion?: QuestionReader;
   /** HomeBrain's model for what a message is (answer, keep, or both), shared with WhatsApp. Absent: the rules decide. */
@@ -2007,11 +2008,11 @@ async function decideProviderRouting(
 
   const provider =
     decision.provider === "anthropic" && key.key
-      ? { name: "Anthropic Claude", understand: createClaudeUnderstanding(key.key), compose: createAnswerComposer("anthropic", key.key), readQuestion: createQuestionReader("anthropic", key.key) }
+      ? { name: "Anthropic Claude", understand: createClaudeUnderstanding(key.key), compose: createAnswerComposer("anthropic", key.key), quickCompose: createAnswerComposer("anthropic", key.key, { quick: true }), readQuestion: createQuestionReader("anthropic", key.key) }
       : decision.provider === "google" && key.key
-        ? { name: "Google Gemini", understand: createGeminiUnderstanding(key.key), compose: createAnswerComposer("google", key.key), readQuestion: createQuestionReader("google", key.key) }
+        ? { name: "Google Gemini", understand: createGeminiUnderstanding(key.key), compose: createAnswerComposer("google", key.key), quickCompose: createAnswerComposer("google", key.key, { quick: true }), readQuestion: createQuestionReader("google", key.key) }
         : decision.provider === "openai" && key.key
-          ? { name: "OpenAI", understand: createOpenAIUnderstanding(key.key), compose: createAnswerComposer("openai", key.key), readQuestion: createQuestionReader("openai", key.key) }
+          ? { name: "OpenAI", understand: createOpenAIUnderstanding(key.key), compose: createAnswerComposer("openai", key.key), quickCompose: createAnswerComposer("openai", key.key, { quick: true }), readQuestion: createQuestionReader("openai", key.key) }
           : null;
 
   if (!provider) {
@@ -2067,6 +2068,7 @@ async function decideProviderRouting(
     policy,
     sentUtterance,
     compose: provider.compose,
+    quickCompose: provider.quickCompose,
     readQuestion: provider.readQuestion,
     channel: createChannelDecider(decision.provider, key.key!),
   };

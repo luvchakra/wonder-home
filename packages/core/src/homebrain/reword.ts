@@ -28,11 +28,25 @@ export type RewordOutcome = {
   attempts: number;
   rejected: ViolationKind[];
   /** Why the rules' answer stood, when it did. */
-  kept?: "empty" | "too_long" | "no_answer" | "rejected" | "dropped_detail" | "too_slow";
+  kept?: "empty" | "short" | "too_long" | "no_answer" | "rejected" | "dropped_detail" | "too_slow";
 };
 
-/** A person is waiting: past this, the rules' answer is said. */
-export const REWORD_BUDGET_MS = 8_000;
+/**
+ * A person is waiting: past this, the rules' answer is said (owner, 2026-12-10: "make the performance fast").
+ * A reword on the fast tier takes 1 to 2 s; one that has not come back in 3 s is not worth the wait.
+ */
+export const REWORD_BUDGET_MS = 3_000;
+/**
+ * The balance (owner, 2026-12-10: "a balanced use of AI and rule based replies"): a short reply ("Kunal is Asmi's
+ * father", one event) is as clear in the rules' words and comes about 2 s sooner, so only a longer one, a summary or
+ * a busy day where the model's wording helps, is said again by the model.
+ */
+export const REWORD_MIN_LINES = 4;
+
+/** Whether the rules' reply is long enough for the model's wording to be worth the wait. */
+export function worthRewording(text: string): boolean {
+  return text.split(/\n+/).filter((line) => line.trim()).length >= REWORD_MIN_LINES;
+}
 /** Lines past this are a list better said as it is. */
 export const REWORD_MAX_LINES = 40;
 

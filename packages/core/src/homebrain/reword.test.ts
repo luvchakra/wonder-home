@@ -72,3 +72,12 @@ describe("HomeTalk's answers in the model's words", () => {
     expect(keptDetails("Electricity ₹2,840 → [Bills](/bills)", "Electricity is due soon")).toEqual(["₹2,840", "](/bills)"]);
   });
 });
+
+describe("the balance between the model's words and the rules'", () => {
+  it("says a short reply as the rules found it, and a longer one in the model's words", async () => {
+    const { worthRewording } = await import("./reword");
+    expect(worthRewording("Kunal is Asmi's father. → [People](/family)")).toBe(false);
+    expect(worthRewording(RULES)).toBe(false);
+    expect(worthRewording(`${RULES}\n- Manan: Swimming at 6:30pm\n- Kunal: Dentist at 11:00am`)).toBe(true);
+  });
+});

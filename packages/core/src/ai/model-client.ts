@@ -870,16 +870,19 @@ export function answerFromModelOutput(parsed: z.infer<typeof AnswerOutputSchema>
  * Every failure resolves to null — the route then answers from its own
  * deterministic composition, and the log carries the class and status.
  */
-export function createAnswerComposer(provider: ModelProvider, apiKey: string): AnswerComposer {
+export function createAnswerComposer(provider: ModelProvider, apiKey: string, options: { quick?: boolean } = {}): AnswerComposer {
   switch (provider) {
     case "anthropic": {
       const client = anthropicClient(apiKey, "compose");
+      // Saying again what the rules found (`homebrain/reword.ts`) is the small job: it runs on the fast tier (owner,
+      // 2026-12-10: "make the performance fast"). Answering a question from the facts keeps the balanced tier.
+      const model = options.quick ? CLAUDE_UNDERSTANDING_MODEL : CLAUDE_ANSWER_MODEL;
       return async (input) => {
         try {
           // Streamed, so the turn knows when the first token came (14-027);
           // the draft is still read whole and validated before anyone sees it.
           const stream = client.messages.stream({
-            model: CLAUDE_ANSWER_MODEL,
+            model,
             max_tokens: 1024,
             system: [{ type: "text", text: ANSWER_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
             messages: anthropicAnswerMessages(input),
