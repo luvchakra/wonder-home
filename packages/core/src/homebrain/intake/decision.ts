@@ -36,7 +36,14 @@ export const DecisionOperationSchema = z.object({
   evidence: z.array(EvidenceSchema).max(20),
   confidence: z.number().min(0).max(1),
 });
-export type DecisionOperation = z.infer<typeof DecisionOperationSchema>;
+export type DecisionOperation = z.infer<typeof DecisionOperationSchema> & {
+  /**
+   * Set by `validateDecision` on anything decided from a health document other than the health
+   * record itself (a review reminder): it names nobody and is kept private to whoever sent the
+   * document (owner, 2026-12-10). Never set by a model.
+   */
+  privateToSender?: true;
+};
 
 export const HomeSendDecisionSchema = z.object({
   /** What it is, in plain words ("a society maintenance notice"). */
@@ -49,7 +56,8 @@ export const HomeSendDecisionSchema = z.object({
   /** At most one question, only when a wrong guess would matter. */
   question: z.object({ text: z.string().trim().min(1).max(200), options: z.array(z.string().trim().min(1).max(80)).max(4) }).nullable(),
 });
-export type HomeSendDecision = z.infer<typeof HomeSendDecisionSchema> & {
+export type HomeSendDecision = Omit<z.infer<typeof HomeSendDecisionSchema>, "operations"> & {
+  operations: DecisionOperation[];
   /** Where the decision came from: the model's own decision, today's reading expressed as one, or a learned rule. */
   source: "model" | "reading" | "learned_rule";
 };
@@ -159,6 +167,7 @@ export function validateDecision(decision: HomeSendDecision, context: DecisionCo
     }
     verdicts.push({ status: "accepted", safety: cap.safety, dropped });
   }
+  keepHealthPrivate(decision, operations, verdicts);
   const question = decision.question && decision.question.options.length <= 4 ? decision.question : null;
   return {
     ...decision,
@@ -317,6 +326,42 @@ export function decisionFromModel(reading: IntakeExtraction, groundDay: (dateTex
     return { whatIs, nearestKind: "note", newKind, operations, question: null, source: "model" };
   }
   return { whatIs, nearestKind: operations[0]?.capability ?? "note", newKind: null, operations, question: null, source: "model" };
+}
+
+/**
+ * What a health document leads to besides its record — a review reminder, a follow-up visit — is
+ * kept private to whoever sent it and names nobody (owner, 2026-12-10: "Keep, private, no name"; eval
+ * HS-132, where a prescription for one child also produced a reminder "for" her). Its person is
+ * dropped, and the name is taken out of its title and notes, whoever sent it; the health record
+ * itself keeps the health-filer rule above.
+ */
+function keepHealthPrivate(decision: HomeSendDecision, operations: DecisionOperation[], verdicts: OperationVerdict[]): void {
+  const fromHealth = decision.nearestKind === "health_record" || decision.operations.some((op) => capability(op.capability)?.safety === "health");
+  if (!fromHealth) return;
+  operations.forEach((op, index) => {
+    const verdict = verdicts[index];
+    if (!verdict || verdict.status === "rejected" || capability(op.capability)?.safety === "health") return;
+    const name = op.forPerson;
+    op.forPerson = null;
+    op.privateToSender = true;
+    if (name) {
+      for (const field of ["title", "notes"] as const) if (typeof op.fields[field] === "string") op.fields[field] = withoutName(op.fields[field] as string, name);
+      if (!op.fields.title) op.fields.title = "Health follow-up";
+      if (verdict.status === "accepted" && !verdict.dropped.includes("forPerson")) verdict.dropped.push("forPerson");
+    }
+  });
+}
+
+/** "Asmi's review with Dr. Mehra for Asmi" without the name: "Review with Dr. Mehra". */
+function withoutName(text: string, name: string): string {
+  const escaped = name.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (!escaped) return text;
+  const cleaned = text
+    .replace(new RegExp(`\\s*\\b(?:for|of|to)\\s+${escaped}(?:['’]s)?\\b`, "gi"), "")
+    .replace(new RegExp(`\\b${escaped}(?:['’]s)?\\s*`, "gi"), "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : cleaned;
 }
 
 /** Why the rules decided instead of the model, for "Why?" and metrics; null when the model's decision stood. */

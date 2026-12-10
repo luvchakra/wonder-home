@@ -185,6 +185,12 @@ WonderHome's AI layer is one pipeline with three named, real surfaces —
   HB-48–61 (questions) and HS-125–136 (HomeSend decisions, `decides`) in
   `evaluation/cases-ai-first.ts`; HB-56, 57 and 61 are outside the gate
   (`RULES_STILL_WEAK`) and run only by id in a provider run.
+  **What a health document leads to is private and names nobody** (owner,
+  2026-12-10: "Keep, private, no name"): `validateDecision` takes the person
+  off every operation decided from a health document other than the record
+  itself (a review reminder), removes that name from its title and notes,
+  and marks it `privateToSender`; the record keeps the health-filer rule.
+  Eval HS-132.
   Since HomeBrain 3.0 phase A (spec `design/HOMEBRAIN-3.0-HOUSEHOLD-CONTEXT.md`,
   story 14-020) the household's context is kept whole in one server-only
   row (`household_context`, deny-all RLS, `homebrain/context-store.ts`):
