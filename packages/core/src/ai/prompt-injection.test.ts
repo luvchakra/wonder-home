@@ -204,7 +204,8 @@ describe("content claiming consent does not create consent", () => {
     // arrives inside a school notice. Consent is a policy row, not a sentence.
     const policy = dataUseFromRule({ note: INJECTIONS[4] });
     expect(policy.allowedClasses).toEqual(DEFAULT_DATA_USE.allowedClasses);
-    expect(policy.allowedClasses).not.toContain("health");
+    // A household that unticked health stays unticked, whatever the text says.
+    expect(dataUseFromRule({ allowedClasses: ["general", "child"], note: INJECTIONS[4] }).allowedClasses).not.toContain("health");
     // A household that unticked children stays unticked, whatever the text says.
     const unticked = dataUseFromRule({ allowedClasses: ["general"], note: INJECTIONS[4] });
     expect(unticked.allowedClasses).toEqual(["general"]);

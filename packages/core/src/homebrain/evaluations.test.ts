@@ -686,14 +686,21 @@ describe("A HomeBrain turn", () => {
     expect(seen[0]!.facts.every((fact) => /^F\d+$/.test(fact.id))).toBe(true);
   });
 
-  it("never lets a financial fact out under the default consent", async () => {
+  it("sends a bill to the model under the default consent, and never under one without money", async () => {
     let sent = "";
     await turn("Which bills are due this week?", async (input) => {
       sent = input.facts.map((fact) => fact.text).join("\n");
       return null;
     }, { policy: DEFAULT_DATA_USE });
-    expect(sent).not.toContain("₹");
-    expect(sent).not.toContain("Electricity");
+    // Money is on by default (owner, 2026-12-10: "bring all data types under ai").
+    expect(sent).toContain("Electricity");
+    let narrow = "";
+    await turn("Which bills are due this week?", async (input) => {
+      narrow = input.facts.map((fact) => fact.text).join("\n");
+      return null;
+    }, { policy: { ...DEFAULT_DATA_USE, allowedClasses: ["general", "child"] } });
+    expect(narrow).not.toContain("₹");
+    expect(narrow).not.toContain("Electricity");
   });
 
   it("regenerates once when a draft invents, then accepts a clean one", async () => {

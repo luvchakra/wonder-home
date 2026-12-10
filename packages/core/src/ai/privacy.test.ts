@@ -45,16 +45,16 @@ function policy(overrides: Partial<DataUsePolicy> = {}): DataUsePolicy {
 }
 
 describe("the default, before a household has said anything", () => {
-  it("allows ordinary household matters and the children's, and nothing else", () => {
-    // The owner's call (2026-10-19): on unless an Admin unticks it.
-    expect(DEFAULT_DATA_USE.allowedClasses).toEqual(["general", "child"]);
+  it("allows every kind of household information but credentials", () => {
+    // The owner's call (2026-12-10: "bring all data types under ai"): on unless an Admin unticks it.
+    expect(DEFAULT_DATA_USE.allowedClasses).toEqual(["general", "child", "health", "financial", "location", "private_message"]);
   });
 
   it("does not agree to retention on the household's behalf", () => {
     expect(DEFAULT_DATA_USE.allowRetention).toBe(false);
   });
 
-  it("holds back health, money, whereabouts and private messages", () => {
+  it("sends health, money, whereabouts and private messages, with names as placeholders", () => {
     const sensitive = CONTENT_CLASSES.filter((entry) => entry !== "general" && entry !== "child" && entry !== "credential");
 
     const result = minimiseContext(
@@ -62,8 +62,17 @@ describe("the default, before a household has said anything", () => {
       { policy: DEFAULT_DATA_USE, people: PEOPLE },
     );
 
+    expect(result.included.map((entry) => entry.id)).toEqual(sensitive);
+    expect(result.withheld).toHaveLength(0);
+  });
+
+  it("still never sends a credential", () => {
+    const result = minimiseContext([candidate({ id: "token", contentClass: "credential" })], { policy: DEFAULT_DATA_USE, people: PEOPLE });
     expect(result.included).toHaveLength(0);
-    expect(result.withheld.map((entry) => entry.reason)).toEqual(sensitive.map(() => "class_not_permitted"));
+  });
+
+  it("keeps an Admin's narrower saved choice", () => {
+    expect(dataUseFromRule({ allowProviderContent: true, allowedClasses: ["general", "child"] }).allowedClasses).toEqual(["general", "child"]);
   });
 });
 
@@ -259,7 +268,7 @@ describe("minimising what goes out", () => {
         candidate({ id: "one", need: "what is on today" }),
         candidate({ id: "two", contentClass: "financial", need: "the electricity bill" }),
       ],
-      { policy: policy(), people: PEOPLE },
+      { policy: policy({ allowedClasses: ["general", "child"] }), people: PEOPLE },
     );
 
     expect(result.disclosure.join(" ")).toContain("1 thing");

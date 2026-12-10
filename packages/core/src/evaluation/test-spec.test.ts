@@ -212,21 +212,30 @@ describe("X-006 — a private health document sent through HomeSend stays privat
     expect(answer.text ?? "").not.toMatch(/Thyroid/i);
   });
 
-  it("its owner sees it, and under the household's default data-use consent it never leaves for the model", async () => {
-    const sent: string[] = [];
+  it("its owner sees it, and it reaches the model only under a consent that allows health", async () => {
     const kunal = memberOf(household, "a-kunal");
-    const answer = await answerWithHomeBrain({
-      question: "What health documents do I have?", sentQuestion: "What health documents do I have?", previousQuestion: null, sentHistory: [],
-      items: contextItemsFor(household, kunal.id), viewer: { memberId: kunal.id, roleLabel: "Adult" }, timezone: household.timezone, now: household.now,
-      policy: DEFAULT_DATA_USE, people: peopleOf(household),
-      compose: async (request) => {
-        sent.push(...request.facts.map((fact) => fact.text));
-        return null;
-      },
-      factBudget: 40,
-    });
-    expect(sent.join("\n")).not.toMatch(/Thyroid|lab result/i);
-    expect(answer.text ?? "").toMatch(/Thyroid panel/);
+    const ask = async (policy: typeof DEFAULT_DATA_USE) => {
+      const sent: string[] = [];
+      const answer = await answerWithHomeBrain({
+        question: "What health documents do I have?", sentQuestion: "What health documents do I have?", previousQuestion: null, sentHistory: [],
+        items: contextItemsFor(household, kunal.id), viewer: { memberId: kunal.id, roleLabel: "Adult" }, timezone: household.timezone, now: household.now,
+        policy, people: peopleOf(household),
+        compose: async (request) => {
+          sent.push(...request.facts.map((fact) => fact.text));
+          return null;
+        },
+        factBudget: 40,
+      });
+      return { sent: sent.join("\n"), answer };
+    };
+    // Health is on by default (owner, 2026-12-10): the owner's own document may be read by the model.
+    const byDefault = await ask(DEFAULT_DATA_USE);
+    expect(byDefault.sent).toMatch(/Thyroid|lab result/i);
+    expect(byDefault.answer.text ?? "").toMatch(/Thyroid panel/);
+    // An Admin who unticked health keeps it home, and the answer still comes from the record.
+    const narrow = await ask({ ...DEFAULT_DATA_USE, allowedClasses: ["general", "child"] });
+    expect(narrow.sent).not.toMatch(/Thyroid|lab result/i);
+    expect(narrow.answer.text ?? "").toMatch(/Thyroid panel/);
   });
 });
 

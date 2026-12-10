@@ -1336,6 +1336,9 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
       // Who read what kind of turn this was (AI first, 2026-12-09): the model, or the rules where none did.
       turnReadBy: shape.by,
       brain: brain.source,
+      // Who read the question HomeBrain answered (model or rules) and how long that took: a model too slow
+      // for its 3.5 s budget hands the question to the rules, and this is the only place that shows.
+      ...(brainAnswer?.questionRead ? { brainRead: brainAnswer.questionRead.by, brainReadMs: brainAnswer.questionRead.ms } : {}),
       // What HomeBrain's validation refused, if anything (Wave 2 §7): codes
       // and a count of drafts, never the draft itself.
       ...(brainAnswer && brainAnswer.validation.attempts > 0 ? { brainValidation: brainAnswer.validation } : {}),
