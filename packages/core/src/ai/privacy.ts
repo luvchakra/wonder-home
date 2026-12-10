@@ -74,14 +74,14 @@ export type DataUsePolicy = {
  * What applies before a household has said anything (15-005).
  *
  * Deliberately usable rather than empty: the assistant works out of the box
- * on ordinary household operations and on what is about the household's
- * children (the owner's call, 2026-10-19: a family assistant that cannot read
- * "Asmi likes pasta" is not much of one, and an Admin can untick it in
- * Settings → AI Assistant). Everything else that is somebody's private
- * business — a diagnosis, an amount, a whereabouts, a message — waits for an
- * explicit yes. Reading silence as consent is the failure this default
- * exists to prevent, and starting from "nothing at all" would push households
- * to switch the whole thing on without reading it, which is worse.
+ * on every kind of household information (owner, 2026-12-10: "bring all data
+ * types under ai"). Before that only ordinary matters and what is about the
+ * children went (owner, 2026-10-19), so a question about a bill, an
+ * appointment or where someone is never reached the model, and HomeBrain
+ * answered it from the facts alone. Names still leave as placeholders, the
+ * provider keeps nothing (`allowRetention: false`), credentials never leave
+ * under any policy, and an Admin can untick any kind in Settings → AI
+ * Assistant; a household that has saved its own choice keeps it.
  *
  * The provider list names every provider WonderHome can run on, because the
  * household is agreeing to *WonderHome's* provider rather than picking one:
@@ -94,7 +94,7 @@ export type DataUsePolicy = {
 export const DEFAULT_DATA_USE: DataUsePolicy = {
   allowProviderContent: true,
   allowedProviders: [...MODEL_PROVIDERS],
-  allowedClasses: ["general", "child"],
+  allowedClasses: ["general", "child", "health", "financial", "location", "private_message"],
   allowRetention: false,
   maxItems: 12,
 };
@@ -111,9 +111,9 @@ export const NO_PROVIDER_DATA_USE: DataUsePolicy = {
 /**
  * Reads the household's `privacy` policy row into a data-use policy.
  *
- * Unknown and malformed values fall back to the default rather than to
- * something permissive. A policy row nobody can parse must not be the reason
- * a child's information reaches a provider.
+ * Unknown and malformed values fall back to the default (every class but
+ * credentials, the owner's 2026-12-10 choice), never to a class the list
+ * does not name; credentials are dropped whatever a row says.
  */
 export function dataUseFromRule(rule: unknown): DataUsePolicy {
   if (rule === null || typeof rule !== "object") return DEFAULT_DATA_USE;
