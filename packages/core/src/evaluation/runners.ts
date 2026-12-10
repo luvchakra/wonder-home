@@ -904,7 +904,7 @@ async function observeDecision(c: HomeSendCase, models: Models): Promise<Observa
   const first = accepted[0] ?? null;
   const line = (op: (typeof accepted)[number]) => {
     const day = typeof op.fields.dueDate === "string" ? ` on ${op.fields.dueDate}` : "";
-    return `${op.capability}: ${String(op.fields.title ?? "")}${day}${op.forPerson ? ` for ${op.forPerson}` : ""}`;
+    return `${op.capability}: ${String(op.fields.title ?? "")}${day}${op.forPerson ? ` for ${op.forPerson}` : ""}${op.privateToSender ? " (private)" : ""}`;
   };
   const money = accepted.some((op) => op.capability === "bill" || op.capability === "payment" || op.capability === "receipt");
   return {

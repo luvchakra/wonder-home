@@ -380,3 +380,44 @@ describe("AI first: payment proof", () => {
     expect(decision.fallback).toBeNull();
   });
 });
+
+describe("what a health document leads to is private to its sender and names nobody (owner, 2026-12-10)", () => {
+  const TEXT = "Dr. Mehra's clinic. Patient: Asmi, 11 y. Rx: Amoxicillin 250 mg twice daily for 5 days. Review on 15 Oct.";
+  const prescription = reading({ kind: "health_document", title: "Prescription", healthRecordType: "prescription", operations: [
+    { capability: "health_record", title: "Prescription", notes: null, dateText: null, person: "Asmi", quote: "Rx: Amoxicillin 250 mg", confidence: "high" },
+    { capability: "reminder", title: "Asmi's review with Dr. Mehra", notes: "Follow-up for Asmi", dateText: "15 Oct", person: "Asmi", quote: "Review on 15 Oct", confidence: "high" },
+  ] });
+  const ground = (text: string) => (text === "15 Oct" ? "2026-10-15" : null);
+
+  it("the review reminder is kept, private, with no person and no name in its words", () => {
+    const decision = decideItem(decisionFromModel(prescription, ground), () => decisionFromReading(prescription), context({ sourceText: TEXT }));
+    expect(decision.accepted).toEqual([0, 1]);
+    const reminder = decision.operations[1]!;
+    expect(reminder).toMatchObject({ capability: "reminder", forPerson: null, privateToSender: true });
+    expect(reminder.fields).toMatchObject({ title: "Review with Dr. Mehra", notes: "Follow-up", dueDate: "2026-10-15" });
+    expect(decision.verdicts[1]).toMatchObject({ status: "accepted", dropped: ["forPerson"] });
+    expect(decision.operations[0]?.privateToSender).toBeUndefined();
+  });
+
+  it("holds for a health filer too: the record keeps its person, the reminder does not", () => {
+    const decision = decideItem(decisionFromModel(prescription, ground), () => decisionFromReading(prescription), context({ sourceText: TEXT, healthFiler: true }));
+    expect(decision.operations[0]?.forPerson).toBe("Asmi");
+    expect(decision.operations[1]).toMatchObject({ forPerson: null, privateToSender: true });
+  });
+
+  it("a title that was only the name becomes a plain health follow-up", () => {
+    const decision = validateDecision(modelDecision([
+      { op: "create", capability: "health_record", ref: null, fields: { title: "Report" }, forPerson: null, evidence: [{ field: "title", quote: "Rx", recordId: null }], confidence: 0.9 },
+      { op: "create", capability: "task", ref: null, fields: { title: "Asmi" }, forPerson: "Asmi", evidence: [{ field: "title", quote: "Patient: Asmi", recordId: null }], confidence: 0.9 },
+    ], { newKind: null, nearestKind: "health_record" }), context({ sourceText: TEXT }));
+    expect(decision.operations[1]?.fields.title).toBe("Health follow-up");
+  });
+
+  it("anything else keeps its person and is not marked private", () => {
+    const party = validateDecision(modelDecision([
+      { op: "create", capability: "event", ref: null, fields: { title: "Asmi's party" }, forPerson: "Asmi", evidence: [{ field: "title", quote: "Patient: Asmi", recordId: null }], confidence: 0.9 },
+    ], { newKind: null, nearestKind: "event" }), context({ sourceText: TEXT }));
+    expect(party.operations[0]).toMatchObject({ forPerson: "Asmi", fields: { title: "Asmi's party" } });
+    expect(party.operations[0]?.privateToSender).toBeUndefined();
+  });
+});
