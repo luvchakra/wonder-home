@@ -721,6 +721,13 @@ export type AnswerInput = {
   problems?: readonly string[];
   /** What the person is trying to do with the answer (HomeBrain 4.0 §3.10), read by rules. */
   goal?: "find_out" | "plan" | "decide" | "check" | "remember" | "do";
+  /**
+   * Absent: answer the question from the facts. "reword": the facts are already WonderHome's whole answer
+   * (a calendar span, the family, places found), to be said in the model's own words. "confirm": the facts
+   * say what WonderHome has just done at the person's request, to be told back (owner, 2026-12-10: "use AI
+   * for all these activities"; `homebrain/reword.ts`).
+   */
+  purpose?: "reword" | "confirm";
   /** Called once, when the model's first token arrives (a provider that streams). Timing only — never the text. */
   onFirstToken?: () => void;
   /** What the call cost, in tokens, cached and not (Anthropic). Counts only. */
@@ -817,10 +824,22 @@ function answerParts(input: AnswerInput): { earlier: { role: "user" | "assistant
       ? `\n\nYOUR PREVIOUS ANSWER WAS NOT USED, because it said things the facts do not support:\n${input.problems.map((problem) => `- ${problem}`).join("\n")}\nAnswer again using only the facts above. If they do not answer the question, set mode to "unknown".`
       : "";
   const wanting = input.goal ? `\nWanting: ${GOAL_WORDS[input.goal]}.` : "";
+  const purpose = input.purpose ? `\n${PURPOSE_WORDS[input.purpose]}` : "";
   const turns = conversationMessages(input.history, input.question);
   const last = turns[turns.length - 1]!;
-  return { earlier: turns.slice(0, -1), facts: `FACTS:\n${facts}`, ask: `Now: ${input.localNow}.\nAsking: ${input.viewer}.${wanting}${problems}\n\nQUESTION: ${last.content}` };
+  return { earlier: turns.slice(0, -1), facts: `FACTS:\n${facts}`, ask: `Now: ${input.localNow}.\nAsking: ${input.viewer}.${wanting}${purpose}${problems}\n\nQUESTION: ${last.content}` };
 }
+
+/**
+ * What a reworded or confirming answer is told, after the facts (so the system prompt and its cache stay the
+ * same). Every item is kept: a list said more warmly must still be the whole list (design principle 15).
+ */
+const PURPOSE_WORDS: Record<NonNullable<AnswerInput["purpose"]>, string> = {
+  reword:
+    "Task: the facts are already WonderHome's complete answer to this question, one line each. Say it to the person in your own words, warmly and clearly. Keep every item, name placeholder, day, time, amount and link ([Label](/path)) exactly; leave nothing out and add nothing. The length limit does not apply. Set usedFacts to every fact id.",
+  confirm:
+    "Task: WonderHome has already done what was asked, and the facts say exactly what was done. Tell the person what is now true, in your own words, warmly and briefly (\"Milk is on your shopping list now\"), never \"I added\" or \"I've\". Keep every name placeholder, day, time, amount and link ([Label](/path)) exactly; add nothing. Set usedFacts to every fact id.",
+};
 
 /** The Anthropic messages: the facts block marked for the prompt cache, the rest after it. */
 export function anthropicAnswerMessages(input: AnswerInput): Anthropic.MessageParam[] {
