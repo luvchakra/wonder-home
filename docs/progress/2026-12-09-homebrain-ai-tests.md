@@ -20,6 +20,6 @@ Kunal: "write test cases for home brain to test the ai features". Covers #655 (H
 
 ## Open
 
-- Fix HS-132 (health-derived operations keep no person, or stay private to the sender) — owner's call.
+- HS-132 fixed on 2026-12-10 (owner chose "Keep, private, no name"): `validateDecision` drops the person and the name from anything decided from a health document besides the record, and marks it `privateToSender`. Live run 3/3. Today such a reminder is only stored on the (private) item's decision, for "Why?" and learning; no code path creates it as a household record yet.
 - HB-52: keep a mention the rules find ambiguous even when the model omits it.
 - The test environment: these tests and evals run in-process; they need no database. See the PR for how they were run there.
