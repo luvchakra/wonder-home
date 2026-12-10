@@ -18,6 +18,7 @@ import { converse, pendingFrom, previewOf, PROPOSAL_TTL_MINUTES, resolveDetermin
 import { canExecute, executeIntent, failedReply, notYetDoable, undoExecuted, zonedTimeToUtcIso, type ExecutionContext } from "@wonderhome/core/conversation/executor";
 import { asksAgenda, asksCalendar, documentQuestionOf, lookAheadOf, turnShape } from "@wonderhome/core/conversation/turn-lead";
 import { UNDO_LINE, warmReply, warmUndo } from "@wonderhome/core/conversation/warmth";
+import { rewordWithModel, type RewordOutcome, type RewordPurpose } from "@wonderhome/core/homebrain/reword";
 import { loadConfirmRequested } from "@wonderhome/core/conversation/consent-repository";
 import { approvalRefusal } from "@wonderhome/core/conversation/approval";
 import { referToAdult } from "@wonderhome/core/conversation/referral";
@@ -980,6 +981,11 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   let placeQuestion: PendingClarification | null = null;
   let navigate: string | null = null;
   let followUp: PendingClarification | null = null;
+  // The rules found the answer; the household's model says it (owner, 2026-12-10: "use AI for all these
+  // activities"), validated, with the rules' words kept when it can't (`homebrain/reword.ts`).
+  let reword: RewordPurpose | null = null;
+  let reworded: RewordOutcome | null = null;
+  let undoTail = false;
   if (result.kind === "reply" && result.intent.action === "open_screen") {
     // "Take me to the grocery list": the screen's name and its path, by
     // rules. The browser goes there and the conversation carries on.
@@ -988,6 +994,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     text = opened.text;
     navigate = opened.navigate;
     brain = { source: "deterministic", factsSent: 0 };
+    reword = "reword";
   } else if (result.kind === "reply" && result.intent.action === "find_places") {
     // HomePlaces: real places near home or a child's school, open when asked,
     // ranked by the rules and by what the family saved before. The request is
@@ -1013,6 +1020,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
       : null;
     carry(speaking, ["location"]);
     brain = { source: "deterministic", factsSent: 0 };
+    reword = "reword";
   } else if (
     result.kind === "reply" &&
     result.intent.action === "ask_status" &&
@@ -1041,6 +1049,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     }
     composedAt = Date.now();
     brain = { source: "deterministic", factsSent: 0 };
+    reword = "reword";
   } else if (
     result.kind === "reply" &&
     result.intent.action === "ask_status" &&
@@ -1063,6 +1072,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     text = told.text;
     carry(speaking, told.memberIds.some((id) => people.find((entry) => entry.id === id)?.memberType === "child") ? ["child"] : []);
     brain = { source: "deterministic", factsSent: 0 };
+    reword = "reword";
   } else if (result.kind === "reply" && result.intent.action === "ask_status" && result.proposal.kind === "answer" && result.intent.parameters.scope === "people") {
     // Who is in the household: the whole member list, by rules (roster.ts).
     // "What do you know about the family?" (`overview`) is the same list, each
@@ -1089,6 +1099,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     });
     carry(speaking, people.some((person) => person.memberType === "child") ? ["child"] : []);
     brain = { source: "deterministic", factsSent: 0 };
+    reword = "reword";
   } else if (
     result.kind === "reply" &&
     result.intent.action === "ask_status" &&
@@ -1107,6 +1118,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     text = calendarSpanReply({ span, entries: read.entries, failedSources: read.failedSources, timeZone: membership.household.timezone, only: calendarKindIn(body.utterance) });
     carry(speaking, people.some((person) => person.memberType === "child") ? ["child"] : []);
     brain = { source: "deterministic", factsSent: 0 };
+    reword = "reword";
   } else if (
     result.kind === "reply" &&
     ((result.intent.action === "ask_status" && result.proposal.kind === "answer" && typeof result.intent.parameters.explain !== "string") ||
@@ -1134,6 +1146,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     });
     carry(speaking, people.some((person) => person.memberType === "child") ? ["child"] : []);
     brain = { source: "deterministic", factsSent: 0 };
+    reword = "reword";
   } else if (
     result.kind === "reply" &&
     ((result.intent.action === "ask_status" && result.proposal.kind === "answer" && typeof result.intent.parameters.explain !== "string") ||
@@ -1151,6 +1164,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     text = lookAheadReply({ lookAhead: lookAheadOf(result.intent, body.utterance)!, entries: read.entries, failedSources: read.failedSources, now, timeZone: membership.household.timezone });
     carry(speaking, people.some((person) => person.memberType === "child") ? ["child"] : []);
     brain = { source: "deterministic", factsSent: 0 };
+    reword = "reword";
   } else if (result.kind === "reply" && result.intent.action === "ask_status" && result.proposal.kind === "answer" && typeof result.intent.parameters.explain === "string") {
     // "Why?", "where did this come from?", "what did I just send?" — from
     // the recorded evidence, assembled here; never a model (§10).
@@ -1196,6 +1210,8 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     // The answer carries what it rests on; the agenda summary rests on the whole home.
     carry(speaking, answered?.text ? classesOf(answered) : EVERY_SENSITIVE_CLASS);
     brain = answered?.text ? { source: answered.source, factsSent: answered.factsSent } : { source: "deterministic", factsSent: answered?.factsSent ?? 0 };
+    // The model already wrote a HomeBrain answer; the rules' one (or the agenda summary) is said again by it.
+    if (text !== HOME_UNREADABLE && !(answered?.source === "model" || answered?.source === "model_regenerated")) reword = "reword";
     // "When should we go away?" (14-033, 14-034) is answered from the calendar;
     // where to go comes with it (14-035), by the same place search a place
     // question uses: budgeted, near home, only where this channel may search.
@@ -1208,6 +1224,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
         text = withDestinations(text, where.text);
         places = where.places;
         carry(speaking, ["location"]);
+        reword = "reword";
       }
     }
   } else if (
@@ -1248,13 +1265,33 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     if (done.ok) turnFocus.push(...focusFromResult(result.intent.action, done.result, new Date().toISOString()));
     if (done.ok) forgetHouseholdContext(householdId);
     // Done because it was asked: said with how to take it back (HomeBrain 4.0 §3.9).
-    if (done.ok && UNDOABLE.has(result.intent.action) && !unchangedResult(done.result)) text = `${text}\n${UNDO_LINE}`;
+    if (done.ok && UNDOABLE.has(result.intent.action) && !unchangedResult(done.result)) undoTail = true;
+    // What was done, told back in the model's words; a failure stays plain (CLAUDE.md, reply style).
+    if (done.ok) reword = "confirm";
     // Then to the screen that shows it, refreshed (the owner, 2026-10-20): "add tomato" lands on the list with tomato on it.
     if (done.ok && source !== "alexa") navigate = screenShowing(text);
   } else if (result.kind === "reply" && result.memory) {
     await remember(admin, householdId, attributeMemory(result.memory, people), { memberId: membership.memberId, displayName: membership.displayName });
     forgetHouseholdContext(householdId);
   }
+
+  if (reword && text && result.kind === "reply" && routing.compose && mayTranslate(routing.policy, speaking.carried)) {
+    reworded = await rewordWithModel({
+      text,
+      purpose: reword,
+      question: routing.sentUtterance ?? body.utterance,
+      history: routing.history ?? [],
+      people,
+      compose: routing.compose,
+      viewer: view.roleLabel,
+      now: new Date(),
+      timezone: membership.household.timezone,
+    });
+    text = reworded.text;
+    composedAt = Date.now();
+  }
+  // How to take it back is WonderHome's own line, after whatever said what was done.
+  if (undoTail) text = `${text}\n${UNDO_LINE}`;
 
   if (correctionNote && result.kind === "reply" && result.proposal.kind !== "clarify") {
     text = `Changed: ${correctionNote}. ${text}`;
@@ -1339,6 +1376,8 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
       // Who read the question HomeBrain answered (model or rules) and how long that took: a model too slow
       // for its 3.5 s budget hands the question to the rules, and this is the only place that shows.
       ...(brainAnswer?.questionRead ? { brainRead: brainAnswer.questionRead.by, brainReadMs: brainAnswer.questionRead.ms } : {}),
+      // Who said the answer the rules found (model or rules) and, when the rules' words stood, why. Codes only.
+      ...(reworded ? { reworded: reworded.by, ...(reworded.kept ? { rewordKept: reworded.kept } : {}), ...(reworded.rejected.length > 0 ? { rewordRejected: reworded.rejected } : {}) } : {}),
       // What HomeBrain's validation refused, if anything (Wave 2 §7): codes
       // and a count of drafts, never the draft itself.
       ...(brainAnswer && brainAnswer.validation.attempts > 0 ? { brainValidation: brainAnswer.validation } : {}),
