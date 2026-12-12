@@ -30,8 +30,9 @@ import { daysBetween, RETRY_CAP } from "../../homesend/items";
  * Bills, receipts and health documents: only "its day has passed AND it is
  * already on record" applies — never the model, never a date alone.
  *
- * The model is asked only about what the rules cannot settle (a waiting item
- * with no day WonderHome could read), and only gives a verdict from a fixed
+ * The model is asked about what the rules cannot settle (a waiting item with
+ * no day WonderHome could read, or one with a day ahead that a newer item from
+ * the same sender may have replaced in other words), and only gives a verdict from a fixed
  * list, citing the item's own fields. The verdict is checked here before it
  * counts: the fields it cites must exist (`homebrain/validate.ts`
  * `unknown_fact`), a date it claims must be written in what it cites
@@ -235,7 +236,9 @@ export function decideByRules(
   if (newer) return { action: "archive", reason: "superseded", by: "rule", evidence: [{ field: "newer", value: newer.id }] };
 
   // A day still ahead, or a change to a record a person must decide: kept, no model.
-  if (days.length > 0) return { action: "keep", why: "future_date", askAi: false };
+  // A day still ahead with a newer item from the same sender: whether the newer one replaced it is the model's call
+  // (plan "AI for every decision", phase 5, S11), checked against the newer items it was shown (`checkVerdict`).
+  if (days.length > 0) return { action: "keep", why: "future_date", askAi: newerFromSameSender(item, context.others).length > 0 };
   if (proposal) return { action: "keep", why: "needs_person", askAi: false };
   if (daysBetween(new Date(item.createdAt), context.now, context.timeZone) < AI_MIN_WAIT_DAYS) return { action: "keep", why: "too_fresh", askAi: false };
   const hasWords = Boolean(item.extracted?.title || item.extracted?.summary || item.extracted?.dateText || item.understanding?.contentSummary);

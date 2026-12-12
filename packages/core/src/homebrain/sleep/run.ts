@@ -316,7 +316,8 @@ export async function sleepHousehold(
     }
 
     const planOptions = { today, localDate: (iso: string) => isoDateIn(new Date(iso), timezone), similarity };
-    let plan: SleepPlan = planSleep(memories, people, planOptions);
+    // With a model, it judges the near-identical pairs too (plan "AI for every decision", B1); the rule merges only what it leaves.
+    let plan: SleepPlan = planSleep(memories, people, { ...planOptions, modelFirst: model !== null });
     const sourceOf = new Map(memories.map((memory) => [memory.id, memory]));
     if (model && (plan.borderline.length > 0 || plan.unread.length > 0)) {
       const names = namesIn(items);

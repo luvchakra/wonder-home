@@ -83,6 +83,11 @@ export type PlanOptions = {
   similarity?: (a: string, b: string) => number | null;
   /** A model's verdicts on borderline pairs, keyed `a|b` (sorted). */
   judged?: ReadonlyMap<string, boolean>;
+  /**
+   * A model will be asked (plan "AI for every decision", phase 5, B1): near-identical pairs go to it too on the
+   * first pass, and the 0.985 rule merges one only where the model gave no verdict.
+   */
+  modelFirst?: boolean;
   /** A model's readings of clauses the rules could not read, keyed by the clause. */
   readByModel?: ReadonlyMap<string, { subject: string; stance: Stance; object: string }[]>;
 };
@@ -311,7 +316,7 @@ export function planSleep(memories: readonly SleepMemory[], people: readonly Sle
         const similarity = options.similarity(a.id, b.id);
         if (similarity === null || similarity < CLOSE_MEANING) continue;
         const verdict = options.judged?.get(pairKey(a.id, b.id));
-        if (similarity < SAME_MEANING && verdict === undefined) {
+        if (verdict === undefined && (similarity < SAME_MEANING || (options.modelFirst === true && options.judged === undefined))) {
           borderline.push({ a: a.id, b: b.id, similarity });
           continue;
         }
