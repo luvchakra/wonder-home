@@ -18,7 +18,8 @@ import { converse, pendingFrom, previewOf, PROPOSAL_TTL_MINUTES, resolveDetermin
 import { canExecute, executeIntent, failedReply, notYetDoable, undoExecuted, zonedTimeToUtcIso, type ExecutionContext } from "@wonderhome/core/conversation/executor";
 import { asksAgenda, asksCalendar, documentQuestionOf, lookAheadOf, turnShape } from "@wonderhome/core/conversation/turn-lead";
 import { UNDO_LINE, warmReply, warmUndo } from "@wonderhome/core/conversation/warmth";
-import { rewordWithModel, worthRewording, type RewordOutcome, type RewordPurpose } from "@wonderhome/core/homebrain/reword";
+import { REWORD_FULL_BUDGET_MS, rewordWithModel, worthRewording, type RewordOutcome, type RewordPurpose } from "@wonderhome/core/homebrain/reword";
+import { loadAiWords } from "@wonderhome/core/conversation/reply-words-repository";
 import { loadConfirmRequested } from "@wonderhome/core/conversation/consent-repository";
 import { approvalRefusal } from "@wonderhome/core/conversation/approval";
 import { referToAdult } from "@wonderhome/core/conversation/referral";
@@ -349,7 +350,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   }
   const overFairUse = entitlement.fairUse === "over";
 
-  const [entitled, sessionId, autonomyFor, people, confirmRequestedChanges, moneyHealthReview] = await Promise.all([
+  const [entitled, sessionId, autonomyFor, people, confirmRequestedChanges, moneyHealthReview, aiWords] = await Promise.all([
     consequentialEntitlements(supabase, householdId),
     openSession(admin, { householdId, memberId: membership.memberId, channel: body.channel, surface: surfaceForChannel(source) }),
     autonomyLookup(supabase, householdId),
@@ -357,6 +358,8 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     loadConfirmRequested(supabase, householdId),
     // Decision 2 switched back: a bill or appointment said in HomeTalk is asked first ("Wait for review").
     loadDirectAdd(supabase, householdId).then((add) => ({ money: !add.money, health: !add.health })),
+    // "Every reply in the AI's words" (plan "AI for every decision", phase 4): off unless an Admin turned it on.
+    loadAiWords(supabase, householdId).catch(() => false),
   ]);
   speaking.people = people;
 
@@ -996,6 +999,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     text = opened.text;
     navigate = opened.navigate;
     brain = { source: "deterministic", factsSent: 0 };
+    if (aiWords) reword = "reword";
   } else if (result.kind === "reply" && result.intent.action === "find_places") {
     // HomePlaces: real places near home or a child's school, open when asked,
     // ranked by the rules and by what the family saved before. The request is
@@ -1022,6 +1026,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     carry(speaking, ["location"]);
     // The places themselves show as cards; their line is short and said as found.
     brain = { source: "deterministic", factsSent: 0 };
+    if (aiWords) reword = "reword";
   } else if (
     result.kind === "reply" &&
     result.intent.action === "ask_status" &&
@@ -1270,13 +1275,16 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     // (owner, 2026-12-10: "make the performance fast"); a failure stays plain (CLAUDE.md, reply style).
     // Then to the screen that shows it, refreshed (the owner, 2026-10-20): "add tomato" lands on the list with tomato on it.
     if (done.ok && source !== "alexa") navigate = screenShowing(text);
+    // Unless the household chose every reply in the AI's words (phase 4): then what was done is said by the model, checked.
+    if (done.ok && aiWords) reword = "confirm";
   } else if (result.kind === "reply" && result.memory) {
     await remember(admin, householdId, attributeMemory(result.memory, people), { memberId: membership.memberId, displayName: membership.displayName });
     forgetHouseholdContext(householdId);
   }
 
   // Only a longer reply is said again: a short one is as clear in the rules' words and about 2 s sooner (`worthRewording`).
-  if (reword && text && result.kind === "reply" && routing.quickCompose && worthRewording(text) && mayTranslate(routing.policy, speaking.carried)) {
+  // With "Every reply in the AI's words" on, every reply is, with a longer wait (phase 4).
+  if (reword && text && result.kind === "reply" && routing.quickCompose && (aiWords || worthRewording(text)) && mayTranslate(routing.policy, speaking.carried)) {
     reworded = await rewordWithModel({
       text,
       purpose: reword,
@@ -1287,6 +1295,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
       viewer: view.roleLabel,
       now: new Date(),
       timezone: membership.household.timezone,
+      ...(aiWords ? { budgetMs: REWORD_FULL_BUDGET_MS } : {}),
     });
     text = reworded.text;
     composedAt = Date.now();

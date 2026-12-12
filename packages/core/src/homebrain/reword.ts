@@ -42,6 +42,8 @@ export const REWORD_BUDGET_MS = 3_000;
  * a busy day where the model's wording helps, is said again by the model.
  */
 export const REWORD_MIN_LINES = 4;
+/** With "Every reply in the AI's words" on (phase 4), the household chose the model's words over speed: a longer wait. */
+export const REWORD_FULL_BUDGET_MS = 6_000;
 
 /** Whether the rules' reply is long enough for the model's wording to be worth the wait. */
 export function worthRewording(text: string): boolean {

@@ -8,6 +8,7 @@ import { runtimeEnvForAi } from "@wonderhome/core/platform/settings/runtime-env"
 import { platformGeminiVoiceKey, platformVoiceDefaults, resolveGeminiVoiceKey, resolveGoogleVoiceSharing, voiceKeyHolder } from "@wonderhome/core/voice/defaults";
 import { loadDataUse } from "@wonderhome/core/ai/privacy-repository";
 import { loadConfirmRequested } from "@wonderhome/core/conversation/consent-repository";
+import { loadAiWords } from "@wonderhome/core/conversation/reply-words-repository";
 import { AUTO_ADD_PERCENTS } from "@wonderhome/core/homebrain/intake/auto-add";
 import { loadHealthFilers, loadRecordFirst } from "@wonderhome/core/household/direct-add-repository";
 import { APPROVAL_SCOPES, MONEY_HEALTH_MODES, OUTSIDE_SENDER_MODES } from "@wonderhome/core/homebrain/intake/record-first";
@@ -67,7 +68,7 @@ export default async function AiAssistantSettingsPage({ searchParams }: { search
   const returnTo = safeReturnTo(query.returnTo);
   const { supabase, membership, view, viewer, secondary } = session;
   const householdId = membership.household.id;
-  const [credential, voiceCredential, dataUse, confirmRequested, chosenPercent, recordFirst, keyAlerts, homesendTidy, nothingWaits, learned, members, kindBars, healthFilers, aiEnv, decisionMemories] = await Promise.all([
+  const [credential, voiceCredential, dataUse, confirmRequested, chosenPercent, recordFirst, keyAlerts, homesendTidy, nothingWaits, learned, members, kindBars, healthFilers, aiEnv, decisionMemories, aiWords] = await Promise.all([
     credentialStatus(supabase, householdId).catch(() => ({ configured: false, provider: null, updatedAt: null })),
     geminiVoiceKeyStatus(supabase, householdId).catch(() => ({ configured: false, provider: null, updatedAt: null })),
     loadDataUse(supabase, householdId),
@@ -85,6 +86,7 @@ export default async function AiAssistantSettingsPage({ searchParams }: { search
     runtimeEnvForAi(),
     // HomeSend's recent decisions, for each learned rule's "Why?" (14-084): from the household's own rows, never a model.
     recentDecisions(supabase, householdId).catch(() => []),
+    loadAiWords(supabase, householdId).catch(() => false),
   ]);
 
   // Which key actually answers, decided in one place so the screen can never
@@ -219,6 +221,23 @@ export default async function AiAssistantSettingsPage({ searchParams }: { search
                 title: t("settingsPage.ai.confirmRequested.title"),
                 on: t("settingsPage.ai.confirmRequested.on"),
                 off: t("settingsPage.ai.confirmRequested.off"),
+                adminDecides: t("settingsPage.adminDecides"),
+              }}
+            />
+          </CollapsibleSection>
+          {/* "Every reply in the AI's words" (plan "AI for every decision", phase 4): how HomeTalk says what it found. */}
+          <CollapsibleSection id="ai-words" as="h3" icon={Sparkles} tone="ai" title={t("settingsPage.ai.aiWords.title")} intro={t(aiWords ? "settingsPage.ai.summary.on" : "settingsPage.ai.summary.off")}>
+            <HomeSendTidySwitch
+              householdId={householdId}
+              on={aiWords}
+              manages={manages}
+              which="ai_words"
+              folded
+              labels={{
+                title: t("settingsPage.ai.aiWords.title"),
+                on: t("settingsPage.ai.aiWords.on"),
+                off: t("settingsPage.ai.aiWords.off"),
+                detail: t("settingsPage.ai.aiWords.detail"),
                 adminDecides: t("settingsPage.adminDecides"),
               }}
             />
