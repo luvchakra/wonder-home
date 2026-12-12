@@ -16,6 +16,7 @@ decision that shapes later work each earns a note, written before moving on.
 | 2026-12-12 | [AI for every decision, phase 3: HomeTalk grounding](2026-12-12-ai-decides-grounding.md) |
 | 2026-12-12 | [AI for every decision, phase 4: words](2026-12-12-ai-decides-words.md) |
 | 2026-12-12 | [AI for every decision, phase 5: background thinking](2026-12-12-ai-decides-background.md) |
+| 2026-12-12 | [AI for every decision: testing pass](2026-12-12-ai-decides-testing.md) |
 | 2026-12-10 | [HomeTalk's answers in the AI's words](2026-12-10-hometalk-ai-words.md) |
 | 2026-12-10 | [Every kind of household information goes to the model by default](2026-12-10-all-data-under-ai.md) |
 | 2026-12-09 | [Tests for HomeBrain's AI features](2026-12-09-homebrain-ai-tests.md) |

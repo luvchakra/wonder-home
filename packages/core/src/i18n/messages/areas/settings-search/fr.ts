@@ -30,6 +30,7 @@ export const settingsSearchFr: AreaCatalog<typeof settingsSearchEn> = {
   "settingsSearch.kw.ai-approval-scope": "approbation, noter, actions, automatique, vérification",
   "settingsSearch.kw.ai-new-senders": "e-mail, expéditeur, nouvel expéditeur, confiance, bloquer",
   "settingsSearch.kw.ai-homesend-tidy": "ranger, nettoyer, archiver, ancien, expiré, passé, doublon, homesend",
+  "settingsSearch.kw.ai-words": "mots de l’IA, reformuler, style de réponse, naturel, hometalk",
   "settingsSearch.kw.ai-health-filers": "santé, médical, dossiers, pour les autres, compte rendu, ordonnance",
   "settingsSearch.kw.ai-homesend-learned": "appris, règles, mémoire, homesend, expéditeur, oublier",
   "settingsSearch.kw.ai-key": "clé api, clé, jeton, fournisseur, clé personnelle",
