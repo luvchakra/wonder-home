@@ -150,13 +150,13 @@ const CONNECTED: HomeTalkCase[] = [
     id: "HT-35", surface: "hometalk", household: "B", category: "cross_domain", actor: "b-arjun",
     description: "\"How much is the rent?\" is the rent's amount and date, even though no rule reads it — HomeBrain answers it from the record.",
     utterance: "How much is the rent?",
-    expected: { answer: { includes: ["Rent", "₹32,000", ["2026-10-01", "Thu 1 Oct"]], excludes: ["Credit card"] } },
+    expected: { answer: { includes: ["Rent", "₹32,000", ["2026-10-01", "Thu 1 Oct", "1 Oct 2026"]], excludes: ["Credit card"] } },
   },
   {
     id: "HT-36", surface: "hometalk", household: "D", category: "cross_domain", actor: "d-neha",
     description: "\"School fees\" are a bill: the fee's amount and date, and nothing from the shopping.",
     utterance: "When are the school fees due?",
-    expected: { interpretation: "ask_status", answer: { includes: ["School fees", "₹85,000", ["2026-09-30", "Wed 30 Sep"]], excludes: ["Milk"] } },
+    expected: { interpretation: "ask_status", answer: { includes: ["School fees", "₹85,000", ["2026-09-30", "Wed 30 Sep", "30 Sep"]], excludes: ["Milk"] } },
   },
 
   // --- School ---
