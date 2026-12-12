@@ -163,10 +163,10 @@ export type PaymentMatch =
   | { type: "amount_conflict"; billId: string }
   | { type: "none" };
 
-const OPEN_STATUSES: ReadonlySet<string> = new Set(["expected", "received", "scheduled", "overdue"]);
+export const OPEN_STATUSES: ReadonlySet<string> = new Set(["expected", "received", "scheduled", "overdue"]);
 /** A payment counts for a bill due up to this many days after it, or this many days before. */
-const PAID_EARLY_DAYS = 25;
-const PAID_LATE_DAYS = 10;
+export const PAID_EARLY_DAYS = 25;
+export const PAID_LATE_DAYS = 10;
 const WORD_NOISE = new Set(["ltd", "limited", "pvt", "private", "the", "and", "india", "co", "company", "inc", "llp", "bill", "payment", "payments", "services", "service", "bank", "billdesk", "razorpay", "payu", "upi", "online", "corp", "corporation"]);
 
 function words(value: string | null | undefined): Set<string> {
@@ -187,11 +187,11 @@ export function samePayee(paid: string | null, bill: Pick<OpenBill, "name" | "pa
   return said.length >= 4 && [compact(bill.payee), compact(bill.name)].some((value) => value.length >= 4 && (value.includes(said) || said.includes(value)));
 }
 
-function daysBetween(a: string, b: string): number {
+export function daysBetween(a: string, b: string): number {
   return Math.round((Date.parse(`${a.slice(0, 10)}T00:00:00Z`) - Date.parse(`${b.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
 }
 
-function agrees(bill: OpenBill, amountMinor: number): boolean {
+export function agrees(bill: OpenBill, amountMinor: number): boolean {
   if (bill.amountMinor === null) return true;
   return Math.abs(bill.amountMinor - amountMinor) <= Math.max(100, Math.round(bill.amountMinor * 0.01));
 }

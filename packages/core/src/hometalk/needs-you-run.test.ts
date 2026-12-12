@@ -50,7 +50,7 @@ function seed() {
 describe("the deadlines step", () => {
   it("ends every waiting item as something and applies due defaults, never touching money's confirmation", async () => {
     const { client, tables } = seed();
-    const result = await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false });
+    const result = await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false, judgeFor: async () => null });
     const item = (id: string) => tables.home_send_items!.find((row) => row.id === id)!;
 
     expect(item("page")).toMatchObject({ status: "archived", archive_reason: "not_household" });
@@ -78,14 +78,14 @@ describe("the deadlines step", () => {
     expect(tables.needs_you_items!.filter((row) => row.status === "open")).toEqual([]);
 
     // A second pass changes nothing.
-    const again = await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false });
+    const again = await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false, judgeFor: async () => null });
     expect(again).toMatchObject({ defaulted: 0, asked: 0, notes: 0, setAside: 0, readAgain: 0 });
   });
 
   it("with the Admin's \"Ask me to confirm entries still Checking\" on, asks Looks right as before: grocery kept as read, money kept Checking", async () => {
     const { client, tables } = seed();
     tables.policies!.push({ household_id: "h1", category: "ai_autonomy", name: "Ask me to confirm entries still Checking", active: true, rule: { on: true } });
-    await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false });
+    await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false, judgeFor: async () => null });
     expect(tables.homesend_changes!.find((row) => row.id === "c2")).toMatchObject({ confirmation_state: "confirmed", confirmed_by_member_id: null });
     expect(tables.homesend_changes!.find((row) => row.id === "c1")!.confirmation_state).toBe("unconfirmed");
     expect(tables.needs_you_items!.find((row) => row.subject_id === "elec")).toMatchObject({ source: "homesend_check", status: "defaulted", answer: "keep_checking" });
@@ -94,7 +94,7 @@ describe("the deadlines step", () => {
   it("asks the sender only about a money amount read with doubt, defaulting to keep it Checking", async () => {
     const { client, tables } = seed();
     Object.assign(tables.home_send_items!.find((row) => row.id === "elec")!, { extracted: { title: "Electricity", amount: 2140, currency: "INR" }, check: { unverified: ["the original, which can't be checked word by word"] } });
-    await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false });
+    await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false, judgeFor: async () => null });
     const question = tables.needs_you_items!.find((row) => row.subject_id === "elec");
     expect(question).toMatchObject({ source: "homesend_amount", recipient_member_id: "m1", default_answer: "keep_checking", status: "defaulted" });
     expect((question!.prompt as { title: string }).title).toBe("Electricity · ₹2,140");
@@ -106,7 +106,7 @@ describe("the deadlines step", () => {
     const { client, tables } = seed();
     const chain = { version: 1, recipientMemberId: "m1", base: 0.8, percent: 95, planned: [{ field: "title", mode: "confirm" }, { field: "dueDate", mode: "fill" }], answered: [], open: { field: "title", mode: "confirm", ordinal: 1 }, done: null };
     Object.assign(tables.home_send_items!.find((row) => row.id === "milk")!, { checking: chain, understanding: { checking: chain } });
-    await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false });
+    await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false, judgeFor: async () => null });
     const milk = tables.home_send_items!.find((row) => row.id === "milk")!;
     expect((milk.understanding as { checking: { open: unknown; done: string } }).checking).toMatchObject({ open: null, done: "please_check" });
     expect(tables.homesend_changes!.find((row) => row.id === "c2")!.confirmation_state).toBe("unconfirmed");
@@ -116,7 +116,7 @@ describe("the deadlines step", () => {
     const { client, tables } = seed();
     const open = { household_id: "h1", status: "open", default_at: "2026-11-20T00:00:00Z", expires_at: "2026-11-21T00:00:00Z" };
     tables.needs_you_items!.push({ ...open, id: "r2", source: "homesend_waiting", subject_id: "plumber" }, { ...open, id: "r3", source: "homesend_check", subject_id: "milk" });
-    const result = await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false });
+    const result = await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false, judgeFor: async () => null });
     expect(tables.needs_you_items!.filter((row) => ["r2", "r3"].includes(row.id as string)).map((row) => row.status)).toEqual(["withdrawn", "withdrawn"]);
     expect(result.withdrawn).toBe(2);
     // What they asked about still ends as their default would have.
@@ -127,7 +127,7 @@ describe("the deadlines step", () => {
     const { client, tables } = seed();
     tables.conversation_sessions = [{ id: "s1", household_id: "h1", member_id: "m1" }];
     tables.conversation_messages = [{ id: "t1", household_id: "h1", session_id: "s1", role: "member", created_at: "2026-11-14T11:55:00Z" }];
-    await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false });
+    await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false, judgeFor: async () => null });
     expect(tables.needs_you_items!.find((row) => row.subject_id === "garbled2")).toMatchObject({ source: "homesend_resend", recipient_member_id: "m1" });
   });
 
@@ -135,7 +135,7 @@ describe("the deadlines step", () => {
     const { client, tables } = seed();
     tables.needs_you_items!.push({ id: "q1", household_id: "h1", source: "homesend_amount", subject_id: "elec", status: "open", default_at: "2026-11-20T00:00:00Z", expires_at: "2026-11-21T00:00:00Z" });
     tables.homesend_changes!.find((row) => row.id === "c1")!.confirmation_state = "confirmed";
-    await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false });
+    await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false, judgeFor: async () => null });
     expect(tables.needs_you_items!.find((row) => row.id === "q1")).toMatchObject({ status: "withdrawn" });
   });
 
@@ -145,7 +145,7 @@ describe("the deadlines step", () => {
       { household_id: "h1", category: "ai_autonomy", name: "Apply a question's default after a day", active: true, rule: { on: false } },
       { household_id: "h1", category: "ai_autonomy", name: "Ask me to confirm entries still Checking", active: true, rule: { on: true } },
     );
-    await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false });
+    await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false, judgeFor: async () => null });
     expect(tables.homesend_changes!.find((row) => row.id === "c2")!.confirmation_state).toBe("unconfirmed");
     expect(tables.needs_you_items!.find((row) => row.subject_id === "milk")).toMatchObject({ status: "expired" });
   });
@@ -168,7 +168,7 @@ describe("the deadlines step", () => {
       homesend_changes: [],
       audit_events: [],
     }, [], HOME_SEND_CHECKS);
-    await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false });
+    await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false, judgeFor: async () => null });
     // No question and no 24-hour wait: one clear bill on record.
     expect(tables.needs_you_items!.some((row) => row.subject_id === "newer")).toBe(false);
     // The new amount is on the bill on record — not a second bill, nothing paid — marked Checking with what it replaced, for Undo.
@@ -194,14 +194,14 @@ describe("the deadlines step", () => {
       homesend_changes: [],
       audit_events: [],
     }, [], HOME_SEND_CHECKS);
-    const result = await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false });
+    const result = await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false, judgeFor: async () => null });
     expect(result.recorded).toBe(1);
     expect(tables.obligations).toHaveLength(1);
     expect(tables.obligations![0]).toMatchObject({ name: "Water bill", amount_minor: 64000, due_on: "2026-11-09" });
     expect(tables.homesend_changes![0]).toMatchObject({ intake_id: "water", domain: "bill", confirmation_state: "unconfirmed" });
     expect(tables.home_send_items![0]).toMatchObject({ status: "routed", routed_table: "obligations", review_decision: "auto_added" });
     // The next pass asks nothing (2026-11-20): the amount was in the words sent; it stays Checking.
-    await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false });
+    await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false, judgeFor: async () => null });
     expect(tables.needs_you_items!.some((row) => row.subject_id === "water")).toBe(false);
     expect(tables.obligations).toHaveLength(1);
   });
@@ -225,7 +225,7 @@ describe("the deadlines step", () => {
       homesend_changes: [],
       audit_events: [],
     }, [], HOME_SEND_CHECKS);
-    await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false });
+    await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false, judgeFor: async () => null });
     // The document's two bills are added at once (2026-11-20 review); only the gas bill was asked.
     expect(tables.needs_you_items!.filter((row) => row.source === "homesend_add").map((row) => [row.subject_id, row.status, row.answer])).toEqual([["gas", "defaulted", "add"], ["doc", "defaulted", "add"]]);
     const bills = tables.obligations!.map((row) => [row.name, row.amount_minor ?? null, row.due_on ?? null]);
@@ -255,7 +255,7 @@ describe("the deadlines step", () => {
       homesend_changes: [],
       audit_events: [],
     }, [], HOME_SEND_CHECKS);
-    await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false });
+    await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false, judgeFor: async () => null });
     expect(tables.needs_you_items!.filter((row) => row.source === "homesend_add").map((row) => [row.subject_id, row.answer])).toEqual([["rcpt", "add"], ["lab", "add"]]);
     expect(tables.consumable_purchases).toHaveLength(1);
     expect(tables.health_records![0]).toMatchObject({ member_id: "m1", privacy_scope: "private" });
@@ -283,7 +283,7 @@ describe("the deadlines step", () => {
         homesend_changes: [],
         audit_events: [],
       }, [], HOME_SEND_CHECKS);
-      await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false });
+      await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false, judgeFor: async () => null });
       // One "Who is this for?" each, to the sender only; its 24-hour default sets it aside. Never "Add", never filed.
       expect(tables.needs_you_items!.map((row) => [row.source, row.subject_id, row.recipient_member_id, row.default_answer, row.status])).toEqual([
         ["homesend_health_for", "other", "m1", "set_aside", "defaulted"],
@@ -320,7 +320,7 @@ describe("the deadlines step", () => {
       homesend_changes: [{ id: "c-b1", household_id: "h1", intake_id: "elec-sent", domain: "bill", entity_id: "b1", change_type: "created", confirmation_state: "unconfirmed", undone_at: null, created_at: OLD }],
       audit_events: [],
     }, [], HOME_SEND_CHECKS);
-    const result = await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false });
+    const result = await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false, judgeFor: async () => null });
     expect(result.payments).toBe(3);
     // Paid: the bill is marked paid, Undo keeps what it replaced, and the bill's own Checking entry is confirmed by the payment.
     expect(tables.obligations!.find((row) => row.id === "b1")!.status).toBe("paid");
@@ -354,7 +354,7 @@ describe("the deadlines step", () => {
       homesend_changes: [],
       audit_events: [],
     }, [], HOME_SEND_CHECKS);
-    const result = await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false });
+    const result = await runNeedsYouDeadlines(client, { now: NOW, householdIds: ["h1"], sweep: false, judgeFor: async () => null });
     expect(result).toMatchObject({ added: 1, asked: 0 });
     expect(tables.needs_you_items).toEqual([]);
     expect(tables.obligations!.map((row) => [row.name, row.amount_minor ?? null])).toEqual([["Gas bill", null]]);

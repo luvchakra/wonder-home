@@ -5,7 +5,7 @@ import { localMoment } from "../notifications/timing";
 import { listAutopayRuns, settleAutopayRun } from "../finance/autopay";
 import { cancelObligation, createObligation, listObligations, markObligationPaid, type PaidBill } from "../finance/repository";
 import { confirmByEvidence, recordHomeSendChange } from "./changes";
-import { matchPaymentToBill, paymentTitle, type OpenBill, type PaymentProof } from "../homebrain/intake-api";
+import { matchPaymentForHousehold, matchPaymentToBill, paymentTitle, type Judge, type OpenBill, type PaymentProof } from "../homebrain/intake-api";
 
 /**
  * A payment proof written down (decision 2, the owner 2026-11-20). Run by
@@ -53,7 +53,14 @@ export function storedPayment(value: unknown): StoredPayment | null {
   };
 }
 
-export async function settlePaymentProof(client: SupabaseClient, householdId: string, itemId: string, now: Date): Promise<PaymentOutcome> {
+export async function settlePaymentProof(
+  client: SupabaseClient,
+  householdId: string,
+  itemId: string,
+  now: Date,
+  /** The household's model for which bill it paid, already looked up (`null`: rules only); left out, it is looked up. */
+  judge?: Judge | null,
+): Promise<PaymentOutcome> {
   const { data: itemRow, error } = await client
     .from("home_send_items")
     .select("id, status, updated_at, understanding, created_by_member_id")
@@ -96,7 +103,7 @@ export async function settlePaymentProof(client: SupabaseClient, householdId: st
   });
   const autopayMatch = runBills.length > 0 ? matchPaymentToBill(proof, runBills, today) : ({ type: "none" } as const);
   const autopayRun = autopayMatch.type === "none" ? null : runs.find((run) => run.id === autopayMatch.billId)!;
-  const match = autopayRun ? ({ type: "none" } as const) : matchPaymentToBill(proof, bills, today);
+  const match = autopayRun ? ({ type: "none" } as const) : await matchPaymentForHousehold(client, householdId, proof, bills, today, judge);
 
   // Claimed by its review columns first, so a person who settled it meanwhile wins.
   const { data: claimed, error: claimError } = await client

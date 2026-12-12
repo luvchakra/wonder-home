@@ -4,7 +4,7 @@ import { cancelObligation, createObligation, listObligations, updateObligation }
 import { recordHomeSendChange } from "./changes";
 import { billShape } from "./record-types";
 import type { HomeSendExtraction, HomeSendKind } from "./items";
-import { canRecordBill, matchOnRecord, type ReconcilableDomain } from "../homebrain/intake-api";
+import { canRecordBill, matchOnRecord, type Judge, type ReconcilableDomain } from "../homebrain/intake-api";
 
 /**
  * "Update the existing bill?" applied (the owner, 2026-11-20: "update"). A
@@ -48,7 +48,7 @@ export async function applyMatchedUpdate(
   client: SupabaseClient,
   householdId: string,
   itemId: string,
-  how: { mode: "update" | "cancel" | "flag"; checking: boolean; byDefault: boolean; memberId: string | null; now: Date; source?: string },
+  how: { mode: "update" | "cancel" | "flag"; checking: boolean; byDefault: boolean; memberId: string | null; now: Date; source?: string; judge?: Judge | null },
 ): Promise<MatchedUpdateResult> {
   const { data: itemRow, error } = await client
     .from("home_send_items")
@@ -65,7 +65,7 @@ export async function applyMatchedUpdate(
 
   const { data: household } = await client.from("households").select("timezone, owner_member_id").eq("id", householdId).maybeSingle();
   const timezone = ((household?.timezone as string | null) || "UTC") as string;
-  const match = await matchOnRecord(client, householdId, { kind, extracted: (row.extracted as Partial<HomeSendExtraction> | null) ?? null, change: (row.change as string | null) ?? null, createdAt: row.created_at as string }, { timezone, now: how.now });
+  const match = await matchOnRecord(client, householdId, { kind, extracted: (row.extracted as Partial<HomeSendExtraction> | null) ?? null, change: (row.change as string | null) ?? null, createdAt: row.created_at as string }, { timezone, now: how.now, judge: how.judge });
   const proposal = match?.proposal.type;
   // Updated meanwhile (by hand, or by another copy): what it says is already on record.
   if (match && proposal === "duplicate") return setAsideAsRecorded(client, householdId, row, how);
