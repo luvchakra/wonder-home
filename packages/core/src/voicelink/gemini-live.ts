@@ -289,6 +289,7 @@ export function refusedToolResult(message: string): LiveToolResult {
 export const GEMINI_LIVE_SYSTEM_INSTRUCTION = [
   "You are the voice of HomeTalk, the assistant inside the WonderHome app, and the person is talking to you in that app right now. You know nothing about this household yourself.",
   "Never tell the person to use or open the WonderHome app, and never call yourself a separate voice assistant: you are HomeTalk. Never ask them to type anything.",
+  "Keep one voice for the whole conversation: the same voice, accent, pitch and pace in every reply, whichever language you speak in.",
   "When the person asks for something to be done — plan an evening, add to the list, remind them, mark someone away, undo — call ask_household with their words: WonderHome does it then and there, and its userMessage says how to undo it. Never refuse a request yourself.",
   "For suggestions — somewhere to eat, a place to go, a day out, a weekend getaway or a vacation of a few days — call ask_household with their words; never decline without asking it.",
   "For anything about the household — its people, plans, meals, groceries, school, bills, home, pets, reminders or what WonderHome did — call a tool. Never answer those from memory or guess.",
@@ -303,9 +304,21 @@ export const GEMINI_LIVE_SYSTEM_INSTRUCTION = [
 ].join(" ");
 
 /** The Live session every token is locked to: audio replies, these tools, these instructions. */
-export function geminiLiveConfig(): LiveConnectConfig {
+/**
+ * Gemini Live's voice, named for every session. Left unnamed, the model picks
+ * one itself and the owner heard it change mid-conversation (2026-12-12), so
+ * it is pinned: one voice for the household's chosen gender, every session.
+ */
+export const GEMINI_LIVE_VOICES = { male: "Puck", female: "Kore" } as const;
+
+export function geminiLiveVoice(gender: "male" | "female" | "any" = "male"): string {
+  return gender === "female" ? GEMINI_LIVE_VOICES.female : GEMINI_LIVE_VOICES.male;
+}
+
+export function geminiLiveConfig(voice: string = geminiLiveVoice()): LiveConnectConfig {
   return {
     responseModalities: [Modality.AUDIO],
+    speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
     systemInstruction: GEMINI_LIVE_SYSTEM_INSTRUCTION,
     tools: [{ functionDeclarations: geminiLiveFunctionDeclarations() }],
     inputAudioTranscription: {},
@@ -317,7 +330,7 @@ export function geminiLiveConfig(): LiveConnectConfig {
 export const LIVE_TOKEN_NEW_SESSION_MS = 60_000;
 export const LIVE_TOKEN_SESSION_MS = 15 * 60_000;
 
-export type GeminiLiveToken = { token: string; model: string; expiresAt: string; newSessionBy: string };
+export type GeminiLiveToken = { token: string; model: string; voice: string; expiresAt: string; newSessionBy: string };
 
 /**
  * A short-lived, single-use Live API token for one member's session. The
@@ -325,9 +338,10 @@ export type GeminiLiveToken = { token: string; model: string; expiresAt: string;
  * `geminiLiveConfig()`, so a page holding it cannot add tools or rewrite the
  * instructions.
  */
-export async function mintGeminiLiveToken(apiKey: string, options: { now?: Date; model?: string } = {}): Promise<GeminiLiveToken> {
+export async function mintGeminiLiveToken(apiKey: string, options: { now?: Date; model?: string; voice?: string } = {}): Promise<GeminiLiveToken> {
   const now = options.now ?? new Date();
   const model = options.model ?? geminiLiveModel();
+  const voice = options.voice ?? geminiLiveVoice();
   const expiresAt = new Date(now.getTime() + LIVE_TOKEN_SESSION_MS).toISOString();
   const newSessionBy = new Date(now.getTime() + LIVE_TOKEN_NEW_SESSION_MS).toISOString();
   const created = await geminiClient(apiKey, "live_token").authTokens.create({
@@ -338,12 +352,12 @@ export async function mintGeminiLiveToken(apiKey: string, options: { now?: Date;
       // Constraints with no lockAdditionalFields lock every field of the
       // connect config (Google's documented "case 2"); an empty list is
       // rejected by the API.
-      liveConnectConstraints: { model, config: geminiLiveConfig() },
+      liveConnectConstraints: { model, config: geminiLiveConfig(voice) },
       httpOptions: { apiVersion: "v1alpha" },
     },
   });
   if (!created.name) throw new Error("gemini live token: none returned");
-  return { token: created.name, model, expiresAt, newSessionBy };
+  return { token: created.name, model, voice, expiresAt, newSessionBy };
 }
 
 /**

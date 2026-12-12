@@ -7,6 +7,7 @@ import {
   GEMINI_LIVE_TOOL_NAMES,
   geminiLiveAvailability,
   geminiLiveConfig,
+  geminiLiveVoice,
   geminiLiveFunctionDeclarations,
   geminiLiveModel,
   inAppVoiceScopes,
@@ -148,6 +149,13 @@ describe("what Gemini is handed back is HomeTalk's decision, never its own", () 
     expect(config.tools).toEqual([{ functionDeclarations: geminiLiveFunctionDeclarations() }]);
     expect(config.responseModalities).toEqual(["AUDIO"]);
   });
+
+  it("every session speaks in one named voice, never one the model picks", () => {
+    expect(geminiLiveConfig().speechConfig).toEqual({ voiceConfig: { prebuiltVoiceConfig: { voiceName: "Puck" } } });
+    expect(geminiLiveConfig(geminiLiveVoice("female")).speechConfig?.voiceConfig?.prebuiltVoiceConfig?.voiceName).toBe("Kore");
+    expect(geminiLiveVoice("any")).toBe(geminiLiveVoice("male"));
+    expect(GEMINI_LIVE_SYSTEM_INSTRUCTION).toMatch(/keep one voice for the whole conversation/i);
+  });
 });
 
 describe("the page holds a short-lived token, never a key", () => {
@@ -157,7 +165,7 @@ describe("the page holds a short-lived token, never a key", () => {
     created.mockResolvedValue({ name: "auth_tokens/abc" });
     const now = new Date("2026-09-23T10:00:00Z");
     const token = await mintGeminiLiveToken("server-key", { now, model: "live-model" });
-    expect(token).toEqual({ token: "auth_tokens/abc", model: "live-model", expiresAt: "2026-09-23T10:15:00.000Z", newSessionBy: "2026-09-23T10:01:00.000Z" });
+    expect(token).toEqual({ token: "auth_tokens/abc", model: "live-model", voice: "Puck", expiresAt: "2026-09-23T10:15:00.000Z", newSessionBy: "2026-09-23T10:01:00.000Z" });
     const [key, kind, request] = created.mock.calls[0]!;
     expect(key).toBe("server-key");
     expect(kind).toBe("live_token");
