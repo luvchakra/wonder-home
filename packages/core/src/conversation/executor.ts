@@ -319,6 +319,8 @@ async function correctEntry(intent: HouseholdIntent, context: ExecutionContext):
     timezone: context.timezone,
     now: context.now ?? new Date(),
     ...(context.admin ? { admin: context.admin } : {}),
+    // Which of several entries is meant, by the household's model (plan "AI for every decision", T5).
+    judgeFor: async () => (await import("../homebrain/judge-household")).judgeForHousehold(context.admin ?? context.supabase, context.householdId),
   });
   if (!fixed) return { ok: false, reason: "I couldn't find a recent entry of yours that fits, so I haven't changed anything. You can fix it on its own screen." };
   const shown = correctedWords(fixed.field, fixed.after, context.timezone);

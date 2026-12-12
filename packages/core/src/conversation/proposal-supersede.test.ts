@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { supersededBy, supersedeOlderProposals, type SupersedeCandidate } from "./proposal-supersede";
+import { judgeFrom } from "../homebrain/judge";
+import { judgedSupersede, supersededBy, supersedeOlderProposals, type SupersedeCandidate } from "./proposal-supersede";
 
 const row = (id: string, over: Partial<SupersedeCandidate> = {}): SupersedeCandidate => ({ id, action_type: "adjust_schedule", outcome_key: "morning walk", payload: {}, ...over });
 
@@ -30,6 +31,24 @@ describe("supersededBy (owner, 2026-11-22)", () => {
 
   it("needs an entity to compare", () => {
     expect(supersededBy(row("new", { outcome_key: null }), [row("old", { outcome_key: null })])).toEqual([]);
+  });
+});
+
+describe("judgedSupersede: the same thing in other words, by the household's model (plan \"AI for every decision\", T4)", () => {
+  const answering = (pick: string, confidence = 0.95) => judgeFrom("anthropic", async () => ({ pick, confidence, reason: "" }));
+
+  it("replaces the older request the model says names the same thing", async () => {
+    expect(await judgedSupersede(row("new", { outcome_key: "the walk" }), [row("old"), row("b", { outcome_key: "school run" })], answering("C1"))).toEqual(["old"]);
+  });
+
+  it("replaces nothing on none, an unsure pick, no model, or for a referral or another action", async () => {
+    const fresh = row("new", { outcome_key: "the walk" });
+    expect(await judgedSupersede(fresh, [row("old")], answering("none"))).toEqual([]);
+    expect(await judgedSupersede(fresh, [row("old")], answering("C1", 0.85))).toEqual([]);
+    expect(await judgedSupersede(fresh, [row("old")], null)).toEqual([]);
+    expect(await judgedSupersede(fresh, [row("old", { payload: { referral: { approvalId: "x" } } })], answering("C1"))).toEqual([]);
+    expect(await judgedSupersede(fresh, [row("old", { action_type: "assign_responsibility" })], answering("C1"))).toEqual([]);
+    expect(await judgedSupersede(row("new", { action_type: "make_payment" }), [row("old", { action_type: "make_payment", outcome_key: "x" })], answering("C1"))).toEqual([]);
   });
 });
 

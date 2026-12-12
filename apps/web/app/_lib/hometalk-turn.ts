@@ -26,7 +26,9 @@ import { loadDirectAdd } from "@wonderhome/core/household/direct-add-repository"
 import { readPlainCorrection } from "@wonderhome/core/conversation/plain-corrections";
 import { applyCorrection, describeCorrection, readCorrection, TARGET_KIND_FOR_ACTION, type CorrectableAction } from "@wonderhome/core/conversation/corrections";
 import { heldBecause, leansOnEarlier, partialSummary, type PartOutcome } from "@wonderhome/core/conversation/decompose";
-import { confidenceLead, groundIntent, type GroundingEnv, type SchoolItemRef } from "@wonderhome/core/conversation/grounding";
+import { confidenceLead, type GroundingEnv, type SchoolItemRef } from "@wonderhome/core/conversation/grounding";
+import { groundWithPicker, type ReferentPicker } from "@wonderhome/core/conversation/ground-judge";
+import { createJudge } from "@wonderhome/core/homebrain/judge";
 import { classifyShortReply, type HouseholdIntent } from "@wonderhome/core/conversation/intent";
 import { UNDOABLE } from "@wonderhome/core/conversation/undo-offer";
 import { attributeMemory } from "@wonderhome/core/conversation/memory";
@@ -783,7 +785,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
         understand: routing.understandPart?.(part),
         history: routing.history,
         clarifying: null,
-        ground: (intent) => groundIntent(intent, groundingEnv(read)),
+        ground: (intent) => groundWithPicker(intent, groundingEnv(read), routing.pickReferent),
       });
 
       if (turn.kind !== "reply") {
@@ -903,7 +905,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     understand: corrected ? () => corrected : filed ? () => filed : rulesRead ? undefined : (leadUnderstand ?? routing.understand),
     history: routing.history,
     clarifying: corrected ? null : clarifying,
-    ground: (intent) => groundIntent(intent, groundingEnv(references)),
+    ground: (intent) => groundWithPicker(intent, groundingEnv(references), routing.pickReferent),
   });
   const understoodAt = Date.now();
   if (result.kind === "reply") carry(speaking, replyClassesFor(result.intent.action));
@@ -1949,6 +1951,8 @@ async function decideProviderRouting(
   readQuestion?: QuestionReader;
   /** HomeBrain's model for what a message is (answer, keep, or both), shared with WhatsApp. Absent: the rules decide. */
   channel?: ChannelDecider;
+  /** The model's pick of "which one" where grounding would ask (plan "AI for every decision", T1). Absent: the question is asked. */
+  pickReferent?: ReferentPicker;
 }> {
   const [policy, householdKey] = await Promise.all([
     loadDataUse(supabase, householdId),
@@ -2053,6 +2057,31 @@ async function decideProviderRouting(
   };
 
 
+  // "Which one did you mean?", decided by the model first (plan "AI for every decision", T1): the
+  // rules' candidates and what was said go through the same minimisation, so a person is a role.
+  const judge = createJudge(decision.provider!, key.key!);
+  const pickReferent: ReferentPicker = async ({ utterance: said, question, candidates: labels }) => {
+    const masked = minimiseContext(
+      [
+        { id: "utterance", contentClass: "general", need: "what was asked", text: said, relevant: true },
+        { id: "question", contentClass: "general", need: "the question it would ask", text: question, relevant: true },
+        ...labels.map((label, index) => ({ id: `candidate-${index}`, contentClass: "general" as const, need: "who or what it could be", text: label, relevant: true })),
+      ],
+      { policy, people },
+    );
+    const text = (id: string) => masked.included.find((entry) => entry.id === id)?.text;
+    const shown = labels.map((_, index) => text(`candidate-${index}`));
+    if (!text("utterance") || shown.some((label) => !label)) return null;
+    const pick = await judge.pick({
+      decision: "hometalk.which",
+      ask: `Someone in the family said this to their home assistant, which would otherwise ask them: "${text("question") ?? "Which one?"}". Which one did they mean? Judge by what they said and the conversation just before. Answer none if it is not clear.`,
+      subject: JSON.stringify({ said: text("utterance"), before: sentHistory.slice(-4).map((turn) => `${turn.role}: ${turn.text}`) }),
+      candidates: shown.map((label, index) => ({ label: `C${index + 1}`, facts: label! })),
+      allowNone: true,
+    });
+    return pick && pick.pick !== "none" ? Number(pick.pick.slice(1)) - 1 : null;
+  };
+
   return {
     code: "transmitted",
     itemsSent: minimised.included.length,
@@ -2071,6 +2100,7 @@ async function decideProviderRouting(
     quickCompose: provider.quickCompose,
     readQuestion: provider.readQuestion,
     channel: createChannelDecider(decision.provider, key.key!),
+    pickReferent,
   };
 }
 

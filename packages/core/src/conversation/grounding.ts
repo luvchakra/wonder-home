@@ -152,6 +152,8 @@ export const CONFIDENT_AT = 0.9;
  * for evaluation.
  */
 export function confidenceLead(intent: HouseholdIntent): string | null {
+  // The household's model chose among the candidates the question would have offered (`ground-judge.ts`): said, so one word corrects it.
+  if (typeof intent.parameters.judgedChoice === "string") return `I took it as ${intent.parameters.judgedChoice} — if not, say which.`;
   if (intent.parameters.groundedConfidence !== "medium" || typeof intent.parameters.memberName !== "string") return null;
   const from = typeof intent.parameters.groundedFrom === "string" ? intent.parameters.groundedFrom : null;
   return `I think you mean ${intent.parameters.memberName}${from ? ` (you said "${from}")` : ""} — if not, say who.`;
