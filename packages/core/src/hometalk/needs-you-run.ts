@@ -25,6 +25,7 @@ import { canRecordBill, matchOnRecord } from "../homebrain/intake/bill-match";
 import { settlePaymentProof } from "../homesend/payment-apply";
 import type { Judge } from "../homebrain/judge";
 import { judgeForHousehold } from "../homebrain/judge-household";
+import { judgeHouseholdInformation } from "../homebrain/intake-api";
 import { loadHealthFilers, loadRecordFirst } from "../household/direct-add-repository";
 import { enqueueClassifyRetry, enqueueReread } from "../homesend/retry-queue";
 
@@ -360,6 +361,11 @@ async function endHouseholdItems(admin: SupabaseClient, householdId: string, now
     const addable = match === null && canAdd({ kind, senderMemberId: (row.created_by_member_id as string | null) ?? null, extracted, records });
     const sender = askable((row.created_by_member_id as string | null) ?? null);
     const unread = row.status === "failed" || row.readable === false;
+    // Whether an unread or unplaced item is the household's own, with its model first (plan "AI for every decision", S14).
+    const rawText = (row.raw_text as string | null) ?? null;
+    const placeless = unread || !kind || kind === "unknown";
+    const keptForModel = row.failure_reason === "model_unavailable" || row.failure_reason === "output_rejected";
+    const notHousehold = placeless && rawText && !keptForModel && ["received", "classified", "failed"].includes(row.status as string) ? await judgeHouseholdInformation(rawText, await judge()) : null;
     const several = kind === "bill" && match === null && (records ?? []).filter((record) => (record as { domain?: string } | null)?.domain === "bill").length > 1;
     const ending: Ending = endingFor({
       filedFor,
@@ -367,6 +373,7 @@ async function endHouseholdItems(admin: SupabaseClient, householdId: string, now
       match,
       ambiguous,
       severalNow: several ? await billsRecorded() : false,
+      notHousehold,
       senderActive: unread && Number(row.retry_count ?? 0) > 0 ? await inHomeTalk(sender).catch(() => false) : false,
       recordable: kind === "bill" && match === null && canRecordBill(extracted, records) ? await billsRecorded() : false,
       addable,

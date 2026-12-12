@@ -17,7 +17,8 @@ import { listRecordedReceipts } from "@wonderhome/core/homesend/repository";
 import { buildDocumentPlan, readPlanContext, type DocumentPlan } from "@wonderhome/core/homebrain/intake/plan";
 import { reconcileHomeSend, type HomeSendReconciliation } from "@wonderhome/core/homebrain/intake/reconcile";
 import { fillSubject } from "@wonderhome/core/homebrain/subject-fill";
-import { fillFromHistory } from "@wonderhome/core/homebrain/history-fill";
+import { fillWithJudge } from "@wonderhome/core/homebrain/gap-judge";
+import { judgeForHousehold } from "@wonderhome/core/homebrain/judge-household";
 import { readSenderHistory } from "@wonderhome/core/homesend/sender-history";
 import type { IntakePerson } from "@wonderhome/core/homebrain/intake/resolve";
 import { listHouseholdRules } from "@wonderhome/core/homebrain/rules-repository";
@@ -185,7 +186,11 @@ export async function prepareReview(
   const filersRead = item.classifiedKind === "health_document" ? loadHealthFilers(supabase, membership.household.id) : Promise.resolve([] as string[]);
   const [memory, filers] = await Promise.all([householdMemory(supabase, membership, sender, item.id), filersRead]);
   const text = [item.extracted?.title, item.extracted?.notes, item.extracted?.subject, item.extracted?.summary, item.understanding?.contentSummary, item.rawText].filter((part): part is string => typeof part === "string").join("\n");
-  const filled = fillFromHistory({ kind: item.classifiedKind, extracted: item.extracted, items: memory.items, rules: memory.rules, sender, text, history: memory.history, receivedAt: item.createdAt ?? new Date().toISOString() });
+  // The household's model decides a blank payee or place first, from names on record; the rules otherwise (plan "AI for every decision", S6).
+  const filled = await fillWithJudge(
+    { kind: item.classifiedKind, extracted: item.extracted, items: memory.items, rules: memory.rules, sender, text, history: memory.history, receivedAt: item.createdAt ?? new Date().toISOString() },
+    () => judgeForHousehold(supabase, membership.household.id),
+  );
   const kind = filled.kind;
   const extracted = filled.extracted;
   const known = { kind, extracted, filled: filled.why.length > 0 ? { why: filled.why, fields: [...filled.fields] } : null };

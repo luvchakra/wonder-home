@@ -342,7 +342,7 @@ function resolveSchool(input: GapInput, members: Map<string, HouseholdContextIte
   return null;
 }
 
-function payeesOnRecord(items: readonly HouseholdContextItem[]): Map<string, { name: string; item: HouseholdContextItem }> {
+export function payeesOnRecord(items: readonly HouseholdContextItem[]): Map<string, { name: string; item: HouseholdContextItem }> {
   const payees = new Map<string, { name: string; item: HouseholdContextItem }>();
   for (const item of items) {
     if (item.entityType !== "bill" && item.entityType !== "order") continue;

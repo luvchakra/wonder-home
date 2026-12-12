@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { readKnownCorrespondents } from "../homebrain/intake-api";
+import { judgeSenderDomain, matchJudgeForHousehold, readKnownCorrespondents, type Judge } from "../homebrain/intake-api";
 import { auditChange } from "../api/audit";
 import { activeAdultAdmin } from "../identity/active-admin";
 import { log } from "../observability/logger";
@@ -101,6 +101,13 @@ function domainNames(domain: string, name: string): boolean {
  * anyone it doesn't know (they are asked, as before).
  */
 export function preTrustBasis(from: string | null | undefined, known: KnownSenders): PreTrustBasis | null {
+  const exact = exactBasis(from, known);
+  if (exact !== undefined) return exact;
+  return nameBasis(from!, known);
+}
+
+/** An exact address on record (its basis), a sender never known by domain (null), or undefined: its domain decides. */
+function exactBasis(from: string | null | undefined, known: KnownSenders): PreTrustBasis | null | undefined {
   if (!from) return null;
   const address = bareAddress(from);
   const domain = domainOf(address);
@@ -108,9 +115,34 @@ export function preTrustBasis(from: string | null | undefined, known: KnownSende
   const exact = known.addresses.get(address);
   if (exact) return exact;
   if (SHARED_MAIL_DOMAINS.has(domain)) return null;
+  return undefined;
+}
+
+/** The name rule: a domain a school's mail came from, or whose registered name is a school's or a payee's. */
+function nameBasis(from: string, known: KnownSenders): PreTrustBasis | null {
+  const domain = domainOf(bareAddress(from))!;
   if (known.schoolDomains.has(domain) || known.schoolNames.some((name) => domainNames(domain, name))) return "school";
   if (known.payeeNames.some((name) => domainNames(domain, name))) return "payee";
   return null;
+}
+
+/**
+ * `preTrustBasis`, with the household's model judging the domain first (plan
+ * "AI for every decision", S1). An exact address on record, a webmail domain
+ * and a domain a school's own mail already came from stay rules; the model
+ * decides whether any other domain is a school's or a payee's on record, and
+ * the name rule decides when it can't.
+ */
+export async function judgedPreTrustBasis(from: string | null | undefined, known: KnownSenders, judgeFor: () => Promise<Judge | null>): Promise<PreTrustBasis | null> {
+  const exact = exactBasis(from, known);
+  if (exact !== undefined) return exact;
+  const domain = domainOf(bareAddress(from!))!;
+  if (known.schoolDomains.has(domain)) return "school";
+  // Nothing on record to compare with: no model needed.
+  if (known.schoolNames.length === 0 && known.payeeNames.length === 0) return null;
+  const judged = await judgeSenderDomain(bareAddress(from!), known, await judgeFor().catch(() => null));
+  if (judged === "none") return null;
+  return judged ?? nameBasis(from!, known);
 }
 
 type Row = Record<string, unknown>;
@@ -178,7 +210,16 @@ async function owner(admin: SupabaseClient, householdId: string): Promise<string
  * for a household on "Ask once" that hasn't approved the sender. Returns the
  * basis when the mail may be read now; null to ask, as before. Never throws.
  */
-export async function preTrustSender(admin: SupabaseClient, input: { householdId: string; from: string | null | undefined; now?: Date }): Promise<PreTrustBasis | null> {
+export async function preTrustSender(
+  admin: SupabaseClient,
+  input: {
+    householdId: string;
+    from: string | null | undefined;
+    now?: Date;
+    /** The household's model (plan "AI for every decision", S1); left out, it is looked up only when a domain needs judging. */
+    judgeFor?: () => Promise<Judge | null>;
+  },
+): Promise<PreTrustBasis | null> {
   try {
     const address = input.from ? bareAddress(input.from) : null;
     if (!address) return null;
@@ -190,7 +231,7 @@ export async function preTrustSender(admin: SupabaseClient, input: { householdId
     const said = declined.data as { state?: string; pre_trust_off?: boolean } | null;
     if (said?.state === "blocked" || said?.pre_trust_off === true) return null;
 
-    const basis = preTrustBasis(address, await loadKnownSenders(admin, input.householdId));
+    const basis = await judgedPreTrustBasis(address, await loadKnownSenders(admin, input.householdId), input.judgeFor ?? (() => matchJudgeForHousehold(admin, input.householdId)));
     if (!basis) return null;
     const voucher = await owner(admin, input.householdId).catch(() => null);
     const row = { household_id: input.householdId, kind: "address", value: address, created_by_member_id: voucher, basis };

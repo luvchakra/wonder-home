@@ -47,6 +47,13 @@ export type FillInput = {
   history?: SenderHistory | null;
   /** When it was sent in (an ISO time): a usual day is the next one on or after it. */
   receivedAt: string;
+  /**
+   * What the household's model already decided for a gap (`gap-judge.ts`,
+   * plan "AI for every decision", S6): a name on record fills it, marked
+   * Checking; null means "none of these", and the gap stays blank. Absent:
+   * the rules below decide.
+   */
+  judged?: { payee?: string | null; place?: string | null };
 };
 
 function str(value: unknown): string | null {
@@ -127,7 +134,13 @@ export function fillFromHistory(input: FillInput): HistoryFill {
 
   if (kind === "bill" || kind === "receipt") {
     const named = kind === "bill" ? extracted.payee : extracted.merchant;
-    if (!str(named)) {
+    const judgedPayee = input.judged?.payee;
+    if (!str(named) && typeof judgedPayee === "string") {
+      extracted = kind === "bill" ? { ...extracted, payee: judgedPayee } : { ...extracted, merchant: judgedPayee };
+      why.push(`Matched by AI to ${judgedPayee}, a payee on your bills — check it.`);
+      fields.push("payee");
+      checking = true;
+    } else if (!str(named) && judgedPayee !== null) {
       const payee = usable(resolveGaps({ ...base, kind, fields: ["payee"] }, memory), "payee");
       if (payee) {
         extracted = kind === "bill" ? { ...extracted, payee: payee.value.text } : { ...extracted, merchant: payee.value.text };
@@ -175,7 +188,14 @@ export function fillFromHistory(input: FillInput): HistoryFill {
     }
   }
 
-  if ((kind === "event" || kind === "school_item" || kind === "activity_item") && str(extracted.location)) {
+  const judgedPlace = input.judged?.place;
+  if ((kind === "event" || kind === "school_item" || kind === "activity_item") && str(extracted.location) && typeof judgedPlace === "string") {
+    if (judgedPlace.toLowerCase() !== extracted.location!.trim().toLowerCase()) {
+      why.push(`Matched by AI: "${extracted.location!.trim()}" is ${judgedPlace}, a place your family saved.`);
+      extracted = { ...extracted, location: judgedPlace };
+      fields.push("place");
+    }
+  } else if ((kind === "event" || kind === "school_item" || kind === "activity_item") && str(extracted.location) && judgedPlace !== null) {
     const place = usable(resolveGaps({ ...base, kind, fields: ["place"], phrase: extracted.location }, memory), "place");
     if (place && place.value.text.toLowerCase() !== extracted.location!.trim().toLowerCase()) {
       extracted = { ...extracted, location: place.value.text };
