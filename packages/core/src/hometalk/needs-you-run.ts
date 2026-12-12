@@ -23,6 +23,8 @@ import { shownValue } from "./checking-questions";
 import { applyMatchedUpdate, AT_ONCE_SOURCE, recordWaitingBill } from "../homesend/matched-update";
 import { canRecordBill, matchOnRecord } from "../homebrain/intake/bill-match";
 import { settlePaymentProof } from "../homesend/payment-apply";
+import type { Judge } from "../homebrain/judge";
+import { judgeForHousehold } from "../homebrain/judge-household";
 import { loadHealthFilers, loadRecordFirst } from "../household/direct-add-repository";
 import { enqueueClassifyRetry, enqueueReread } from "../homesend/retry-queue";
 
@@ -95,7 +97,14 @@ export type DeadlinesResult = {
   households: number;
 };
 
-export type DeadlinesOptions = { now?: Date; limit?: number; householdIds?: readonly string[]; sweep?: boolean };
+export type DeadlinesOptions = {
+  now?: Date;
+  limit?: number;
+  householdIds?: readonly string[];
+  sweep?: boolean;
+  /** Each household's model for matching a bill or a payment (plan "AI for every decision", phase 1); left out, it is looked up once per household. */
+  judgeFor?: (householdId: string) => Promise<Judge | null>;
+};
 
 const EMPTY: DeadlinesResult = { ready: false, defaulted: 0, expired: 0, proposalsClosed: 0, setAside: 0, notes: 0, readAgain: 0, asked: 0, recorded: 0, added: 0, withdrawn: 0, payments: 0, appliedNow: 0, households: 0 };
 
@@ -113,7 +122,7 @@ export async function runNeedsYouDeadlines(admin: SupabaseClient, options: Deadl
   const ids = options.householdIds ? [...options.householdIds] : await candidateHouseholds(admin);
   for (const householdId of ids.slice(0, Math.max(1, options.limit ?? 25))) {
     try {
-      const changed = await endHouseholdItems(admin, householdId, now, result);
+      const changed = await endHouseholdItems(admin, householdId, now, result, options.judgeFor);
       if (changed) touched.add(householdId);
       result.households += 1;
     } catch (thrown) {
@@ -232,7 +241,10 @@ const DOMAIN_KIND: Record<string, string> = {
   event: "event",
 };
 
-async function endHouseholdItems(admin: SupabaseClient, householdId: string, now: Date, result: DeadlinesResult): Promise<boolean> {
+async function endHouseholdItems(admin: SupabaseClient, householdId: string, now: Date, result: DeadlinesResult, judgeFor: (householdId: string) => Promise<Judge | null> = (id) => judgeForHousehold(admin, id)): Promise<boolean> {
+  // Looked up once for the household, only when an item needs it.
+  let judged: Promise<Judge | null> | null = null;
+  const judge = () => (judged ??= judgeFor(householdId).catch(() => null));
   const [household, members, waiting, unconfirmed, roles, switches] = await Promise.all([
     admin.from("households").select("timezone").eq("id", householdId).maybeSingle(),
     admin.from("household_members").select("id, member_type, status, profile_id, display_name").eq("household_id", householdId).limit(200),
@@ -309,7 +321,7 @@ async function endHouseholdItems(admin: SupabaseClient, householdId: string, now
     // A bank, card or UPI payment message (2026-11-20 review): the bill it paid is marked paid, else it is recorded on its own.
     if (row.status === "classified" && row.payment && typeof row.payment === "object") {
       try {
-        if ((await settlePaymentProof(admin, householdId, id, now)) !== "settled") {
+        if ((await settlePaymentProof(admin, householdId, id, now, await judge())) !== "settled") {
           result.payments += 1;
           changed = true;
         }
@@ -326,7 +338,7 @@ async function endHouseholdItems(admin: SupabaseClient, householdId: string, now
     if (kind && MATCHED_KINDS.has(kind) && row.status === "classified" && row.readable !== false && !alreadyAsked?.has(UPDATE_SOURCE) && !alreadyAsked?.has(ADD_SOURCE) && !alreadyAsked?.has("homesend_waiting") && matched < MATCHES_PER_HOUSEHOLD) {
       matched += 1;
       try {
-        const found = await matchOnRecord(admin, householdId, { kind, extracted: (row.extracted as Partial<HomeSendExtraction> | null) ?? null, change: (row.change as string | null) ?? null, createdAt: row.created_at as string }, { timezone: timeZone, now });
+        const found = await matchOnRecord(admin, householdId, { kind, extracted: (row.extracted as Partial<HomeSendExtraction> | null) ?? null, change: (row.change as string | null) ?? null, createdAt: row.created_at as string }, { timezone: timeZone, now, judge: await judge() });
         const type = found?.proposal.type;
         match = type === "update" || type === "cancellation" || type === "duplicate" ? type : null;
         ambiguous = found?.ambiguous === true;
@@ -412,7 +424,7 @@ async function endHouseholdItems(admin: SupabaseClient, householdId: string, now
     } else if (ending.action === "update_now" || ending.action === "add_now") {
       try {
         const done = ending.action === "update_now"
-          ? await applyMatchedUpdate(admin, householdId, id, { mode: "update", checking: true, byDefault: true, memberId: null, now, source: AT_ONCE_SOURCE })
+          ? await applyMatchedUpdate(admin, householdId, id, { mode: "update", checking: true, byDefault: true, memberId: null, now, source: AT_ONCE_SOURCE, judge: await judge() })
           : await addWaitingItem(admin, householdId, id, { byDefault: true, memberId: null, now });
         if (done === "done") {
           result.appliedNow += 1;

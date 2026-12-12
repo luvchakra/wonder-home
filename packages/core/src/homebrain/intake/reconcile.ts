@@ -11,6 +11,7 @@ import { listRecords } from "../../health/records";
 import { listActivities } from "../../school/activities";
 import { listSchoolItems } from "../../school/repository";
 import type { HomeSendChangeDomain } from "../../homesend/items";
+import type { Judge } from "../judge";
 
 /**
  * Before HomeSend writes anything, is it already known? (Wave 1 §7, Wave 3 §10)
@@ -55,6 +56,8 @@ export type HomeSendReconciliation = {
   proposal: HomeSendProposal;
   /** A second record on file would also need a decision (two candidate bills): never applied on its own, only asked. */
   ambiguous?: true;
+  /** Who picked the record: the household's model (`judge.ts`), or the rules when no model did. */
+  decidedBy?: "model" | "rules";
 };
 
 /**
@@ -268,6 +271,8 @@ export async function reconcileHomeSend(
      * where an unchecked item must never be taken for a new one.
      */
     strict?: boolean;
+    /** The household's model (AI first, plan phase 1): it picks which record on file this is, the rules' pick is the fallback. */
+    judge?: Judge | null;
   },
 ): Promise<HomeSendReconciliation | null> {
   if (!candidate.title.trim()) return null;
@@ -280,7 +285,7 @@ export async function reconcileHomeSend(
     // still goes through the domain's own create, which has its own guards.
     return null;
   }
-  return reconcileAgainstRecords(records, householdId, candidate, options);
+  return options.judge ? judgeAgainstRecords(records, householdId, candidate, { ...options, judge: options.judge }) : reconcileAgainstRecords(records, householdId, candidate, options);
 }
 
 /**
@@ -296,22 +301,7 @@ export function reconcileAgainstRecords(
   options: { timezone: string; now?: Date; memberNames?: ReadonlyMap<string, string> },
 ): HomeSendReconciliation | null {
   if (!candidate.title.trim()) return null;
-  const now = options.now ?? new Date();
-  const built = applyFreshness(buildContextItems(records, { householdId, householdName: "", timezone: options.timezone, now, viewerMemberId: "" }), now);
-  // A class's exam is compared with what the class has on a day, never with
-  // the class itself or its weekly sessions.
-  const items = candidate.kind === "activity_item" ? built.filter((item) => item.source?.type === "child_activity_notes") : built;
-  const incoming: IncomingFact = {
-    domain: DOMAIN_FOR_KIND[candidate.kind],
-    title: candidate.title,
-    subjectMemberId: candidate.subjectMemberId ?? null,
-    date: candidate.date ?? null,
-    amountMinor: candidate.amount != null ? Math.round(candidate.amount * 100) : null,
-    attributes: { payee: candidate.payee ?? undefined },
-    capturedAt: candidate.capturedAt ?? null,
-  };
-
-  const matches = findPotentialMatches(incoming, items, { timezone: options.timezone });
+  const { matches, incoming, items } = matchesFor(records, householdId, candidate, options);
   // A cancellation may name its record less exactly than an update does — the
   // closest same-subject match is still the one to ask about.
   const best = matches.find(needsReconciliation) ?? (candidate.change === "cancellation" ? matches[0] : undefined);
@@ -335,6 +325,95 @@ export function reconcileAgainstRecords(
     if (onCalendar?.item) return calendarDuplicate(onCalendar, candidate, options.memberNames);
   }
   return null;
+}
+
+function matchesFor(
+  records: ContextRecords,
+  householdId: string,
+  candidate: HomeSendCandidate,
+  options: { timezone: string; now?: Date },
+): { matches: MatchResult[]; incoming: IncomingFact; items: HouseholdContextItem[] } {
+  const now = options.now ?? new Date();
+  const built = applyFreshness(buildContextItems(records, { householdId, householdName: "", timezone: options.timezone, now, viewerMemberId: "" }), now);
+  // A class's exam is compared with what the class has on a day, never with
+  // the class itself or its weekly sessions.
+  const items = candidate.kind === "activity_item" ? built.filter((item) => item.source?.type === "child_activity_notes") : built;
+  const incoming: IncomingFact = {
+    domain: DOMAIN_FOR_KIND[candidate.kind],
+    title: candidate.title,
+    subjectMemberId: candidate.subjectMemberId ?? null,
+    date: candidate.date ?? null,
+    amountMinor: candidate.amount != null ? Math.round(candidate.amount * 100) : null,
+    attributes: { payee: candidate.payee ?? undefined },
+    capturedAt: candidate.capturedAt ?? null,
+  };
+
+  const matches = findPotentialMatches(incoming, items, { timezone: options.timezone });
+  return { matches, incoming, items };
+}
+
+/** How many records the model is shown: the rules' closest, in their order. */
+const JUDGE_CANDIDATES = 5;
+
+function judgeFacts(match: MatchResult): string {
+  const item = match.item!;
+  const existing = existingOf(item, new Map());
+  const payee = typeof item.attributes.payee === "string" ? item.attributes.payee : null;
+  return JSON.stringify({
+    title: existing.title,
+    date: existing.date,
+    amount: existing.amountMinor !== null ? existing.amountMinor / 100 : null,
+    payee,
+    status: existing.status,
+    // The rules' observations, which name no one ("the same name", "for a different person").
+    compared: match.reasons,
+  });
+}
+
+/**
+ * The same decision with the household's model first (plan "AI for every
+ * decision", phase 1, S3/S4): the rules gather the records on file this could
+ * be, the model picks one or none, and `proposalFor` turns the pick into the
+ * same proposal the rules would offer. A pick it makes settles the "two bills
+ * could match" question: the record is treated as the only one. What stays
+ * rules: an exact match on record is never taken for something new, and with
+ * no model, a refusal or an unsure answer the rules' reconciliation stands.
+ */
+export async function judgeAgainstRecords(
+  records: ContextRecords,
+  householdId: string,
+  candidate: HomeSendCandidate,
+  options: { timezone: string; now?: Date; memberNames?: ReadonlyMap<string, string>; judge: Judge },
+): Promise<HomeSendReconciliation | null> {
+  const rules = reconcileAgainstRecords(records, householdId, candidate, options);
+  const byRules = rules ? { ...rules, decidedBy: "rules" as const } : null;
+  if (!candidate.title.trim()) return byRules;
+  const { matches } = matchesFor(records, householdId, candidate, options);
+  const shown = matches.filter((match) => match.item && (needsReconciliation(match) || candidate.change === "cancellation")).slice(0, JUDGE_CANDIDATES);
+  if (shown.length === 0) return byRules;
+  const pick = await options.judge
+    .pick({
+      decision: "homesend.match",
+      ask: `Is the item sent in the same ${NOUN[candidate.kind] === "one" ? "thing" : NOUN[candidate.kind]} as one of the records on file? A newer date or amount for the same one still counts as the same one. Answer none if it is a different one.`,
+      subject: JSON.stringify({
+        title: candidate.title,
+        date: candidate.date ?? null,
+        amount: candidate.amount ?? null,
+        payee: candidate.payee ?? null,
+        says: candidate.change ?? "new",
+      }),
+      candidates: shown.map((match, index) => ({ label: `C${index + 1}`, facts: judgeFacts(match) })),
+      allowNone: true,
+    })
+    .catch(() => null);
+  if (!pick) return byRules;
+  if (pick.pick === "none") {
+    // An identical record on file is never taken for a new one (a guard, not a judgement).
+    return shown.some((match) => match.verdict === "exact_match") ? byRules : null;
+  }
+  const chosen = shown[Number(pick.pick.slice(1)) - 1];
+  const found = chosen ? proposalFor(chosen, candidate, options.memberNames, { alone: true }) : null;
+  return found ? { ...found, decidedBy: "model" } : byRules;
 }
 
 function calendarDuplicate(match: MatchResult, candidate: HomeSendCandidate, names: ReadonlyMap<string, string> = new Map()): HomeSendReconciliation {

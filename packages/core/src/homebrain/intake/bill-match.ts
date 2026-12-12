@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Judge } from "../judge";
 import { missingRequired } from "./completeness";
 import type { HomeSendExtraction, HomeSendKind } from "../../homesend/items";
+import { judgeForHousehold } from "../judge-household";
 import { reconcileHomeSend, type HomeSendCandidate, type HomeSendReconciliation, type ReconcilableDomain } from "./reconcile";
 
 /** What the item matches on record now, or null (not one of these kinds, not readable, or nothing on record). */
@@ -8,7 +10,8 @@ export async function matchOnRecord(
   client: SupabaseClient,
   householdId: string,
   item: { kind: HomeSendKind | null; extracted: Partial<HomeSendExtraction> | null; change: string | null; createdAt: string },
-  options: { timezone: string; now: Date },
+  /** `judge`: the household's model picks the record (AI first); left out, it is looked up for the household, `null` means rules only. */
+  options: { timezone: string; now: Date; judge?: Judge | null },
 ): Promise<HomeSendReconciliation | null> {
   const domain = candidateDomain(item.kind);
   const title = item.extracted?.title?.trim();
@@ -23,7 +26,8 @@ export async function matchOnRecord(
     capturedAt: item.createdAt,
     change: item.change === "update" || item.change === "cancellation" ? item.change : "new",
   };
-  return reconcileHomeSend(client, householdId, candidate, { timezone: options.timezone, now: options.now, strict: true });
+  const judge = options.judge !== undefined ? options.judge : await judgeForHousehold(client, householdId);
+  return reconcileHomeSend(client, householdId, candidate, { timezone: options.timezone, now: options.now, strict: true, judge });
 }
 
 /** Bills reconcile as bills, health documents as health records; a receipt has nothing to reconcile with (09-009). */
