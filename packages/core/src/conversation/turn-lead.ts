@@ -3,7 +3,9 @@ import { readDocumentChangeQuestion } from "../homesend/talk";
 import { isUndo } from "./consent";
 import { readCorrection } from "./corrections";
 import { splitRequest } from "./decompose";
-import type { HouseholdIntent, TurnShapeKind } from "./intent";
+import { normaliseUtterance } from "./normalise";
+import { isConsequential, type HouseholdIntent, type TurnShapeKind } from "./intent";
+import { resolveRuleIntent } from "./rules";
 
 /**
  * AI first in HomeTalk (owner, 2026-12-09: "i want the hometalk to use AI
@@ -32,11 +34,20 @@ export function readByModel(intent: HouseholdIntent | null | undefined): boolean
   return intent?.understanding?.source === "model" && !intent.understanding.failure;
 }
 
+/**
+ * The requests a message holds, split by the rules once the words that only lead in are gone: "do the needful and
+ * add 1 bottle dettol" is one request, never "do the needful" asked about on its own.
+ */
+function partsOf(utterance: string): string[] {
+  const parts = splitRequest(normaliseUtterance(utterance).canonical);
+  return parts.length > 1 ? parts : [utterance];
+}
+
 /** The rules' reading of what kind of turn this is: the fallback when no model read it. */
 export function shapeByRules(utterance: string): TurnShape {
   if (isUndo(utterance)) return { kind: "undo", by: "rules" };
   if (readCorrection(utterance)) return { kind: "correction", by: "rules" };
-  const parts = splitRequest(utterance);
+  const parts = partsOf(utterance);
   return parts.length > 1 ? { kind: "several", parts, by: "rules" } : { kind: "request", by: "rules" };
 }
 
@@ -48,11 +59,21 @@ export function shapeByRules(utterance: string): TurnShape {
 export function turnShape(lead: HouseholdIntent | null | undefined, utterance: string, names: readonly string[] = []): TurnShape {
   const shape = readByModel(lead) ? lead!.understanding!.shape : undefined;
   if (!shape) return shapeByRules(utterance);
+  if (shape === "correction" || shape === "undo") {
+    // A correction can't carry an action (G3, actions only as proposals): "No, it's on Sunday and pay the
+    // electricity bill" was read by a real model (live run, 2026-12-12, HT-194) as a correction alone, the move
+    // was made and the payment was silently dropped. Where the words split into requests and one of them is
+    // something that needs a yes, each part is carried out on its own, so the payment waits for one.
+    const parts = partsOf(utterance);
+    if (parts.length > 1 && parts.some((part) => isConsequential(resolveRuleIntent(part, { actorMemberId: "", channel: "text" }).action))) {
+      return { kind: "several", parts, by: "rules" };
+    }
+  }
   if (shape !== "several") return { kind: shape, by: "model" };
   const parts = checkedParts(lead!.understanding!.parts ?? [], utterance, names);
   if (parts) return { kind: "several", parts, by: "model" };
   // Several, said the model, in words that do not check: the rules split it, or it is one request.
-  const rules = splitRequest(utterance);
+  const rules = partsOf(utterance);
   return rules.length > 1 ? { kind: "several", parts: rules, by: "rules" } : { kind: "request", by: "model" };
 }
 

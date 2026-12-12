@@ -15,6 +15,12 @@ describe("temporal grounding (Wave 4 §7) — the phrase is the model's, the dat
     expect(at("yesterday")?.date).toBe("2026-09-22");
   });
 
+  it("reads a Hinglish part of the day as a real model passes it on (live run, 2026-12-12, HU-007)", () => {
+    expect(at("kal subah")).toMatchObject({ date: "2026-09-24", precision: "part_of_day", window: { from: "06:00", to: "12:00" } });
+    expect(at("aaj shaam")).toMatchObject({ date: "2026-09-23", precision: "part_of_day" });
+    expect(at("parso raat")?.date).toBe("2026-09-25");
+  });
+
   it("reads the day in the household's zone, not the server's — late evening in UTC is already tomorrow in Kolkata", () => {
     const lateUtc = new Date("2026-09-22T20:00:00Z"); // 01:30 on the 23rd in Kolkata
     expect(at("today", { timezone: "Asia/Kolkata", now: lateUtc })?.date).toBe("2026-09-23");

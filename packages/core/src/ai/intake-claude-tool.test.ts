@@ -31,6 +31,11 @@ describe("withAbsentAsNull", () => {
     expect(filled.records[0]!.notes).toBeNull();
   });
 
+  it("fills a left-out pages as nothing known, so the reading is kept (live run, 2026-12-12)", () => {
+    const filled = withAbsentAsNull({ readable: true, kind: "bill", change: "new", confidence: "high" }, schema) as Record<string, unknown>;
+    expect(filled.pages).toEqual({ total: null, unreadable: [] });
+  });
+
   it("does not invent a value for a required field that is not nullable", () => {
     const filled = withAbsentAsNull({ readable: true }, schema) as Record<string, unknown>;
     expect(filled.kind).toBeUndefined();

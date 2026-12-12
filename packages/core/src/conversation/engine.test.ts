@@ -333,6 +333,14 @@ describe("the model leads a question the rules also answer", () => {
     expect(result.kind === "reply" && result.intent.parameters.scope).toBe("people");
   });
 
+  it("answers about the one person a \"people\" reading names (live run, 2026-12-12, HT-117)", async () => {
+    const understand: TurnInput["understand"] = async (utterance, context) => ({ action: "ask_status", actorMemberId: context.actorMemberId, target: { kind: "member", reference: "Asmi" }, parameters: { scope: "people" }, confidence: 0.9, channel: context.channel, utterance, understanding: { source: "model", provider: "anthropic" } });
+    const about = await converse(turn({ utterance: "What do you know about Asmi?", understand }));
+    expect(about.kind === "reply" && about.intent.parameters.scope).toBe("home");
+    const roster = await converse(turn({ utterance: "who is in the family?", understand }));
+    expect(roster.kind === "reply" && roster.intent.parameters.scope).toBe("people");
+  });
+
   it("reads the person a likes question names as its subject", async () => {
     const understand: TurnInput["understand"] = async (utterance, context) => ({ action: "ask_status", actorMemberId: context.actorMemberId, target: { kind: "member", reference: "Asmi" }, parameters: { scope: "likes" }, confidence: 0.9, channel: context.channel, utterance, understanding: { source: "model", provider: "anthropic" } });
     const result = await converse(turn({ utterance: "anything Asmi is keen on eating?", understand }));

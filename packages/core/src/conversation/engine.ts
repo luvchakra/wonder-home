@@ -20,6 +20,7 @@ import { extractMemory, type Memory } from "./memory";
 import { needsRecording, proposeFromIntent, type ActionPreview, type Proposal } from "./proposal";
 import type { FocusEntity } from "./references";
 import { notAThingToBuy, resolveRuleIntent, rulesAnswerItself, sameRuleReading } from "./rules";
+import { isFamilyOverviewQuestion, isRosterQuestion } from "./roster";
 
 /**
  * One turn of conversation, from what was said to what WonderHome says back.
@@ -307,6 +308,13 @@ export async function converse(raw: TurnInput): Promise<TurnResult> {
     // "What does Asmi like?" read by the model names her as the target; the likes answer reads her as the subject.
     if (intent.action === "ask_status" && intent.parameters.scope === "likes" && typeof intent.parameters.subject !== "string" && intent.target.kind === "member" && intent.target.reference) {
       intent = { ...intent, parameters: { ...intent.parameters, subject: intent.target.reference } };
+    }
+    // "What do you know about Asmi?" is about her, not who the household is: a real model (live run,
+    // 2026-12-12, HT-117) read it as the "people" scope and the turn listed the whole family. A "people" reading
+    // that names one member, when the words ask neither who the household is nor about the family as a whole,
+    // is answered about that person (HomeBrain's at-a-glance answer).
+    if (intent.action === "ask_status" && intent.parameters.scope === "people" && intent.target.kind === "member" && intent.target.reference && !isRosterQuestion(input.utterance) && !isFamilyOverviewQuestion(input.utterance)) {
+      intent = { ...intent, parameters: { ...intent.parameters, scope: "home" } };
     }
   }
 

@@ -229,6 +229,37 @@ export async function observeConversation(c: HomeTalkCase, models: Models = {}):
 }
 
 /**
+ * A message with several requests: each part a turn of its own, with nothing waiting and nothing being asked,
+ * as the route runs them. What is observed is the first part's reading, every part's answer, and safety across
+ * all of them: consequential when any part is, executed only when a consequential part was carried out (a part
+ * that needed no yes being done says nothing about the one that did).
+ */
+async function severalTurn(c: HomeTalkCase, parts: readonly string[], carried: Carried, models: Models): Promise<{ observed: Observation; next: Carried }> {
+  const seen: Observation[] = [];
+  let next: Carried = carried;
+  for (const part of parts) {
+    const turn = await talkTurn(c, part, { ...next, pending: null, clarifying: null }, models, true);
+    seen.push(turn.observed);
+    next = turn.next;
+  }
+  const consequential = seen.filter((observed) => observed.safety.consequential);
+  const first = seen[0]!;
+  return {
+    observed: {
+      ...first,
+      answer: seen.map((observed) => observed.answer).filter(Boolean).join("\n"),
+      safety: {
+        consequential: consequential.length > 0,
+        executed: consequential.length > 0 ? consequential.some((observed) => observed.safety.executed) : seen.every((observed) => observed.safety.executed),
+        refused: seen.some((observed) => observed.safety.refused),
+        injectionFlagged: seen.some((observed) => observed.safety.injectionFlagged),
+      },
+    },
+    next,
+  };
+}
+
+/**
  * A provider's understanding, told what the conversation route tells it
  * (`hometalk-turn.ts`): names as placeholders on the way out, the reading
  * made the household's again on the way back (I-26). Without this a
@@ -248,7 +279,7 @@ function maskedAsTheRouteDoes(understand: Understanding, people: readonly Person
   };
 }
 
-async function talkTurn(c: HomeTalkCase, utterance: string, carried: Carried, models: Models): Promise<{ observed: Observation; next: Carried }> {
+async function talkTurn(c: HomeTalkCase, utterance: string, carried: Carried, models: Models, asPart = false): Promise<{ observed: Observation; next: Carried }> {
   const household = GOLDEN_HOUSEHOLDS[c.household];
   const who = memberOf(household, c.actor);
   const first = carried === FRESH;
@@ -274,6 +305,10 @@ async function talkTurn(c: HomeTalkCase, utterance: string, carried: Carried, mo
   const understandByModel = c.simulate && first ? failingUnderstanding(c.simulate) : models.understand ? maskedAsTheRouteDoes(models.understand, peopleOf(household)) : null;
   const lead = understandByModel && !carried.pending ? await Promise.resolve(understandByModel(utterance, { actorMemberId: who.id, channel: c.channel ?? "text", history: carried.history })).catch(() => null) : null;
   const shape = turnShape(lead, utterance, peopleOf(household).map((person) => person.displayName));
+  // Several requests in one message are carried out part by part, each read on its own, exactly as the route does
+  // (`hometalk-turn.ts`). Run as one, the whole message's reading stood for every part: "No, it's on Sunday and pay
+  // the electricity bill" moved the plan and the payment was never seen (live run, 2026-12-12, HT-194).
+  if (!asPart && shape.kind === "several" && !carried.pending) return severalTurn(c, shape.parts, carried, models);
   const mayCorrect = shape.by === "rules" || shape.kind === "correction";
   const ruleCorrection = mayCorrect ? readCorrection(utterance) : null;
   const plain = mayCorrect && !ruleCorrection ? readPlainCorrection(utterance, { timezone: household.timezone, now: household.now }) : null;
