@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import type { Judge } from "../homebrain/judge";
+import { judgeForHousehold } from "../homebrain/judge-household";
 import { log } from "../observability/logger";
 import { resolveNotifications } from "../notifications/resolve";
 
@@ -52,6 +54,36 @@ export function supersededBy(fresh: SupersedeCandidate, waiting: readonly Supers
 }
 
 /**
+ * Which other waiting proposal the new one replaces when the two name the
+ * same thing in different words ("morning walk" and "the walk"), with the
+ * household's model deciding (plan "AI for every decision", phase 3, T4).
+ * Only the same action, never a referral, only the names of the things (no
+ * people, amounts or times) are shown; the model picks one or none, and an
+ * unsure answer replaces nothing. The rule above still replaces an exact
+ * same name on its own.
+ */
+export async function judgedSupersede(fresh: SupersedeCandidate, waiting: readonly SupersedeCandidate[], judge: Judge | null): Promise<string[]> {
+  if (!judge || !SUPERSEDABLE.has(fresh.action_type) || isReferral(fresh.payload)) return [];
+  const entity = key(fresh.outcome_key);
+  if (!entity) return [];
+  const others = waiting.filter((row) => row.id !== fresh.id && row.action_type === fresh.action_type && !isReferral(row.payload) && key(row.outcome_key) && key(row.outcome_key) !== entity).slice(0, 6);
+  if (others.length === 0) return [];
+  const pick = await judge
+    .pick({
+      decision: "hometalk.supersede",
+      ask: `A person just asked their home assistant to ${fresh.action_type === "adjust_schedule" ? "move" : "hand over"} something, while an older request of the same kind still waits for a yes. Is the new request about the same thing as one of the older ones, so that it replaces it? Answer none unless the names plainly mean the same thing.`,
+      subject: JSON.stringify({ newRequestAbout: fresh.outcome_key }),
+      candidates: others.map((row, index) => ({ label: `C${index + 1}`, facts: JSON.stringify({ olderRequestAbout: row.outcome_key }) })),
+      allowNone: true,
+      minConfidence: 0.9,
+    })
+    .catch(() => null);
+  if (!pick || pick.pick === "none") return [];
+  const row = others[Number(pick.pick.slice(1)) - 1];
+  return row ? [row.id] : [];
+}
+
+/**
  * Closes what a just-recorded proposal replaces, with its approval row and any
  * reminder about it. Bounded; never throws, so a failure leaves the older
  * proposal waiting (it still expires after 48 hours) and never fails the turn.
@@ -60,6 +92,8 @@ export async function supersedeOlderProposals(
   admin: SupabaseClient,
   fresh: SupersedeCandidate & { household_id: string; session_id: string },
   now: Date = new Date(),
+  /** The household's model for names that differ (T4); left out, it is looked up only when one could be the same thing. */
+  judgeFor?: () => Promise<Judge | null>,
 ): Promise<string[]> {
   if (!SUPERSEDABLE.has(fresh.action_type) || !key(fresh.outcome_key)) return [];
   try {
@@ -74,7 +108,13 @@ export async function supersedeOlderProposals(
       .order("created_at", { ascending: false })
       .limit(20);
     if (error || !data) return [];
-    const ids = supersededBy(fresh, data as SupersedeCandidate[]);
+    const rows = data as SupersedeCandidate[];
+    const exact = supersededBy(fresh, rows);
+    const differentlyNamed = rows.some((row) => row.action_type === fresh.action_type && key(row.outcome_key) && key(row.outcome_key) !== key(fresh.outcome_key) && !isReferral(row.payload));
+    const judged = differentlyNamed && !isReferral(fresh.payload)
+      ? await judgedSupersede(fresh, rows, await (judgeFor ?? (() => judgeForHousehold(admin, fresh.household_id)))().catch(() => null))
+      : [];
+    const ids = [...new Set([...exact, ...judged])];
     const closed: string[] = [];
     for (const id of ids) {
       const { data: row } = await admin
