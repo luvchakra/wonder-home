@@ -723,12 +723,24 @@ export function withAbsentAsNull(value: unknown, schema: unknown, defs: Record<s
 }
 
 function absentValue(schema: unknown, defs: Record<string, unknown>): unknown {
-  const node = schema as { $ref?: string; type?: unknown; anyOf?: { type?: unknown }[] } | undefined;
+  const node = schema as { $ref?: string; type?: unknown; anyOf?: { type?: unknown }[]; properties?: Record<string, unknown> } | undefined;
   if (!node) return undefined;
   if (node.$ref?.startsWith("#/$defs/")) return absentValue(defs[node.$ref.slice("#/$defs/".length)], defs);
   if (node.anyOf?.some((option) => option.type === "null")) return null;
   if (Array.isArray(node.type) && node.type.includes("null")) return null;
   if (node.type === "array") return [];
+  // A missing object whose every field can say "nothing known" (pages: total null, no unreadable pages) is that,
+  // the way an empty {} already is: a real model left "pages" out of a reading (live run, 2026-12-12) and the
+  // whole reading was thrown away. An object with any field that must carry a value is still never invented.
+  if (node.type === "object" && node.properties) {
+    const filled: Record<string, unknown> = {};
+    for (const [key, property] of Object.entries(node.properties)) {
+      const absent = absentValue(property, defs);
+      if (absent === undefined) return undefined;
+      filled[key] = absent;
+    }
+    return filled;
+  }
   return undefined;
 }
 

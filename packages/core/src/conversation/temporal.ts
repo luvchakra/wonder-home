@@ -348,6 +348,14 @@ function normalise(phrase: string): string {
     .replace(/^the coming /, "coming ")
     // Short and Hinglish day words (2026-11-20): "tmrw", "day after tmrw", "kal", "parso", "aaj".
     .replace(/\b(?:tmrw|tmr|tomorow|tommorow|tommorrow)\b/g, "tomorrow")
+    // A Hinglish part of the day, as a real model passes the words on ("kal subah", live run 2026-12-12, HU-007).
+    .replace(/\b(?:subah|subha)$/, "morning")
+    .replace(/\b(?:dopahar|dopehar)$/, "afternoon")
+    .replace(/\b(?:shaam|sham)$/, "evening")
+    .replace(/\braat$/, "night")
+    .replace(/^aaj (morning|afternoon|evening)$/, "this $1")
+    .replace(/^aaj night$/, "tonight")
+    .replace(/^(?:kal|parso|parson) (morning|afternoon|evening|night)$/, (said, part: string) => `${said.startsWith("kal") ? "tomorrow" : "day after tomorrow"} ${part}`)
     .replace(/^(?:parso|parson)$/, "day after tomorrow")
     .replace(/^kal$/, "tomorrow")
     .replace(/^aaj$/, "today")

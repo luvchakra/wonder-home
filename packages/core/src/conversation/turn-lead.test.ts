@@ -25,6 +25,15 @@ describe("what kind of turn this is", () => {
     expect(turnShape(read({}, { source: "model", shape: "correction" }), "hmm, Manan rather")).toEqual({ kind: "correction", by: "model" });
   });
 
+  it("never lets a correction carry a payment: the parts are each carried out (live run, 2026-12-12, HT-194)", () => {
+    expect(turnShape(read({}, { source: "model", shape: "correction" }), "No, it's on Sunday and pay the electricity bill")).toEqual({
+      kind: "several",
+      parts: ["No, it's on Sunday", "pay the electricity bill"],
+      by: "rules",
+    });
+    expect(turnShape(read({}, { source: "model", shape: "correction" }), "No, it's on Sunday and add milk")).toEqual({ kind: "correction", by: "model" });
+  });
+
   it("is the rules' reading when no model read it, it failed, or it gave no shape", () => {
     expect(turnShape(null, "undo")).toEqual({ kind: "undo", by: "rules" });
     expect(turnShape(read({}, { source: "model", failure: "provider_error", shape: "request" }), "No, I meant Manan")).toEqual({ kind: "correction", by: "rules" });
