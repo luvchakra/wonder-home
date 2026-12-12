@@ -350,8 +350,10 @@ export function useGeminiLive(input: {
       };
       const connecting = ai.live.connect({
         model: minted.model as string,
-        // Everything is locked into the token on the server; the page adds nothing.
-        config: {},
+        // Everything is locked into the token on the server. The voice is
+        // repeated here, the same value, so a session keeps one voice even
+        // where a model ignores the token's speech settings.
+        config: typeof minted.voice === "string" ? { speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: minted.voice } } } } : {},
         callbacks: {
           onmessage: (message: unknown) => {
             const reading = readLiveMessage(message);
