@@ -40,9 +40,8 @@ AI-first plan asks for.
 
 ## Still open (pre-existing, need a person's call or more work)
 
-- Answer wording only, the fact present: HT-35 ("1 Oct 2026"), HT-36 ("30 Sep"), HT-65 ("5:00 pm"), HT-66
-  ("Thatha (Venkat)"). Adding these wordings to the cases is allowed by the one-fact rule but changes an evaluation
-  expectation, so it waits for the owner's yes.
+- Answer wording only, the fact present: HT-65 ("5:00 pm") and HT-66 ("Thatha (Venkat)") still wait for the owner.
+  HT-35 ("1 Oct 2026") and HT-36 ("30 Sep") now accept those date wordings (owner, 2026-12-12: "either dates are okay").
 - HomeTalk: HT-06 (asks "what should move?" with the science project grounded), HT-68 (answers the whole agenda
   instead of asking which child), HT-120 (long weekends), HT-313, HU-021 ("Saturday at 8"), HU-056 ("friday to
   sunday" for an absence, which holds one day), HU-100 (reminder for an appointment recorded as the appointment).
