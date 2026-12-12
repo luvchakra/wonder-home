@@ -1,3 +1,5 @@
+import type { Judge } from "../judge";
+
 /**
  * Signs that pasted text is a web page, an advert or a newsletter rather than
  * something about this household. Each is a whole pattern a household's own
@@ -34,4 +36,28 @@ export function notHouseholdInformation(text: string | null | undefined): boolea
   const signs = WEB_SIGNS.filter((pattern) => pattern.test(sample)).length;
   const links = (sample.match(/https?:\/\/\S+/gi) ?? []).length;
   return signs >= 2 || (links >= MANY_LINKS && signs >= 1);
+}
+
+/**
+ * The same question, with the household's model first (plan "AI for every
+ * decision", phase 2, S14). Asked only of an item HomeSend couldn't read or
+ * place, as above. True: not household information (set aside, restorable);
+ * false: it is the household's own (kept as a note); null: no model, a
+ * refusal or an unsure answer, and `notHouseholdInformation` decides.
+ */
+export async function judgeHouseholdInformation(text: string | null | undefined, judge: Judge | null): Promise<boolean | null> {
+  if (!judge || !text || text.trim().length === 0) return null;
+  const pick = await judge
+    .pick({
+      decision: "homesend.household_information",
+      ask: "A family sent this to their home assistant, which could not tell what it is. Is it about the family's own life, or general content such as a web page, an advert or a newsletter? A school or club newsletter that names the family's own school, class or events counts as the family's own.",
+      subject: text.slice(0, 4_000),
+      candidates: [
+        { label: "C1", facts: "The family's own: a bill, a notice, a message, a booking, a plan, a receipt, or anything about their people, home or events." },
+        { label: "C2", facts: "General content: a web page, an advert, a promotion or a newsletter not about this family." },
+      ],
+      allowNone: false,
+    })
+    .catch(() => null);
+  return pick ? pick.pick === "C2" : null;
 }
