@@ -11,6 +11,7 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-16 | [Nightly E2E and the weekly secrets scan back to green](2026-12-16-nightly-and-secrets-scan.md) |
 | 2026-12-12 | [HomeTalk keeps one voice](2026-12-12-one-voice.md) |
 | 2026-12-12 | [AI for every decision, phase 1: matching](2026-12-12-ai-decides-matching.md) |
 | 2026-12-12 | [AI for every decision, phase 2: knowing instead of asking](2026-12-12-ai-decides-knowing.md) |

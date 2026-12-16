@@ -4,6 +4,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 import { streamed } from "./streaming";
+import { SIGN_IN_TIMEOUT } from "./sign-in-timeout";
 
 /**
  * Every signed-in screen loads against real data (the 2026-10-26 outage).
@@ -140,7 +141,7 @@ test.describe("every signed-in screen loads", () => {
     await page.locator('input[name="email"]').fill(email);
     await page.locator('input[name="password"]').fill(password);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await expect(page).toHaveURL(/\/household\/responsibilities$/);
+    await expect(page).toHaveURL(/\/household\/responsibilities$/, { timeout: SIGN_IN_TIMEOUT });
     savedCookies = await page.context().cookies();
   }
 

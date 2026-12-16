@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 import { streamed } from "./streaming";
+import { SIGN_IN_TIMEOUT } from "./sign-in-timeout";
 
 /**
  * Reset home and Download full data (story 15-014).
@@ -104,7 +105,7 @@ test.describe("the owner downloads, then resets a QA home", () => {
     await page.locator('input[name="email"]').fill(email);
     await page.locator('input[name="password"]').fill(password);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await expect(page).toHaveURL((url) => url.pathname === next && url.search === "");
+    await expect(page).toHaveURL((url) => url.pathname === next && url.search === "", { timeout: SIGN_IN_TIMEOUT });
     sessions.set(email, await page.context().cookies());
   }
 

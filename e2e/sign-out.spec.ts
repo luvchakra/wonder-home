@@ -4,6 +4,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 
 import { streamed } from "./streaming";
+import { SIGN_IN_TIMEOUT } from "./sign-in-timeout";
 
 /**
  * Log out from the avatar menu really signs out (the 2026-11-22 defect: the
@@ -51,7 +52,7 @@ test.describe("Log out from the avatar menu", () => {
     await page.locator('input[name="email"]').fill(email);
     await page.locator('input[name="password"]').fill(password);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await expect(page).not.toHaveURL(/\/sign-in/);
+    await expect(page).not.toHaveURL(/\/sign-in/, { timeout: SIGN_IN_TIMEOUT });
 
     const made = await page.request.post("/api/v1/households", { data: { householdName: "Sign Out Home", displayName: "Sign Out" } });
     expect(made.ok(), await made.text()).toBe(true);

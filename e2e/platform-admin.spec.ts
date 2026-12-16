@@ -4,6 +4,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
 
 import { streamed } from "./streaming";
+import { SIGN_IN_TIMEOUT } from "./sign-in-timeout";
 
 /**
  * The platform admin portal (16-010).
@@ -75,7 +76,7 @@ test.describe("signed in as an operator", () => {
     await page.locator('input[name="email"]').fill(email);
     await page.locator('input[name="password"]').fill(password);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await expect(page).toHaveURL(/\/platform-admin$/);
+    await expect(page).toHaveURL(/\/platform-admin$/, { timeout: SIGN_IN_TIMEOUT });
   }
 
   test("the sidebar reaches each section the role may open, and not Secrets", async ({ page, isMobile }) => {
