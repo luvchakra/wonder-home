@@ -1,0 +1,38 @@
+# Known fixtures, not secrets (Supply chain `secrets` job; docs/CI.md).
+# The weekly scheduled scan reads the whole history and every branch, so these
+# old findings failed it every week from 2026-11-03. Each line is one finding's
+# fingerprint (commit:file:rule:line), so a new key anywhere still fails the scan.
+# Checked by hand on 2026-12-16: every value below is a made-up test value.
+#
+# scratch/secret-gate-proof: the planted fake AWS key that proved the gate blocks (AWS's documented example, altered).
+30d91b9a8e0c083d7359f0fb11c11c62ddddecf3:scripts/zz-leak-proof.mjs:aws-access-token:1
+# Test fixtures: fake career-site keys, tokens, idempotency keys, JWTs with no real signature,
+# throwaway Alexa test certificates' keys, and placeholder model keys.
+4fc5943753db5c7a1f428af03aea364ad0bf3ed7:apps/web/app/platform-admin/careers/actions.test.ts:generic-api-key:15
+4fc5943753db5c7a1f428af03aea364ad0bf3ed7:packages/core/src/careers/careers.test.ts:generic-api-key:84
+4fc5943753db5c7a1f428af03aea364ad0bf3ed7:packages/core/src/careers/wonderjobs.test.ts:generic-api-key:6
+3507dd4124e4f6f4f5a9d4b4a26d7105bcff07b0:scripts/test-event-invites-rls.mjs:generic-api-key:22
+0d01d93a71b15bfc9968f68a8e2242ec2a8b4d83:packages/core/src/api/idempotency.test.ts:generic-api-key:167
+0d01d93a71b15bfc9968f68a8e2242ec2a8b4d83:packages/core/src/api/idempotency.test.ts:generic-api-key:174
+0d01d93a71b15bfc9968f68a8e2242ec2a8b4d83:packages/core/src/api/idempotency.test.ts:generic-api-key:183
+0d01d93a71b15bfc9968f68a8e2242ec2a8b4d83:packages/core/src/api/idempotency.test.ts:generic-api-key:191
+0d01d93a71b15bfc9968f68a8e2242ec2a8b4d83:packages/core/src/api/idempotency.test.ts:generic-api-key:193
+0d01d93a71b15bfc9968f68a8e2242ec2a8b4d83:packages/core/src/api/idempotency.test.ts:generic-api-key:196
+5bcc0e28defcdd91d5dc5ce06e888d6944ee7b3b:packages/core/src/voicelink/alexa.fixtures.ts:private-key:52
+5bcc0e28defcdd91d5dc5ce06e888d6944ee7b3b:packages/core/src/voicelink/alexa.fixtures.ts:private-key:101
+f5d14f4b30878d7cbf86b8857b461b32a414e004:packages/core/src/ai/model-key.test.ts:generic-api-key:63
+0d01d93a71b15bfc9968f68a8e2242ec2a8b4d83:scripts/test-hardening-rls.mjs:generic-api-key:121
+0d01d93a71b15bfc9968f68a8e2242ec2a8b4d83:scripts/test-hardening-rls.mjs:generic-api-key:122
+0d01d93a71b15bfc9968f68a8e2242ec2a8b4d83:scripts/test-hardening-rls.mjs:generic-api-key:125
+0d01d93a71b15bfc9968f68a8e2242ec2a8b4d83:scripts/test-hardening-rls.mjs:generic-api-key:126
+0d01d93a71b15bfc9968f68a8e2242ec2a8b4d83:scripts/test-hardening-rls.mjs:generic-api-key:127
+6e9bfbe065dd428a6316d705850319bba2eb9bda:e2e/session.spec.ts:jwt:27
+c3168a35249eb345bde223f1c19e0d0515b41b8e:packages/core/src/ai/model-key.test.ts:generic-api-key:32
+c3168a35249eb345bde223f1c19e0d0515b41b8e:packages/core/src/ai/model-key.test.ts:generic-api-key:54
+c3168a35249eb345bde223f1c19e0d0515b41b8e:packages/core/src/ai/model-key.test.ts:generic-api-key:58
+e29adfcd44a707d52b76354cb8219417c91b9322:scripts/lint-secrets.test.mjs:jwt:72
+1f4a328a61603ababaafa4f6cd5915e598bd64df:scripts/lint-secrets.test.mjs:jwt:18
+1f4a328a61603ababaafa4f6cd5915e598bd64df:scripts/lint-secrets.test.mjs:generic-api-key:50
+1f4a328a61603ababaafa4f6cd5915e598bd64df:scripts/lint-secrets.test.mjs:generic-api-key:56
+74973dce4b4bf0e0343214729d040bccb6041898:packages/core/src/config/startup.test.ts:generic-api-key:7
+8438b9676e9e03d7996313dbf5ef5202ecb7ce13:packages/core/src/config/env.test.ts:generic-api-key:6

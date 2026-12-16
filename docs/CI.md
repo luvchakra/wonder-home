@@ -50,7 +50,7 @@ Deleting a `packages/core` file also forces a full unit run, because `vitest rel
 
 A separate workflow, parallel to `ci.yml`, so it never lengthens the critical path (it is not part of the `ci` required check):
 - **dependencies**: `scripts/audit-gate.mjs` blocks on a new high or critical production advisory; the SBOM and audit report are uploaded.
-- **secrets**: gitleaks over the whole history, blocking.
+- **secrets**: gitleaks over the whole history, blocking. Fixtures that only look like secrets are listed by fingerprint in `.gitleaksignore` (one line per finding, checked by hand), so any new key still fails it.
 - **codeql**: JavaScript/TypeScript, report-only.
 
 Thresholds, triage and the baseline: `docs/security/supply-chain.md`.

@@ -4,6 +4,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 import { streamed } from "./streaming";
+import { SIGN_IN_TIMEOUT } from "./sign-in-timeout";
 
 /**
  * HomeTalk's talk button never does nothing (owner, 2026-11-20: "tapping on talk
@@ -113,6 +114,14 @@ test.describe("HomeTalk's talk button always answers a tap", () => {
     const member = await admin.from("household_members").select("id").eq("household_id", householdId).eq("profile_id", userId).single();
     if (member.error) throw member.error;
     memberId = (member.data as { id: string }).id;
+    // Gemini Live is offered only with a Google key. The test project has no WonderHome key in
+    // Platform admin (nightly from 2026-12-06, when E2E moved to wonderhome-test), so the
+    // household carries a made-up voice key of its own. It is never sent: these cases refuse
+    // the microphone, which Gemini Live asks for before it asks the server for a session.
+    const voiceKey = await admin
+      .from("household_gemini_voice_credentials")
+      .upsert({ household_id: householdId, provider: "google", api_key: `AIza-e2e-${randomBytes(6).toString("hex")}-not-a-real-key`, set_by_member_id: memberId });
+    if (voiceKey.error) throw voiceKey.error;
   });
 
   /** The member's own engine choice; null follows WonderHome's default (Gemini Live). */
@@ -136,7 +145,7 @@ test.describe("HomeTalk's talk button always answers a tap", () => {
       await page.locator('input[name="email"]').fill(email);
       await page.locator('input[name="password"]').fill(password);
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
-      await expect(page).toHaveURL(/\/ai$/);
+      await expect(page).toHaveURL(/\/ai$/, { timeout: SIGN_IN_TIMEOUT });
       cookies = await page.context().cookies();
     }
     await streamed(page);
