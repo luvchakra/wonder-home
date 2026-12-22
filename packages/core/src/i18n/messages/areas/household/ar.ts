@@ -1012,7 +1012,7 @@ export const householdAr: AreaCatalog<typeof householdEn> = {
   // Relationships (the owner, 2026-10-19)
   "relationships.title": "صلات القرابة",
   "relationships.lede": "كيف ترتبط العائلة، سطر لكل صلة. يقول WonderHome الصلة المعاكسة نيابةً عنك.",
-  "relationships.empty": "لا توجد صلات بعد. أضف الأولى: كونال هو الأب لأسمي.",
+  "relationships.empty": "لا توجد صلات بعد. أضف الأولى: روهان هو الأب لأنايا.",
   "relationships.adminOnly": "كيف ترتبط العائلة. يمكن للمشرف تغييرها.",
   "relationships.add": "إضافة",
   "relationships.sheetAdd": "إضافة صلة قرابة",

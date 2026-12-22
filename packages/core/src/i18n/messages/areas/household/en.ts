@@ -963,7 +963,7 @@ export const householdEn = {
   // Relationships (the owner, 2026-10-19)
   "relationships.title": "Relationships",
   "relationships.lede": "How the family is related, one line each. WonderHome says the other way round for you.",
-  "relationships.empty": "No relationships yet. Add the first: Kunal is father of Asmi.",
+  "relationships.empty": "No relationships yet. Add the first: Rohan is father of Anaya.",
   "relationships.adminOnly": "How the family is related. An Admin can change these.",
   "relationships.add": "Add",
   "relationships.sheetAdd": "Add a relationship",

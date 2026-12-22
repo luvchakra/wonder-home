@@ -17,7 +17,7 @@ export const amafEn = {
   "amaf.stop#other": "Thanks! WonderHome learned {count} new things today. Say “Ask me about family” whenever you'd like to carry on.",
   "amaf.stopNone": "Okay, we'll stop here. Say “Ask me about family” whenever you'd like to carry on.",
 
-  "amaf.q.household.allergies": "Does anyone in the family have a food allergy? Tell me who and what — like “Asmi is allergic to peanuts”.",
+  "amaf.q.household.allergies": "Does anyone in the family have a food allergy? Tell me who and what — like “Anaya is allergic to peanuts”.",
   "amaf.q.household.allergies.check": "Does anyone in the family have a food allergy WonderHome should know about?",
   "amaf.q.member.birthday": "When is {name}'s birthday? The date and the year, like 14 February 2016.",
   "amaf.q.member.birthday.you": "When is your birthday? The date and the year, like 14 February 1988.",

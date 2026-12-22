@@ -964,7 +964,7 @@ export const householdZh: AreaCatalog<typeof householdEn> = {
   // Relationships (the owner, 2026-10-19)
   "relationships.title": "家庭关系",
   "relationships.lede": "家人之间是什么关系，每条一行。反过来的关系由 WonderHome 替你说出。",
-  "relationships.empty": "还没有记录关系。添加第一条：Kunal 是 Asmi 的父亲。",
+  "relationships.empty": "还没有记录关系。添加第一条：Rohan 是 Anaya 的父亲。",
   "relationships.adminOnly": "家人之间是什么关系。管理员可以修改。",
   "relationships.add": "添加",
   "relationships.sheetAdd": "添加关系",

@@ -964,7 +964,7 @@ export const householdFr: AreaCatalog<typeof householdEn> = {
   // Relationships (the owner, 2026-10-19)
   "relationships.title": "Liens de parenté",
   "relationships.lede": "Comment la famille est liée, une ligne par lien. WonderHome dit le lien inverse pour vous.",
-  "relationships.empty": "Aucun lien pour l’instant. Ajoutez le premier : Kunal est père de Asmi.",
+  "relationships.empty": "Aucun lien pour l’instant. Ajoutez le premier : Rohan est père de Anaya.",
   "relationships.adminOnly": "Comment la famille est liée. Un Admin peut les modifier.",
   "relationships.add": "Ajouter",
   "relationships.sheetAdd": "Ajouter un lien",

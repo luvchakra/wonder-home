@@ -964,7 +964,7 @@ export const householdHi: AreaCatalog<typeof householdEn> = {
   // Relationships (the owner, 2026-10-19)
   "relationships.title": "रिश्ते",
   "relationships.lede": "परिवार में कौन किसका क्या है, हर रिश्ता एक पंक्ति में। उल्टी तरफ़ का रिश्ता WonderHome खुद बता देता है।",
-  "relationships.empty": "अभी कोई रिश्ता नहीं जोड़ा गया। पहला जोड़ें: कुणाल, अस्मि के पिता हैं।",
+  "relationships.empty": "अभी कोई रिश्ता नहीं जोड़ा गया। पहला जोड़ें: रोहन, अनाया के पिता हैं।",
   "relationships.adminOnly": "परिवार में कौन किसका क्या है। इन्हें एडमिन बदल सकते हैं।",
   "relationships.add": "जोड़ें",
   "relationships.sheetAdd": "रिश्ता जोड़ें",
