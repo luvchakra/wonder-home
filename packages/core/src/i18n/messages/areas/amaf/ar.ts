@@ -11,7 +11,7 @@ export const amafAr: AreaCatalog<typeof amafEn> = {
   "amaf.stop#other": "شكرًا! تعلّم WonderHome اليوم {count} أشياء جديدة. قل \"اسألني عن العائلة\" متى أردت أن نكمل.",
   "amaf.stopNone": "حسنًا، سنتوقف هنا. قل \"اسألني عن العائلة\" متى أردت أن نكمل.",
 
-  "amaf.q.household.allergies": "هل لدى أحد في العائلة حساسية من طعام ما؟ أخبرني من ومن ماذا — مثل \"Asmi عندها حساسية من الفول السوداني\".",
+  "amaf.q.household.allergies": "هل لدى أحد في العائلة حساسية من طعام ما؟ أخبرني من ومن ماذا — مثل \"Anaya عندها حساسية من الفول السوداني\".",
   "amaf.q.household.allergies.check": "هل لدى أحد في العائلة حساسية من طعام يجب أن يعرفها WonderHome؟",
   "amaf.q.member.birthday": "متى عيد ميلاد {name}؟ اليوم والسنة، مثل 14 فبراير 2016.",
   "amaf.q.member.birthday.you": "متى عيد ميلادك؟ اليوم والسنة، مثل 14 فبراير 1988.",

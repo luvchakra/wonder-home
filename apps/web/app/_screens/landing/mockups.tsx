@@ -53,7 +53,7 @@ export function DashboardMock() {
   return (
     <div className="space-y-3 px-3 text-[var(--wh-foreground)]">
       <div>
-        <p className="text-[0.9375rem] font-bold tracking-tight">Good morning, Kunal! 👋</p>
+        <p className="text-[0.9375rem] font-bold tracking-tight">Good morning, Rohan! 👋</p>
         <p className="text-[0.625rem] text-[var(--wh-foreground-muted)]">A calmer home today.</p>
       </div>
       <div className="grid grid-cols-3 gap-1.5">
@@ -99,7 +99,7 @@ export function AssistantMock() {
       </div>
       <div className="mt-4 flex flex-col items-center">
         <AiOrb size={44} />
-        <p className="mt-2 text-[0.8125rem] font-semibold">Hi Kunal! 👋</p>
+        <p className="mt-2 text-[0.8125rem] font-semibold">Hi Rohan! 👋</p>
         <p className="text-[0.625rem] text-[var(--wh-foreground-muted)]">How can I help you today?</p>
       </div>
       <ul className="mt-3 space-y-1.5">
@@ -145,7 +145,7 @@ export function DesktopMock() {
       </div>
       <div className="min-w-0 flex-1 space-y-2.5 p-3.5">
         <div className="flex items-center justify-between">
-          <p className="text-[0.8125rem] font-bold">Good morning, Kunal! 👋</p>
+          <p className="text-[0.8125rem] font-bold">Good morning, Rohan! 👋</p>
           <span className="rounded-full bg-[var(--wh-surface)] px-2 py-0.5 text-[0.5625rem] font-medium">Tue, 16 Sep</span>
         </div>
         <div className="grid grid-cols-4 gap-1.5">

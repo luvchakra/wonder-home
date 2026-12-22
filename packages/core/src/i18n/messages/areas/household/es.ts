@@ -964,7 +964,7 @@ export const householdEs: AreaCatalog<typeof householdEn> = {
   // Relationships (the owner, 2026-10-19)
   "relationships.title": "Parentescos",
   "relationships.lede": "Cómo está emparentada la familia, una línea por relación. WonderHome dice la relación inversa por ti.",
-  "relationships.empty": "Aún no hay parentescos. Añade el primero: Kunal es padre de Asmi.",
+  "relationships.empty": "Aún no hay parentescos. Añade el primero: Rohan es padre de Anaya.",
   "relationships.adminOnly": "Cómo está emparentada la familia. Un Admin puede cambiarlo.",
   "relationships.add": "Añadir",
   "relationships.sheetAdd": "Añadir un parentesco",

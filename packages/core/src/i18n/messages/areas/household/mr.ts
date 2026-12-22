@@ -964,7 +964,7 @@ export const householdMr: AreaCatalog<typeof householdEn> = {
   // Relationships (the owner, 2026-10-19)
   "relationships.title": "नाती",
   "relationships.lede": "कुटुंबात कोण कोणाचे काय आहे, प्रत्येक नाते एका ओळीत. उलट बाजूचे नाते WonderHome स्वतः सांगते.",
-  "relationships.empty": "अजून कोणतेही नाते जोडलेले नाही. पहिले जोडा: कुणाल अस्मीचे वडील आहेत.",
+  "relationships.empty": "अजून कोणतेही नाते जोडलेले नाही. पहिले जोडा: रोहन अनायाचे वडील आहेत.",
   "relationships.adminOnly": "कुटुंबात कोण कोणाचे काय आहे. हे एडमिन बदलू शकतात.",
   "relationships.add": "जोडा",
   "relationships.sheetAdd": "नाते जोडा",
