@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Bot, CreditCard, Gauge, KeyRound, LayoutDashboard, LayoutTemplate, Link2, Menu, Plug, ShieldCheck, SlidersHorizontal, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Bot, CreditCard, Gauge, KeyRound, LayoutDashboard, LayoutTemplate, Link2, Menu, MessageSquareHeart, Plug, ShieldCheck, SlidersHorizontal, Users, type LucideIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -13,6 +13,7 @@ import { BACK_TO_APP_HREF, currentPlatformHref, groupedMenu, type PlatformMenuIc
 export const ICONS: Record<PlatformMenuIcon, LucideIcon> = {
   overview: LayoutDashboard,
   households: Users,
+  feedback: MessageSquareHeart,
   plans: CreditCard,
   performance: Gauge,
   ai: Bot,

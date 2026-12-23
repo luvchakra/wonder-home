@@ -362,6 +362,12 @@ export const helpFr: AreaCatalog<typeof helpEn> = {
   "help.guide.home-upkeep.body.6":
     "Tout adulte peut faire une demande, la faire avancer — réservée, en cours, en attente de pièces, terminée —, changer qui s'en charge et quand, ou l'annuler. Une demande terminée ou annulée reste enregistrée et ne se rouvre jamais.",
 
+  "help.guide.feedback.title": "Envoyer un avis",
+  "help.guide.feedback.summary": "Dites à l'équipe WonderHome ce qui marche, ce qui ne marche pas et ce que vous aimeriez.",
+  "help.guide.feedback.body.1": "Ouvrez Plus → Envoyer un avis, ou Envoyer un avis dans le menu de votre compte. Choisissez s'il s'agit d'une fonctionnalité, d'une idée, d'un problème ou d'un commentaire, choisissez la partie de WonderHome concernée, puis écrivez avec vos mots. Tout le monde dans le foyer peut en envoyer, jusqu'à 20 par jour.",
+  "help.guide.feedback.body.2": "Il parvient à l'équipe WonderHome avec votre nom. Personne d'autre dans votre foyer ne peut le voir, pas même un Admin. N'y mettez ni mot de passe, ni numéro de carte, ni détail de santé.",
+  "help.guide.feedback.body.3": "« Ce que vous avez envoyé », sur la même page, montre l'état de chacun (Envoyé, En cours d'examen, Prévu, Terminé ou Non prévu) et toute réponse. Vous pouvez le modifier tant qu'il indique Envoyé, et en supprimer un définitivement quand vous voulez.",
+
   "help.guide.household-and-roles.title": "Membres, rôles et ce que voit chacun",
   "help.guide.household-and-roles.summary": "Un foyer, plusieurs identités, et une vue différente pour chacune.",
   "help.guide.household-and-roles.body.1":
@@ -551,6 +557,8 @@ export const helpFr: AreaCatalog<typeof helpEn> = {
   "help.faq.other-apps.a": "Là où c'est activé pour votre WonderHome, un Admin peut créer une clé dans Paramètres → Connexions qui permet à une application de confiance de consulter la liste de courses ou d'y ajouter des articles — uniquement ce que vous avez coché — et elle peut être révoquée à tout moment.",
   "help.faq.activity-trail.q": "Puis-je voir qui a modifié un réglage ?",
   "help.faq.activity-trail.a": "Si vous êtes Admin, oui. Paramètres → Foyer → Activité indique qui a changé quoi et quand : rôles, invitations, le guide du foyer, vos règles et les comptes connectés. Ce que quelqu'un a dit ou demandé n'y figure jamais.",
+  "help.faq.send-feedback.q": "Comment signaler un problème ou proposer une idée ?",
+  "help.faq.send-feedback.a": "Plus → Envoyer un avis. Choisissez le type et la partie de WonderHome, puis écrivez avec vos mots. La réponse de l'équipe s'affiche sur la même page, et vous seul la voyez.",
 
   // Release notes (help/release-notes.ts).
   "help.release.title": "Notes de version",

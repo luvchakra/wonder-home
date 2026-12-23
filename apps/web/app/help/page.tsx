@@ -214,6 +214,7 @@ export default async function HelpPage() {
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               <PillLink href="/ai" tone="primary">{hw("help.page.stuck.open")}</PillLink>
+              <PillLink href="/feedback">{t("feedback.nav")}</PillLink>
             </div>
           </div>
         </Card>

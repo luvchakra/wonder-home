@@ -25,7 +25,7 @@ const at = (offset: number) => new Date(Date.now() + offset * DAY).toISOString()
 
 const SCREENS = [
   "/", "/today", "/calendar", "/ai", "/family", "/more", "/school", "/groceries", "/meals", "/meals?tab=recipes", "/bills", "/health", "/househelper", "/notifications", "/home-send", "/places", "/chat", "/certification",
-  "/household/home", "/household/responsibilities", "/help", "/about", "/settings", "/settings?tab=household", "/settings/ai", "/settings/connections", "/settings/language-region", "/settings/location", "/settings/notifications", "/settings/plan", "/settings/plan/billing", "/settings/privacy", "/settings/profile", "/settings/reset-home", "/settings/voice", "/platform-admin",
+  "/household/home", "/household/responsibilities", "/help", "/feedback", "/about", "/settings", "/settings?tab=household", "/settings/ai", "/settings/connections", "/settings/language-region", "/settings/location", "/settings/notifications", "/settings/plan", "/settings/plan/billing", "/settings/privacy", "/settings/profile", "/settings/reset-home", "/settings/voice", "/platform-admin",
 ];
 const CLOSED = "Not available to you";
 /** What the app says for an address it does not know. */

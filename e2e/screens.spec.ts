@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
-import { streamed } from "./streaming";
+import { open, streamed } from "./streaming";
 import { SIGN_IN_TIMEOUT } from "./sign-in-timeout";
 
 /**
@@ -235,7 +235,7 @@ test.describe("every signed-in screen loads", () => {
   test("Settings → AI Assistant: an Admin picks what Wait for Approval holds, how money and health are recorded, and email from new senders", async ({ page }) => {
     await signIn(page);
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto("/settings/ai");
+    await open(page, "/settings/ai");
     await expect(page.getByText(ERROR_SCREEN)).toHaveCount(0);
     // Every card starts folded, saying what is set; tapping its header opens it.
     await expect(page.locator("details#money-health")).not.toHaveAttribute("open");

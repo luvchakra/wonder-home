@@ -78,6 +78,7 @@ Defects found and fixed:
 - Leaving a chat with no thread named crashed.
 - A bill amount too large to store failed with a server error; it is refused with a reason.
 - `/conversation/starters` was missing from the OpenAPI document (red in the full E2E run).
+- A link to one setting (`/settings/ai#auto-add`, and every result of the settings search on another page) usually landed with its card still folded: 38 of 40 tries, and 36 of 40 on a build from before the speed work. `OpenOnHash` looked before the page had streamed in; it now waits for the part it names (0 of 40).
 - 34 foreign keys had no index, and "Reset home" passed the statement limit on the test database. Migration `20261223120000_index_every_foreign_key.sql` adds them and gives the reset a minute. That the missing indexes caused the slowness is likely, not proven.
 
 Left as it is, for the owner to decide: a helper may use "Tell WonderHome something" in HomeBrain, while the action's own message says only an adult can.

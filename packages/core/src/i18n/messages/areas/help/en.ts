@@ -388,6 +388,12 @@ export const helpEn = {
     "Any adult can raise a service request, move it on — booked, being worked on, waiting for parts, done — change who is doing it and when, or cancel it. A done or cancelled request stays on record and never reopens.",
 
   // Members, roles and what each person sees
+  "help.guide.feedback.title": "Sending feedback",
+  "help.guide.feedback.summary": "Tell the WonderHome team what works, what doesn't and what you wish it did.",
+  "help.guide.feedback.body.1": "Open More → Send feedback, or Send feedback in your account menu. Pick whether it is about a feature, an idea, a problem or a comment, pick the part of WonderHome it is about, and write it in your own words. Everyone in the household can send it, up to 20 a day.",
+  "help.guide.feedback.body.2": "It goes to the WonderHome team with your name. Nobody else in your household can see it, not even an Admin. Leave out passwords, card numbers and health details.",
+  "help.guide.feedback.body.3": "What you've sent, on the same page, shows where each one stands — Sent, Being looked at, Planned, Done or Not planned — and any reply. You can edit one while it still says Sent, and remove any of them for good whenever you like.",
+
   "help.guide.household-and-roles.title": "Members, roles and what each person sees",
   "help.guide.household-and-roles.summary": "One household, several identities, and a different view for each.",
   "help.guide.household-and-roles.body.1":
@@ -592,6 +598,8 @@ export const helpEn = {
   "help.faq.other-apps.a": "Where it is switched on for your WonderHome, an Admin can create a key in Settings → Connections that lets an app you trust see or add to the grocery list — only what you ticked, and it can be revoked at any time.",
   "help.faq.activity-trail.q": "Can I see who changed a setting?",
   "help.faq.activity-trail.a": "If you are an Admin, yes. Settings → Household → Activity lists who changed what and when — roles, invitations, the playbook, your rules and connected accounts. It never records what anyone said or asked.",
+  "help.faq.send-feedback.q": "How do I report a problem or suggest an idea?",
+  "help.faq.send-feedback.a": "More → Send feedback. Pick the kind and the part of WonderHome, then write it in your own words. Any reply from the team shows on the same page, and only you see it.",
 
   // Release notes (help/release-notes.ts).
   "help.release.title": "Release notes",

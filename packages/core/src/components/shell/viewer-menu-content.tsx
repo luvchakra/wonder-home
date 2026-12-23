@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Info, LifeBuoy, LogOut, ShieldCheck, UserRound } from "lucide-react";
+import { Download, Info, LifeBuoy, LogOut, MessageSquareHeart, ShieldCheck, UserRound } from "lucide-react";
 import Link from "next/link";
 import { DropdownMenu } from "radix-ui";
 import { Suspense, useRef, useState, useTransition } from "react";
@@ -106,6 +106,13 @@ export default function ViewerMenuContent({
               </Link>
             </DropdownMenu.Item>
           ))}
+
+          <DropdownMenu.Item asChild>
+            <Link href="/feedback" className={ITEM_CLASS}>
+              <MessageSquareHeart aria-hidden className="size-4 text-[var(--wh-foreground-subtle)]" />
+              {viewer.labels?.feedback ?? "Send feedback"}
+            </Link>
+          </DropdownMenu.Item>
 
           {viewer.platformAdmin ? (
             <Suspense fallback={null}>

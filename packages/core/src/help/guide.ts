@@ -163,6 +163,12 @@ const SECTIONS: readonly SectionShape[] = [
     keywords: ["maintenance", "appliance", "repair", "service", "laundry", "pets", "weather", "upkeep", "device", "things", "requests", "warranty", "amc", "retire", "record a service", "serviced", "technician", "cancel request", "coming up"],
   },
   {
+    id: "feedback",
+    group: "Everyday use",
+    updated: "2026-12-23",
+    keywords: ["feedback", "send feedback", "idea", "suggestion", "feature request", "report a problem", "bug", "issue", "complaint", "comment", "contact", "team", "reply", "planned"],
+  },
+  {
     id: "household-and-roles",
     group: "Your household",
     updated: "2026-10-28",
@@ -287,6 +293,7 @@ const FAQ_SHAPE: readonly Pick<FaqEntry, "id" | "section">[] = [
   { id: "budget", section: "bills" },
   { id: "other-apps", section: "connections" },
   { id: "activity-trail", section: "household-and-roles" },
+  { id: "send-feedback", section: "feedback" },
 ];
 
 /** The questions people ask first, in one person's language. */

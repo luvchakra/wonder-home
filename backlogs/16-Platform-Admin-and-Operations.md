@@ -18,6 +18,8 @@
 | 12 | P1 | 16-012 | Editors in Plans & billing | Not Started | Follow-up of 16-010: plan feature policies and experiments are editable only through the API today; move the editors onto the page |
 | 13 | P2 | 16-013 | Claude model choice without a deploy | Not Started | Follow-up of 16-010: `ai/model-client.ts` model constants become per-call reads so `WONDERHOME_AI_*_MODEL` can move into the registry |
 | 14 | P1 | 16-014 | Actionable Overview | Done | Owner, 2026-11-07. `/platform-admin` opens with the state in a sentence, then Needs you (one action each, raised only from real signals: failing or stale background jobs, AI key alerts, HomeTalk/HomeSend/delivery failure spikes, billing differences, failed plan payments, advisor findings beyond baseline, open support grants, settings still from Vercel, Vercel variables to delete, quiet setups), Growth & use (7/30 days with deltas and sparklines, plans adding up to the total, HomeSend confirmed vs checking) and Health (jobs, HomeTalk p95, failures, advisor, migrations). One staff-only RPC `platform_overview`, kept per server for 60 s; `packages/core/src/platform/overview.ts`. Not watched yet: nightly E2E, deploy state (no GitHub/Vercel token in the portal), CSP reports (not stored) |
+| 15 | P1 | 16-015 | Send feedback | Done | Owner, 2026-12-23. More → Send feedback (and the account menu, and Get help): every member picks a kind (a feature, an idea, a problem, a comment) and a part of the app, writes it, and sees where it stands with any reply; private to them, editable while Sent, removable any time, 20 a day. Staff read and answer in Platform admin → Feedback (`feedback.manage`), and unread ones raise a Needs you on Overview |
+| 16 | P2 | 16-016 | Tell the sender their feedback was answered | Not Started | Follow-up of 16-015: a reply shows on Send feedback only; a notification kind (module 23 source, policy entry and words in every language) would tell them |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 
@@ -241,6 +243,19 @@ alerts .
 - Bootstrap values (database keys, signing secrets, build-time values) stay in Vercel, each with its reason.
 
 **Evidence:** `packages/core/src/platform/settings/{registry,runtime-env,store}.test.ts`, `apps/web/app/platform-admin/settings-actions.test.ts`, `apps/web/app/platform-admin/menu.test.ts`, `scripts/test-platform-settings-rls.mjs`, `scripts/check-client-bundle.mjs`, `docs/progress/2026-11-07-admin-portal.md`.
+
+### Story 16-015 — Send feedback
+**Epic:** Platform operations
+**Priority:** P1
+**Goal:** People using WonderHome can tell the team about features, functionality, ideas, issues and anything else (owner, 2026-12-23), and the team can read and answer it in one place.
+
+**Acceptance criteria**
+- Every member, a child or a helper included, sends from `/feedback`; the kind and the part of the app are picked, only the words are typed, and only parts they are offered are listed.
+- Row-level security: the writer alone reads it; status and reply have no session grant; edits only while it is new; twenty a day per person, enforced in the database.
+- Staff with `feedback.manage` list, set the status and reply; everyone else gets the platform boundary's 404.
+- Words in all eight languages, with a Get help section and FAQ.
+
+**Evidence:** `packages/core/src/feedback/feedback.test.ts`, `scripts/test-app-feedback-rls.mjs`, `docs/progress/2026-12-23-send-feedback.md`
 
 ## Module Completion Rule
 Complete dependency-ready P0 stories before P1/P2, but do not block unrelated work on unavailable external providers.

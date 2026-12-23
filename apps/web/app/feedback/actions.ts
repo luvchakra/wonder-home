@@ -1,0 +1,78 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+
+import { createClient, getVerifiedUser } from "@wonderhome/core/db/server";
+import { FEEDBACK_AREAS, FEEDBACK_KINDS, feedbackMessage, type FeedbackArea } from "@wonderhome/core/feedback/feedback";
+import { editFeedback, removeFeedback, sendFeedback, type FeedbackRefusal } from "@wonderhome/core/feedback/repository";
+import { requireMembership } from "@wonderhome/core/identity/households";
+
+/**
+ * Send feedback (story 16-015): a member's own words to the WonderHome team.
+ * Every write runs on the person's session, so the database's rules decide
+ * whose row it is and whether it may still change. The browser gets a reason
+ * code back, never a database error.
+ */
+export type FeedbackResult = { ok: true } | { ok: false; reason: FeedbackRefusal | "kind" | "message" | "locked" };
+
+const wordsSchema = z.object({
+  kind: z.enum(FEEDBACK_KINDS),
+  area: z.enum(FEEDBACK_AREAS as [FeedbackArea, ...FeedbackArea[]]),
+  // Read by `feedbackMessage`; the ceiling here only bounds what is looked at.
+  message: z.string().max(10_000),
+});
+export type FeedbackInput = { kind: string | null; area: string; message: string };
+
+function readWords(input: FeedbackInput): { ok: true; words: z.infer<typeof wordsSchema> } | { ok: false; reason: "kind" | "message" | "failed" } {
+  const parsed = wordsSchema.safeParse(input);
+  if (!parsed.success) {
+    const field = parsed.error.issues[0]?.path[0];
+    return { ok: false, reason: field === "kind" || field === "message" ? field : "failed" };
+  }
+  const message = feedbackMessage(parsed.data.message);
+  return message ? { ok: true, words: { ...parsed.data, message } } : { ok: false, reason: "message" };
+}
+
+export async function sendFeedbackAction(householdId: string, input: FeedbackInput): Promise<FeedbackResult> {
+  const household = z.uuid().safeParse(householdId);
+  if (!household.success) return { ok: false, reason: "failed" };
+  const read = readWords(input);
+  if (!read.ok) return read;
+  try {
+    const [supabase, user] = await Promise.all([createClient(), getVerifiedUser()]);
+    if (!user) return { ok: false, reason: "failed" };
+    await requireMembership(supabase, household.data);
+    const sent = await sendFeedback(supabase, { ...read.words, householdId: household.data, profileId: user.id });
+    if (!sent.ok) return sent;
+  } catch {
+    return { ok: false, reason: "failed" };
+  }
+  revalidatePath("/feedback");
+  return { ok: true };
+}
+
+export async function editFeedbackAction(id: string, input: FeedbackInput): Promise<FeedbackResult> {
+  if (!z.uuid().safeParse(id).success) return { ok: false, reason: "failed" };
+  const read = readWords(input);
+  if (!read.ok) return read;
+  try {
+    const changed = await editFeedback(await createClient(), id, read.words);
+    if (!changed) return { ok: false, reason: "locked" };
+  } catch {
+    return { ok: false, reason: "failed" };
+  }
+  revalidatePath("/feedback");
+  return { ok: true };
+}
+
+export async function removeFeedbackAction(id: string): Promise<FeedbackResult> {
+  if (!z.uuid().safeParse(id).success) return { ok: false, reason: "failed" };
+  try {
+    await removeFeedback(await createClient(), id);
+  } catch {
+    return { ok: false, reason: "failed" };
+  }
+  revalidatePath("/feedback");
+  return { ok: true };
+}

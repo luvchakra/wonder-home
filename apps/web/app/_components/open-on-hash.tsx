@@ -11,11 +11,38 @@ import { useEffect } from "react";
  */
 const FOCUSABLE = "input:not([type=hidden]), select, textarea, button[role=switch], [role=switch]";
 
+/** How long a page may take to stream in the part the link names. */
+const ARRIVES_WITHIN = 15_000;
+
+/** The element the hash names, once it is in its place: the page streams in, and a copy still waiting in React's hidden buffer (`S:0`) is about to move. */
+function named(): HTMLElement | null {
+  const id = window.location.hash.slice(1);
+  if (!id) return null;
+  return [...document.querySelectorAll<HTMLElement>(`[id="${CSS.escape(id)}"]`)].find((node) => !node.closest('div[hidden][id^="S:"]')) ?? null;
+}
+
 export function OpenOnHash() {
   useEffect(() => {
+    let arriving: MutationObserver | null = null;
+    let giveUp = 0;
+    const settled = () => {
+      arriving?.disconnect();
+      arriving = null;
+      window.clearTimeout(giveUp);
+    };
     const open = () => {
-      const target = window.location.hash ? document.getElementById(window.location.hash.slice(1)) : null;
-      if (!target) return;
+      settled();
+      if (!window.location.hash) return;
+      const target = named();
+      if (!target) {
+        // This can run before the rest of the page has come: look again as it does.
+        arriving = new MutationObserver(() => {
+          if (named()) open();
+        });
+        arriving.observe(document.body, { childList: true, subtree: true });
+        giveUp = window.setTimeout(settled, ARRIVES_WITHIN);
+        return;
+      }
       let node: HTMLElement | null = target;
       while (node) {
         if (node instanceof HTMLDetailsElement && !node.open) node.open = true;
@@ -31,7 +58,10 @@ export function OpenOnHash() {
     };
     open();
     window.addEventListener("hashchange", open);
-    return () => window.removeEventListener("hashchange", open);
+    return () => {
+      settled();
+      window.removeEventListener("hashchange", open);
+    };
   }, []);
   return null;
 }

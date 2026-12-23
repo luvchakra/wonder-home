@@ -341,6 +341,12 @@ export const helpZh: AreaCatalog<typeof helpEn> = {
   "help.guide.home-upkeep.body.6":
     "任何成年人都可以提交维修请求、推进它——已预约、处理中、等待配件、已完成——修改由谁何时处理，或取消它。已完成或已取消的请求会保留记录，不会重新打开。",
 
+  "help.guide.feedback.title": "发送反馈",
+  "help.guide.feedback.summary": "告诉 WonderHome 团队哪些好用、哪些不好用，以及您希望它做什么。",
+  "help.guide.feedback.body.1": "打开“更多”→“发送反馈”，或账户菜单中的“发送反馈”。选择它是关于某项功能、一个想法、一个问题还是一条评论，选择相关的 WonderHome 部分，然后用自己的话写下来。家中每个人都可以发送，每天最多 20 条。",
+  "help.guide.feedback.body.2": "它会连同您的名字发给 WonderHome 团队。家里其他人都看不到，Admin 也看不到。请不要写密码、银行卡号或健康信息。",
+  "help.guide.feedback.body.3": "同一页面的“您发送过的反馈”会显示每条的进展（已发送、正在查看、已计划、已完成或暂无计划）以及回复。状态仍为“已发送”时可以修改，任何一条都可以随时永久移除。",
+
   "help.guide.household-and-roles.title": "成员、角色以及每个人能看到什么",
   "help.guide.household-and-roles.summary": "一个家，多种身份，每个人一个不同的视图。",
   "help.guide.household-and-roles.body.1": "创建家庭的人是它的所有者，也是一名 Admin。每位 Admin 能做的事情都一样：任何 Admin 都可以在“家人”中把另一位成年人设为 Admin，或改回成年人。只有成年人可以成为 Admin，而所有者始终是 Admin，因此家庭永远不会没有 Admin。",
@@ -500,6 +506,8 @@ export const helpZh: AreaCatalog<typeof helpEn> = {
   "help.faq.other-apps.a": "如果你的 WonderHome 开启了这项功能，管理员（Admin）可以在“设置 → 连接”中创建一个密钥，让你信任的应用查看购物清单或往里添加东西——只限你勾选的内容，而且随时可以撤销。",
   "help.faq.activity-trail.q": "我能看到是谁改了某项设置吗？",
   "help.faq.activity-trail.a": "如果你是管理员（Admin），可以。“设置 → 家庭 → 活动记录”列出了谁在什么时候改了什么：角色、邀请、家务手册、你的规则和已连接的账户。它从不记录任何人说过或问过的内容。",
+  "help.faq.send-feedback.q": "如何报告问题或提出想法？",
+  "help.faq.send-feedback.a": "“更多”→“发送反馈”。选择类型和相关的 WonderHome 部分，然后用自己的话写下来。团队的回复会显示在同一页面，只有您能看到。",
 
   // Release notes (help/release-notes.ts).
   "help.release.title": "版本说明",

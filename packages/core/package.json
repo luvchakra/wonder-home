@@ -26,6 +26,7 @@
     "./connectors/*": "./src/connectors/*.ts",
     "./location/*": "./src/location/*.ts",
     "./amaf/*": "./src/amaf/*.ts",
+    "./feedback/*": "./src/feedback/*.ts",
     "./places/*": "./src/places/*.ts",
     "./homesend/*": "./src/homesend/*.ts",
     "./homeplaces/*": "./src/homeplaces/*.ts",
