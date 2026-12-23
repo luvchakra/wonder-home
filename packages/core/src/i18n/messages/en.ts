@@ -34,6 +34,7 @@ import { loadingEn } from "./areas/loading/en";
 import { welcomeEn } from "./areas/welcome/en";
 import { whatsappEn } from "./areas/whatsapp/en";
 import { choicesEn } from "./areas/choices/en";
+import { startersEn } from "./areas/starters/en";
 
 // Each area's words are spread in at the end (story 22-004).
 export const en = {
@@ -600,12 +601,6 @@ export const en = {
   "hometalk.ui.helpQuestion": "How can I help you today?",
   "hometalk.ui.intro": "Ask in your own words. I'll check the household and do what you ask, and tell you how to undo it. Payments and access changes always wait for your OK.",
   "hometalk.ui.suggestionsHeading": "Here are some things you can ask",
-  "hometalk.ui.suggestion.outing": "Plan a family outing this weekend",
-  "hometalk.ui.suggestion.coriander": "Add coriander to the grocery list",
-  "hometalk.ui.suggestion.project": "How is Anaya's project coming along?",
-  "hometalk.ui.suggestion.schedule": "Show me tomorrow's schedule",
-  "hometalk.ui.suggestion.bill": "Pay the electricity bill",
-  "hometalk.ui.suggestion.schoolRun": "Priya handles the school run from now on",
   "hometalk.ui.confirm": "Confirm",
   "hometalk.ui.askAdult": "Ask a grown-up",
   "hometalk.ui.waitingFor": "Waiting for {name}'s OK",
@@ -1186,6 +1181,7 @@ export const en = {
   ...welcomeEn,
   ...whatsappEn,
   ...choicesEn,
+  ...startersEn,
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -102,6 +102,8 @@ export type TurnInput = {
   /** From the speech recogniser; absent for text. */
   transcriptConfidence?: number;
   actor: PermissionContext & { memberId: string };
+  /** What the sentence is about is already on file (the record open on screen), so it is never written down again. */
+  alreadyOnRecord?: boolean;
   /** The last proposal still waiting for a yes or no, if any. */
   pending: PendingProposal | null;
   /** Autonomy configured for the outcome an intent touches. */
@@ -323,7 +325,7 @@ export async function converse(raw: TurnInput): Promise<TurnResult> {
   intent = settleAppointment(intent);
   // A reminder for a dated thing ("a reminder for Asmi's music exam on 24th") records the thing too (2026-11-22):
   // HomeBrain reads whether it names one; the executor files it through HomeSend and ties the reminder to it.
-  intent = withDatedThing(intent);
+  if (input.alreadyOnRecord !== true) intent = withDatedThing(intent);
 
   // A link, a map or directions is never a thing to buy, whoever read it as one: "add maps link" is never
   // put on the list or asked "how much" (the owner, 2026-10-27).

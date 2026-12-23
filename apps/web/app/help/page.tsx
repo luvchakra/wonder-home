@@ -74,6 +74,7 @@ export default async function HelpPage() {
             ready: hw("help.ask.ready"),
             read: hw("help.ask.read"),
             also: hw("help.ask.also"),
+            askHomeTalk: hw("help.page.askThis"),
           }}
         />
 

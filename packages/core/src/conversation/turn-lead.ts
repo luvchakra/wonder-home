@@ -104,8 +104,16 @@ function scopeOf(intent: HouseholdIntent | null | undefined): string | null {
   return readByModel(intent) && intent!.action === "ask_status" && typeof intent!.parameters.scope === "string" ? intent!.parameters.scope : null;
 }
 
+/**
+ * "What's for dinner tonight?" is about the meal plan, whatever scope a model
+ * gave it: read as the day's agenda it was answered "Nothing is on the
+ * calendar tonight" (live run, 2026-12-23). HomeBrain answers it from Meals.
+ */
+const ASKS_WHAT_TO_EAT = /\bwhat(?:'s|\s+is|\s+are\s+we(?:\s+(?:having|eating|cooking))?|\s+did\s+we\s+plan)?\s+(?:(?:planned|cooking)\s+)?(?:for|on\s+the\s+menu)\b.*\b(?:breakfast|lunch|dinner|snacks?|menu)\b|\bwhat(?:'s|\s+is)\s+(?:cooking|on\s+the\s+menu)\b/i;
+
 /** "What's on tomorrow?", "anything this weekend?": a list of what is on over a day or a span. */
 export function asksAgenda(intent: HouseholdIntent | null | undefined, utterance: string): boolean {
+  if (ASKS_WHAT_TO_EAT.test(utterance)) return false;
   return readByModel(intent) ? scopeOf(intent) === "agenda" : asksWhatIsOn(utterance);
 }
 
@@ -119,7 +127,7 @@ export function asksCalendar(intent: HouseholdIntent | null | undefined, utteran
 /** "What's the next event?", "any birthdays coming up?": what comes next on the calendar. */
 export function lookAheadOf(intent: HouseholdIntent | null | undefined, utterance: string): LookAhead | null {
   if (!readByModel(intent)) return readLookAhead(utterance);
-  if (scopeOf(intent) !== "agenda") return null;
+  if (scopeOf(intent) !== "agenda" || ASKS_WHAT_TO_EAT.test(utterance)) return null;
   // Which kind it names (birthdays, holidays) is read from the words, as the rules read it.
   return readLookAhead(utterance) ?? { only: calendarKindIn(utterance) };
 }

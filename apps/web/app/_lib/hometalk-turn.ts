@@ -97,6 +97,11 @@ import { listAssets } from "@wonderhome/core/home/repository";
 import { listSchoolItems } from "@wonderhome/core/school/repository";
 import { listEnrolments } from "@wonderhome/core/school/enrolments";
 import { openScreenReply } from "@wonderhome/core/conversation/screens";
+import { pointsAtRecord, recordOnPath, recordPhrase, screenFocus, withScreenRecord } from "@wonderhome/core/conversation/screen-record";
+import { nextStepsFor, type Starter } from "@wonderhome/core/conversation/starters";
+import { asksForDishIdeas, planDishUtterance, sayDishIdeas, sayNoDishIdeas } from "@wonderhome/core/meals/dish-ideas-talk";
+import { asksToPlan, worthPlanning } from "@wonderhome/core/ai/predictions";
+import { householdPredictions } from "@wonderhome/core/ai/predictions-repository";
 import { screenShowing } from "@wonderhome/core/navigation/app-path";
 import { composeFamilyLikes, composeLikes, likesRecordsFrom, personNamed } from "@wonderhome/core/conversation/likes";
 import { composeRelations } from "@wonderhome/core/conversation/relations";
@@ -132,6 +137,8 @@ import { addIfAllowed } from "@/app/(auth)/home-send-auto";
 import { reconcileRemindersNow } from "@/app/_lib/reminders";
 import { householdAgenda, narrowAgenda, type HouseholdAgenda } from "@/app/_lib/agenda";
 import { continueAmaf, pendingAmaf, startAmaf } from "@/app/_lib/hometalk-amaf";
+import { dishIdeasFor } from "@/app/_lib/dish-ideas";
+import { readScreenRecord, shownStarters, type ShownStarter } from "@/app/_lib/hometalk-starters";
 import { continueWelcome, pendingWelcome } from "@/app/_lib/hometalk-welcome";
 
 /**
@@ -152,6 +159,8 @@ const sayScheme = z.object({
   transcriptConfidence: z.number().min(0).max(1).optional(),
   /** Editing the household's own last message (story 04-003), rather than a fresh turn. */
   editMessageId: z.uuid().optional(),
+  /** The screen HomeTalk was opened from, on the first turn after it: what "this" points at. A path only; what it names is read here. */
+  screen: z.string().max(200).optional(),
 });
 
 const decideScheme = z.object({
@@ -246,7 +255,7 @@ export type HomeTalkInput = {
 export async function homeTalkTurn(input: HomeTalkInput) {
   const speaking: Speaking = { carried: new Set<ContentClass>(["general"]), membership: null, people: null };
   const result = await turnInEnglish(input, speaking);
-  return inTheirLanguage(input, result, speaking);
+  return withNextSteps(input, await inTheirLanguage(input, result, speaking), speaking);
 }
 
 async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
@@ -255,10 +264,17 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   // spoken lead-ins and wrappers taken off (HomeBrain 4.0 §3.1) — is what
   // every reader below works from.
   const said = "utterance" in input.body ? input.body.utterance : null;
-  const body: HomeTalkBody = "utterance" in input.body ? { ...input.body, utterance: normaliseUtterance(input.body.utterance).canonical } : input.body;
   const source = input.source ?? "web";
   const membership = await requireMembership(supabase, householdId);
   speaking.membership = membership;
+  // "Remind me about this tomorrow", said on arriving from a bill (2026-12-23): the record that was open is read
+  // through this person's own session, and its name stands in for "this" before anyone reads the sentence. Only in
+  // the app, where there is a screen, and only on the first turn after it: any other turn reads nothing here.
+  const canonical = said === null ? "" : normaliseUtterance(said).canonical;
+  const screenRef = "utterance" in input.body && input.body.screen && !limits && source === "web" ? recordOnPath(input.body.screen) : null;
+  const open = screenRef ? await readScreenRecord(supabase, membership, screenRef).catch(() => null) : null;
+  const pointed = open && pointsAtRecord(canonical, open) ? open : null;
+  const body: HomeTalkBody = "utterance" in input.body ? { ...input.body, utterance: pointed ? withScreenRecord(canonical, pointed) : canonical } : input.body;
   const actor = { memberId: membership.memberId, roles: membership.roles, memberType: membership.memberType };
   const admin = createAdminClient();
   const channelLimits = limits ? { allows: (intent: HouseholdIntent) => channelAllowsAction(intent.action, limits), refusal: channelRefusal(limits) } : null;
@@ -446,7 +462,8 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     role: roleWords(membership),
     localDateTime: localDateTime(new Date(), membership.household.timezone),
     pending: pendingWords(clarifying ? { question: clarifying.question } : pending ? { summary: pending.summary } : null),
-    recent: [...new Set(lastFocus.map((entity) => entity.label))].slice(0, 5),
+    // What was open on the screen first: how "this" said in another language finds it.
+    recent: [...new Set([...(open ? [recordPhrase(open)] : []), ...lastFocus.map((entity) => entity.label)])].slice(0, 5),
     language: languageOf(membership),
   };
   const routing = await decideProviderRouting(supabase, householdId, body.utterance, history, people, moment, overFairUse);
@@ -499,6 +516,37 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   const shape = turnShape(lead, body.utterance, people.map((person) => person.displayName));
   // The engine reads this turn from the model's answer already in hand, never by asking again.
   const leadUnderstand: Understanding | undefined = lead ? (spoken) => ({ ...lead, utterance: spoken }) : undefined;
+
+  // "What can we cook for dinner tomorrow?" (2026-12-23): the ideas Meals offers, from what is at home and checked
+  // against it and what the family avoids, said here, each one tap from the plan. Not while a question or a
+  // proposal is waiting, and not over a voice link, whose scopes do not open the pantry to it.
+  const dishAsk = !limits && !pending && !clarifying && shape.kind === "request" ? asksForDishIdeas(body.utterance) : null;
+  if (dishAsk) {
+    const serves = Math.min(20, Math.max(1, people.filter((person) => person.memberType !== "helper").length));
+    const [found, recipes] = await Promise.all([
+      dishIdeasFor(supabase, { householdId, slot: dishAsk.slot, serves, alreadyCounted: true }).catch(() => ({ ok: false as const, reason: "failed" as const, message: "I couldn't work out ideas just now." })),
+      listRecipeNames(supabase, householdId).catch(() => []),
+    ]);
+    const text = warmReply(found.ok ? sayDishIdeas(found.ideas, dishAsk) : sayNoDishIdeas(found.message, recipes.map((recipe) => recipe.name)), { action: "ask_status", proposal: "answer", ok: true, explained: false, classes: speaking.carried });
+    const memberMessageId = await memberMessageWrite;
+    const at = new Date().toISOString();
+    const id = await recordMessage(admin, {
+      householdId,
+      sessionId,
+      role: "assistant",
+      content: text,
+      // The dishes offered are what "that" means next.
+      metadata: { kind: "dish_ideas", mode: "answer", provider: routing.code, focus: found.ok ? found.ideas.map((idea) => ({ entityType: "meal", entityId: null, label: idea.name, source: "mention", at })) : [] },
+    });
+    const next: Starter[] = found.ok ? found.ideas.map((idea) => ({ key: "planDish", topic: "meals", utterance: planDishUtterance(idea.name, dishAsk), name: idea.name })) : [];
+    return {
+      sessionId,
+      memberMessageId,
+      reply: { id, text, action: null, preview: null, proposal: "answer", mode: "answer" as BrainMode },
+      privacy: { provider: routing.code, disclosure: routing.disclosure },
+      nextStarters: next,
+    };
+  }
 
   // "What did the school notice change?" (DDU 2.0 §33) is answered from what
   // the document actually did — its receipt and the change rows undo reads —
@@ -636,7 +684,10 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   const turnStartedAt = new Date();
   let referenceRead: Promise<ReferenceState> | null = null;
   const references = () =>
-    (referenceRead ??= loadReferences({ admin, supabase, householdId, sessionId, pending, clarifying, now: turnStartedAt }));
+    (referenceRead ??= loadReferences({ admin, supabase, householdId, sessionId, pending, clarifying, now: turnStartedAt }).then((state) =>
+      // "It", on arriving from a record, may be that record: one more thing it can point at, never the only one.
+      open ? { ...state, conversation: [screenFocus(open, turnStartedAt.toISOString()), ...state.conversation] } : state,
+    ));
   const peopleItems = personItems(people, { householdId, now: turnStartedAt });
   // Recipes and what a meal needs, read only when a plan might be a meal
   // or "make sure we have everything" needs the list (Wave 4 §11).
@@ -909,6 +960,8 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     history: routing.history,
     clarifying: corrected ? null : clarifying,
     ground: (intent) => groundWithPicker(intent, groundingEnv(references), routing.pickReferent),
+    // What was open on the screen is already on record: a reminder about it never adds it a second time.
+    alreadyOnRecord: pointed !== null,
   });
   const understoodAt = Date.now();
   if (result.kind === "reply") carry(speaking, replyClassesFor(result.intent.action));
@@ -969,6 +1022,9 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
       ...focusFromProposal({ actionType: result.intent.action, parameters: result.intent.parameters, targetReference: result.intent.target.reference ?? null, at: new Date().toISOString() }),
     );
   }
+
+  // The record "this" meant stays what the next turn's "it" can mean.
+  if (pointed && !turnFocus.some((entity) => entity.entityId === pointed.id)) turnFocus.push(screenFocus(pointed, turnStartedAt.toISOString()));
 
   // What this turn is (Wave 2 §11): answer, clarify, prepare, approval, or
   // done — and "done" only once an executor has confirmed the change.
@@ -1165,10 +1221,26 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     // HomeBrain's facts stop at a week and hold no holidays, which is how
     // "your week is clear" once answered a question about the next event.
     const now = new Date();
-    const read = await readCalendarSpan(supabase, membership, lookAheadSpan(now, membership.household.timezone));
+    // "What should we plan for?" is also what the Calendar's Looking ahead shows (2026-12-23): bills bunching up, an
+    // exam in a full week, one shop for several things. The same arithmetic over the same rows, through this
+    // person's own session, for the people that screen shows it to.
+    const planning = !limits && view.tone === "adult" && asksToPlan(body.utterance);
+    const [read, predictions] = await Promise.all([
+      readCalendarSpan(supabase, membership, lookAheadSpan(now, membership.household.timezone)),
+      planning ? householdPredictions(supabase, householdId, membership.household.ownerMemberId, now).catch(() => []) : Promise.resolve([]),
+    ]);
     composedAt = Date.now();
-    text = lookAheadReply({ lookAhead: lookAheadOf(result.intent, body.utterance)!, entries: read.entries, failedSources: read.failedSources, now, timeZone: membership.household.timezone });
-    carry(speaking, people.some((person) => person.memberType === "child") ? ["child"] : []);
+    const visible = predictions.filter((prediction) => prediction.domain !== "bills" || view.permissions.includes("finance.view"));
+    text = [
+      lookAheadReply({ lookAhead: lookAheadOf(result.intent, body.utterance)!, entries: read.entries, failedSources: read.failedSources, now, timeZone: membership.household.timezone }),
+      worthPlanning(visible),
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+    carry(speaking, [
+      ...(people.some((person) => person.memberType === "child") ? (["child"] as const) : []),
+      ...(visible.some((prediction) => prediction.domain === "bills") ? (["financial"] as const) : []),
+    ]);
     brain = { source: "deterministic", factsSent: 0 };
     reword = "reword";
   } else if (result.kind === "reply" && result.intent.action === "ask_status" && result.proposal.kind === "answer" && typeof result.intent.parameters.explain === "string") {
@@ -2196,6 +2268,20 @@ function languageOf(membership: HouseholdMembership): string | null {
 
 type TurnResult = Awaited<ReturnType<typeof turnInEnglish>>;
 type ShownReply = { id: string; text: string };
+
+/**
+ * One tap after something was done (2026-12-23): Undo where undo works, and
+ * the question whose answer now shows it. On the app's own screen only, and
+ * only on the last reply: "undo" takes back the last thing.
+ */
+async function withNextSteps<T extends object>(input: HomeTalkInput, result: T, speaking: Speaking): Promise<T & { next?: ShownStarter[] }> {
+  if (input.limits || (input.source ?? "web") !== "web" || !speaking.membership || !("reply" in result)) return result;
+  // A turn may offer its own next steps (the dishes it suggested); otherwise they follow from what was done.
+  const steps = "nextStarters" in result ? (result.nextStarters as Starter[]) : nextStepsFor((result.reply as { action?: ConversationAction | null } | undefined)?.action);
+  if (steps.length === 0) return result;
+  const t = await translatorFor(preferencesOf(speaking.membership.locale, speaking.membership.household.timezone).language);
+  return { ...result, next: shownStarters(steps, t) };
+}
 
 /**
  * Each reply of a turn as its person should see it. The English stays the

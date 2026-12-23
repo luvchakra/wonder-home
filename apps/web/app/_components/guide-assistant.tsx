@@ -1,6 +1,7 @@
 "use client";
 
-import { BookOpen, CornerDownLeft, Search, Sparkles } from "lucide-react";
+import { BookOpen, CornerDownLeft, MessageCircle, Search, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -23,6 +24,8 @@ export type GuideAssistantLabels = {
   read: string;
   /** Before the further sections: "Also: …". */
   also: string;
+  /** Where the guide had no answer: hands the same question to HomeTalk. */
+  askHomeTalk: string;
 };
 
 /**
@@ -93,7 +96,16 @@ export function GuideAssistant({
                     <BookOpen aria-hidden className="size-3.5" />
                     {labels.read} {exchange.answer.sectionTitle}
                   </a>
-                ) : null}
+                ) : (
+                  // The guide has nothing on it: HomeTalk may, so the question goes with them rather than being typed again (as Settings search does).
+                  <Link
+                    href={`/ai?q=${encodeURIComponent(exchange.question.slice(0, 500))}`}
+                    className="mt-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-[var(--wh-primary)] underline-offset-2 hover:underline"
+                  >
+                    <MessageCircle aria-hidden className="size-3.5" />
+                    {labels.askHomeTalk}
+                  </Link>
+                )}
                 {exchange.answer.alsoSee.length > 0 ? (
                   <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--wh-foreground-muted)]">
                     <span>{labels.also}</span>

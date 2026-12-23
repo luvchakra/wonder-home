@@ -13,6 +13,7 @@ import type { HouseholdContextItem } from "../context/types";
 import { isConsequential, type HouseholdIntent } from "./intent";
 import { anaphorOf, resolveAnaphor, whichOf, type FocusEntity, type ReferenceState } from "./references";
 import { partOfDayFor, withPartOfDay } from "./rules";
+import { dayWordInEnglish } from "./day-words";
 import { resolveTemporal, splitTrailingWhen, TEMPORAL_PHRASE } from "./temporal";
 
 /**
@@ -191,13 +192,18 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
 
   // --- Dates (§7): the phrase is the model's, the day is ours -------------
   for (const key of DATE_KEYS) {
-    const phrase = grounded.parameters[key];
+    let phrase = grounded.parameters[key];
     if (typeof phrase !== "string" || !phrase.trim()) continue;
-    const resolved = resolveTemporal(phrase, { timezone: env.timezone, now: env.now });
+    // Only for something to be done, where "कल" can only be tomorrow.
+    if (key === "when" && NEEDS_ONE_DAY.has(grounded.action)) {
+      const english = dayWordInEnglish(phrase);
+      if (english) grounded.parameters[key] = phrase = english;
+    }
+    const resolved = resolveTemporal(phrase as string, { timezone: env.timezone, now: env.now });
     if (resolved) {
       grounded.parameters[`${key}Resolved`] = { date: resolved.date, endDate: resolved.endDate, window: resolved.window, label: resolved.label, precision: resolved.precision };
     } else if (key === "when" && NEEDS_ONE_DAY.has(grounded.action)) {
-      return clarify(grounded, "day", `Which day do you mean by "${phrase.trim()}"? For example "tomorrow", "next Friday" or "2 Oct".`, []);
+      return clarify(grounded, "day", `Which day do you mean by "${(phrase as string).trim()}"? For example "tomorrow", "next Friday" or "2 Oct".`, []);
     }
     if (key === "when" && NEEDS_ONE_DAY.has(grounded.action) && resolved?.precision === "range") {
       return clarify(grounded, "day", `Which day ${resolved.label.replace(/\s*\(.*\)$/, "")} do you mean? Give me one day and I will note it.`, []);

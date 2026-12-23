@@ -4,23 +4,17 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { toErrorBody } from "@wonderhome/core/api/errors";
-import { readHouseholdKey } from "@wonderhome/core/ai/credentials";
-import { createDishIdeaModel } from "@wonderhome/core/ai/dish-idea-model";
-import { currentPlatformKey, resolveModelKey } from "@wonderhome/core/ai/model-key";
-import { routeToProvider } from "@wonderhome/core/ai/privacy";
-import { loadDataUse } from "@wonderhome/core/ai/privacy-repository";
-import { consume, may } from "@wonderhome/core/billing/repository";
 import { publicEnv } from "@wonderhome/core/config/env";
 import { createClient } from "@wonderhome/core/db/server";
 import { requireMembership } from "@wonderhome/core/identity/households";
-import { suggestDishIdeas } from "@wonderhome/core/meals/dish-idea-service";
-import type { DishIdea } from "@wonderhome/core/meals/dish-ideas";
 import type { IngredientLine } from "@wonderhome/core/meals/ingredient-lines";
 import { linkIngredients } from "@wonderhome/core/meals/ingredient-links";
 import { nutritionPerServing } from "@wonderhome/core/meals/ingredient-nutrition";
 import { MEAL_SLOTS } from "@wonderhome/core/meals/meals";
 import { addMealIngredients, attachIngredients, createMeal, createRecipe } from "@wonderhome/core/meals/repository";
 import { atLocal } from "@wonderhome/core/notifications/timing";
+
+import { dishIdeasFor, type DishIdeasReply } from "@/app/_lib/dish-ideas";
 
 import type { ActionState } from "./actions";
 
@@ -29,10 +23,6 @@ import type { ActionState } from "./actions";
  * `meals/dish-ideas.ts`. The model only proposes; the rules check every idea
  * against the record before anyone sees it.
  */
-export type DishIdeasReply =
-  | { ok: true; ideas: DishIdea[] }
-  | { ok: false; reason: "no_provider" | "not_allowed" | "nothing_at_home" | "none" | "limit" | "failed"; message: string };
-
 const ideasSchema = z.object({ householdId: z.uuid(), slot: z.enum(MEAL_SLOTS), serves: z.number().int().min(1).max(20) });
 
 export async function suggestDishIdeasAction(input: { householdId: string; slot: string; serves: number }): Promise<DishIdeasReply> {
@@ -43,37 +33,7 @@ export async function suggestDishIdeasAction(input: { householdId: string; slot:
     const supabase = await createClient();
     await requireMembership(supabase, householdId);
 
-    const planning = await may(supabase, householdId, "meals.planning");
-    if (!planning.allowed) return { ok: false, reason: "not_allowed", message: planning.reason };
-
-    const key = resolveModelKey(await readHouseholdKey(householdId).catch(() => null), (await currentPlatformKey()));
-    const policy = await loadDataUse(supabase, householdId);
-    // What is at home is ordinary household content; the gate decides whether any of it may leave.
-    const route = routeToProvider({ provider: key.provider, keySource: key.source, policy, hasContent: true });
-    if (!route.ok || !key.provider || !key.key) {
-      return route.ok || route.code === "no_provider_configured"
-        ? { ok: false, reason: "no_provider", message: "Ideas need the AI assistant, which isn't set up for this household yet. An Admin can set it up in Settings → AI Assistant." }
-        : { ok: false, reason: "not_allowed", message: route.reason };
-    }
-
-    // A model call is spent from the same allowance a HomeTalk message is.
-    const spent = await consume(supabase, householdId, "conversation.text").catch(() => may(supabase, householdId, "conversation.text"));
-    if (!spent.allowed) return { ok: false, reason: "limit", message: spent.reason };
-
-    const result = await suggestDishIdeas(supabase, {
-      householdId,
-      slot,
-      serves,
-      model: createDishIdeaModel(key.provider, key.key),
-      healthMayLeave: policy.allowedClasses.includes("health"),
-    });
-    if (result.status === "nothing_at_home") {
-      return { ok: false, reason: "nothing_at_home", message: "Nothing is on record as being at home yet. Add what you have in Groceries, and ideas can start from it." };
-    }
-    if (result.status === "none") {
-      return { ok: false, reason: "none", message: "No idea fitted what is at home and what the family avoids. Try another meal, or add more of what you have in Groceries." };
-    }
-    return { ok: true, ideas: result.ideas };
+    return await dishIdeasFor(supabase, { householdId, slot, serves });
   } catch (thrown) {
     return { ok: false, reason: "failed", message: toErrorBody(thrown, "meals").body.error.message };
   }
