@@ -110,9 +110,11 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"], ...launch } },
     // The API-only specs never open a page, so a second viewport would run
     // the identical requests twice (164 of 432 tests). They run once, on mobile.
+    // So does household-roles, which asks who may see what, not how it looks:
+    // its 108 screen loads twice over are what a small test project feels most.
     {
       name: "desktop",
-      testIgnore: /(api-contract|domains)\.spec\.ts$/,
+      testIgnore: /(api-contract|domains|household-roles)\.spec\.ts$/,
       use: { ...devices["Desktop Chrome"], ...launch },
     },
   ],
