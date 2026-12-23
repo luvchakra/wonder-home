@@ -1,12 +1,13 @@
 name: Supply chain
 
-# Dependency audit, SBOM, secret scan of git history, CodeQL. GitHub Actions
+# Dependency audit, SBOM, secret scan of git history, weekly code scan. GitHub Actions
 # only, never a deploy (CLAUDE.md, build-slot budget). docs/security/supply-chain.md
 # says what blocks and how to triage.
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
   schedule:
     - cron: "17 21 * * 1" # weekly, Tuesday 02:47 IST
 
@@ -40,6 +41,7 @@ jobs:
           path: |
             sbom.cdx.json
             audit.json
+          retention-days: 7
 
   secrets:
     runs-on: ubuntu-latest
@@ -54,18 +56,13 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_ENABLE_COMMENTS: "false"
 
-  codeql:
+  code-scan:
+    # Weekly and by hand, not per PR: a whole-repo scan takes a few minutes.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      security-events: write
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Report-only: findings go to the Security tab, nothing here blocks.
-      - uses: github/codeql-action/init@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
-        with:
-          languages: javascript-typescript
-          build-mode: none
-      - uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
-        with:
-          category: /language:javascript-typescript
+      # Semgrep's open rules for JavaScript, TypeScript, React, Node and JWT. Any error-level finding fails the run.
+      - run: pip install -q semgrep==1.190.0
+      - run: semgrep scan --metrics=off --error --severity ERROR --exclude='*.test.ts' --config p/javascript --config p/typescript --config p/react --config p/security-audit --config p/nodejs --config p/jwt .

@@ -171,7 +171,7 @@ jobs:
             playwright-report/
             test-results/
             e2e-results/
-          retention-days: 14
+          retention-days: 3
           if-no-files-found: warn
 
   # One result for the whole night, and fresh per-spec timings to refresh

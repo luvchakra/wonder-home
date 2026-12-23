@@ -51,7 +51,7 @@ Deleting a `packages/core` file also forces a full unit run, because `vitest rel
 A separate workflow, parallel to `ci.yml`, so it never lengthens the critical path (it is not part of the `ci` required check):
 - **dependencies**: `scripts/audit-gate.mjs` blocks on a new high or critical production advisory; the SBOM and audit report are uploaded.
 - **secrets**: gitleaks over the whole history, blocking. Fixtures that only look like secrets are listed by fingerprint in `.gitleaksignore` (one line per finding, checked by hand), so any new key still fails it.
-- **codeql**: JavaScript/TypeScript, report-only.
+- **code-scan**: Semgrep's open JavaScript, TypeScript, React, Node and JWT rules, weekly and by hand (Actions → Supply chain → Run workflow). An error-level finding fails it. It replaced CodeQL on 2026-12-23.
 
 Thresholds, triage and the baseline: `docs/security/supply-chain.md`.
 
