@@ -5,6 +5,7 @@
   "help.spec.ts": 47.4,
   "hometalk-composer.spec.ts": 30.2,
   "hometalk-talk-button.spec.ts": 93.1,
+  "household-roles.spec.ts": 200,
   "identity.spec.ts": 10.5,
   "install-banner.spec.ts": 12.5,
   "landing-new.spec.ts": 12.3,
@@ -14,5 +15,6 @@
   "screens.spec.ts": 886.2,
   "session.spec.ts": 7.2,
   "shell.spec.ts": 28.3,
-  "sign-out.spec.ts": 21.7
+  "sign-out.spec.ts": 21.7,
+  "speed-regressions.spec.ts": 120
 }

@@ -103,8 +103,9 @@ export async function listHomeSendItems(
   supabase: SupabaseClient,
   householdId: string,
   /** `touchedSince`: changed in any way since then, so a long-waiting or restored item still counts. */
-  options?: { status?: HomeSendStatus; since?: Date; touchedSince?: Date; limit?: number },
+  options?: { status?: HomeSendStatus; since?: Date; touchedSince?: Date; ids?: readonly string[]; limit?: number },
 ): Promise<HomeSendItem[]> {
+  if (options?.ids?.length === 0) return [];
   let query = supabase
     .from("home_send_items")
     .select(SELECT_COLUMNS)
@@ -112,6 +113,7 @@ export async function listHomeSendItems(
     .order("created_at", { ascending: false });
   if (options?.status) query = query.eq("status", options.status);
   if (options?.since) query = query.gte("created_at", options.since.toISOString());
+  if (options?.ids) query = query.in("id", [...options.ids]);
   if (options?.touchedSince) query = query.gte("updated_at", options.touchedSince.toISOString());
   if (options?.limit) query = query.limit(options.limit);
 

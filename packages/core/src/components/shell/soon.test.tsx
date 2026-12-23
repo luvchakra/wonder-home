@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ usePathname: () => "/home" }));
 
 const { NotificationsBell } = await import("./notifications-bell");
+const { ViewerAvatar } = await import("./viewer-menu-face");
+type Viewer = Parameters<typeof ViewerAvatar>[0]["viewer"];
 
 const words = (html: string) => html.replace(/<!--.*?-->|<script.*?<\/script>/g, "").replace(/<[^>]+>/g, "");
 
@@ -26,5 +28,15 @@ describe("a shell value the page doesn't wait for", () => {
     const drawn = async (unread: number) => words(await new Response(await renderToReadableStream(createElement(NotificationsBell, { unread }))).text());
     expect(await drawn(0)).toBe("Notifications");
     expect(await drawn(2)).toBe("Notifications, 2 unread");
+  });
+
+  it.each([
+    ["no photo", undefined],
+    ["a photo that could not be signed", Promise.resolve(null)],
+  ])("shows initials for %s, never a broken picture", async (_, avatarUrl) => {
+    const viewer = { displayName: "Asha Rao", roleLabel: "Admin", householdName: "Rao", avatarUrl } as Viewer;
+    const html = await new Response(await renderToReadableStream(createElement(ViewerAvatar, { viewer }))).text();
+    expect(html).not.toContain("<img");
+    expect(words(html)).toContain("AR");
   });
 });

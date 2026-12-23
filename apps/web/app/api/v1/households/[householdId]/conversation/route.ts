@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { requireUser } from "@wonderhome/core/api/auth";
+import { ApiError } from "@wonderhome/core/api/errors";
 import { supabaseIdempotencyStore } from "@wonderhome/core/api/idempotency";
 import { parseQuery } from "@wonderhome/core/api/query";
 import { defineRoute } from "@wonderhome/core/api/route";
@@ -68,7 +69,9 @@ export async function POST(request: Request, { params }: Params) {
       }
       return result;
     } catch (thrown) {
-      if ("utterance" in body) void recordChannelEvent(createAdminClient(), { channel: "web", householdId, outcome: "failed", latencyMs: Date.now() - startedAt });
+      // "Not found" is someone asking of a household they are not in: nothing is written about it.
+      const theirs = !(thrown instanceof ApiError && thrown.code === "not_found");
+      if (theirs && "utterance" in body) void recordChannelEvent(createAdminClient(), { channel: "web", householdId, outcome: "failed", latencyMs: Date.now() - startedAt });
       throw thrown;
     }
   })(request);

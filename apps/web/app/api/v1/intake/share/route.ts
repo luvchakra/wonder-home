@@ -38,7 +38,9 @@ function redirectTo(path: string, origin: string): NextResponse {
 
 export async function POST(request: Request): Promise<Response> {
   const { origin } = new URL(request.url);
-  const formData = await request.formData();
+  // Anybody can post here; a body that is not a form is a share that did not arrive.
+  const formData = await request.formData().catch(() => null);
+  if (!formData) return redirectTo("/home-send?shareError=upload", origin);
 
   // Only plain strings, each capped far above what the share sheet sends; anything else is dropped, not guessed at.
   const fields = shareFields.safeParse({ title: formData.get("title") ?? undefined, text: formData.get("text") ?? undefined, url: formData.get("url") ?? undefined });

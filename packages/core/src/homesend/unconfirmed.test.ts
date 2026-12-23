@@ -125,4 +125,21 @@ describe("an entry HomeSend added, and whether it is still being checked (the ow
     const rows: Row[] = [{ id: "a", household_id: "h1", intake_id: "i1" }];
     expect(await listHomeSendChanges(table(rows, false), "h1")).toMatchObject([{ id: "a", confirmationState: "confirmed", confidence: null }]);
   });
+
+  it("never lists another household's change, even when its item is asked for by id", async () => {
+    const rows: Row[] = [{ id: "theirs", household_id: "h2", intake_id: "i9" }];
+    expect(await listHomeSendChanges(table(rows), "h1", { intakeIds: ["i9"] })).toEqual([]);
+  });
+
+  it("throws on any other database error, and does not pass it off as an old database", async () => {
+    let reads = 0;
+    const failing = { from: () => { reads += 1; const b: Record<string, unknown> = new Proxy({}, { get: (_, name) => (name === "then" ? (ok: (v: unknown) => void) => ok({ data: null, error: { code: "57014" } }) : () => b) }); return b; } } as unknown as SupabaseClient;
+    await expect(listHomeSendChanges(failing, "h1")).rejects.toThrow("57014");
+    expect(reads).toBe(1);
+  });
+
+  it("reads a score that is not a number as no score, and an unknown state as confirmed", async () => {
+    const rows: Row[] = [{ id: "a", household_id: "h1", intake_id: "i1", confirmation_state: "something new", confidence: "not a number" }];
+    expect(await listHomeSendChanges(table(rows), "h1")).toMatchObject([{ confirmationState: "confirmed", confidence: null }]);
+  });
 });

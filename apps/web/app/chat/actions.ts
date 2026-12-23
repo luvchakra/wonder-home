@@ -124,11 +124,11 @@ export async function addChatPeopleAction(input: z.input<typeof addSchema>): Pro
 }
 
 export async function leaveChatAction(input: { threadId: string }): Promise<Result> {
-  const threadId = z.uuid().safeParse(input.threadId);
-  if (!threadId.success) return { error: "That chat could not be found." };
+  const parsed = z.object({ threadId: z.uuid() }).safeParse(input);
+  if (!parsed.success) return { error: "That chat could not be found." };
   try {
     const supabase = await createClient();
-    await leaveChat(supabase, threadId.data);
+    await leaveChat(supabase, parsed.data.threadId);
   } catch (thrown) {
     return { error: toErrorBody(thrown, "household").body.error.message };
   }

@@ -77,6 +77,26 @@ describe("14-050: when the offer is made", () => {
     expect(h.tables.conversation_messages).toHaveLength(1);
   });
 
+  it("OF-06b in the conversation already open, one question only, and never over a question waiting there", async () => {
+    const t = await translatorFor("en");
+    const ask = (h: ReturnType<typeof household>) => offerToFillDetails(h.client, h.client, { householdId: HOUSEHOLD, memberId: "adult-kunal", people: PEOPLE, t, now: NOW, openSessionId: "s-open" });
+    const quiet = household();
+    expect(await ask(quiet)).toMatchObject({ sessionId: "s-open" });
+    expect(await ask(quiet)).toBeNull();
+    expect(quiet.tables.conversation_messages).toHaveLength(1);
+    expect(quiet.tables.conversation_sessions).toHaveLength(0);
+
+    const busy = household();
+    busy.tables.conversation_messages!.push({ id: "q", household_id: HOUSEHOLD, session_id: "s-open", role: "assistant", content: "Which day?", created_at: recent(0), metadata: { mode: "clarify" } });
+    expect(await ask(busy)).toBeNull();
+    expect(busy.tables.conversation_messages).toHaveLength(1);
+
+    // A question waiting in another household's or another conversation is no reason to stay quiet here.
+    const elsewhere = household();
+    elsewhere.tables.conversation_messages!.push({ id: "q", household_id: "h-2", session_id: "s-open", role: "assistant", content: "?", created_at: recent(0), metadata: { mode: "clarify" } }, { id: "q2", household_id: HOUSEHOLD, session_id: "s-other", role: "assistant", content: "?", created_at: recent(0), metadata: { mode: "clarify" } });
+    expect(await ask(elsewhere)).toMatchObject({ sessionId: "s-open" });
+  });
+
   it("OF-07 says nothing when nothing is missing", async () => {
     const h = fakeSupabase({ home_send_items: [{ id: "i-oil", household_id: HOUSEHOLD, status: "classified", classified_kind: "grocery_item", extracted: { title: "Mustard oil", quantity: 2, unit: "l" }, understanding: { references: [] }, created_at: recent(1) }], conversation_sessions: [], conversation_messages: [] });
     expect(await offerToFillDetails(h.client, h.client, { householdId: HOUSEHOLD, memberId: "adult-kunal", people: PEOPLE, t: await translatorFor("en"), now: NOW })).toBeNull();
