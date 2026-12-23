@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatDate, isoDateIn, money } from "../context/format";
 import type { ContextViewer, HouseholdContextItem } from "../context/types";
 import { REGISTRY_READ, type DescribeWords, type RegistrySpec, type RegistryTable, type Row } from "./registry";
+import { dateTimeFormat } from "../lib/intl";
 
 /**
  * The household record index's generic describer (Phase 1). A table the
@@ -69,7 +70,7 @@ export function describeWords(timezone: string, names: ReadonlyMap<string, strin
       const at = asDate(value);
       if (!at) return null;
       if (dateOnly(value)) return formatDate(at, "UTC");
-      const local = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: timezone }).format(at);
+      const local = dateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: timezone }).format(at);
       return `${formatDate(at, timezone)}, ${clock(local)}`;
     },
     money: (minor, currency) => (typeof minor === "number" && Number.isFinite(minor) && typeof currency === "string" && currency ? money(minor, currency) : typeof minor === "string" && Number.isFinite(Number(minor)) && typeof currency === "string" ? money(Number(minor), currency) : null),

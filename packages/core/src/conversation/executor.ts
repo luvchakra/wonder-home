@@ -26,6 +26,7 @@ import { formatHourMinute, parseTimeOfDay, reminderMoment } from "./reminder-tim
 import { dayHalfOf } from "./time-of-day";
 import { dayOfReminderAt } from "../health/reminders";
 import { resolveDay } from "./temporal";
+import { dateTimeFormat } from "../lib/intl";
 
 /**
  * Carrying an understood request out (product-direction update §7: the
@@ -415,7 +416,7 @@ async function runIntent(intent: HouseholdIntent, context: ExecutionContext): Pr
       case "use_stock":
         return { ok: true, ...(await changeStockFromTalk(intent, context)) };
       case "mark_bought":
-        return { ok: true, ...(await markBoughtFromTalk(intent, { ...context, today: new Intl.DateTimeFormat("en-CA", { timeZone: context.timezone }).format(context.now ?? new Date()) })) };
+        return { ok: true, ...(await markBoughtFromTalk(intent, { ...context, today: dateTimeFormat("en-CA", { timeZone: context.timezone }).format(context.now ?? new Date()) })) };
       case "complete_school_item":
         return await markSchoolItemDone(intent, context);
       case "raise_service_request":
@@ -728,7 +729,7 @@ async function putOnCalendar(intent: HouseholdIntent, context: ExecutionContext)
 /** A stored instant as the household's own clock time. */
 function localClock(iso: string, timezone: string): { hour: number; minute: number } | null {
   try {
-    const parts = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: timezone }).formatToParts(new Date(iso));
+    const parts = dateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: timezone }).formatToParts(new Date(iso));
     const hour = Number(parts.find((part) => part.type === "hour")?.value);
     const minute = Number(parts.find((part) => part.type === "minute")?.value);
     return Number.isFinite(hour) && Number.isFinite(minute) ? { hour: hour % 24, minute } : null;
@@ -899,7 +900,7 @@ async function recordDatedThing(intent: HouseholdIntent, context: ExecutionConte
     context.members.map((member) => member.displayName),
   );
   if (!found) return null;
-  const local = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone: context.timezone, ...options }).format(moment.at);
+  const local = (options: Intl.DateTimeFormatOptions) => dateTimeFormat("en-GB", { timeZone: context.timezone, ...options }).format(moment.at);
   const time = typeof intent.parameters.time === "string" && intent.parameters.time.trim() ? moment.time : null;
   const sentence = datedThingSentence(found, local({ weekday: "long", day: "numeric", month: "long", year: "numeric" }), time);
   const filed = await fileWithHomeSend({ ...intent, action: "file_with_homesend", parameters: {}, utterance: sentence }, context).catch(() => null);
@@ -1237,7 +1238,7 @@ export function zonedTimeToUtcIso(isoDate: string, hour: number, minute: number,
 
 function timezoneOffsetMinutes(date: Date, timeZone: string): number {
   try {
-    const parts = new Intl.DateTimeFormat("en-US", {
+    const parts = dateTimeFormat("en-US", {
       timeZone,
       hour12: false,
       year: "numeric",
@@ -1272,14 +1273,14 @@ export function resolveWhen(when: string, now: Date, timezone: string): string |
 
 /** "7am" — a moment on the household's clock. */
 function formatClock(at: Date, timezone: string): string {
-  const parts = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "numeric", hourCycle: "h23", timeZone: timezone }).formatToParts(at);
+  const parts = dateTimeFormat("en-GB", { hour: "numeric", minute: "numeric", hourCycle: "h23", timeZone: timezone }).formatToParts(at);
   const hour = Number(parts.find((part) => part.type === "hour")?.value ?? "0");
   const minute = Number(parts.find((part) => part.type === "minute")?.value ?? "0");
   return formatHourMinute(hour, minute);
 }
 
 function describeDate(isoDate: string, when: string, timezone: string): string {
-  const label = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${isoDate}T12:00:00Z`));
+  const label = dateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${isoDate}T12:00:00Z`));
   const word = when.trim().toLowerCase();
   void timezone;
   return word === "today" || word === "tomorrow" ? `${word} (${label})` : `on ${label}`;

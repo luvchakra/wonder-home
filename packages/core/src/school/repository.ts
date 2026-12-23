@@ -6,7 +6,7 @@ import { ageBandFor, parseDateOfBirth } from "../identity/age";
 import { assessCommunication, type SchoolCommunication } from "./communications";
 import type { ExistingSchoolItemImport, SchoolItemsSyncPlan } from "./school-sync";
 import type { TranslatedSchoolItem } from "./connector";
-import { assessDeadline, childView, type SchoolItem, type SchoolItemKind, type SchoolItemStatus } from "./items";
+import { assessDeadline, childView, SCHOOL_ITEM_STATUSES, type SchoolItem, type SchoolItemKind, type SchoolItemStatus } from "./items";
 import { invalidatesContext } from "../context/invalidation";
 
 /**
@@ -21,30 +21,45 @@ import { invalidatesContext } from "../context/invalidation";
 
 type Row = Record<string, unknown>;
 
+const FINISHED: ReadonlySet<SchoolItemStatus> = new Set(["done", "submitted", "cancelled"]);
+
 export async function listSchoolItems(
   supabase: SupabaseClient,
   householdId: string,
-  options: { childMemberId?: string; id?: string; dueFrom?: Date; dueTo?: Date } = {},
+  options: { childMemberId?: string; id?: string; dueFrom?: Date; dueTo?: Date; finishedSince?: Date } = {},
 ): Promise<SchoolItem[]> {
-  let query = supabase
-    .from("school_items")
-    .select(
-      "id, child_member_id, kind, title, subject, detail, due_at, due_time_known, ends_at, estimated_minutes, estimate_source, status, completed_at, provider, external_id, updated_at",
-    )
-    .eq("household_id", householdId)
-    .order("due_at", { ascending: true, nullsFirst: false });
+  const read = async (statuses?: readonly SchoolItemStatus[], touchedSince?: Date): Promise<Row[]> => {
+    let query = supabase
+      .from("school_items")
+      .select(
+        "id, child_member_id, kind, title, subject, detail, due_at, due_time_known, ends_at, estimated_minutes, estimate_source, status, completed_at, provider, external_id, updated_at",
+      )
+      .eq("household_id", householdId)
+      .order("due_at", { ascending: true, nullsFirst: false });
 
-  if (options.childMemberId) query = query.eq("child_member_id", options.childMemberId);
-  // One row by id: a write path reading back the item it changes, not the whole history.
-  if (options.id) query = query.eq("id", options.id);
-  // A near-term window for a caller that shows only those days; without one, every item.
-  if (options.dueFrom) query = query.gte("due_at", options.dueFrom.toISOString());
-  if (options.dueTo) query = query.lte("due_at", options.dueTo.toISOString());
+    if (options.childMemberId) query = query.eq("child_member_id", options.childMemberId);
+    // One row by id: a write path reading back the item it changes, not the whole history.
+    if (options.id) query = query.eq("id", options.id);
+    // A near-term window for a caller that shows only those days; without one, every item.
+    if (options.dueFrom) query = query.gte("due_at", options.dueFrom.toISOString());
+    if (options.dueTo) query = query.lte("due_at", options.dueTo.toISOString());
+    if (statuses) query = query.in("status", [...statuses]);
+    if (touchedSince) query = query.gte("updated_at", touchedSince.toISOString());
 
-  const { data, error } = await query;
-  if (error) throw new Error(`listSchoolItems failed: ${error.code ?? "unknown"}`);
+    const { data, error } = await query;
+    if (error) throw new Error(`listSchoolItems failed: ${error.code ?? "unknown"}`);
+    return data ?? [];
+  };
 
-  return (data ?? []).map(toItem);
+  if (!options.finishedSince) return (await read()).map(toItem);
+
+  // Everything still open, whenever it is due, and finished work only from this day on: finished
+  // work only ever grows, and past the API's row cap it would push out what is due next.
+  const [open, finished] = await Promise.all([
+    read(SCHOOL_ITEM_STATUSES.filter((status) => !FINISHED.has(status))),
+    read([...FINISHED], options.finishedSince),
+  ]);
+  return [...open, ...finished].map(toItem).sort((a, b) => (a.dueAt?.getTime() ?? Infinity) - (b.dueAt?.getTime() ?? Infinity) || 0);
 }
 
 function toItem(row: Row): SchoolItem {
@@ -317,13 +332,13 @@ export type SchoolAgenda = {
 export async function schoolAgenda(
   supabase: SupabaseClient,
   householdId: string,
-  /** `items`: the whole `listSchoolItems` read, when a screen already has it. */
-  options: { now?: Date; items?: SchoolItem[] } = {},
+  /** `items`: the `listSchoolItems` read, when a screen already has it. `finishedSince`: how far back finished work is read, a year unless given. */
+  options: { now?: Date; items?: SchoolItem[]; finishedSince?: Date } = {},
 ): Promise<SchoolAgenda> {
   const now = options.now ?? new Date();
 
   const [items, communications, children] = await Promise.all([
-    options.items ?? listSchoolItems(supabase, householdId),
+    options.items ?? listSchoolItems(supabase, householdId, { finishedSince: options.finishedSince ?? new Date(now.getTime() - 365 * 86_400_000) }),
     listCommunications(supabase, householdId),
     supabase
       .from("household_members")

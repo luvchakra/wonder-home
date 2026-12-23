@@ -786,7 +786,7 @@ export async function undoHomeSendDocumentAction(_previous: RouteHomeItemState, 
     const supabase = await createClient();
     const membership = await requireMembership(supabase, parsed.data.householdId);
     const householdId = parsed.data.householdId;
-    const live = (await listHomeSendChanges(supabase, householdId)).filter((change) => change.intakeId === parsed.data.itemId && !change.undoneAt);
+    const live = (await listHomeSendChanges(supabase, householdId, { intakeIds: [parsed.data.itemId] })).filter((change) => !change.undoneAt);
     if (live.length === 0) return { error: "Nothing from this is left to undo." };
     let undone = 0;
     for (const change of live) {

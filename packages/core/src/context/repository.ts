@@ -242,9 +242,9 @@ const DOMAIN_ADAPTERS: readonly ContextAdapter[] = [
     label: "HomeSend",
     permitted: notChild,
     read: async (supabase, scope) => {
-      const [homeSendItems, homeSendChanges, notes] = await Promise.all([listHomeSendItems(supabase, scope.householdId), listHomeSendChanges(supabase, scope.householdId), listHouseholdNotes(supabase, scope.householdId)]);
+      const [homeSendItems, homeSendChanges, notes] = await Promise.all([listHomeSendItems(supabase, scope.householdId, { limit: 20 }), listHomeSendChanges(supabase, scope.householdId), listHouseholdNotes(supabase, scope.householdId)]);
       // Household notes (2026-11-14) are found when asked, however far back they arrived.
-      const recent = homeSendItems.slice(0, 20);
+      const recent = homeSendItems;
       const seen = new Set(recent.map((item) => item.id));
       return { homeSendItems: [...recent, ...notes.filter((note) => !seen.has(note.id))], homeSendChanges };
     },

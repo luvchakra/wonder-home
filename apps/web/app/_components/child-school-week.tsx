@@ -9,6 +9,7 @@ import { IconTile } from "@wonderhome/core/ui/icon-tile";
 
 import { formatDate } from "../_lib/session";
 import { ExamSheet, PaperSheet, PeriodSheet, RemoveSchoolRecord, type SchoolWeekWords } from "../school/school-week-sheets";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 /**
  * A child's school timetable and exams (story 08-015), on Kids & School.
@@ -46,7 +47,7 @@ export function ChildSchoolWeek({
   language: string;
 }) {
   const t = requestT();
-  const clock = new Intl.DateTimeFormat(language, { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
+  const clock = dateTimeFormat(language, { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
   const clockOf = (time: string) => clock.format(Date.UTC(2026, 0, 1, Number(time.slice(0, 2)), Number(time.slice(3, 5))));
   const span = (starts: string | null, ends: string | null) => (starts ? (ends ? `${clockOf(starts)} – ${clockOf(ends)}` : clockOf(starts)) : null);
   const dateWord = (dateKey: string) => formatDate(timezone, new Date(`${dateKey}T12:00:00Z`), "long");

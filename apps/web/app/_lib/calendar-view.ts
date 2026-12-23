@@ -2,6 +2,7 @@ import { localMoment, partsOf, shiftDate, type CalendarView } from "@wonderhome/
 import type { CalendarEntry } from "@wonderhome/core/calendar/projection";
 import type { Translate } from "@wonderhome/core/i18n/translate";
 import type { CalendarEntryRowProps } from "@wonderhome/core/ui/calendar-entry";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 /**
  * Turning calendar entries into the words a screen shows (story 12-009), in
@@ -35,9 +36,9 @@ export function dateWords(locale: string): DateWords {
   const at = (dateKey: string) => new Date(`${dateKey}T12:00:00Z`);
   const fmt = (options: Intl.DateTimeFormatOptions) => {
     try {
-      return new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" });
+      return dateTimeFormat(locale, { ...options, timeZone: "UTC" });
     } catch {
-      return new Intl.DateTimeFormat("en", { ...options, timeZone: "UTC" });
+      return dateTimeFormat("en", { ...options, timeZone: "UTC" });
     }
   };
   const monthYear = fmt({ month: "long", year: "numeric" });

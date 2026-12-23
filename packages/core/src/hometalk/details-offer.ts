@@ -41,20 +41,26 @@ export function mayOffer(latest: readonly Said[], now: Date): boolean {
 export async function offerToFillDetails(
   client: SupabaseClient,
   admin: SupabaseClient,
-  input: { householdId: string; memberId: string; people: readonly IntakePerson[]; t: Translate; now: Date },
+  input: { householdId: string; memberId: string; people: readonly IntakePerson[]; t: Translate; now: Date; /** The member's open session, when the caller has just read it: its messages are then read alongside the items. */ openSessionId?: string | null },
 ): Promise<{ text: string; sessionId: string; messageId: string; at: string; choices: HomeTalkChoices | null } | null> {
   try {
-    const waiting = await waitingForDetails(client, { householdId: input.householdId, people: input.people, now: input.now });
+    const latest = async (session: string): Promise<Said[]> => {
+      const { data } = await admin
+        .from("conversation_messages")
+        .select("role, created_at, metadata")
+        .eq("household_id", input.householdId)
+        .eq("session_id", session)
+        .order("created_at", { ascending: false })
+        .limit(20);
+      return (data ?? []) as Said[];
+    };
+    const [waiting, known] = await Promise.all([
+      waitingForDetails(client, { householdId: input.householdId, people: input.people, now: input.now }),
+      input.openSessionId ? latest(input.openSessionId) : null,
+    ]);
     if (waiting.length === 0) return null;
-    const sessionId = await openSession(admin, { householdId: input.householdId, memberId: input.memberId, channel: "text" });
-    const { data } = await admin
-      .from("conversation_messages")
-      .select("role, created_at, metadata")
-      .eq("household_id", input.householdId)
-      .eq("session_id", sessionId)
-      .order("created_at", { ascending: false })
-      .limit(20);
-    if (!mayOffer((data ?? []) as Said[], input.now)) return null;
+    const sessionId = input.openSessionId ?? (await openSession(admin, { householdId: input.householdId, memberId: input.memberId, channel: "text" }));
+    if (!mayOffer(known ?? (await latest(sessionId)), input.now)) return null;
     const titles = titlesFor(waiting, input.t("homesend.offer.and"));
     const text = titles
       ? input.t("homesend.offer.ask", { count: waiting.length, titles })

@@ -1,5 +1,6 @@
 import type { HomeAssessment } from "../home/assessment";
 import { linkTo } from "./reply-format";
+import { dateTimeFormat } from "../lib/intl";
 
 /**
  * The answer to "what's going on in my home?" (product-direction update §7:
@@ -80,7 +81,7 @@ function describeEvents(events: StatusFacts["events"], when: string, timezone?: 
   const label = when === "today" || when === "tonight" ? "Today" : when === "tomorrow" ? "Tomorrow" : `For ${when}`;
   if (live.length === 0) return `${label}, nothing is on the family calendar.`;
 
-  const formatter = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: timezone });
+  const formatter = dateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: timezone });
   const listed = live.slice(0, MAX_LISTED).map((event) => `${event.title} at ${formatter.format(event.startsAt).replace(/\s?(am|pm)/i, (m) => m.trim())}`);
   const rest = live.length - listed.length;
   return `${label}: ${listed.join(", ")}${rest > 0 ? `, and ${rest} more` : ""} — see ${linkTo("/family", "Family")}.`;

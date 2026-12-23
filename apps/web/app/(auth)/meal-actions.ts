@@ -47,6 +47,7 @@ import { copyLastWeek, shiftDay, weekDays, weekStartOf } from "@wonderhome/core/
 
 import type { ActionState } from "./actions";
 import { deletePhoto, postedPhoto, storePhoto, wantsPhotoRemoved } from "../_lib/photos";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 /**
  * Planning a meal by hand — the manual half of "Plan with AI", which had no
@@ -202,7 +203,7 @@ export async function copyLastWeekAction(input: { householdId: string; week: str
     const membership = await requireMembership(supabase, parsed.data.householdId);
     const householdId = parsed.data.householdId;
     const start = weekStartOf(parsed.data.week);
-    const today = new Intl.DateTimeFormat("en-CA", { timeZone: membership.household.timezone }).format(new Date());
+    const today = dateTimeFormat("en-CA", { timeZone: membership.household.timezone }).format(new Date());
     const [previous, current] = await Promise.all([
       listMeals(supabase, householdId, { from: shiftDay(start, -7), to: shiftDay(start, -1) }),
       listMeals(supabase, householdId, { from: start, to: weekDays(start).at(-1)! }),

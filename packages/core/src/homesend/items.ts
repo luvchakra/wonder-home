@@ -1,5 +1,6 @@
 import type { IntakeChangeReceipt } from "./apply";
 import type { IntakeUnderstanding } from "../homebrain/intake-api";
+import { dateTimeFormat } from "../lib/intl";
 
 /**
  * HomeSend as WonderHome models it (Phase C).
@@ -228,7 +229,7 @@ export const RETRY_CAP = 5;
 export function daysBetween(from: Date, to: Date, timeZone: string): number {
   const day = (at: Date) => {
     try {
-      return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
+      return dateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
     } catch {
       return at.toISOString().slice(0, 10);
     }

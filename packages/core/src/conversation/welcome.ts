@@ -1,5 +1,6 @@
 import type { Translate, TranslationKey } from "../i18n/translate";
 import type { Memory } from "./memory";
+import { listFormat } from "../lib/intl";
 
 /**
  * HomeTalk's welcome (task: the conversation after family setup is done).
@@ -28,7 +29,7 @@ export type WelcomeHousehold = {
 /** "Asmi, Manan and Kunal", in the reader's language. */
 export function listOf(names: readonly string[], language: string): string {
   try {
-    return new Intl.ListFormat(language, { type: "conjunction", style: "long" }).format(names);
+    return listFormat(language, { type: "conjunction", style: "long" }).format(names);
   } catch {
     return names.join(", ");
   }

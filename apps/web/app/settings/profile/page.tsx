@@ -207,7 +207,7 @@ export default async function ProfilePage() {
               }}
             />
           ) : (
-            <Avatar name={view.displayName} size="xl" imageUrl={viewer.avatarUrl ?? undefined} />
+            <Avatar name={view.displayName} size="xl" imageUrl={(await viewer.avatarUrl) ?? undefined} />
           )}
           <PrivacyNote line={t("privacyNote.line")} more={t("privacyNote.more")} />
         </CollapsibleSection>

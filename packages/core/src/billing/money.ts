@@ -1,3 +1,5 @@
+import { numberFormat } from "../lib/intl";
+
 /**
  * Money at the provider boundary (story 20-009, CLAUDE.md rule 22).
  *
@@ -31,5 +33,5 @@ export function fromMinorUnits(minor: number, currency: string): number {
 /** "₹299.00", "$7.00" — the household's own locale decides separators. */
 export function formatMoney(amount: number, currency: string, locale = "en-IN"): string {
   const exponent = currencyExponent(currency);
-  return new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: exponent, maximumFractionDigits: exponent }).format(amount);
+  return numberFormat(locale, { style: "currency", currency, minimumFractionDigits: exponent, maximumFractionDigits: exponent }).format(amount);
 }

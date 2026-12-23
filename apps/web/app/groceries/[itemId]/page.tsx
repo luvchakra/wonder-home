@@ -38,6 +38,7 @@ import {
   StopTracking,
   UseByForm,
 } from "./item-controls";
+import { numberFormat } from "@wonderhome/core/lib/intl";
 
 export const metadata = { title: "Grocery item" };
 export const dynamic = "force-dynamic";
@@ -76,11 +77,20 @@ export default async function GroceryItemPage({
     back,
   };
 
+  // The item and everything its page shows are read alongside the plan check,
+  // through this person's own access; nothing read is shown if the plan says no.
+  const reads = /^[0-9a-f-]{36}$/i.test(itemId)
+    ? Promise.all([
+        getGroceryItem(supabase, householdId, itemId).catch(() => null),
+        listPurchases(supabase, householdId, { consumableId: itemId, limit: 5 }).catch(() => []),
+        stockHistory(supabase, householdId, itemId, 8).catch(() => []),
+        listConsumables(supabase, householdId).catch(() => []),
+        // Added by HomeSend and still being checked (14-062): "Checking" beside its status.
+        unconfirmedEntityIds(supabase, householdId).catch(() => new Set<string>()),
+      ])
+    : null;
   const entitlement = await may(supabase, householdId, "groceries.core");
-  const item =
-    entitlement.allowed && /^[0-9a-f-]{36}$/i.test(itemId)
-      ? await getGroceryItem(supabase, householdId, itemId).catch(() => null)
-      : null;
+  const [item, purchases, history, all, checkingIds] = (entitlement.allowed ? await reads : null) ?? [null, [], [], [], new Set<string>()];
   if (!item) {
     return (
       <AppShell {...shell} title={t("nav.item.groceries")}>
@@ -95,16 +105,6 @@ export default async function GroceryItemPage({
   }
 
   const words = groceryWords(t, viewer.language);
-  const [purchases, history, all, checkingIds] = await Promise.all([
-    listPurchases(supabase, householdId, {
-      consumableId: item.id,
-      limit: 5,
-    }).catch(() => []),
-    stockHistory(supabase, householdId, item.id, 8).catch(() => []),
-    listConsumables(supabase, householdId).catch(() => []),
-    // Added by HomeSend and still being checked (14-062): "Checking" beside its status.
-    unconfirmedEntityIds(supabase, householdId).catch(() => new Set<string>()),
-  ]);
   const raw = all.find((entry) => entry.id === item.id);
   const adult = membership.memberType === "adult";
   const status = stockStatus(item);
@@ -127,7 +127,7 @@ export default async function GroceryItemPage({
     const ifct = source === "ifct" ? catalog.ifct : null;
     const usda = source === "usda" ? catalog.usda : null;
     if (!basis) return null;
-    const number = new Intl.NumberFormat(viewer.language, { maximumFractionDigits: 1 });
+    const number = numberFormat(viewer.language, { maximumFractionDigits: 1 });
     const rows = NUTRIENT_KEYS.flatMap((key) => {
       const value = nutrients[key];
       if (value === undefined) return [];

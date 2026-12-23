@@ -88,8 +88,28 @@ export default async function FamilyPage() {
   const timezone = membership.household.timezone;
   const now = new Date();
 
-  const [members, entitlement, familyRead, integrations, pets, enrolments, emails, offices, phones, contacts, relationships, whereabouts, knownPlaces, responsibilityRows, helperReads] = await Promise.all([
-    listMembers(supabase, householdId, membership.household.ownerMemberId).catch(() => []),
+  const admin = isHouseholdAdmin(membership);
+  const membersRead = listMembers(supabase, householdId, membership.household.ownerMemberId).catch(() => []);
+  // What is only about the children waits for who they are, and for nothing else.
+  const childrenRead = membersRead.then((rows) => rows.filter((member) => member.memberType === "child").map((member) => member.id));
+  // A child's quiet hours (story 27-015): an Admin, or the child's own guardian, sees and sets them.
+  const quietRead = childrenRead.then(async (childIds) => {
+    if (childIds.length === 0) return [{ data: [] }, { data: [] }] as const;
+    const quietAdmin = createAdminClient();
+    return Promise.all([
+      admin
+        ? { data: [] as { child_member_id: string }[] }
+        : quietAdmin.from("member_guardians").select("child_member_id").eq("household_id", householdId).eq("guardian_member_id", membership.memberId).in("child_member_id", childIds),
+      quietAdmin.from("notification_preferences").select("member_id, quiet_from, quiet_until, quiet_from_minute, quiet_until_minute").eq("household_id", householdId).eq("channel", "in_app").in("member_id", childIds),
+    ]);
+  }).catch(() => [{ data: [] }, { data: [] }] as const);
+  // Kids Trivia (08-034): read as the viewer, so RLS gives each child's only to their guardians and the Admins.
+  const triviaRead = childrenRead
+    .then((childIds) => (childIds.length > 0 && membership.memberType !== "child" ? loadGuardianTrivia(supabase, householdId, childIds) : new Map<string, GuardianTrivia>()))
+    .catch(() => new Map<string, GuardianTrivia>());
+
+  const [members, entitlement, familyRead, integrations, pets, enrolments, emails, offices, phones, contacts, relationships, whereabouts, knownPlaces, responsibilityRows, helperReads, invitations, guardianLinks, [guardedRows, quietRows], triviaOf] = await Promise.all([
+    membersRead,
     may(supabase, householdId, "family.events"),
     // Every upcoming event and what needs a person, read once and alongside
     // the plan check; shown only when the plan includes family events.
@@ -114,29 +134,15 @@ export default async function FamilyPage() {
     readResponsibilities(supabase, householdId).catch(() => []),
     // The three tables the Househelper screen reads, so "Expected today" means the same thing there.
     readHelperAvailability(supabase, householdId, now.toISOString().slice(0, 10)),
+    // What an Admin needs to add and relate people: pending invitations and the guardian links suggestions come from.
+    admin ? listInvitations(supabase, householdId).catch(() => []) : [],
+    admin ? listGuardianLinks(supabase, householdId).catch(() => []) : [],
+    quietRead,
+    triviaRead,
   ]);
   const [, helperWindows, helperExceptions] = helperReads;
   const todayIso = now.toISOString().slice(0, 10);
-  const admin = isHouseholdAdmin(membership);
-  // What an Admin needs to add and relate people: pending invitations and the guardian links suggestions come from.
-  const [invitations, guardianLinks] = admin
-    ? await Promise.all([listInvitations(supabase, householdId).catch(() => []), listGuardianLinks(supabase, householdId).catch(() => [])])
-    : [[], []];
-  // A child's quiet hours (story 27-015): an Admin, or the child's own guardian, sees and sets them.
-  const childIds = members.filter((member) => member.memberType === "child").map((member) => member.id);
-  const isAdminViewer = isHouseholdAdmin(membership);
-  const quietAdmin = childIds.length > 0 ? createAdminClient() : null;
-  // Kids Trivia (08-034): read as the viewer, so RLS gives each child's only to their guardians and the Admins.
-  const triviaRead = childIds.length > 0 && membership.memberType !== "child" ? loadGuardianTrivia(supabase, householdId, childIds).catch(() => new Map<string, GuardianTrivia>()) : Promise.resolve(new Map<string, GuardianTrivia>());
-  const [guardedRows, quietRows] = quietAdmin
-    ? await Promise.all([
-        isAdminViewer
-          ? Promise.resolve({ data: [] as { child_member_id: string }[] })
-          : quietAdmin.from("member_guardians").select("child_member_id").eq("household_id", householdId).eq("guardian_member_id", membership.memberId).in("child_member_id", childIds),
-        quietAdmin.from("notification_preferences").select("member_id, quiet_from, quiet_until, quiet_from_minute, quiet_until_minute").eq("household_id", householdId).eq("channel", "in_app").in("member_id", childIds),
-      ]).catch(() => [{ data: [] }, { data: [] }] as const)
-    : [{ data: [] }, { data: [] }];
-  const triviaOf = await triviaRead;
+  const isAdminViewer = admin;
   const guarded = new Set(((guardedRows.data ?? []) as { child_member_id: string }[]).map((row) => row.child_member_id));
   const quietOf = new Map(((quietRows.data ?? []) as { member_id: string; quiet_from: number | null; quiet_until: number | null; quiet_from_minute: number | null; quiet_until_minute: number | null }[]).map((row) => [row.member_id, row]));
   const todayKey = localMoment(now, timezone).dateKey;

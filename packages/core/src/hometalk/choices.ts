@@ -6,6 +6,7 @@ import type { NamedItem } from "../commerce/catalog";
 import type { DetailField } from "../homebrain/intake/completeness";
 import type { HomeSendKind } from "../homesend/items";
 import type { Translate } from "../i18n/translate";
+import { dateTimeFormat } from "../lib/intl";
 
 /**
  * Answers to pick, under HomeTalk's question (design principle 20, the owner
@@ -207,9 +208,9 @@ function dayChoices(context: ChoiceContext, direction: "ahead" | "past"): HomeTa
 
 function weekdayIn(now: Date, timezone: string): string {
   try {
-    return new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: timezone }).format(now);
+    return dateTimeFormat("en-US", { weekday: "long", timeZone: timezone }).format(now);
   } catch {
-    return new Intl.DateTimeFormat("en-US", { weekday: "long" }).format(now);
+    return dateTimeFormat("en-US", { weekday: "long" }).format(now);
   }
 }
 

@@ -1,4 +1,5 @@
 import { parseReply } from "./reply-format";
+import { listFormat } from "../lib/intl";
 
 /**
  * A reply as a person would say it out loud.
@@ -162,7 +163,7 @@ export function spokenSummary(text: string, options: { language?: string; tail?:
   const left = heads.length - named.length;
   let list: string;
   try {
-    list = new Intl.ListFormat(options.language ?? "en", { style: "long", type: "conjunction" }).format(left > 0 && options.more ? [...named, options.more(left)] : named);
+    list = listFormat(options.language ?? "en", { style: "long", type: "conjunction" }).format(left > 0 && options.more ? [...named, options.more(left)] : named);
   } catch {
     list = named.join(", ");
   }

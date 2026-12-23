@@ -6,6 +6,7 @@ import { formatMoney } from "./money";
 import { findPlanPrice, providerPlansFor, yearlySavingPercent, type PlanPrice } from "./prices";
 import type { BillingInterval, PaymentProviderName, PaymentStatus } from "./provider";
 import { billingProviderNamed, billingProvidersFromEnv, routingConfigFromEnv, selectPaymentProvider } from "./router";
+import { numberFormat } from "../lib/intl";
 
 /**
  * The household's side of billing (story 20-010): what a plan costs here, what
@@ -28,7 +29,7 @@ export const DEFAULT_PRICE_CURRENCY = "INR";
 /** An amount as a household reads it: whole rupees without ".00", paise when there are any. */
 export function formatPrice(amount: number, currency: string, locale = "en-IN"): string {
   if (Number.isInteger(amount)) {
-    return new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount);
+    return numberFormat(locale, { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount);
   }
   return formatMoney(amount, currency, locale);
 }

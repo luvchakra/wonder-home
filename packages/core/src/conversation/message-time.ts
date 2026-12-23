@@ -1,3 +1,5 @@
+import { dateTimeFormat } from "../lib/intl";
+
 /**
  * When a HomeTalk message was said, the way a messaging app shows it: the
  * time inside each bubble, and a date between the days (Today, Yesterday,
@@ -12,7 +14,7 @@
 /** A zone Intl can use. A household's is validated when it is set; this only keeps a bad one from breaking the page. */
 function zone(timeZone: string): string {
   try {
-    new Intl.DateTimeFormat("en-US", { timeZone });
+    dateTimeFormat("en-US", { timeZone });
     return timeZone;
   } catch {
     return "UTC";
@@ -20,7 +22,7 @@ function zone(timeZone: string): string {
 }
 
 function parts(at: Date, timeZone: string): { year: number; month: number; day: number } {
-  const formatted = new Intl.DateTimeFormat("en-CA", { timeZone: zone(timeZone), year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
+  const formatted = dateTimeFormat("en-CA", { timeZone: zone(timeZone), year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
   const [year, month, day] = formatted.split("-").map(Number);
   return { year: year!, month: month!, day: day! };
 }
@@ -35,7 +37,7 @@ export type MessageTimeStyle = { locale?: string; hour12?: boolean; today?: stri
 function locale(style?: MessageTimeStyle): string {
   const wanted = style?.locale ?? "en-US";
   try {
-    new Intl.DateTimeFormat(wanted);
+    dateTimeFormat(wanted);
     return wanted;
   } catch {
     return "en-US";
@@ -44,7 +46,7 @@ function locale(style?: MessageTimeStyle): string {
 
 /** "4:07 PM". */
 export function messageTime(at: Date, timeZone: string, style?: MessageTimeStyle): string {
-  return new Intl.DateTimeFormat(locale(style), { timeZone: zone(timeZone), hour: "numeric", minute: "2-digit", hour12: style?.hour12 ?? true }).format(at);
+  return dateTimeFormat(locale(style), { timeZone: zone(timeZone), hour: "numeric", minute: "2-digit", hour12: style?.hour12 ?? true }).format(at);
 }
 
 /** The local day a message belongs to, as `YYYY-MM-DD`: what decides where a date divider goes. */
@@ -63,5 +65,5 @@ export function messageDayLabel(at: Date, timeZone: string, now: Date = new Date
   const { year, month, day: date } = parts(now, timeZone);
   const yesterday = new Date(Date.UTC(year, month - 1, date - 1));
   if (day === yesterday.toISOString().slice(0, 10)) return style?.yesterday ?? "Yesterday";
-  return new Intl.DateTimeFormat(locale(style), { timeZone: zone(timeZone), month: "long", day: "numeric", year: "numeric" }).format(at);
+  return dateTimeFormat(locale(style), { timeZone: zone(timeZone), month: "long", day: "numeric", year: "numeric" }).format(at);
 }

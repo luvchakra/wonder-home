@@ -13,6 +13,7 @@ import { Field } from "@wonderhome/core/ui/field";
 
 import { receiptContextAction } from "../(auth)/home-send-actions";
 import { fillIn, type HomeSendReviewLabels } from "../_lib/homesend-labels";
+import { pluralRules } from "@wonderhome/core/lib/intl";
 
 type ReceiptLabels = HomeSendReviewLabels["receipt"];
 
@@ -175,7 +176,7 @@ function ReceiptLineRow({
   const plan = receiptStockLine({ quantity: Number(line.quantity) || null, unit: line.unit || null }, item, purchasedOn);
   const stock = plan.addable && (line.stock ?? plan.addByDefault);
   const clear = plan.clearable && (line.clear ?? true);
-  const plural = new Intl.PluralRules(labels.language);
+  const plural = pluralRules(labels.language);
   const say = (amount: Amount) =>
     formatAmount(amount, labels.language, (unit, quantity) => labels.unitWords[unit]?.[plural.select(quantity)] ?? labels.unitWords[unit]?.other ?? unit);
   return (

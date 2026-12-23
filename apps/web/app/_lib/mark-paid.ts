@@ -4,13 +4,14 @@ import { PAID_WITH, type PaidWith } from "@wonderhome/core/finance/part-payment"
 import type { Translate } from "@wonderhome/core/i18n/translate";
 
 import type { MarkPaidLabels } from "../_components/mark-bill-paid-button";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 /** What a bill row needs to offer "Mark paid": the words, the household's today and its currency. */
 export function markPaidProps(t: Translate, input: { householdId: string; timezone: string; currency: string; now?: Date }) {
   const key = (name: Exclude<keyof MarkPaidLabels, "methods">) => t(`bills.markPaid.${name}` as const);
   return {
     householdId: input.householdId,
-    today: new Intl.DateTimeFormat("en-CA", { timeZone: input.timezone }).format(input.now ?? new Date()),
+    today: dateTimeFormat("en-CA", { timeZone: input.timezone }).format(input.now ?? new Date()),
     currency: input.currency,
     exponent: currencyExponent(input.currency),
     labels: {

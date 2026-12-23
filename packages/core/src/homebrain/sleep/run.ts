@@ -18,6 +18,7 @@ import { createSleepModel, type SleepModel } from "./sleep-model";
 import { cosine } from "./similarity";
 import { verifyHousehold, type NeedsSink } from "../verify-night-run";
 import { defaultNeedsSink } from "../needs-sink";
+import { dateTimeFormat } from "../../lib/intl";
 
 /**
  * One household's night (HomeBrain Sleep): read everything it remembers,
@@ -384,7 +385,7 @@ export async function sleepHousehold(
 export const SLEEP_HOURS = { from: 2, to: 5 };
 
 export function hourIn(now: Date, timezone: string): number {
-  const hour = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: timezone }).format(now);
+  const hour = dateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: timezone }).format(now);
   return Number(hour);
 }
 

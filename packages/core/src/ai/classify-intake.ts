@@ -14,6 +14,7 @@ import { anthropicClient, geminiClient, openaiClient } from "./provider-clients"
 import { fenceUntrusted, UNTRUSTED_CONTENT_RULE } from "../homebrain/intake/injection";
 import { isoDateIn } from "../context/format";
 import { resolveDay, TEMPORAL_PHRASE } from "../conversation/temporal";
+import { dateTimeFormat } from "../lib/intl";
 
 /**
  * HomeSend's classifier (Phase C): reading a photo, file or pasted forward
@@ -1080,7 +1081,7 @@ function isoDate(year: number, month: number, day: number): string | null {
 }
 
 function localToday(options: { timezone: string; now: Date }): string {
-  return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: options.timezone }).format(options.now);
+  return dateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: options.timezone }).format(options.now);
 }
 
 function daysBetween(from: string, to: string): number {

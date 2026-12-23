@@ -1,3 +1,5 @@
+import { numberFormat } from "../lib/intl";
+
 /**
  * Units for groceries (Groceries Phase 1, design/GROCERIES-PANTRY-HOMETALK-PHASE0.md §4.1).
  *
@@ -254,7 +256,7 @@ export function formatAmount(
   countWord?: (unit: string, quantity: number) => string,
 ): string {
   const shown = displayAmount(amount);
-  const number = new Intl.NumberFormat(locale, {
+  const number = numberFormat(locale, {
     maximumFractionDigits: 3,
   }).format(shown.quantity);
   const symbol = SYMBOLS[shown.unit];

@@ -166,7 +166,9 @@ async function claimReconcile(admin: SupabaseClient, householdId: string, now: D
     .update({ reconciled_at: now.toISOString() })
     .eq("household_id", householdId)
     .or(reconcileClaimFilter(now))
-    .select("household_id");
+    // The filtered columns are asked for too: PostgREST 12.2.8 answers 42703 to an
+    // update with an `or` on a column its select leaves out, so no pass would run.
+    .select("household_id, reconciled_at, next_due_at");
   if (updateError) return false;
   if (updated && updated.length > 0) return true;
 

@@ -91,23 +91,24 @@ export async function buildSession(
   supabase: SupabaseClient,
   membership: HouseholdMembership,
 ): Promise<Session> {
-  // Everything the shell needs beyond the membership, in one wave: the unread
-  // dot, the first-seen mark, the reader's words and their own photo. None is
-  // worth failing the page for: a slow or failed count leaves the dot off, a
-  // missing photo leaves the initials.
+  // What only the header shows is started here and never waited for: the
+  // unread dot, the person's photo and the staff link go to the shell as
+  // promises, and it fills them in as they arrive (`shell/soon.ts`), so the
+  // page's own reads start one round trip sooner. None is worth failing the
+  // page for: a failed count leaves the dot off, a missing photo the initials.
+  const unread = countUnread(supabase, membership.memberId, membership.household.id).catch(() => 0);
+  const avatarUrl = membership.avatarPath ? ownAvatarUrl(supabase, membership.avatarPath) : null;
+  // Platform staff get one more row in the avatar menu; everyone else gets nothing about it.
+  const staff = isPlatformStaff().catch(() => false);
   const preferences = preferencesOf(membership.locale, membership.household.timezone);
   const isChild = membership.memberType === "child";
-  const [unread, , t, avatarUrl, stars, chatOn, staff, signedIn] = await Promise.all([
-    countUnread(supabase, membership.memberId, membership.household.id).catch(() => 0),
+  const [, t, stars, chatOn, signedIn] = await Promise.all([
     markFirstSeen(supabase, membership),
     translatorFor(preferences.language),
-    ownAvatarUrl(supabase, membership.avatarPath ?? null),
     // A child's stars, counted from what they did (story 08-017); only ever read for a child.
     isChild ? childStarCount(supabase, membership.household.id, membership.memberId).catch(() => 0) : Promise.resolve(0),
     // Chat is offered only once its tables are on this database (story 12-015).
     chatReady(supabase).catch(() => false),
-    // Platform staff get one more row in the avatar menu; everyone else gets nothing about it.
-    isPlatformStaff().catch(() => false),
     // The sign-in email, for the avatar menu's header; cached per request, so no extra call.
     getVerifiedUser().catch(() => null),
   ]);
@@ -146,7 +147,7 @@ export async function buildSession(
       language: preferences.language,
       dir: preferences.dir,
       labels,
-      ...(staff ? { platformAdmin: { href: "/platform-admin", label: t("nav.platformAdmin") } } : {}),
+      platformAdmin: staff.then((is) => (is ? { href: "/platform-admin", label: t("nav.platformAdmin") } : null)),
       ...(isChild ? { audience: "child" as const, stars: { count: stars, label: t("kids.stars.header", { count: stars }) } } : {}),
     },
     chatOn,

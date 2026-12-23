@@ -1,5 +1,6 @@
 import { describe as featureLabel } from "./entitlements";
 import { formatMoney } from "./money";
+import { numberFormat } from "../lib/intl";
 
 /**
  * The pure half of plan editing: validation, the badge, the sentences about
@@ -11,7 +12,7 @@ import { formatMoney } from "./money";
 /** "₹299", "₹349.50" — whole amounts without the paise, like the member plan page. */
 export function formatPlanPrice(amount: number, currency = "INR"): string {
   return Number.isInteger(amount)
-    ? new Intl.NumberFormat("en-IN", { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount)
+    ? numberFormat("en-IN", { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount)
     : formatMoney(amount, currency);
 }
 

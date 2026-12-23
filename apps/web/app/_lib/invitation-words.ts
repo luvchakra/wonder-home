@@ -2,6 +2,7 @@ import type { InvitedEvent } from "@wonderhome/core/family/event-detail";
 import { intlLocale } from "@wonderhome/core/i18n/preferences";
 import type { Translate } from "@wonderhome/core/i18n/translate";
 import type { InvitationCardWords } from "@wonderhome/core/ui/invitation-card";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 /**
  * Everything an invitation says, in one reader's language — the page a guest
@@ -16,12 +17,12 @@ export function invitationWords(t: Translate, language: string, invited: Invited
   const zone = invited.timezone;
   // Written the household's way ("9 December" in India), in the reader's language.
   const locale = invited.region && /^[A-Z]{2}$/.test(invited.region) ? intlLocale({ language: language as never, region: invited.region as never }) : language;
-  const year = (at: Date) => new Intl.DateTimeFormat("en", { timeZone: zone, year: "numeric" }).format(at);
+  const year = (at: Date) => dateTimeFormat("en", { timeZone: zone, year: "numeric" }).format(at);
   const withYear = year(invited.startsAt) !== year(now);
-  const dayFormat = new Intl.DateTimeFormat(locale, { timeZone: zone, weekday: "long", day: "numeric", month: "long", ...(withYear ? { year: "numeric" } : {}) });
-  const timeFormat = new Intl.DateTimeFormat(locale, { timeZone: zone, hour: "numeric", minute: "2-digit" });
+  const dayFormat = dateTimeFormat(locale, { timeZone: zone, weekday: "long", day: "numeric", month: "long", ...(withYear ? { year: "numeric" } : {}) });
+  const timeFormat = dateTimeFormat(locale, { timeZone: zone, hour: "numeric", minute: "2-digit" });
   const lastMoment = invited.allDay ? new Date(invited.endsAt.getTime() - 1) : invited.endsAt;
-  const sameDay = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" });
+  const sameDay = dateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" });
   const oneDay = sameDay.format(invited.startsAt) === sameDay.format(lastMoment);
 
   const day = oneDay ? dayFormat.format(invited.startsAt) : dayFormat.formatRange(invited.startsAt, lastMoment);

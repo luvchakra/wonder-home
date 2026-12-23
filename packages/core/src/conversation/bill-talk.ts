@@ -11,6 +11,7 @@ import {
 import { confirmByAction } from "../homesend/changes";
 import type { HouseholdIntent } from "./intent";
 import { linkTo } from "./reply-format";
+import { dateTimeFormat } from "../lib/intl";
 
 /**
  * Bills through HomeTalk (backlog 11-010; the owner, 2026-10-20: "align this
@@ -176,7 +177,7 @@ type Result = { ok: true; text: string; result: Record<string, unknown> } | { ok
 const bills = () => linkTo("/bills", "Bills");
 
 function todayIn(timezone: string, now: Date): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(now);
+  return dateTimeFormat("en-CA", { timeZone: timezone }).format(now);
 }
 
 /** The next date on or after today that falls on that day of the month (the 31st is the month's last day where shorter). */

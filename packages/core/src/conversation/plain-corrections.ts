@@ -1,4 +1,5 @@
 import { resolveTemporal } from "./temporal";
+import { dateTimeFormat } from "../lib/intl";
 
 /**
  * Plain corrections (the owner, 2026-11-14; plan "Nothing stuck in review",
@@ -74,7 +75,7 @@ function withMonth(said: string, context: { timezone: string; now: Date }): stri
   if (!match) return null;
   const day = Number(match[1]);
   if (day < 1 || day > 31) return null;
-  const [, month, today] = new Intl.DateTimeFormat("en-CA", { timeZone: context.timezone }).format(context.now).split("-").map(Number) as [number, number, number];
+  const [, month, today] = dateTimeFormat("en-CA", { timeZone: context.timezone }).format(context.now).split("-").map(Number) as [number, number, number];
   const monthIndex = day >= today ? month - 1 : month % 12;
   return `${day} ${MONTHS[monthIndex]}`;
 }

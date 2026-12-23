@@ -1,3 +1,5 @@
+import { dateTimeFormat } from "../../lib/intl";
+
 /**
  * Story 26-022 — turning an ICS date/time into an absolute instant.
  *
@@ -26,7 +28,7 @@ export type IcsInstant = {
 export function isValidTimeZone(tz: string): boolean {
   if (!tz) return false;
   try {
-    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    dateTimeFormat("en-US", { timeZone: tz });
     return true;
   } catch {
     return false;
@@ -35,7 +37,7 @@ export function isValidTimeZone(tz: string): boolean {
 
 /** The offset (ms) of a zone from UTC at a given instant: wall-clock there minus the instant. */
 function zoneOffsetMs(tz: string, at: Date): number {
-  const dtf = new Intl.DateTimeFormat("en-US", {
+  const dtf = dateTimeFormat("en-US", {
     timeZone: tz,
     hourCycle: "h23",
     year: "numeric",
@@ -105,7 +107,7 @@ export function parseIcsDateTime(
 
 /** The YYYY-MM-DD day an instant falls on in a zone — the key an occurrence and an EXDATE share. */
 export function dateKeyInZone(at: Date, tz: string): string {
-  const dtf = new Intl.DateTimeFormat("en-CA", { timeZone: isValidTimeZone(tz) ? tz : "UTC", year: "numeric", month: "2-digit", day: "2-digit" });
+  const dtf = dateTimeFormat("en-CA", { timeZone: isValidTimeZone(tz) ? tz : "UTC", year: "numeric", month: "2-digit", day: "2-digit" });
   const parts = dtf.formatToParts(at);
   const map: Record<string, string> = {};
   for (const part of parts) map[part.type] = part.value;

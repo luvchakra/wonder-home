@@ -38,6 +38,7 @@ import { toTriviaView } from "../_lib/trivia-view";
 import { ScrollToSection } from "../_components/scroll-to-section";
 import { eventWhen } from "../_lib/event-when";
 import { formatDate, formatTime, type Session } from "../_lib/session";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 const TABS = ["today", "school", "goals", "fun"] as const;
 type Tab = (typeof TABS)[number];
@@ -59,7 +60,7 @@ export async function ChildHome({ session, tab = "today" }: { session: Session; 
   const timezone = membership.household.timezone;
   const memberId = membership.memberId;
   const now = new Date();
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(now);
+  const today = dateTimeFormat("en-CA", { timeZone: timezone }).format(now);
   const firstName = view.displayName.split(" ")[0] ?? view.displayName;
 
   const triviaBandNow = triviaBand(view.ageBand ?? ageBandFor(parseDateOfBirth(membership.dateOfBirth ?? "")));
@@ -70,8 +71,8 @@ export async function ChildHome({ session, tab = "today" }: { session: Session; 
     listCheckIns(supabase, householdId, memberId).catch(() => []),
     // The cat (08-018): its name, and the newest thing waiting under the child's own bell.
     loadCompanion(supabase, householdId, memberId).catch(() => null),
-    (viewer.unread ?? 0) > 0
-      ? supabase
+    // Read whatever the count says, so it need not wait for it; shown only when something is unread.
+    supabase
           .from("notifications")
           .select("title, body, message")
           .eq("recipient_member_id", memberId)
@@ -80,8 +81,7 @@ export async function ChildHome({ session, tab = "today" }: { session: Session; 
           .order("scheduled_for", { ascending: false })
           .limit(1)
           .maybeSingle()
-          .then(({ data }) => data as { title: string; body: string; message?: unknown } | null)
-      : Promise.resolve(null),
+          .then(({ data }) => data as { title: string; body: string; message?: unknown } | null),
     // What the cat reminds them of: today's classes and what they look after.
     listActivities(supabase, householdId).catch(() => []),
     listTimetable(supabase, householdId).catch(() => []),
@@ -105,7 +105,7 @@ export async function ChildHome({ session, tab = "today" }: { session: Session; 
   ]);
 
   const school = childView(items, now);
-  const dayOf = (at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(at);
+  const dayOf = (at: Date) => dateTimeFormat("en-CA", { timeZone: timezone }).format(at);
   const doneItems = items.filter((item) => (item.status === "done" || item.status === "submitted") && item.completedAt);
   const progress = childProgress({
     goals,
@@ -129,7 +129,7 @@ export async function ChildHome({ session, tab = "today" }: { session: Session; 
 
   // What the cat says, most useful first, each line in the child's words (08-018).
   const nextFun = fun[0] ?? null;
-  const nowHHMM = new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
+  const nowHHMM = dateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
   const weekday = ((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
   const nextClass = nextClassToday({ childMemberId: memberId, today, weekday, nowHHMM, activities, periods });
   const openWork = [...school.today, ...school.soon].sort((a, b) => (a.dueAt?.getTime() ?? Infinity) - (b.dueAt?.getTime() ?? Infinity))[0];
@@ -139,7 +139,7 @@ export async function ChildHome({ session, tab = "today" }: { session: Session; 
   };
   const almost = progress.goals.find((standing) => !standing.met && standing.needed - standing.done === 1 && !standing.doneToday);
   const catLines = companionLines({
-    unread: viewer.unread ?? 0,
+    unread: (await viewer.unread) ?? 0,
     newestTitle: newest ? localizeReminder(newest, t, session.locale.format).title : null,
     missionsLeft,
     streak: progress.streak,

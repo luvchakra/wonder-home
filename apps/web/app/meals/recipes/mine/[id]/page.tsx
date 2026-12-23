@@ -14,6 +14,7 @@ import { EmptyState } from "@wonderhome/core/ui/states";
 
 import { groceryWords } from "../../../../_lib/grocery-words";
 import { requireSession } from "../../../../_lib/session";
+import { numberFormat } from "@wonderhome/core/lib/intl";
 
 export const metadata = { title: "Recipe" };
 export const dynamic = "force-dynamic";
@@ -56,7 +57,7 @@ export default async function OwnRecipePage({ params }: { params: Promise<{ id: 
     ? ((await listCatalogRecipes(supabase, publicEnv().NEXT_PUBLIC_SUPABASE_URL).catch(() => [])).find((dish) => dish.id === recipe.catalogRecipeId)?.imageUrl ?? null)
     : null);
   const words = groceryWords(t, viewer.language);
-  const number = new Intl.NumberFormat(viewer.language, { maximumFractionDigits: 2 });
+  const number = numberFormat(viewer.language, { maximumFractionDigits: 2 });
   const amount = (quantity: number, unit: string) =>
     `${number.format(quantity)} ${["g", "kg", "ml", "l"].includes(unit) ? unit : (words.unitNames[unit] ?? unit)}`;
   const facts = [

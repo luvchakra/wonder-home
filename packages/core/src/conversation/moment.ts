@@ -1,3 +1,5 @@
+import { dateTimeFormat } from "../lib/intl";
+
 /**
  * What the understanding model is told about the moment (Wave 4 §17): a
  * role, the household's own date and time, what is waiting, and what the
@@ -16,7 +18,7 @@ export function roleWords(member: { memberType: string; roles: readonly string[]
 /** "Wednesday 23 September 2026, 18:10 (Asia/Kolkata)" — the household's own clock. */
 export function localDateTime(now: Date, timezone: string): string {
   try {
-    const parts = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: timezone }).formatToParts(now);
+    const parts = dateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: timezone }).formatToParts(now);
     const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? "";
     return `${part("weekday")} ${part("day")} ${part("month")} ${part("year")}, ${part("hour")}:${part("minute")} (${timezone})`;
   } catch {

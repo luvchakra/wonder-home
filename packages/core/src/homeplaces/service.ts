@@ -4,6 +4,7 @@ import { loadHouseholdAddress } from "../household/address";
 import { isOpenFor, metresBetween, PlacesUnavailableError, type LatLng, type PlaceResult, type PlacesProvider } from "../places/provider";
 import { clock, type PlaceRequest } from "./request";
 import { listHouseholdPlaces, type HouseholdPlace } from "./repository";
+import { dateTimeFormat } from "../lib/intl";
 
 /**
  * HomePlaces: real places for a household's question, found and ranked by
@@ -351,7 +352,7 @@ export function placesFrom(metadata: unknown): PlaceSuggestion[] {
 
 /** The household's weekday and minute right now, on its own clock. */
 export function householdNow(now: Date, timezone: string): { day: number; minute: number } {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: timezone, weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(now);
+  const parts = dateTimeFormat("en-US", { timeZone: timezone, weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(now);
   const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
   const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
   return { day: day < 0 ? now.getUTCDay() : day, minute: Number(get("hour")) * 60 + Number(get("minute")) };

@@ -12,6 +12,7 @@ import { GOAL_PERIODS } from "@wonderhome/core/school/goals";
 import { completeSchoolItem, reopenSchoolItem } from "@wonderhome/core/school/repository";
 
 import type { ActionState } from "./actions";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 /**
  * A child's goals (story 08-017): a guardian or an Admin sets, changes and
@@ -37,7 +38,7 @@ async function inHousehold(householdId: string, work: (supabase: Awaited<ReturnT
 async function householdToday(supabase: Awaited<ReturnType<typeof createClient>>, householdId: string): Promise<string> {
   const { data } = await supabase.from("households").select("timezone").eq("id", householdId).maybeSingle();
   const timeZone = (data?.timezone as string | undefined) || "UTC";
-  return new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date());
+  return dateTimeFormat("en-CA", { timeZone }).format(new Date());
 }
 
 const text = (max: number) => z.string().trim().max(max).optional().transform((value) => value || null);

@@ -1,3 +1,5 @@
+import { dateTimeFormat } from "../lib/intl";
+
 /**
  * When a school item happens, as a household says it (story 14-014): a day,
  * and — only when somebody actually gave one — a local start time and an
@@ -13,7 +15,7 @@ const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 function zoneParts(at: Date, timeZone: string): { year: number; month: number; day: number; hour: number; minute: number } {
-  const parts = new Intl.DateTimeFormat("en-US", {
+  const parts = dateTimeFormat("en-US", {
     timeZone,
     hour12: false,
     year: "numeric",
@@ -122,9 +124,9 @@ export function schoolTimeWords(item: { dueAt: Date | null; dueTimeKnown: boolea
   if (!item.dueAt || !item.dueTimeKnown) return null;
   const format = (at: Date) => {
     try {
-      return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone }).format(at);
+      return dateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone }).format(at);
     } catch {
-      return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(at);
+      return dateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(at);
     }
   };
   return item.endsAt ? `${format(item.dueAt)} – ${format(item.endsAt)}` : format(item.dueAt);

@@ -130,6 +130,7 @@ export default async function HousehelperPage({
     );
   }
 
+  const admin = isHouseholdAdmin(membership);
   const [
     membersResult,
     profileRows,
@@ -137,6 +138,11 @@ export default async function HousehelperPage({
     exceptionRows,
     responsibilityRows,
     playbook,
+    emails,
+    phones,
+    contacts,
+    backupServices,
+    arranged,
   ] = await Promise.all([
     listMembers(supabase, householdId, membership.household.ownerMemberId).then(
       (data) => ({ data, failed: false }),
@@ -166,6 +172,13 @@ export default async function HousehelperPage({
       )
       .eq("household_id", householdId),
     listPlaybookOutcomes(supabase, householdId).catch(() => []),
+    readMemberEmails(supabase, householdId).catch(() => new Map<string, string>()),
+    readMemberPhones(supabase, householdId).catch(() => new Map<string, string>()),
+    readMemberContacts(supabase, householdId).catch(() => null),
+    // Backup cover (story 07-008): Admin only, because which outside service
+    // stands in for a helper is the Admin's arrangement, and RLS says so too.
+    admin ? listBackupServices(supabase, householdId).catch(() => [] as BackupService[]) : ([] as BackupService[]),
+    admin ? arrangedCover(supabase, householdId, today).catch(() => new Set<string>()) : new Set<string>(),
   ]);
 
   const members = membersResult.data;
@@ -187,14 +200,8 @@ export default async function HousehelperPage({
     members.find((member) => member.id === id)?.displayName ?? null;
   const helperIds = new Set(helpers.map((helper) => helper.id));
   const todayDow = now.getDay();
-  const admin = isHouseholdAdmin(membership);
   // Admins invite a helper the household keeps without an account to sign in as themselves.
   const invite = admin ? { householdName: membership.household.name, inviterName: membership.displayName, canEmail: platformMailConfig() !== null } : null;
-  const [emails, phones, contacts] = await Promise.all([
-    readMemberEmails(supabase, membership.household.id).catch(() => new Map<string, string>()),
-    readMemberPhones(supabase, membership.household.id).catch(() => new Map<string, string>()),
-    readMemberContacts(supabase, membership.household.id).catch(() => null),
-  ]);
   const helperOptions = helpers.map((helper) => ({
     id: helper.id,
     displayName: helper.displayName,
@@ -203,21 +210,9 @@ export default async function HousehelperPage({
   const mayEdit = (memberId: string) =>
     admin || memberId === membership.memberId;
 
-  // Backup cover (story 07-008): Admin only, because which outside service
-  // stands in for a helper is the Admin's arrangement, and RLS says so too.
   const coverUntil = new Date(now.getTime() + 14 * 86_400_000)
     .toISOString()
     .slice(0, 10);
-  const [backupServices, arranged] = admin
-    ? await Promise.all([
-        listBackupServices(supabase, householdId).catch(
-          () => [] as BackupService[],
-        ),
-        arrangedCover(supabase, householdId, today).catch(
-          () => new Set<string>(),
-        ),
-      ])
-    : [[] as BackupService[], new Set<string>()];
   // "Looks after" on each card adds from the same list Responsibilities does:
   // outcomes not yet given to anyone (an assigned one is changed from its chip).
   const alreadyAssigned = new Set(responsibilities.map((r) => r.outcome_key));

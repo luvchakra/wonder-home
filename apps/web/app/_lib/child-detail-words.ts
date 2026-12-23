@@ -5,13 +5,14 @@ import type { ChildDetailWords } from "../school/child-details";
 import type { SchoolWeekWords } from "../school/school-week-sheets";
 import { placeSearchLabels } from "./place-labels";
 import { placeSearchAvailable } from "./places";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 /** Placeholders the sheets fill in the browser with a child's, teacher's or class's own name. */
 const KEEP = { name: "{name}" };
 
 /** Short weekday names, Monday first, in the reader's language. */
 export function weekdayNames(language: string): string[] {
-  const format = new Intl.DateTimeFormat(language, { weekday: "short", timeZone: "UTC" });
+  const format = dateTimeFormat(language, { weekday: "short", timeZone: "UTC" });
   return Array.from({ length: 7 }, (_, index) => format.format(new Date(Date.UTC(2026, 9, 19 + index, 12))));
 }
 
