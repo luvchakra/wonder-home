@@ -150,7 +150,7 @@ export default async function HomeSendPage({
   const now = new Date();
   // Only what this screen can show: the items touched in the week it covers, and their recent changes.
   const recently = new Date(now.getTime() - RECENT_DAYS * 86_400_000);
-  const [allItems, members, changes, address, whatsappLinks, activities, archivedCount, setAside, needsYou, setAsideToday] = await Promise.all([
+  const [touched, members, changes, address, whatsappLinks, activities, archivedCount, setAside, needsYou, setAsideToday] = await Promise.all([
     listHomeSendItems(supabase, householdId, { touchedSince: recently }).catch(() => []),
     listMembers(supabase, householdId, membership.household.ownerMemberId).catch(() => []),
     listHomeSendChanges(supabase, householdId, { since: new Date(now.getTime() - CHANGES_DAYS * 86_400_000) }).catch(() => []),
@@ -166,6 +166,10 @@ export default async function HomeSendPage({
     // What HomeSend set aside on its own in the last day, for today's report (2026-11-20).
     listSetAsideLastDay(supabase, householdId).catch(() => []),
   ]);
+  // An older item that something was added from this week, though the item itself was not touched: read only when there is one.
+  const loaded = new Set(touched.map((item) => item.id));
+  const older = [...new Set(changes.filter((change) => Date.parse(change.createdAt) >= recently.getTime() && !loaded.has(change.intakeId)).map((change) => change.intakeId))];
+  const allItems = older.length > 0 ? [...touched, ...(await listHomeSendItems(supabase, householdId, { ids: older.slice(0, 100) }).catch(() => []))].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : touched;
   const setAsideReasons = await listArchiveReasons(supabase, householdId, setAside.map((item) => item.id)).catch(() => new Map());
 
   // One list, no channel tabs (the owner, 2026-11-03): where something came from is in its detail.

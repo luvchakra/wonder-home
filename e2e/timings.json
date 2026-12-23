@@ -14,5 +14,6 @@
   "screens.spec.ts": 886.2,
   "session.spec.ts": 7.2,
   "shell.spec.ts": 28.3,
-  "sign-out.spec.ts": 21.7
+  "sign-out.spec.ts": 21.7,
+  "speed-regressions.spec.ts": 120
 }

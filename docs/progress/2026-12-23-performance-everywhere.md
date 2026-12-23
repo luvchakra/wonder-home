@@ -49,6 +49,17 @@ On PostgREST 12.2.8, `claimReconcile`'s update answered 42703 because its `or` f
 
 Types; lint on every changed file; unit tests; security suite; evaluation; bundle checks; 45 screens opened in a browser at 360 px and 1280 px with no script errors and no sideways scrolling.
 
+## Regression review (same day)
+
+The owner asked that the speed work cost no functionality, and for hard tests with many negative cases. Every change was read again for behaviour. Two regressions were found and fixed:
+
+- **Groceries lost the reader's place** on reload in a long list, because the undrawn rows had no height. The page now holds their room (`GrownRoom`), and a list opened inside the app is drawn whole at once.
+- **HomeSend's Added recently** could miss an entry added this week from an item last touched before that. Those items are now read by id, only when there are any.
+
+One deliberate limit: School no longer reads work that was finished more than a year ago. Open and missed work is read whatever its age, and HomeTalk still reads all of it.
+
+Tests: unit tests beside each changed module (plan with the membership, reminder claim, formatters, long lists, school and HomeSend reads, HomeTalk's offer, header), and `e2e/speed-regressions.spec.ts`, which runs nightly against the test project with a second household beside the first.
+
 ## Open
 
 - Real production timings need the Vercel and Supabase connectors on the owner's accounts.
