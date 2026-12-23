@@ -1633,6 +1633,23 @@ export function buildOpenApiDocument(): Json {
           },
         },
       },
+      "/households/{householdId}/conversation/starters": {
+        parameters: [
+          { name: "householdId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+        ],
+        get: {
+          summary: "What HomeTalk offers to be asked",
+          description: "Suggestions for this member and, with `from`, for the screen they came from. Read-only. Empty when the plan does not include HomeTalk.",
+          parameters: [
+            { name: "from", in: "query", required: false, schema: { type: "string", maxLength: 200 } },
+          ],
+          responses: {
+            "200": { description: "`{ about, near, anytime }`: what the screen is about, suggestions about it, and general ones" },
+            "400": { $ref: "#/components/responses/BadRequest" },
+            "404": { $ref: "#/components/responses/NotFound" },
+          },
+        },
+      },
       "/households/{householdId}/agents/run": {
         parameters: [
           { name: "householdId", in: "path", required: true, schema: { type: "string", format: "uuid" } },

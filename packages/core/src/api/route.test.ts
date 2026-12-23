@@ -133,4 +133,16 @@ describe("defineRoute", () => {
 
     expect(await response.json()).toEqual({ seen: "kunal" });
   });
+
+  it("answers the database's own refusal as forbidden, and any other database failure as a fault", async () => {
+    const answer = async (message: string) => {
+      const response = await defineRoute({}, () => Promise.reject(new Error(message)))(new Request("https://wonderhome.test/api/v1/example"));
+      return { status: response.status, body: JSON.stringify(await response.json()) };
+    };
+    const refused = await answer("revokeInvitation failed: 42501");
+    expect(refused.status).toBe(403);
+    expect(refused.body).not.toContain("revokeInvitation");
+    // Not a refusal: another code, a longer one, or words that only mention it.
+    for (const message of ["revokeInvitation failed: 23505", "x failed: 425010", "42501", "failed: 42501 while closing"]) expect((await answer(message)).status, message).toBe(500);
+  });
 });

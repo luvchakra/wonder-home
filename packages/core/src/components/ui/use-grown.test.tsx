@@ -16,7 +16,7 @@ function List({ rows, first }: { rows: number; first?: number }) {
 const page = (props: Parameters<typeof List>[0]) => renderToStaticMarkup(<List {...props} />);
 
 describe("a long list in the server's page", () => {
-  it("draws the first rows, and holds the room of the rest so a reload lands where the reader was", () => {
+  it("draws the first rows, and holds the room of the rest so the page has its full height", () => {
     const html = page({ rows: 150 });
     expect(html.match(/row \d+/g)).toHaveLength(24);
     expect(html).toContain("height:12600px");

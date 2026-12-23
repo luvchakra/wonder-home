@@ -97,6 +97,11 @@ export function toErrorBody(thrown: unknown, requestId: string): { status: numbe
   // the server log beside the error, so "quote it" has something to quote.
   const reference = /\d/.test(requestId) && requestId.length >= 8 ? requestId : `${requestId}-${Math.random().toString(36).slice(2, 8)}`;
   console.error(`[${reference}]`, thrown instanceof Error ? thrown.message : thrown);
+  // The database's own "this person may not" (row-level security) is a refusal, not a fault to report.
+  if (thrown instanceof Error && /\bfailed: 42501$/.test(thrown.message)) {
+    const refused = ApiError.forbidden();
+    return { status: statusForCode(refused.code), body: errorBody(refused.code, refused.message, requestId) };
+  }
   return {
     status: 500,
     body: errorBody("internal", `Something went wrong (reference ${reference}). Quote it if you report this.`, reference),
