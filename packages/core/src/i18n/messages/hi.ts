@@ -15,6 +15,7 @@ import { eventsHi } from "./areas/events/hi";
 import { calendarHi } from "./areas/calendar/hi";
 import { memberInviteHi } from "./areas/memberinvite/hi";
 import { whatsNewHi } from "./areas/whatsnew/hi";
+import { feedbackHi } from "./areas/feedback/hi";
 import { resetHomeHi } from "./areas/reset/hi";
 import { settingsSearchHi } from "./areas/settings-search/hi";
 import { todayHi } from "./areas/today/hi";
@@ -1160,6 +1161,7 @@ export const hi: Catalog = {
   ...eventsHi,
   ...calendarHi,
   ...whatsNewHi,
+  ...feedbackHi,
   ...resetHomeHi,
   ...settingsSearchHi,
   ...todayHi,

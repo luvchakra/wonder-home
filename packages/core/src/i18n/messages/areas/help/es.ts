@@ -362,6 +362,12 @@ export const helpEs: AreaCatalog<typeof helpEn> = {
   "help.guide.home-upkeep.body.6":
     "Cualquier adulto puede pedir un servicio, avanzarlo —reservado, en curso, esperando piezas, hecho—, cambiar quién lo hace y cuándo, o cancelarlo. Una solicitud hecha o cancelada se conserva y nunca se reabre.",
 
+  "help.guide.feedback.title": "Enviar comentarios",
+  "help.guide.feedback.summary": "Cuéntale al equipo de WonderHome qué funciona, qué no y qué te gustaría que hiciera.",
+  "help.guide.feedback.body.1": "Abre Más → Enviar comentarios, o Enviar comentarios en el menú de tu cuenta. Elige si trata de una función, una idea, un problema o un comentario, elige la parte de WonderHome y escríbelo con tus palabras. Todos en el hogar pueden enviarlos, hasta 20 al día.",
+  "help.guide.feedback.body.2": "Llega al equipo de WonderHome con tu nombre. Nadie más de tu hogar puede verlo, ni siquiera un Admin. No incluyas contraseñas, números de tarjeta ni datos de salud.",
+  "help.guide.feedback.body.3": "«Lo que has enviado», en la misma página, muestra el estado de cada uno (Enviado, En revisión, Previsto, Hecho o No previsto) y cualquier respuesta. Puedes editarlo mientras ponga Enviado, y eliminar cualquiera para siempre cuando quieras.",
+
   "help.guide.household-and-roles.title": "Miembros, roles y lo que ve cada persona",
   "help.guide.household-and-roles.summary": "Un hogar, varias identidades y una vista distinta para cada una.",
   "help.guide.household-and-roles.body.1":
@@ -551,6 +557,8 @@ export const helpEs: AreaCatalog<typeof helpEn> = {
   "help.faq.other-apps.a": "Donde esté activado para tu WonderHome, un Admin puede crear una clave en Ajustes → Conexiones que permite a una app de confianza ver la lista de la compra o añadir cosas —solo lo que marcaste— y se puede revocar en cualquier momento.",
   "help.faq.activity-trail.q": "¿Puedo ver quién cambió un ajuste?",
   "help.faq.activity-trail.a": "Si eres Admin, sí. Ajustes → Hogar → Actividad enumera quién cambió qué y cuándo: roles, invitaciones, el manual, tus normas y las cuentas conectadas. Nunca registra lo que alguien dijo o preguntó.",
+  "help.faq.send-feedback.q": "¿Cómo informo de un problema o propongo una idea?",
+  "help.faq.send-feedback.a": "Más → Enviar comentarios. Elige el tipo y la parte de WonderHome, y escríbelo con tus palabras. La respuesta del equipo aparece en la misma página, y solo la ves tú.",
 
   // Release notes (help/release-notes.ts).
   "help.release.title": "Notas de la versión",
