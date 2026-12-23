@@ -49,6 +49,7 @@ import { SegmentedControl } from "@wonderhome/core/ui/segmented-control";
 import { Sparkline } from "@wonderhome/core/ui/sparkline";
 
 import { PageBody, PageTitle, Panel } from "./page-title";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 
 const NEED_ICON: Record<NeedKind, ComponentType<{ className?: string }>> = {
@@ -83,7 +84,7 @@ const JOB_STATE: Record<JobState, { label: string; tone: "handled" | "attention"
 };
 const PLAN_LABEL: Record<string, string> = { free: "Free", pro: "Pro", max: "Max" };
 
-const IST = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+const IST = dateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 
 function ago(iso: string | null, now: number): string {
   if (!iso) return "never";

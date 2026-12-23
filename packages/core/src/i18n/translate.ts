@@ -1,5 +1,6 @@
 import { DEFAULT_LANGUAGE, isLanguage, type LanguageCode } from "./locales";
 import { en, type Catalog, type MessageKey } from "./messages/en";
+import { pluralRules } from "../lib/intl";
 
 /**
  * Turning a key into words (story 22-004, spec §27–§28).
@@ -50,9 +51,9 @@ export async function loadCatalog(language: string): Promise<Catalog> {
 export function translator(language: string, catalog: Catalog): Translate {
   const plurals = (() => {
     try {
-      return new Intl.PluralRules(language);
+      return pluralRules(language);
     } catch {
-      return new Intl.PluralRules(DEFAULT_LANGUAGE);
+      return pluralRules(DEFAULT_LANGUAGE);
     }
   })();
 

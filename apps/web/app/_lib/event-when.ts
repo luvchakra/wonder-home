@@ -2,6 +2,7 @@ import type { FamilyEvent } from "@wonderhome/core/family/schedule";
 import type { Translate } from "@wonderhome/core/i18n/translate";
 
 import { formatDate, formatTime } from "./session";
+import { listFormat } from "@wonderhome/core/lib/intl";
 
 /**
  * When an event is, the same way on every list it appears in: an all-day
@@ -38,7 +39,7 @@ export function eventGoing(
   const shown = names.length > 3 ? [...names.slice(0, 2), t("events.going.more", { count: names.length - 2 })] : names;
   let list: string;
   try {
-    list = new Intl.ListFormat(language, { style: "long", type: "conjunction" }).format(shown);
+    list = listFormat(language, { style: "long", type: "conjunction" }).format(shown);
   } catch {
     list = shown.join(", ");
   }

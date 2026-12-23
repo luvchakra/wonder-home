@@ -1,3 +1,5 @@
+import { dateTimeFormat } from "../lib/intl";
+
 /**
  * Clock arithmetic for reminders, always in the household's own time zone.
  *
@@ -22,7 +24,7 @@ const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export function isTimeZone(value: string): boolean {
   try {
-    new Intl.DateTimeFormat("en-US", { timeZone: value });
+    dateTimeFormat("en-US", { timeZone: value });
     return true;
   } catch {
     return false;
@@ -32,7 +34,7 @@ export function isTimeZone(value: string): boolean {
 /** The household's clock face at an instant. An unknown zone reads as UTC rather than throwing. */
 export function localMoment(at: Date, timeZone: string): LocalMoment {
   const zone = isTimeZone(timeZone) ? timeZone : "UTC";
-  const parts = new Intl.DateTimeFormat("en-US", {
+  const parts = dateTimeFormat("en-US", {
     timeZone: zone,
     hourCycle: "h23",
     year: "numeric",

@@ -125,6 +125,7 @@ Production runs beside the database (Vercel `bom1`, Supabase ap-south-1). A page
 - **Index what a query filters or joins on.** Every new foreign key and every column a policy or hot query filters by gets an index in the same migration.
 - **Platform data is cached per server** with a TTL (`lib/platform-cache.ts`, `calendar/repository.ts` `holidayRegions`). Household data is never cached across requests, and no shared cache stores any page or API answer (`security/cache-policy.ts`; gates `apps/web/cache-headers.test.ts`, `client-writes.test.ts`; `docs/progress/2026-10-29-caching-strategy.md`).
 - **Work that can wait runs after the response** (`after()` or the delivery clock), never on the request path.
+- **Formatters come from `lib/intl.ts`**, never `new Intl.…`. A row's own control goes in `ExpandableRow`'s `trailing`, never its `summary`: a button inside a button makes the browser draw the page twice (`docs/progress/2026-12-23-performance-everywhere.md`).
 - **Nothing server-only reaches the browser.** Catalogs and help words stay on the server; clients get labels as props. `npm run check:bundle` guards this.
 - **Measure before and after** on a hot path: `pg_stat_statements` or the advisor first, `EXPLAIN ANALYZE` as `authenticated` with a real member's claims, warm timings on the production build (never a dev server). Put the numbers in the progress note. The 2026-10-19 pass is in `docs/progress/2026-10-19-performance-pass.md`.
 

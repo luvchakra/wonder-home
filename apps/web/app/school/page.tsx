@@ -50,6 +50,7 @@ import { StandDownButton, TeacherSheet } from "./child-details";
 import { ChildSchoolActions, type ChildSchoolLabels } from "./child-school";
 import { GoalsTab } from "./goals-tab";
 import { formatDate, formatTime, requireSession } from "../_lib/session";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 export const metadata = { title: "Kids & School" };
 export const dynamic = "force-dynamic";
@@ -176,7 +177,7 @@ export default async function SchoolPage({ searchParams }: { searchParams: Promi
   const canChangeSchool = view.tone === "adult";
   const detailWords = childDetailWords(t, locale.preferences.language);
   const weekWords = schoolWeekWords(t, locale.preferences.language, examTypes);
-  const clock = new Intl.DateTimeFormat(locale.preferences.language, { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
+  const clock = dateTimeFormat(locale.preferences.language, { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
   const clockOf = (time: string) => clock.format(Date.UTC(2026, 0, 1, Number(time.slice(0, 2)), Number(time.slice(3, 5))));
   const childOptions = children.map((kid) => ({ id: kid.id, displayName: kid.displayName }));
   // The child picker says first names (the owner, 2026-10-20); two children who share one keep their full names.

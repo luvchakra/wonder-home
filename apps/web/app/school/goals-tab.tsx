@@ -12,6 +12,7 @@ import { SectionHeader } from "@wonderhome/core/ui/section-header";
 import { EmptyState } from "@wonderhome/core/ui/states";
 
 import { CheckInAnswer, GoalSheet, RetireGoalButton, type GoalWords } from "./child-goals";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 /**
  * A child's score, counted exactly as their own Home counts it
@@ -25,8 +26,8 @@ export function kidProgress(input: {
   items: readonly SchoolItem[];
   timezone: string;
 }): ChildProgress {
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: input.timezone }).format(new Date());
-  const dayOf = (at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: input.timezone }).format(at);
+  const today = dateTimeFormat("en-CA", { timeZone: input.timezone }).format(new Date());
+  const dayOf = (at: Date) => dateTimeFormat("en-CA", { timeZone: input.timezone }).format(at);
   const theirs = input.goals.filter((goal) => goal.childMemberId === input.kidId);
   const done = input.items.filter((item) => item.childMemberId === input.kidId && (item.status === "done" || item.status === "submitted") && item.completedAt);
   return childProgress({
@@ -158,7 +159,7 @@ export function GoalsTab({
     titleWork: t("goals.start.titleWork", { name: "{name}" }),
     metByWork: t("goals.start.metByWork", { name: "{name}" }),
   };
-  const dayOf = (at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(at);
+  const dayOf = (at: Date) => dateTimeFormat("en-CA", { timeZone: timezone }).format(at);
   const today = dayOf(new Date());
 
   if (kids.length === 0) return <EmptyState icon={Target} tone="care" title={t("goals.noChildren")} description={t("goals.noChildrenLede")} />;

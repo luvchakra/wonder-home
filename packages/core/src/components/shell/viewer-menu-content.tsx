@@ -3,16 +3,16 @@
 import { Download, Info, LifeBuoy, LogOut, ShieldCheck, UserRound } from "lucide-react";
 import Link from "next/link";
 import { DropdownMenu } from "radix-ui";
-import { useRef, useState, useTransition } from "react";
+import { Suspense, useRef, useState, useTransition } from "react";
 
 import { signOut } from "../../identity/session-actions";
 import { cn } from "../../lib/cn";
 import { installInstructions, useInstallPrompt } from "../../pwa/use-install-prompt";
-import { Avatar } from "../ui/avatar";
 import { Button } from "../ui/button";
 import { Sheet } from "../ui/sheet";
 import type { ShellViewer } from "./mobile-header";
-import { ViewerTriggerFace, viewerTriggerClass, type ViewerMenuVariant } from "./viewer-menu-face";
+import { useSoon, type Soon } from "./soon";
+import { ViewerAvatar, ViewerTriggerFace, viewerTriggerClass, type ViewerMenuVariant } from "./viewer-menu-face";
 import { viewerMenuLabel } from "./viewer-menu-trigger";
 
 /**
@@ -81,7 +81,7 @@ export default function ViewerMenuContent({
           className="z-50 min-w-56 max-w-[min(20rem,calc(100vw-1rem))] rounded-[var(--wh-radius)] border border-[var(--wh-border)] bg-[var(--wh-surface)] p-1.5 shadow-[var(--wh-shadow-float)]"
         >
           <div className="flex items-center gap-2.5 px-2 py-2">
-            <Avatar name={viewer.displayName} size="sm" imageUrl={viewer.avatarUrl ?? undefined} />
+            <ViewerAvatar viewer={viewer} />
             <div className="min-w-0">
               <p className="text-sm font-semibold">{viewer.displayName}</p>
               <p className="text-xs text-[var(--wh-foreground-subtle)]">
@@ -108,12 +108,9 @@ export default function ViewerMenuContent({
           ))}
 
           {viewer.platformAdmin ? (
-            <DropdownMenu.Item asChild>
-              <Link href={viewer.platformAdmin.href} className={cn(ITEM_CLASS, "min-h-11")}>
-                <ShieldCheck aria-hidden className="size-4 text-[var(--wh-foreground-subtle)]" />
-                {viewer.platformAdmin.label}
-              </Link>
-            </DropdownMenu.Item>
+            <Suspense fallback={null}>
+              <PlatformAdminItem link={viewer.platformAdmin} />
+            </Suspense>
           ) : null}
 
           {install.installed ? null : (
@@ -185,5 +182,18 @@ export default function ViewerMenuContent({
       </Button>
     </Sheet>
     </>
+  );
+}
+
+function PlatformAdminItem({ link }: { link: Soon<{ href: string; label: string } | null> }) {
+  const item = useSoon(link);
+  if (!item) return null;
+  return (
+    <DropdownMenu.Item asChild>
+      <Link href={item.href} className={cn(ITEM_CLASS, "min-h-11")}>
+        <ShieldCheck aria-hidden className="size-4 text-[var(--wh-foreground-subtle)]" />
+        {item.label}
+      </Link>
+    </DropdownMenu.Item>
   );
 }

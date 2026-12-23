@@ -24,11 +24,16 @@ export function reconcileRemindersSoon(householdId: string, now = Date.now()): v
 /** When this server instance last asked for each household's reminders to be reconciled. */
 const lastAsked = new Map<string, number>();
 
-/** For the screen that shows the reminders themselves, where they should be fresh before it reads. */
-export async function reconcileRemindersNow(householdId: string, options: { force?: boolean } = {}): Promise<void> {
+/**
+ * For the screen that shows the reminders themselves, where they should be
+ * fresh before it reads. Answers whether a pass ran; most of the time one ran
+ * moments ago and the records have not changed, so nothing did.
+ */
+export async function reconcileRemindersNow(householdId: string, options: { force?: boolean } = {}): Promise<boolean> {
   try {
-    await reconcileHouseholdReminders(createAdminClient(), householdId, options);
+    return (await reconcileHouseholdReminders(createAdminClient(), householdId, options)).ran;
   } catch {
     // The feed still shows what was already there.
+    return false;
   }
 }

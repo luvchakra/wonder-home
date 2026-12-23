@@ -21,6 +21,7 @@ import { createAdminClient } from "@wonderhome/core/db/admin";
 import { createClient } from "@wonderhome/core/db/server";
 import { requireMembership } from "@wonderhome/core/identity/households";
 import { hitRateLimit } from "@wonderhome/core/security/rate-limit";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 /**
  * Ordering the shopping list on Swiggy Instamart (story 25-032).
@@ -240,7 +241,7 @@ export async function stockOrderAction(formData: FormData): Promise<void> {
     const row = order as { id: string; status: string; stocked_at: string | null; provider: string } | null;
     if (!row || row.stocked_at || !["placed", "confirmed", "shipped", "delivered"].includes(row.status)) redirect("/groceries/order");
     const { data: items } = await supabase.from("order_items").select("id, consumable_id, list_entry_id, list_quantity, list_unit").eq("order_id", row.id).limit(50);
-    const today = new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date());
+    const today = dateTimeFormat("en-CA", { timeZone }).format(new Date());
     for (const item of (items ?? []) as { id: string; consumable_id: string | null; list_entry_id: string | null; list_quantity: number | null; list_unit: string | null }[]) {
       if (!item.consumable_id || !item.list_entry_id || !item.list_quantity || !item.list_unit) continue;
       try {

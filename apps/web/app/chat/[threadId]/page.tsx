@@ -13,6 +13,7 @@ import { AppShell } from "@wonderhome/core/shell/app-shell";
 
 import { formatDate, formatTime, requireSession } from "../../_lib/session";
 import { ThreadView, type ThreadLabels, type ThreadMessage } from "./thread-view";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 export const metadata = { title: "FamilyChat" };
 export const dynamic = "force-dynamic";
@@ -34,7 +35,7 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ thr
   const { t } = locale;
   const householdId = membership.household.id;
   const timezone = membership.household.timezone;
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date());
+  const today = dateTimeFormat("en-CA", { timeZone: timezone }).format(new Date());
 
   const [thread, read, members, options, pets, tagged] = await Promise.all([
     readThread(supabase, threadId).catch(() => null),
@@ -75,7 +76,7 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ thr
     t("chat.note.attach"),
     ...(waiting.length > 0 ? [t("chat.note.waiting", { names: waiting.join(", "), count: waiting.length })] : []),
   ];
-  const dayOf = (date: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(date);
+  const dayOf = (date: Date) => dateTimeFormat("en-CA", { timeZone: timezone }).format(date);
   const kindWord = (kind: ChatLinkKind) => t(`chat.kind.${kind}`);
   // WhatsApp-compact (the owner, 2026-10-21): runs of one person's messages, a day chip where the day changes.
   const days = messages.map((message) => dayOf(new Date(message.createdAt)));

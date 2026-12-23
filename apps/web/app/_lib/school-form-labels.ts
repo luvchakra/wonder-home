@@ -1,6 +1,7 @@
 import type { Translate } from "@wonderhome/core/i18n/translate";
 
 import type { SchoolFormLabels } from "../_components/school-forms";
+import { pluralRules } from "@wonderhome/core/lib/intl";
 
 /**
  * "{minutes} minutes" in every plural form `language` has, keyed by its
@@ -11,9 +12,9 @@ import type { SchoolFormLabels } from "../_components/school-forms";
 function minuteForms(t: Translate, language: string): Record<string, string> {
   let rules: Intl.PluralRules;
   try {
-    rules = new Intl.PluralRules(language);
+    rules = pluralRules(language);
   } catch {
-    rules = new Intl.PluralRules("en");
+    rules = pluralRules("en");
   }
   const wanted = rules.resolvedOptions().pluralCategories.length;
   const forms: Record<string, string> = {};

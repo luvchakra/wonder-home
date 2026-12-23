@@ -12,6 +12,7 @@ import { IconTile } from "@wonderhome/core/ui/icon-tile";
 import { Select } from "@wonderhome/core/ui/select";
 
 import { matchListAction, placeOrderAction, reviewCartAction, type CartView, type MatchedLine, type Problem } from "./actions";
+import { numberFormat } from "@wonderhome/core/lib/intl";
 
 /**
  * The Instamart order flow on one screen (story 25-032), in the order a
@@ -85,7 +86,7 @@ export function InstamartOrder({
   const [busy, setBusy] = useState<"match" | "review" | "place" | null>(null);
 
   // Money is decimal and always shown to the paisa, so every line adds up (rules 9, 22).
-  const rupees = useMemo(() => new Intl.NumberFormat(language, { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }), [language]);
+  const rupees = useMemo(() => numberFormat(language, { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }), [language]);
   const paise = (minor: number) => rupees.format(minor / 100);
   const addressName = (address: { label: string | null }, index: number) => address.label ?? fill(words.addressFallback, { n: String(index + 1) });
   const chosenAddress = addresses.find((address) => address.id === addressId) ?? null;
@@ -368,7 +369,7 @@ export function InstamartOrder({
 /** 1000 g as "1 kg", 2000 ml as "2 l": the list's own amount in the unit a person says. */
 function sayAmount(quantity: number, unit: string, language: string): string {
   const shown = displayAmount({ quantity, unit });
-  return `${new Intl.NumberFormat(language, { maximumFractionDigits: 3 }).format(shown.quantity)} ${shown.unit}`;
+  return `${numberFormat(language, { maximumFractionDigits: 3 }).format(shown.quantity)} ${shown.unit}`;
 }
 
 /** Swiggy's required attribution: the square Instamart logo before the exact words, kept together. */

@@ -7,6 +7,7 @@ import type { IntakeUnderstanding } from "@wonderhome/core/homebrain/intake/unde
 import type { Translate, TranslationKey, TranslationParams } from "@wonderhome/core/i18n/translate";
 
 import { groceryWords } from "./grocery-words";
+import { dateTimeFormat, pluralRules } from "@wonderhome/core/lib/intl";
 
 /**
  * HomeSend's words in the viewer's language (story 22-004).
@@ -34,16 +35,16 @@ const COUNTED_UP_TO = 30;
 /** Far above anything a household sends, so the figure can be told apart from the words around it. */
 const SAMPLE_FROM = 1_000_000;
 
-function pluralRules(language: string): Intl.PluralRules {
+function rulesFor(language: string): Intl.PluralRules {
   try {
-    return new Intl.PluralRules(language);
+    return pluralRules(language);
   } catch {
-    return new Intl.PluralRules("en");
+    return pluralRules("en");
   }
 }
 
 function counted(t: Translate, key: TranslationKey, params: TranslationParams, language: string): CountedWords {
-  const rules = pluralRules(language);
+  const rules = rulesFor(language);
   const beyond: CountedWords["beyond"] = {};
   for (let sample = SAMPLE_FROM; sample < SAMPLE_FROM + 200; sample += 1) {
     const category = rules.select(sample);
@@ -56,7 +57,7 @@ function counted(t: Translate, key: TranslationKey, params: TranslationParams, l
 export function countWords(words: CountedWords, count: number, params: Record<string, string> = {}): string {
   const exact = words.upTo[count];
   if (exact !== undefined) return fillIn(exact, params);
-  const template = words.beyond[pluralRules(words.language).select(count)] ?? words.beyond.other ?? "";
+  const template = words.beyond[rulesFor(words.language).select(count)] ?? words.beyond.other ?? "";
   return fillIn(template, { ...params, count });
 }
 
@@ -70,7 +71,7 @@ export function fillIn(template: string, params: Record<string, string | number>
 
 /** Month names for "23 Sep", in the viewer's language — Latin digits, the calendar the rest of the app uses. */
 function shortMonths(language: string): string[] {
-  const make = (tag: string) => new Intl.DateTimeFormat(`${tag}-u-nu-latn-ca-gregory`, { month: "short", timeZone: "UTC" });
+  const make = (tag: string) => dateTimeFormat(`${tag}-u-nu-latn-ca-gregory`, { month: "short", timeZone: "UTC" });
   let format: Intl.DateTimeFormat;
   try {
     format = make(language);

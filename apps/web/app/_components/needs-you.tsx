@@ -10,6 +10,7 @@ import { Card } from "@wonderhome/core/ui/card";
 import { IconTile, type IconTone } from "@wonderhome/core/ui/icon-tile";
 import { SectionHeader } from "@wonderhome/core/ui/section-header";
 import { NeedsYouAnswers } from "./needs-you-list";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 type NeedsYouRow = {
   id: string;
@@ -104,9 +105,9 @@ export async function NeedsYou({
 function whenFormatter(language: string, timeZone: string): (iso: string) => string {
   let format: Intl.DateTimeFormat;
   try {
-    format = new Intl.DateTimeFormat(language, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone });
+    format = dateTimeFormat(language, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone });
   } catch {
-    format = new Intl.DateTimeFormat("en", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "UTC" });
+    format = dateTimeFormat("en", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "UTC" });
   }
   return (iso) => format.format(new Date(iso));
 }

@@ -15,6 +15,7 @@ import { ConfirmationSheet } from "@wonderhome/core/ui/sheet";
 import type { ActionState } from "../(auth)/actions";
 import { cancelSchoolItemAction, updateSchoolItemAction } from "../(auth)/school-actions";
 import type { SchoolFormLabels } from "./school-forms";
+import { pluralRules } from "@wonderhome/core/lib/intl";
 
 const KINDS = ["homework", "worksheet", "exam", "project", "event", "notice"] as const satisfies readonly SchoolItem["kind"][];
 
@@ -24,7 +25,7 @@ const withName = (template: string, name: string) => template.replace("{name}", 
 function minutesWords(labels: SchoolFormLabels, minutes: number): string {
   let category = "other";
   try {
-    category = new Intl.PluralRules(labels.language).select(minutes);
+    category = pluralRules(labels.language).select(minutes);
   } catch {
     // An unknown language reads the "other" form.
   }

@@ -8,6 +8,7 @@ import { householdWeather } from "@wonderhome/core/home/weather-service";
 
 import type { Session } from "../_lib/session";
 import { formatTime } from "../_lib/session";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 /**
  * The date card at the top of Home (the owner, 2026-10-21: "make this card
@@ -25,7 +26,7 @@ import { formatTime } from "../_lib/session";
 /** The end of today on the household's clock. */
 function endOfLocalDay(timezone: string, now: Date): Date {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })
+    dateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })
       .formatToParts(now)
       .map((part) => [part.type, Number(part.value)]),
   ) as Record<string, number>;

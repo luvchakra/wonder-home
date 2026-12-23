@@ -6,11 +6,12 @@ import { Card } from "@wonderhome/core/ui/card";
 
 import { careersStaff } from "../../_lib/careers";
 import { CareersKeyForm } from "./key-form";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Careers connection", robots: { index: false, follow: false } };
 
-const when = (iso: string | null) => (iso ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(iso)) : null);
+const when = (iso: string | null) => (iso ? dateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(iso)) : null);
 
 /**
  * Where a platform admin sets the WonderJobs career-site key (the owner,

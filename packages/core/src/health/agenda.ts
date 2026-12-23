@@ -7,6 +7,7 @@ import type { HealthIssue } from "./issues";
 import { classifyRoutine, type MeasurementRoutine, type VitalType } from "./measurement-routines";
 import type { HealthRecord, RecordType } from "./records";
 import { describeVitalTrend, summarizeVitalTrend, type HealthVital } from "./vitals";
+import { dateTimeFormat } from "../lib/intl";
 
 /**
  * Appointments as the Overview screen's rows (story 21-002) — the same
@@ -29,9 +30,9 @@ const TYPE_LABEL: Record<AppointmentType, string> = {
 
 function formatWhen(startsAt: string, timezone: string): string {
   try {
-    return new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: timezone }).format(new Date(startsAt));
+    return dateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: timezone }).format(new Date(startsAt));
   } catch {
-    return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(startsAt));
+    return dateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(startsAt));
   }
 }
 
@@ -155,7 +156,7 @@ const CHECKUP_TYPE_LABEL: Record<CheckupType, string> = {
 
 function formatDueDate(dueOn: string): string {
   try {
-    return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(`${dueOn}T00:00:00Z`));
+    return dateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(`${dueOn}T00:00:00Z`));
   } catch {
     return dueOn;
   }

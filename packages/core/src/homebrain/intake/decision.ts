@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { IntakeExtraction } from "../../ai/classify-intake";
 import { CAPABILITIES, capability, type CapabilityId, type SafetyClass } from "./capabilities";
 import type { PaymentProof } from "./payment-proof";
+import { dateTimeFormat } from "../../lib/intl";
 
 /**
  * HomeSend's one decision (owner, 2026-11-22: "it should be able to decide
@@ -400,7 +401,7 @@ export function datedOperations(decision: ValidatedDecision | null | undefined):
 /** "Water shutdown" reads "water shutdown" mid-sentence; "PTM" or "Diwali" stay as written. */
 const softCase = (title: string) => (/^[A-Z][a-z]/.test(title) && !/^[A-Z][a-z]+(\s+[A-Z]|$)/.test(title) ? title.charAt(0).toLowerCase() + title.slice(1) : title);
 
-const DAY_WORDS = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const DAY_WORDS = dateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 /**
  * What HomeSend says it did with a new kind, plainly (owner, 2026-11-22): "This looks like a society

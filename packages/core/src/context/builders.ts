@@ -34,6 +34,7 @@ import type { Exam, TimetablePeriod } from "../school/exams";
 import type { SchoolItem } from "../school/items";
 import { capitalize, describeValue, formatDate, formatTime, humanKey, isoDateIn, money, words } from "./format";
 import type { ContextDomain, ContextTier, HealthScope, HouseholdContextItem, PrivacyClass, SourceRef } from "./types";
+import { dateTimeFormat } from "../lib/intl";
 
 /**
  * Domain records → canonical context items (Wave 1 §4).
@@ -170,10 +171,10 @@ function personalDetail(member: HouseholdMember, today: string): string {
     const [year, month, day] = born.split("-").map(Number) as [number, number, number];
     const [nowYear, nowMonth, nowDay] = today.split("-").map(Number) as [number, number, number];
     const age = nowYear - year - (nowMonth < month || (nowMonth === month && nowDay < day) ? 1 : 0);
-    const birthday = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${born}T00:00:00Z`));
+    const birthday = dateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${born}T00:00:00Z`));
     const thisYear = `${nowYear}-${born.slice(5)}`;
     const next = thisYear >= today ? thisYear : `${nowYear + 1}-${born.slice(5)}`;
-    const nextLabel = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${next}T00:00:00Z`));
+    const nextLabel = dateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${next}T00:00:00Z`));
     parts.push(`${member.displayName}'s birthday is ${birthday} (born ${year}, ${age} years old); the next one is ${nextLabel}`);
   }
   return parts.length > 0 ? ` ${parts.join(". ")}.` : "";

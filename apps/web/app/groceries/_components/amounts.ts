@@ -6,6 +6,7 @@ import {
 } from "@wonderhome/core/commerce/units";
 
 import type { GroceryWords } from "../../_lib/grocery-words";
+import { numberFormat, pluralRules } from "@wonderhome/core/lib/intl";
 
 const SYMBOLS: Record<string, string> = { g: "g", kg: "kg", ml: "ml", l: "L" };
 
@@ -19,7 +20,7 @@ export function sayAmount(
   amount: Amount,
   preferredUnit?: string,
 ): string {
-  const plural = new Intl.PluralRules(words.language);
+  const plural = pluralRules(words.language);
   const countWord = (unit: string, quantity: number) =>
     words.unitWords[unit]?.[plural.select(quantity)] ??
     words.unitWords[unit]?.other ??
@@ -27,7 +28,7 @@ export function sayAmount(
   if (amount.quantity === 0 && preferredUnit) {
     // Not through `displayAmount`, which would put 0 kg back into grams.
     const key = unitInfo(preferredUnit).key;
-    return `${new Intl.NumberFormat(words.language).format(0)} ${SYMBOLS[key] ?? countWord(key, 0)}`;
+    return `${numberFormat(words.language).format(0)} ${SYMBOLS[key] ?? countWord(key, 0)}`;
   }
   return formatAmount(amount, words.language, countWord);
 }
@@ -48,7 +49,7 @@ export function pluralOf(
   table: Record<string, string>,
   count: number,
 ): string {
-  const category = new Intl.PluralRules(language).select(count);
+  const category = pluralRules(language).select(count);
   return fill(table[category] ?? table.other ?? "", { count });
 }
 

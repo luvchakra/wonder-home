@@ -29,6 +29,7 @@
  */
 
 import { isoDateIn } from "../context/format";
+import { dateTimeFormat } from "../lib/intl";
 
 export type TemporalPrecision = "day" | "range" | "part_of_day";
 
@@ -126,7 +127,7 @@ export function resolveDay(phrase: string, options: { timezone: string; now: Dat
 
 /** Where the household's clock stands: its local day and minutes after midnight. */
 export function localClock(now: Date, timezone: string): { date: string; minute: number } {
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
+  const parts = dateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
   const hour = Number(parts.find((part) => part.type === "hour")?.value ?? "0");
   const minute = Number(parts.find((part) => part.type === "minute")?.value ?? "0");
   return { date: isoDateIn(now, timezone), minute: (hour % 24) * 60 + minute };
@@ -412,7 +413,7 @@ function validIso(value: string): string | null {
 
 /** "Fri 2 Oct" — the date itself, never relative, so a reply is checkable. */
 function short(isoDate: string): string {
-  const parts = new Intl.DateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).formatToParts(new Date(`${isoDate}T12:00:00Z`));
+  const parts = dateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).formatToParts(new Date(`${isoDate}T12:00:00Z`));
   const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? "";
   return `${part("weekday")} ${part("day")} ${part("month")}`;
 }

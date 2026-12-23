@@ -1,3 +1,5 @@
+import { dateTimeFormat, numberFormat } from "../lib/intl";
+
 /**
  * The words facts are written in — dates in the household's own zone, keys
  * as phrases, money in its major unit. Shared by the context engine and the
@@ -12,7 +14,7 @@ export function humanKey(key: string): string {
 
 export function isoDateIn(now: Date, timezone: string): string {
   try {
-    return new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+    return dateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
   } catch {
     return now.toISOString().slice(0, 10);
   }
@@ -22,7 +24,7 @@ export function formatDate(date: Date, timezone: string): string {
   try {
     // Assembled from parts: "en-GB" spells September "Sept" on some ICU
     // builds and "Sep" on others, and a fact must read the same everywhere.
-    const parts = new Intl.DateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short", timeZone: timezone }).formatToParts(date);
+    const parts = dateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short", timeZone: timezone }).formatToParts(date);
     const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? "";
     return `${part("weekday")} ${part("day")} ${part("month")}`;
   } catch {
@@ -32,7 +34,7 @@ export function formatDate(date: Date, timezone: string): string {
 
 export function formatTime(date: Date, timezone: string): string {
   try {
-    return new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: timezone }).format(date).replace(/\s?(am|pm)/i, (m) => m.trim());
+    return dateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: timezone }).format(date).replace(/\s?(am|pm)/i, (m) => m.trim());
   } catch {
     return date.toISOString().slice(11, 16);
   }
@@ -49,7 +51,7 @@ export function money(minor: number, currency: string): string {
   const whole = Math.round(minor) % 100 === 0;
   const digits = whole ? 0 : 2;
   try {
-    return new Intl.NumberFormat("en-IN", { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(minor / 100);
+    return numberFormat("en-IN", { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(minor / 100);
   } catch {
     return `${currency} ${(minor / 100).toFixed(digits)}`;
   }

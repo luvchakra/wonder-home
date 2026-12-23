@@ -82,17 +82,22 @@ export async function loadChannelChecks(
   return Promise.all(
     ROUTABLE_CHANNELS.map(async (channel) => {
       const preference = preferences.find((row) => row.channel === channel);
-      const hasTarget = await hasTargetFor(admin, input.memberId, channel, preference ?? null, devices);
+      const live = adapters[channel].live;
+      const [hasTarget, sentToday, lastFailure] = await Promise.all([
+        hasTargetFor(admin, input.memberId, channel, preference ?? null, devices),
+        NORMAL_CEILING[channel] === null ? 0 : sentInLastDay(admin, input.memberId, channel, now),
+        live ? lastFailureOn(admin, input.memberId, channel, now) : null,
+      ]);
       const quiet = preference ? quietHoursFrom(preference) : null;
       const facts: ChannelFacts = {
         channel,
-        live: adapters[channel].live,
+        live,
         enabled: preference?.enabled === true,
         hasTarget,
         inQuiet: quiet ? inQuietHours(now, quiet, input.timeZone) : false,
-        sentToday: NORMAL_CEILING[channel] === null ? 0 : await sentInLastDay(admin, input.memberId, channel, now),
+        sentToday,
       };
-      return { channel, blocks: blocksFor(facts), lastFailure: facts.live ? await lastFailureOn(admin, input.memberId, channel, now) : null };
+      return { channel, blocks: blocksFor(facts), lastFailure };
     }),
   );
 }

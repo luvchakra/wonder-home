@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { ApiError } from "../api/errors";
 import { invalidatesContext } from "../context/invalidation";
+import { displayNames } from "../lib/intl";
 
 /**
  * The languages each member speaks, and how well (`member_languages`).
@@ -28,7 +29,7 @@ const CODE = /^[a-z]{2,3}$/;
 export function languageName(language: string, displayLocale = "en"): string {
   if (!CODE.test(language)) return language;
   try {
-    return new Intl.DisplayNames([displayLocale], { type: "language" }).of(language) ?? language;
+    return displayNames([displayLocale], { type: "language" }).of(language) ?? language;
   } catch {
     return language;
   }

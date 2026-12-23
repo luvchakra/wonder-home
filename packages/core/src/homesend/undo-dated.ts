@@ -13,7 +13,7 @@ import { markHomeSendUndone } from "./repository";
  */
 export async function undoRecordedThing(supabase: SupabaseClient, input: { householdId: string; memberId: string; itemId: string }): Promise<boolean> {
   const { householdId, memberId, itemId } = input;
-  const live = (await listHomeSendChanges(supabase, householdId)).filter((change) => change.intakeId === itemId && !change.undoneAt);
+  const live = (await listHomeSendChanges(supabase, householdId, { intakeIds: [itemId] })).filter((change) => !change.undoneAt);
   for (const change of live) {
     if (change.changeType !== "created") return false;
     if (change.domain === "event") {

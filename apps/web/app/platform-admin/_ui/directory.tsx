@@ -4,13 +4,14 @@ import type { ReactNode } from "react";
 
 import { IconTile, type IconTone } from "@wonderhome/core/ui/icon-tile";
 import { PAGE_SIZE } from "@wonderhome/core/platform/directory";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 const IST = "Asia/Kolkata";
 export function day(iso: string | null): string {
-  return iso ? new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: IST }).format(new Date(iso)) : "Never";
+  return iso ? dateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: IST }).format(new Date(iso)) : "Never";
 }
 export function when(iso: string | null): string {
-  return iso ? new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: IST }).format(new Date(iso)) : "Never";
+  return iso ? dateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: IST }).format(new Date(iso)) : "Never";
 }
 
 export function BackLink({ href = "/platform-admin/households", label = "Households & people" }: { href?: string; label?: string }) {

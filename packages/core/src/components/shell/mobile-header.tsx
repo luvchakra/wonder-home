@@ -10,6 +10,7 @@ import type { SecondaryNavGroup } from "../../navigation/secondary-navigation";
 import { BrandMark, Wordmark } from "../ui/brand";
 import { SearchBar } from "../ui/search-bar";
 import { NavDrawerTrigger } from "./nav-drawer";
+import type { Soon } from "./soon";
 import { ViewerMenu } from "./viewer-menu";
 
 /**
@@ -29,20 +30,20 @@ import { ViewerMenu } from "./viewer-menu";
 export type ShellViewer = {
   displayName: string;
   /** Their photo from Family, signed; their initials when there is none. */
-  avatarUrl?: string | null;
+  avatarUrl?: Soon<string | null>;
   roleLabel: string;
   householdName: string;
   /** The account's own sign-in email, shown under the name in the avatar menu; absent for a phone-only sign-in. */
   email?: string;
   /** Unread notifications, shown as a dot rather than a count — sparse, never a tally. */
-  unread?: number;
+  unread?: Soon<number>;
   /** The language the shell speaks in, and its direction (story 22-004). */
   language?: string;
   dir?: "ltr" | "rtl";
   /** The shell's own words in that language. Anything absent stays in English. */
   labels?: ShellLabels;
   /** Set by the server for platform staff only; absent for everyone else, so nothing about it is sent. */
-  platformAdmin?: { href: string; label: string };
+  platformAdmin?: Soon<{ href: string; label: string } | null>;
   /**
    * A child's view of the app (story 08-017): the brighter look, and the stars
    * they have counted from what they did, beside the bell on every screen.
@@ -64,8 +65,6 @@ export type ShellLabels = {
   /** The install banner's words (story 00-011); English when absent. */
   install?: InstallBannerLabels;
 };
-
-export const notificationsLabel = (viewer: ShellViewer) => (viewer.unread ? `Notifications, ${viewer.unread} unread` : "Notifications");
 
 export function MobileHeader({
   viewer,
@@ -152,7 +151,7 @@ export function MobileHeader({
               ) : null}
               {/* On desktop the bell and the person live in the sidebar (its header and pinned card), not here too (rule 14). */}
               <span className="contents lg:hidden">
-                <NotificationsBell unread={viewer.unread ?? 0} label={notificationsLabel(viewer)} />
+                <NotificationsBell unread={viewer.unread ?? 0} />
                 {viewer.stars ? (
                   // On a phone the count rides on the avatar, so the wordmark keeps its room (rule 15).
                   <span className="relative">

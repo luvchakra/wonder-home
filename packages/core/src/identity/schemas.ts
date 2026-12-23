@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { MembershipLocale } from "../i18n/preferences";
+import { dateTimeFormat } from "../lib/intl";
 
 /**
  * Shared identity contracts (story 01-001).
@@ -34,7 +35,7 @@ export const timezoneSchema = z
   .refine(
     (value) => {
       try {
-        new Intl.DateTimeFormat("en-US", { timeZone: value });
+        dateTimeFormat("en-US", { timeZone: value });
         return true;
       } catch {
         return false;

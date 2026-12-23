@@ -4,6 +4,7 @@ import type {
   Translate,
   TranslationKey,
 } from "@wonderhome/core/i18n/translate";
+import { pluralRules } from "@wonderhome/core/lib/intl";
 
 /**
  * The Groceries screens' words, resolved on the server in the reader's
@@ -26,7 +27,7 @@ const KEEP = { name: "{name}", amount: "{amount}", query: "{query}", reason: "{r
 export function groceryWords(translate: Translate, language: string | undefined) {
   const t = (key: TranslationKey, params?: Record<string, string | number>) => translate(key, { ...KEEP, ...params });
   language ??= "en";
-  const plural = new Intl.PluralRules(language);
+  const plural = pluralRules(language);
   const categories = new Map<string, number>();
   for (const sample of SAMPLES) {
     const category = plural.select(sample);

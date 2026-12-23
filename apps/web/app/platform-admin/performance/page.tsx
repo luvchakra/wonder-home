@@ -21,6 +21,7 @@ import { actionsFor, RUN_ACTIONS, runKey, taskText } from "@wonderhome/core/plat
 import { advisorCounts, committedBudgets, databaseSnapshot, lastRuns, type LastRun } from "../../_lib/platform-performance";
 import { platformStaff } from "../../_lib/platform-staff";
 import { RecheckButton, TipActions, type CopyButtonProps, type RunButtonProps } from "./tip-actions";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Performance", robots: { index: false, follow: false } };
@@ -35,7 +36,7 @@ const TONE: Record<Status, string> = {
 const number = (n: number) => n.toLocaleString("en-GB");
 const size = (bytes: number) => (bytes >= 1_048_576 ? `${(bytes / 1_048_576).toFixed(1)} MB` : `${Math.round(bytes / 1024).toLocaleString("en-GB")} KB`);
 const percent = (ratio: number | null) => (ratio === null ? "not measured" : `${(ratio * 100).toFixed(2)}%`);
-const when = (iso: string) => (iso ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(iso)) : "");
+const when = (iso: string) => (iso ? dateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(iso)) : "");
 
 const REASON: Record<string, string> = { "55P03": "the table was busy", "57014": "it timed out", extension_off: "the statistics extension is off", "22023": "the table was not found" };
 

@@ -16,6 +16,7 @@ import {
   type Subscription,
 } from "./entitlements";
 import { keptPerServer } from "../lib/platform-cache";
+import { offeredSubscriptionRow } from "./subscription-row";
 import { applyExperiments, readRunningExperiments, type ExperimentTerms } from "./experiments";
 import { BURST_MESSAGE, burstBucket, describePolicy, fairUseState, needsCounting } from "./policies";
 import {
@@ -68,12 +69,15 @@ export const loadSubscription = cache(async (
   supabase: SupabaseClient,
   householdId: string,
 ): Promise<Subscription | null> => {
+  const known = offeredSubscriptionRow(supabase, householdId);
   const [subscriptionResult, { featureRows, experiments }] = await Promise.all([
-    supabase
-      .from("household_subscriptions")
-      .select("plan_key, status, current_period_start")
-      .eq("household_id", householdId)
-      .maybeSingle(),
+    known !== undefined
+      ? { data: known, error: null }
+      : supabase
+          .from("household_subscriptions")
+          .select("plan_key, status, current_period_start")
+          .eq("household_id", householdId)
+          .maybeSingle(),
     planCatalog(supabase),
   ]);
 

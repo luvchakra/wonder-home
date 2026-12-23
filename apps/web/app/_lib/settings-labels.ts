@@ -19,6 +19,7 @@ import type { CancelDeletionLabels, ConfirmItIsYouLabels, DeletionFormLabels, Ex
 import type { ReminderSettingsLabels } from "../_components/reminder-settings-form";
 import type { VoiceFormLabels } from "../_components/voice-forms";
 import type { WhatsAppConnectLabels, WhatsAppDisconnectLabels, WhatsAppLinkedLabels } from "../_components/whatsapp-connect";
+import { displayNames } from "@wonderhome/core/lib/intl";
 
 /**
  * The Settings sub-pages' words in the viewer's language (story 22-004).
@@ -281,7 +282,7 @@ export function voiceLanguageOptions(language: string): { code: string; label: s
   if (language === "en") return VOICE_LANGUAGES.map(({ code, label }) => ({ code, label }));
   let names: Intl.DisplayNames | null = null;
   try {
-    names = new Intl.DisplayNames([language], { type: "language", languageDisplay: "standard" });
+    names = displayNames([language], { type: "language", languageDisplay: "standard" });
   } catch {
     names = null;
   }

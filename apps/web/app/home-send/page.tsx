@@ -36,6 +36,8 @@ export const metadata = { title: "HomeSend" };
 
 /** "Added recently" looks back this many days (the owner, 2026-11-03). */
 const RECENT_DAYS = 7;
+/** Changes are read further back than the list, so an item changed this week still shows what it did before. */
+const CHANGES_DAYS = 60;
 /** Set-aside items shown on the page; the rest are behind "See everything set aside". */
 const SET_ASIDE_SHOWN = 10;
 
@@ -145,10 +147,13 @@ export default async function HomeSendPage({
   const whatsappNumber = whatsappConfigFromEnv() ? whatsappBusinessNumber() : null;
   const emailConfigured = platformHomeSendEmailDomain() !== null;
   const isAdmin = isHouseholdAdmin(membership);
+  const now = new Date();
+  // Only what this screen can show: the items touched in the week it covers, and their recent changes.
+  const recently = new Date(now.getTime() - RECENT_DAYS * 86_400_000);
   const [allItems, members, changes, address, whatsappLinks, activities, archivedCount, setAside, needsYou, setAsideToday] = await Promise.all([
-    listHomeSendItems(supabase, householdId).catch(() => []),
+    listHomeSendItems(supabase, householdId, { touchedSince: recently }).catch(() => []),
     listMembers(supabase, householdId, membership.household.ownerMemberId).catch(() => []),
-    listHomeSendChanges(supabase, householdId).catch(() => []),
+    listHomeSendChanges(supabase, householdId, { since: new Date(now.getTime() - CHANGES_DAYS * 86_400_000) }).catch(() => []),
     getHomeSendAddress(supabase, householdId).catch(() => null),
     whatsappNumber ? listWhatsAppLinks(supabase, householdId).catch(() => []) : Promise.resolve([]),
     // Each child's own classes, so a class outside school is picked, not typed (rule 20).
@@ -176,9 +181,8 @@ export default async function HomeSendPage({
   // "Nothing waits" (2026-11-14): nothing is reviewed here any more. What needs a person is one
   // question in the "Needs you" list at the top of HomeTalk, with a default after 24 hours; this
   // page is the send box, what was added recently (with Undo) and what was set aside (with Restore).
-  const now = new Date();
   // "Added recently": what was added (and anything undone) in the last week, by its newest change.
-  const since = now.getTime() - RECENT_DAYS * 86_400_000;
+  const since = recently.getTime();
   const lastChange = new Map<string, number>();
   for (const change of changes) lastChange.set(change.intakeId, Math.max(lastChange.get(change.intakeId) ?? 0, Date.parse(change.createdAt) || 0));
   const history = items
@@ -204,11 +208,16 @@ export default async function HomeSendPage({
   const lead = needsYou.total > 0 ? t("homesend.lead.needsYou", { count: needsYou.total }) : t("homesend.lead.allClear");
   // "Also added to Groceries: White T-shirt" — each need by name, so two of
   // them from one notice can be told apart (and undone) separately.
-  const groceryIds = changes.filter((change) => change.domain === "grocery_item").map((change) => change.entityId);
-  const groceryNames = await consumableNames(supabase, householdId, groceryIds).catch(() => ({}));
+  // Only what the shown items did goes to the browser, and only those names are looked up.
+  const shownIds = new Set([...history.map((item) => item.id), ...(sharedItem ? [sharedItem.id] : [])]);
+  const shownChanges = changes.filter((change) => shownIds.has(change.intakeId));
+  const groceryIds = shownChanges.filter((change) => change.domain === "grocery_item").map((change) => change.entityId);
   // A receipt's lines, each by what was bought (09-009).
-  const purchaseIds = changes.filter((change) => change.domain === "purchase").map((change) => change.entityId);
-  const purchaseNames = await purchaseLabels(supabase, householdId, purchaseIds).catch(() => ({}));
+  const purchaseIds = shownChanges.filter((change) => change.domain === "purchase").map((change) => change.entityId);
+  const [groceryNames, purchaseNames] = await Promise.all([
+    consumableNames(supabase, householdId, groceryIds).catch(() => ({})),
+    purchaseLabels(supabase, householdId, purchaseIds).catch(() => ({})),
+  ]);
 
   const labels = homesendPageLabels(t, locale.preferences.language);
   // Today's report (2026-11-20: the daily summary replaces "Looks right?"): what was added, how many are
@@ -250,7 +259,7 @@ export default async function HomeSendPage({
           failedInfo={{}}
           archived={null}
           history={history}
-          changes={changes}
+          changes={shownChanges}
           reviews={{}}
           groceryNames={groceryNames}
           purchaseNames={purchaseNames}

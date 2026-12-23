@@ -66,7 +66,7 @@ export async function removeHomeSendItemsAction(_previous: RemoveState, formData
     if (actor.memberType === "child" || actor.memberType === "helper") return { error: NOT_ALLOWED };
 
     // Anything that added an entry takes the entry with it (through the same undo the detail has).
-    const live = new Set((await listHomeSendChanges(supabase, householdId)).filter((change) => !change.undoneAt && itemIds.includes(change.intakeId)).map((change) => change.intakeId));
+    const live = new Set((await listHomeSendChanges(supabase, householdId, { intakeIds: itemIds })).filter((change) => !change.undoneAt).map((change) => change.intakeId));
     const ready: string[] = [];
     let entries = 0;
     let failure: string | undefined;

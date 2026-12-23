@@ -1,4 +1,5 @@
 import { intlLocale, type LocalePreferences } from "./preferences";
+import { dateTimeFormat, listFormat, numberFormat } from "../lib/intl";
 
 /**
  * The one place WonderHome turns a date, a number, an amount or a
@@ -37,7 +38,7 @@ export function formatterFor(preferences: LocalePreferences) {
   };
 
   function numericDate(value: DateInput, dateOnly = false): string {
-    const parts = new Intl.DateTimeFormat("en-US", {
+    const parts = dateTimeFormat("en-US", {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
@@ -67,7 +68,7 @@ export function formatterFor(preferences: LocalePreferences) {
     date: (value: DateInput, style: "short" | "long" | "full" = "short") =>
       safe(
         () =>
-          new Intl.DateTimeFormat(locale, {
+          dateTimeFormat(locale, {
             weekday: style === "long" ? "short" : undefined,
             day: "numeric",
             month: "short",
@@ -80,23 +81,23 @@ export function formatterFor(preferences: LocalePreferences) {
     /** Today's date for a header: weekday, day, month, year. */
     today: (now = new Date()) =>
       safe(
-        () => new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: zone }).format(now),
+        () => dateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: zone }).format(now),
         () => numericDate(now),
       ),
 
     /** "3:30 pm" or "15:30", as the person chose. */
     time: (value: DateInput) =>
       safe(
-        () => new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", hour12, timeZone: zone }).format(toDate(value)),
+        () => dateTimeFormat(locale, { hour: "numeric", minute: "2-digit", hour12, timeZone: zone }).format(toDate(value)),
         () => toDate(value).toISOString().slice(11, 16),
       ),
 
     /** The hour (0–23) in the household's zone — for greetings and quiet hours, never for display. */
     hourOf: (value: Date) =>
-      safe(() => Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: zone }).format(value)) % 24, () => value.getUTCHours()),
+      safe(() => Number(dateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: zone }).format(value)) % 24, () => value.getUTCHours()),
 
     number: (value: number, maximumFractionDigits = 2) =>
-      safe(() => new Intl.NumberFormat(locale, { maximumFractionDigits }).format(value), () => String(value)),
+      safe(() => numberFormat(locale, { maximumFractionDigits }).format(value), () => String(value)),
 
     /**
      * An amount in its own currency — always the record's currency, never
@@ -107,7 +108,7 @@ export function formatterFor(preferences: LocalePreferences) {
       const whole = Number.isInteger(amount);
       return safe(
         () =>
-          new Intl.NumberFormat(locale, {
+          numberFormat(locale, {
             style: "currency",
             currency,
             minimumFractionDigits: whole ? 0 : 2,
@@ -120,22 +121,22 @@ export function formatterFor(preferences: LocalePreferences) {
     /** The symbol a currency is written with here, for a field's prefix: "₹", "$", "AED". */
     currencySymbol: (currency: string = preferences.currency) =>
       safe(
-        () => new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: "narrowSymbol" }).formatToParts(0).find((part) => part.type === "currency")?.value ?? currency,
+        () => numberFormat(locale, { style: "currency", currency, currencyDisplay: "narrowSymbol" }).formatToParts(0).find((part) => part.type === "currency")?.value ?? currency,
         () => currency,
       ),
 
     /** "Milk, bread and eggs" — a list joined the way this language joins one; each item is shown as written. */
     list: (items: readonly string[]) =>
       safe(
-        () => new Intl.ListFormat(locale, { type: "conjunction", style: "long" }).format(items),
+        () => listFormat(locale, { type: "conjunction", style: "long" }).format(items),
         () => items.join(", "),
       ),
 
     /** A temperature stored in °C, shown in the person's system. */
     temperature: (celsius: number) =>
       preferences.measurement === "imperial"
-        ? `${safe(() => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(celsius * 1.8 + 32), () => String(Math.round(celsius * 1.8 + 32)))}°F`
-        : `${safe(() => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(celsius), () => String(celsius))}°C`,
+        ? `${safe(() => numberFormat(locale, { maximumFractionDigits: 0 }).format(celsius * 1.8 + 32), () => String(Math.round(celsius * 1.8 + 32)))}°F`
+        : `${safe(() => numberFormat(locale, { maximumFractionDigits: 1 }).format(celsius), () => String(celsius))}°C`,
 
     /** A weight stored in kg. */
     weight: (kg: number) =>
@@ -155,7 +156,7 @@ export function formatterFor(preferences: LocalePreferences) {
 
 function unit(locale: string, value: number, name: string, digits: number): string {
   try {
-    return new Intl.NumberFormat(locale, { style: "unit", unit: name, unitDisplay: "short", maximumFractionDigits: digits }).format(value);
+    return numberFormat(locale, { style: "unit", unit: name, unitDisplay: "short", maximumFractionDigits: digits }).format(value);
   } catch {
     return `${value.toFixed(digits)} ${name}`;
   }

@@ -1,6 +1,7 @@
 import { resolveTemporal, TEMPORAL_PHRASE, type CalendarSpan } from "../conversation/temporal";
 import { localMoment, shiftDate } from "./dates";
 import type { CalendarEntry, CalendarSource } from "./projection";
+import { dateTimeFormat } from "../lib/intl";
 
 /**
  * HomeTalk's answer to a calendar question over a month-sized span ("do you
@@ -99,8 +100,8 @@ export function calendarSpanReply(input: {
     .join("\n\n");
 }
 
-const DATE = (timeZone: string) => new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone });
-const TIME = (timeZone: string) => new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone });
+const DATE = (timeZone: string) => dateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone });
+const TIME = (timeZone: string) => dateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone });
 
 /** "Tue 8 Dec" for an all-day entry, "Tue 8 Dec, 6:30 pm" for a timed one. */
 function when(entry: CalendarEntry, timeZone: string): string {

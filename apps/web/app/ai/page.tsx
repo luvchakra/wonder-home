@@ -50,15 +50,40 @@ export default async function AiPage({ searchParams }: { searchParams: Promise<{
   // after it (below), never before.
   const householdId = membership.household.id;
   const welcoming = welcome === "1";
+  const entitlementRead = may(supabase, householdId, "conversation.text");
+  const membersRead = listMembers(supabase, householdId, membership.household.ownerMemberId).catch(() => []);
+  const openSessionRead = welcoming ? Promise.resolve(null) : currentSessionId(supabase, householdId, membership.memberId).catch(() => null);
+  // Something in HomeSend is missing a detail HomeTalk can ask: offered once, as a question (14-050).
+  // HomeTalk's words are written with the service role; a server without one (E2E) simply makes no offer.
+  // It waits for the plan, the family and the open session, and for nothing else below.
+  const offerRead = Promise.all([entitlementRead, membersRead, openSessionRead])
+    .then(([plan, people, openSessionId]) => {
+      const offerAdmin = plan.allowed && !welcoming && membership.memberType === "adult" ? serviceClientOrNull() : null;
+      return offerAdmin
+        ? offerToFillDetails(supabase, offerAdmin, {
+            householdId,
+            memberId: membership.memberId,
+            people: people.filter((member) => member.status === "active").map((member) => ({ id: member.id, displayName: member.displayName, nickname: member.nickname, memberType: member.memberType })),
+            t: locale.t,
+            now: new Date(),
+            openSessionId,
+          })
+        : null;
+    })
+    .catch(() => null);
+  // The open session's history is read alongside the offer (audit B6): the
+  // offer is said in that same session unless it had to open a new one, and
+  // then that one is read after it, as before.
+  const openHistory = openSessionRead.then((id) => (id ? listMessages(supabase, householdId, id, 30).catch(() => []) : null));
   const [entitlement, voiceEntitlement, voiceSettings, memberLiveEngine, members, speechKey, gate, openSessionId, knownPlaces, activities, keyAlerts] = await Promise.all([
-    may(supabase, householdId, "conversation.text"),
+    entitlementRead,
     may(supabase, householdId, "conversation.voice"),
     loadVoiceSettings(supabase, householdId),
     loadMemberLiveEngine(supabase, householdId, membership.memberId),
-    listMembers(supabase, householdId, membership.household.ownerMemberId).catch(() => []),
+    membersRead,
     speechKeySource(householdId).catch(() => "none" as const),
     geminiLiveGate(supabase, householdId),
-    welcoming ? Promise.resolve(null) : currentSessionId(supabase, householdId, membership.memberId).catch(() => null),
+    openSessionRead,
     listHouseholdPlaces(supabase, householdId).catch(() => []),
     // Each child's own classes, for HomeSend's review: a class is picked, not typed (rule 20).
     listActivities(supabase, householdId).catch(() => []),
@@ -100,28 +125,12 @@ export default async function AiPage({ searchParams }: { searchParams: Promise<{
   // Straight after setup: the welcome is written into the conversation once,
   // before the history is read, so it is simply the newest messages.
   const welcomeWords = entitlement.allowed && welcoming ? await startWelcome(supabase, membership).catch(() => null) : null;
-  // Something in HomeSend is missing a detail HomeTalk can ask: offered once, as a question (14-050).
-  // HomeTalk's words are written with the service role; a server without one (E2E) simply makes no offer.
-  const offerAdmin = entitlement.allowed && !welcoming && membership.memberType === "adult" ? serviceClientOrNull() : null;
-  // The open session's history is read alongside the offer (audit B6): the
-  // offer is said in that same session unless it had to open a new one, and
-  // then that one is read after it, as before.
-  const openHistory = entitlement.allowed && !welcoming && openSessionId ? listMessages(supabase, householdId, openSessionId, 30).catch(() => []) : null;
-  const offered =
-    offerAdmin
-      ? await offerToFillDetails(supabase, offerAdmin, {
-          householdId,
-          memberId: membership.memberId,
-          people: members.filter((member) => member.status === "active").map((member) => ({ id: member.id, displayName: member.displayName, nickname: member.nickname, memberType: member.memberType })),
-          t: locale.t,
-          now: new Date(),
-        })
-      : null;
+  const offered = await offerRead;
   if (entitlement.allowed) {
     // The offer names the session it was said in, so the first load shows it without a second lookup (14-050).
     const sessionId = offered ? offered.sessionId : welcoming ? await currentSessionId(supabase, householdId, membership.memberId) : openSessionId;
     if (sessionId) {
-      const history = await (openHistory && sessionId === openSessionId ? openHistory : listMessages(supabase, householdId, sessionId, 30).catch(() => []));
+      const history = (sessionId === openSessionId ? await openHistory : null) ?? (await listMessages(supabase, householdId, sessionId, 30).catch(() => []));
       initialMessages = history
         .filter((message) => message.role !== "system")
         .map((message) => ({
@@ -172,7 +181,7 @@ export default async function AiPage({ searchParams }: { searchParams: Promise<{
         <Assistant
           householdId={membership.household.id}
           memberName={viewer.displayName}
-          memberAvatarUrl={viewer.avatarUrl ?? null}
+          memberAvatarUrl={(await viewer.avatarUrl) ?? null}
           firstName={viewer.displayName.split(" ")[0] ?? viewer.displayName}
           initialMessages={initialMessages}
           initialQuery={typeof q === "string" && q.trim() ? q.trim().slice(0, 500) : undefined}
