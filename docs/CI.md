@@ -114,6 +114,7 @@ Signed-in specs need a build made for that project. `NEXT_PUBLIC_*` values are i
 - Fresh build: 70 s.
 - Full suite: 304 tests in 39 s on 4 workers, so one part.
 - On a GitHub runner, the whole nightly is a few minutes.
+- Two workers since 2026-12-23: with four, the test project's small database answered plain calls in about a second and sign-ins timed out.
 
 ## Local E2E before a risky merge
 

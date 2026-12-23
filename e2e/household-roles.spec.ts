@@ -289,7 +289,7 @@ test.describe("each person's own WonderHome", () => {
         expect(await count(), what).toBe(before);
       }
       await submit(good);
-      await expect.poll(count).toBe((before ?? 0) + 1);
+      await expect.poll(count, { timeout: 15_000 }).toBe((before ?? 0) + 1);
       const saved = await admin.from(journey.table).select(journey.column).eq("household_id", ours).eq(journey.column, journey.name);
       expect(saved.data).toHaveLength(1);
       await page.context().close();

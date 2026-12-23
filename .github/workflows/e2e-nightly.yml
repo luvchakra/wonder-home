@@ -72,7 +72,7 @@ jobs:
         env:
           SPECS: ${{ inputs.specs }}
           TARGET: ${{ inputs.target_minutes || '25' }}
-        run: node scripts/e2e-plan.mjs --specs "$SPECS" --target-minutes "$TARGET"
+        run: node scripts/e2e-plan.mjs --specs "$SPECS" --target-minutes "$TARGET" --workers 2
 
   e2e:
     needs: plan
@@ -97,6 +97,8 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      # One part at a time, for the same database.
+      max-parallel: 1
       matrix:
         part: ${{ fromJSON(needs.plan.outputs.parts) }}
     name: e2e (${{ matrix.part.name }})
@@ -143,6 +145,9 @@ jobs:
       # Playwright stops starting tests, finishes the reports, and the
       # summary below counts what never ran. One retry; a test that needed
       # it is reported as flaky. Traces are kept for every failure.
+      # Two workers, not four: the limit is the test project's small database,
+      # not the runner. With four, one plain call to it took about a second and
+      # sign-ins ran out of time (2026-12-23, and two nights before it).
       - name: E2E (${{ matrix.part.name }}, budget ${{ matrix.part.budgetMinutes }} min)
         env:
           E2E_SKIP_BUILD: "1"
@@ -154,6 +159,7 @@ jobs:
           set +e
           npx playwright test $SPECS \
             --retries=1 \
+            --workers=2 \
             --trace=retain-on-failure \
             --global-timeout=$((BUDGET_MINUTES * 60 * 1000)) \
             --reporter=github,html,json
