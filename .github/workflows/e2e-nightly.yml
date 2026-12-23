@@ -147,7 +147,7 @@ jobs:
       # it is reported as flaky. Traces are kept for every failure.
       # Two workers, not four: the limit is the test project's small database,
       # not the runner. With four, one plain call to it took about a second and
-      # sign-ins ran out of time (2026-12-23, and three nights before it).
+      # sign-ins ran out of time (2026-12-23, and two nights before it).
       - name: E2E (${{ matrix.part.name }}, budget ${{ matrix.part.budgetMinutes }} min)
         env:
           E2E_SKIP_BUILD: "1"

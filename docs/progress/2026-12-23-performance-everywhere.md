@@ -85,7 +85,7 @@ Left as it is, for the owner to decide: a helper may use "Tell WonderHome someth
 
 ## The full browser run on the test environment (same day)
 
-After the merge: 369 passed, 11 failed, 44 never ran. The failures are time-outs (sign-in over 15 s, a page over 30 s), not wrong answers. A test that only calls the database, with no app in between, took 65 s for about 60 calls there and 0.3 s on a local copy, so the test project's database was slow. The same time-outs failed the nightly on 19, 20 and 22 December, before the speed work. The nightly now uses two workers, not four, and `household-roles.spec.ts` runs once, not per screen size. Why the database slows (its size, or tired after several runs in a day) is not known: it can't be read from a session.
+After the merge: 369 passed, 11 failed, 44 never ran. The failures are time-outs (sign-in over 15 s, a page over 30 s), not wrong answers. A test that only calls the database, with no app in between, took 65 s for about 60 calls there and 0.3 s on a local copy, so the test project's database was slow. The same time-outs failed the nightly on 19 and 22 December, before the speed work. The nightly now uses two workers, not four, and `household-roles.spec.ts` runs once, not per screen size. A second run that way: 400 passed, 5 passed on a retry, 1 failed (a setting not saved within 5 s) and 8 after it did not run. Checks now wait up to 15 s against a real project. Why the database slows (its size, or tired after several runs in a day) is not known: it can't be read from a session.
 
 ## Open
 

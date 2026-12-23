@@ -102,6 +102,9 @@ export default defineConfig({
   // wait on the server, so CI's four cores all get a worker.
   workers: process.env.CI ? 4 : undefined,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : [["list"]],
+  // Against a real project these check that something happens, not how fast its
+  // small database is: a save there has taken longer than the usual 5 s.
+  expect: { timeout: isTestProject ? 15_000 : 5_000 },
   use: {
     baseURL,
     trace: "on-first-retry",
