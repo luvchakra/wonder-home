@@ -217,20 +217,23 @@ function ThinkingDots() {
 export function SuggestionChips({
   suggestions,
   onPick,
+  label,
   className,
 }: {
+  /** The group's name for a screen reader, where no heading says it. */
+  label?: string;
   suggestions: readonly { label: string; utterance: string; icon?: ReactNode }[];
   onPick: (utterance: string) => void;
   className?: string;
 }) {
   return (
-    <ul className={cn("flex flex-wrap gap-2", className)}>
+    <ul aria-label={label} className={cn("flex flex-wrap gap-2", className)}>
       {suggestions.map((suggestion) => (
         <li key={suggestion.utterance}>
           <button
             type="button"
             onClick={() => onPick(suggestion.utterance)}
-            className="inline-flex min-h-10 items-center gap-2 rounded-[var(--wh-radius-pill)] border border-[var(--wh-border)] bg-[var(--wh-surface)] px-3.5 text-[0.8125rem] font-medium text-[var(--wh-foreground)] shadow-[var(--wh-shadow-card)] transition-colors hover:border-[var(--wh-primary)] hover:bg-[var(--wh-primary-soft)]"
+            className="inline-flex min-h-10 items-center gap-2 rounded-[var(--wh-radius-pill)] border border-[var(--wh-border)] bg-[var(--wh-surface)] px-3.5 py-1.5 text-start text-[0.8125rem] font-medium text-[var(--wh-foreground)] shadow-[var(--wh-shadow-card)] transition-colors hover:border-[var(--wh-primary)] hover:bg-[var(--wh-primary-soft)]"
           >
             {suggestion.icon}
             {suggestion.label}

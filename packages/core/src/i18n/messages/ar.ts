@@ -25,6 +25,7 @@ import { loadingAr } from "./areas/loading/ar";
 import { welcomeAr } from "./areas/welcome/ar";
 import { whatsappAr } from "./areas/whatsapp/ar";
 import { choicesAr } from "./areas/choices/ar";
+import { startersAr } from "./areas/starters/ar";
 
 export const ar: Catalog = {
   "common.next": "التالي",
@@ -624,12 +625,6 @@ export const ar: Catalog = {
   "hometalk.ui.helpQuestion": "كيف يمكنني مساعدتك اليوم؟",
   "hometalk.ui.intro": "اسأل بكلماتك. سأتحقق من شؤون المنزل وأنفّذ ما تطلبه وأخبرك كيف تتراجع عنه. الدفع وتغييرات الوصول تنتظر موافقتك دائمًا.",
   "hometalk.ui.suggestionsHeading": "إليك بعض ما يمكنك سؤاله",
-  "hometalk.ui.suggestion.outing": "خطّط لنزهة عائلية في عطلة نهاية الأسبوع",
-  "hometalk.ui.suggestion.coriander": "أضف الكزبرة إلى قائمة البقالة",
-  "hometalk.ui.suggestion.project": "كيف يسير مشروع أنايا؟",
-  "hometalk.ui.suggestion.schedule": "اعرض جدول الغد",
-  "hometalk.ui.suggestion.bill": "ادفع فاتورة الكهرباء",
-  "hometalk.ui.suggestion.schoolRun": "بريا ستتولى توصيل الأطفال إلى المدرسة من الآن",
   "hometalk.ui.confirm": "تأكيد",
   "hometalk.ui.askAdult": "اسأل أحد الكبار",
   "hometalk.ui.waitingFor": "بانتظار موافقة {name}",
@@ -1218,4 +1213,5 @@ export const ar: Catalog = {
   ...welcomeAr,
   ...whatsappAr,
   ...choicesAr,
+  ...startersAr,
 };

@@ -25,6 +25,7 @@ import { loadingFr } from "./areas/loading/fr";
 import { welcomeFr } from "./areas/welcome/fr";
 import { whatsappFr } from "./areas/whatsapp/fr";
 import { choicesFr } from "./areas/choices/fr";
+import { startersFr } from "./areas/starters/fr";
 
 export const fr: Catalog = {
   "common.next": "Suivant",
@@ -590,12 +591,6 @@ export const fr: Catalog = {
   "hometalk.ui.helpQuestion": "Comment puis-je vous aider aujourd’hui ?",
   "hometalk.ui.intro": "Demandez avec vos mots. Je vérifie le foyer, je fais ce que vous demandez et je vous dis comment l’annuler. Les paiements et les changements d’accès attendent toujours votre accord.",
   "hometalk.ui.suggestionsHeading": "Voici ce que vous pouvez demander",
-  "hometalk.ui.suggestion.outing": "Organise une sortie en famille ce week-end",
-  "hometalk.ui.suggestion.coriander": "Ajoute de la coriandre à la liste de courses",
-  "hometalk.ui.suggestion.project": "Où en est le projet d’Anaya ?",
-  "hometalk.ui.suggestion.schedule": "Montre-moi le programme de demain",
-  "hometalk.ui.suggestion.bill": "Paie la facture d’électricité",
-  "hometalk.ui.suggestion.schoolRun": "Priya s’occupe du trajet de l’école à partir de maintenant",
   "hometalk.ui.confirm": "Confirmer",
   "hometalk.ui.askAdult": "Demander à un adulte",
   "hometalk.ui.waitingFor": "En attente de l'accord de {name}",
@@ -1176,4 +1171,5 @@ export const fr: Catalog = {
   ...welcomeFr,
   ...whatsappFr,
   ...choicesFr,
+  ...startersFr,
 };

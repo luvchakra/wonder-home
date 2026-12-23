@@ -2,12 +2,15 @@
 
 import {
   ArrowDown,
-  CalendarHeart,
+  CalendarDays,
   GraduationCap,
-  ListChecks,
+  HeartPulse,
+  MapPin,
   Pencil,
   ShoppingBasket,
   Sparkles,
+  Undo2,
+  Utensils,
   Wallet,
   X,
   Square,
@@ -19,7 +22,9 @@ import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { ActionPreview as ActionPreviewShape } from "@wonderhome/core/conversation/proposal";
+import type { StarterTopic } from "@wonderhome/core/conversation/starters";
 import type { PlaceSuggestion } from "@wonderhome/core/homeplaces/service";
+import { forgetScreen, lastScreen } from "@wonderhome/core/navigation/last-screen";
 import { spokenSummary } from "@wonderhome/core/conversation/speech";
 import { ActionPreview } from "@wonderhome/core/ui/action-preview";
 import { AnswerChoices } from "@wonderhome/core/ui/answer-choices";
@@ -31,7 +36,7 @@ import { Button } from "@wonderhome/core/ui/button";
 import { safeHref, useLiveTalk } from "@wonderhome/core/ui/live-talk";
 import { TalkComposer, type TalkComposerState } from "@wonderhome/core/ui/talk-composer";
 
-import type { AssistantLabels, SuggestionKey } from "./hometalk-labels";
+import type { AssistantLabels } from "./hometalk-labels";
 import { Pill } from "@wonderhome/core/ui/pill";
 import { ReplyText } from "@wonderhome/core/ui/reply-text";
 
@@ -78,14 +83,25 @@ const BACK_AT_LEAST = 120;
 /** How long a typed or spoken turn is waited for before HomeTalk stops waiting and says so. */
 const REPLY_WAIT_MS = 45_000;
 
-const SUGGESTIONS: { key: SuggestionKey; utterance: string; icon: ReactNode }[] = [
-  { key: "outing", utterance: "Plan a family outing this weekend.", icon: <CalendarHeart aria-hidden className="size-4 text-[var(--wh-tone-people)]" /> },
-  { key: "coriander", utterance: "Add coriander to the grocery list.", icon: <ShoppingBasket aria-hidden className="size-4 text-[var(--wh-tone-care)]" /> },
-  { key: "project", utterance: "How is Anaya's project coming along?", icon: <GraduationCap aria-hidden className="size-4 text-[var(--wh-tone-school)]" /> },
-  { key: "schedule", utterance: "Show me tomorrow's schedule.", icon: <Sparkles aria-hidden className="size-4 text-[var(--wh-tone-ai)]" /> },
-  { key: "bill", utterance: "Pay the electricity bill.", icon: <Wallet aria-hidden className="size-4 text-[var(--wh-tone-money)]" /> },
-  { key: "schoolRun", utterance: "Priya handles the school run from now on.", icon: <ListChecks aria-hidden className="size-4 text-[var(--wh-primary)]" /> },
-];
+/** Each suggestion's icon, by the part of the home it is about. */
+const TOPIC_ICON: Record<StarterTopic, ReactNode> = {
+  ai: <Sparkles aria-hidden className="size-4 shrink-0 text-[var(--wh-tone-ai)]" />,
+  calendar: <CalendarDays aria-hidden className="size-4 shrink-0 text-[var(--wh-primary)]" />,
+  bills: <Wallet aria-hidden className="size-4 shrink-0 text-[var(--wh-tone-money)]" />,
+  groceries: <ShoppingBasket aria-hidden className="size-4 shrink-0 text-[var(--wh-tone-care)]" />,
+  meals: <Utensils aria-hidden className="size-4 shrink-0 text-[var(--wh-tone-meals)]" />,
+  school: <GraduationCap aria-hidden className="size-4 shrink-0 text-[var(--wh-tone-school)]" />,
+  health: <HeartPulse aria-hidden className="size-4 shrink-0 text-[var(--wh-tone-health)]" />,
+  people: <Users aria-hidden className="size-4 shrink-0 text-[var(--wh-tone-people)]" />,
+  places: <MapPin aria-hidden className="size-4 shrink-0 text-[var(--wh-tone-ai)]" />,
+  undo: <Undo2 aria-hidden className="size-4 shrink-0 text-[var(--wh-foreground-muted)]" />,
+};
+
+/** What `/conversation/starters` offers this person now (`_lib/hometalk-starters.ts`). */
+type ShownStarter = { label: string; utterance: string; topic: StarterTopic };
+type Starters = { about: string | null; near: ShownStarter[]; anytime: ShownStarter[] };
+
+const chipsOf = (starters: readonly ShownStarter[]) => starters.map(({ label, utterance, topic }) => ({ label, utterance, icon: TOPIC_ICON[topic] }));
 
 
 export function Assistant({
@@ -169,6 +185,42 @@ export function Assistant({
   // open the moment they are here.
   const [HomeSendSheet, fetchHomeSend] = useLoadedLater(loadHomeSendSheet);
   const sentInitial = useRef(false);
+  /** What this household can ask now, and what was on the screen HomeTalk was opened from (2026-12-23). */
+  const [starters, setStarters] = useState<Starters | null>(null);
+  /** The screen it was opened from: sent with the first turn only, so "this" is what was open there. */
+  const cameFrom = useRef<string | null>(null);
+  /** One tap after something was done, under the latest reply. */
+  const [next, setNext] = useState<ShownStarter[]>([]);
+  useEffect(() => {
+    let current = true;
+    let from: string | null = null;
+    try {
+      from = lastScreen(window.sessionStorage);
+    } catch {
+      // No storage here: HomeTalk opens without a screen to lean on.
+    }
+    cameFrom.current = from;
+    void fetch(`/api/v1/households/${householdId}/conversation/starters${from ? `?from=${encodeURIComponent(from)}` : ""}`)
+      .then((response) => (response.ok ? (response.json() as Promise<Starters>) : null))
+      // Suggestions are an extra: without them, the composer is all anyone needs.
+      .then((offered) => {
+        if (current && offered && Array.isArray(offered.near) && Array.isArray(offered.anytime)) setStarters(offered);
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [householdId]);
+  /** The screen it came from is settled: asked about, or put aside. */
+  const leaveScreen = useCallback(() => {
+    cameFrom.current = null;
+    setStarters((offered) => (offered ? { ...offered, about: null, near: [] } : offered));
+    try {
+      forgetScreen(window.sessionStorage);
+    } catch {
+      // Nothing kept.
+    }
+  }, []);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLDivElement>(null);
   /** "Another day…": the answer is typed, so the cursor goes to the text box. */
@@ -251,6 +303,9 @@ export function Assistant({
       setError(null);
       setFailed(null);
 
+      setNext([]);
+      const screen = editMessageId ? null : cameFrom.current;
+
       const idempotencyKey = retryKey ?? newIdempotencyKey();
 
       const optimisticId = `local-${Date.now()}`;
@@ -278,7 +333,7 @@ export function Assistant({
         const response = await fetch(`/api/v1/households/${householdId}/conversation`, {
           method: "POST",
           headers: { "content-type": "application/json", "idempotency-key": idempotencyKey },
-          body: JSON.stringify({ utterance, channel, transcriptConfidence, editMessageId }),
+          body: JSON.stringify({ utterance, channel, transcriptConfidence, editMessageId, ...(screen ? { screen } : {}) }),
           signal: flight.controller.signal,
         });
         const payload = await response.json();
@@ -286,6 +341,10 @@ export function Assistant({
         if (!response.ok) {
           throw new Error(payload?.error?.message ?? errorWords.answer);
         }
+
+        // Kept until a turn got through, so trying again still knows what "this" was.
+        if (screen) leaveScreen();
+        setNext(Array.isArray(payload.next) ? payload.next : []);
 
         if (live && payload.memberMessageId) talk?.markStart(payload.memberMessageId);
 
@@ -351,7 +410,7 @@ export function Assistant({
         setBusy(false);
       }
     },
-    [busy, householdId, firstName, errorWords, talk, router, labels.stopped, labels.tooLong],
+    [busy, householdId, firstName, errorWords, talk, router, labels.stopped, labels.tooLong, leaveScreen],
   );
 
   /** A live turn: send what was heard, and read back what to say (never throws — the hook's own contract). */
@@ -489,6 +548,7 @@ export function Assistant({
         const payload = await response.json();
         if (!response.ok) throw new Error(payload?.error?.message ?? errorWords.decision);
         if (decision === "approved") router.refresh();
+        setNext(Array.isArray(payload.next) ? payload.next : []);
 
         setMessages((current) =>
           current
@@ -516,6 +576,8 @@ export function Assistant({
   const quiet = messages.length === 0;
   // Ask me about family is waiting on an answer only while its question is the last thing said.
   const lastMessage = messages.at(-1);
+  // A question or a proposal waiting for an answer is the one thing to tap.
+  const asking = Boolean(lastMessage && lastMessage.role === "assistant" && (lastMessage.choices || lastMessage.action?.status === "proposed"));
   const amafNow = lastMessage && lastMessage.role === "assistant" && !lastMessage.pending ? (lastMessage.amaf ?? null) : null;
 
   // The one message that may still be reworded: the household's own last
@@ -559,7 +621,7 @@ export function Assistant({
           </p>
           <SuggestionChips
             suggestions={[
-              ...SUGGESTIONS.map(({ key, utterance, icon }) => ({ label: labels.suggestions[key], utterance, icon })),
+              ...chipsOf([...(starters?.near ?? []), ...(starters?.anytime ?? [])]),
               ...(needsAdult ? [] : [{ label: labels.amaf.start, utterance: "Ask me about my family", icon: <Users aria-hidden className="size-4 text-[var(--wh-tone-people)]" /> }]),
             ]} onPick={(utterance) => void send(utterance, "text")} className="justify-center" />
         </div>
@@ -764,6 +826,31 @@ export function Assistant({
                 </button>
               </span>
             </div>
+        ) : null}
+        {/* What to ask next, only when nothing else is being asked (2026-12-23): after something was done, Undo and
+            where it shows; on arriving from another screen, what is useful there, with the record "this" means named
+            and one tap to put it aside. An empty conversation shows its suggestions above instead. */}
+        {!editing && !voiceInProgress && !busy && !amafNow && !scrolledBack && !asking ? (
+          next.length > 0 ? (
+            <SuggestionChips label={labels.nextLabel} suggestions={chipsOf(next)} onPick={(utterance) => void send(utterance, "text")} className="mb-2 px-1" />
+          ) : starters && (starters.about || (!quiet && starters.near.length > 0)) ? (
+            <div className="mb-2 space-y-1.5 px-1">
+              {starters.about ? (
+                <p className="flex items-start gap-1 text-xs text-[var(--wh-foreground-muted)]">
+                  <span className="min-w-0 py-1 break-words">{labels.about.replace("{name}", starters.about)}</span>
+                  <button
+                    type="button"
+                    onClick={leaveScreen}
+                    aria-label={labels.aboutClear.replace("{name}", starters.about)}
+                    className="relative grid size-6 shrink-0 place-items-center rounded-full before:absolute before:-inset-2.5 before:content-[''] hover:bg-[var(--wh-surface-muted)]"
+                  >
+                    <X aria-hidden className="size-3.5" />
+                  </button>
+                </p>
+              ) : null}
+              {quiet || starters.near.length === 0 ? null : <SuggestionChips label={labels.suggestionsHeading} suggestions={chipsOf(starters.near)} onPick={(utterance) => void send(utterance, "text")} />}
+            </div>
+          ) : null
         ) : null}
         {editing ? (
           <div className="mb-2 flex items-center justify-between rounded-[var(--wh-radius-sm)] bg-[var(--wh-primary-soft)] px-3 py-1.5 text-xs font-medium text-[var(--wh-primary)]">

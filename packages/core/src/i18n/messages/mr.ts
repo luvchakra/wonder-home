@@ -25,6 +25,7 @@ import { loadingMr } from "./areas/loading/mr";
 import { welcomeMr } from "./areas/welcome/mr";
 import { whatsappMr } from "./areas/whatsapp/mr";
 import { choicesMr } from "./areas/choices/mr";
+import { startersMr } from "./areas/starters/mr";
 
 export const mr: Catalog = {
   "common.next": "पुढे",
@@ -590,12 +591,6 @@ export const mr: Catalog = {
   "hometalk.ui.helpQuestion": "आज मी तुम्हाला कशी मदत करू?",
   "hometalk.ui.intro": "तुमच्या शब्दांत विचारा. मी घराची माहिती पाहून तुम्ही सांगाल ते करीन, आणि ते कसे परत घ्यायचे ते सांगेन. पेमेंट आणि प्रवेशातील बदल नेहमी तुमच्या परवानगीची वाट पाहतात.",
   "hometalk.ui.suggestionsHeading": "तुम्ही हे विचारू शकता",
-  "hometalk.ui.suggestion.outing": "या आठवड्यात कुटुंबासोबत फिरायला जाण्याचे नियोजन करा",
-  "hometalk.ui.suggestion.coriander": "किराणा यादीत कोथिंबीर जोडा",
-  "hometalk.ui.suggestion.project": "अनायाचा प्रकल्प कसा चालला आहे?",
-  "hometalk.ui.suggestion.schedule": "उद्याचे वेळापत्रक दाखवा",
-  "hometalk.ui.suggestion.bill": "वीज बिल भरा",
-  "hometalk.ui.suggestion.schoolRun": "आतापासून शाळेत सोडण्याचे काम प्रिया पाहील",
   "hometalk.ui.confirm": "खात्री करा",
   "hometalk.ui.askAdult": "मोठ्यांना विचारा",
   "hometalk.ui.waitingFor": "{name} च्या मंजुरीची वाट",
@@ -1176,4 +1171,5 @@ export const mr: Catalog = {
   ...welcomeMr,
   ...whatsappMr,
   ...choicesMr,
+  ...startersMr,
 };

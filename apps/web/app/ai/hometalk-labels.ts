@@ -18,8 +18,11 @@ export type AssistantLabels = {
   helpQuestion: string;
   intro: string;
   suggestionsHeading: string;
-  /** Shown in the viewer's language; each sends its English sentence, which the rules read on every path. */
-  suggestions: Record<SuggestionKey, string>;
+  /** The record "this" means on arriving from its screen; `{name}` is what it is called. */
+  about: string;
+  aboutClear: string;
+  /** The group name of the one-tap steps after something was done. */
+  nextLabel: string;
   confirm: string;
   /** A child's or helper's Confirm: the request goes to a grown-up. */
   askAdult: string;
@@ -74,9 +77,6 @@ export function conversationSearchLabels(t: Translate, time: Pick<MessageTimeSty
   };
 }
 
-export const SUGGESTION_KEYS = ["outing", "coriander", "project", "schedule", "bill", "schoolRun"] as const;
-export type SuggestionKey = (typeof SUGGESTION_KEYS)[number];
-
 const COMPOSER_KEYS: (keyof TalkComposerLabels)[] = [
   "messageLabel", "placeholder", "placeholderShort", "attach", "stopTranscribing", "stopListening", "endLive", "speak", "send", "startLive",
   "engineTrigger", "enginePicker", "transcribing", "listening", "paused", "thinking", "speaking", "whoListening",
@@ -103,7 +103,9 @@ export function assistantLabels(t: Translate, time: Pick<MessageTimeStyle, "loca
     helpQuestion: t("hometalk.ui.helpQuestion"),
     intro: t("hometalk.ui.intro"),
     suggestionsHeading: t("hometalk.ui.suggestionsHeading"),
-    suggestions: Object.fromEntries(SUGGESTION_KEYS.map((name) => [name, t(key(`hometalk.ui.suggestion.${name}`))])) as Record<SuggestionKey, string>,
+    about: t("hometalk.starter.about", { name: "{name}" }),
+    aboutClear: t("hometalk.starter.aboutClear", { name: "{name}" }),
+    nextLabel: t("hometalk.starter.next"),
     confirm: t("hometalk.ui.confirm"),
     askAdult: t("hometalk.ui.askAdult"),
     waitingFor: t("hometalk.ui.waitingFor", { name: "{name}" }),

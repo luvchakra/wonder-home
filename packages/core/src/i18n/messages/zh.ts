@@ -25,6 +25,7 @@ import { loadingZh } from "./areas/loading/zh";
 import { welcomeZh } from "./areas/welcome/zh";
 import { whatsappZh } from "./areas/whatsapp/zh";
 import { choicesZh } from "./areas/choices/zh";
+import { startersZh } from "./areas/starters/zh";
 
 export const zh: Catalog = {
   "common.next": "下一步",
@@ -590,12 +591,6 @@ export const zh: Catalog = {
   "hometalk.ui.helpQuestion": "今天我能帮你做些什么？",
   "hometalk.ui.intro": "用你自己的话问。我会查看家里的情况，按你说的去做，并告诉你如何撤销。付款和权限变更始终等你确认。",
   "hometalk.ui.suggestionsHeading": "你可以这样问我",
-  "hometalk.ui.suggestion.outing": "计划一次周末家庭出游",
-  "hometalk.ui.suggestion.coriander": "把香菜加到购物清单",
-  "hometalk.ui.suggestion.project": "Anaya 的项目作业进展如何？",
-  "hometalk.ui.suggestion.schedule": "给我看看明天的日程",
-  "hometalk.ui.suggestion.bill": "缴电费",
-  "hometalk.ui.suggestion.schoolRun": "从现在起由 Priya 负责接送孩子上下学",
   "hometalk.ui.confirm": "确认",
   "hometalk.ui.askAdult": "请大人确认",
   "hometalk.ui.waitingFor": "等待 {name} 同意",
@@ -1176,4 +1171,5 @@ export const zh: Catalog = {
   ...welcomeZh,
   ...whatsappZh,
   ...choicesZh,
+  ...startersZh,
 };

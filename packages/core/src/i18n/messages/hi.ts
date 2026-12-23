@@ -25,6 +25,7 @@ import { loadingHi } from "./areas/loading/hi";
 import { welcomeHi } from "./areas/welcome/hi";
 import { whatsappHi } from "./areas/whatsapp/hi";
 import { choicesHi } from "./areas/choices/hi";
+import { startersHi } from "./areas/starters/hi";
 
 export const hi: Catalog = {
   "common.next": "आगे",
@@ -590,12 +591,6 @@ export const hi: Catalog = {
   "hometalk.ui.helpQuestion": "आज मैं आपकी क्या मदद करूँ?",
   "hometalk.ui.intro": "अपने शब्दों में पूछें। मैं घर की जानकारी देखकर आपका कहा काम कर दूँगा, और बताऊँगा कि उसे कैसे वापस लें। भुगतान और पहुँच में बदलाव हमेशा आपकी मंज़ूरी का इंतज़ार करते हैं।",
   "hometalk.ui.suggestionsHeading": "आप ये चीज़ें पूछ सकते हैं",
-  "hometalk.ui.suggestion.outing": "इस हफ़्ते परिवार के साथ घूमने की योजना बनाओ",
-  "hometalk.ui.suggestion.coriander": "किराने की सूची में धनिया जोड़ो",
-  "hometalk.ui.suggestion.project": "अनाया का प्रोजेक्ट कैसा चल रहा है?",
-  "hometalk.ui.suggestion.schedule": "कल का कार्यक्रम दिखाओ",
-  "hometalk.ui.suggestion.bill": "बिजली का बिल भरो",
-  "hometalk.ui.suggestion.schoolRun": "अब से स्कूल छोड़ने का काम प्रिया संभालेगी",
   "hometalk.ui.confirm": "पक्का करें",
   "hometalk.ui.askAdult": "किसी बड़े से पूछें",
   "hometalk.ui.waitingFor": "{name} की मंज़ूरी का इंतज़ार",
@@ -1176,4 +1171,5 @@ export const hi: Catalog = {
   ...welcomeHi,
   ...whatsappHi,
   ...choicesHi,
+  ...startersHi,
 };

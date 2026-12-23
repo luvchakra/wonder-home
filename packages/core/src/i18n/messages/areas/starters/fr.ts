@@ -1,0 +1,33 @@
+import type { AreaCatalog } from "../types";
+import type { startersEn } from "./en";
+
+export const startersFr: AreaCatalog<typeof startersEn> = {
+  "hometalk.starter.needs": "Que dois-je voir aujourd'hui ?",
+  "hometalk.starter.tomorrow": "Qu'y a-t-il demain ?",
+  "hometalk.starter.week": "Qu'y a-t-il cette semaine ?",
+  "hometalk.starter.ahead": "Que faut-il prévoir ?",
+  "hometalk.starter.outing": "Prévois une sortie en famille ce week-end",
+  "hometalk.starter.billsDue": "Quelles factures sont à payer ce mois-ci ?",
+  "hometalk.starter.billWhen": "Quand faut-il payer {name} ?",
+  "hometalk.starter.shopping": "Qu'y a-t-il sur la liste de courses ?",
+  "hometalk.starter.runningLow": "Qu'est-ce qui va manquer ?",
+  "hometalk.starter.coriander": "Ajoute de la coriandre à la liste de courses",
+  "hometalk.starter.dinner": "Qu'y a-t-il au dîner ce soir ?",
+  "hometalk.starter.cook": "Que peut-on cuisiner demain ?",
+  "hometalk.starter.childDue": "Qu'est-ce que {name} a de prévu à l'école ?",
+  "hometalk.starter.appointment": "Quand est mon prochain rendez-vous ?",
+  "hometalk.starter.duties": "Qui s'occupe de quoi à la maison ?",
+  "hometalk.starter.goOut": "Où peut-on aller ce week-end ?",
+  "hometalk.starter.family": "Que sais-tu de nous ?",
+  "hometalk.starter.canDo": "Que peux-tu faire ?",
+  "hometalk.starter.remindBefore": "Rappelle-le-moi la veille",
+  "hometalk.starter.clash": "Est-ce que ça tombe en même temps qu'autre chose ?",
+  "hometalk.starter.lastBought": "Quand l'a-t-on acheté la dernière fois ?",
+  "hometalk.starter.addThis": "Ajoute-le à la liste de courses",
+  "hometalk.starter.planThis": "Prévois-le pour le dîner de demain",
+  "hometalk.starter.planDish": "Prévoir {name}",
+  "hometalk.starter.undo": "Annuler",
+  "hometalk.starter.about": "« Ceci » désigne {name}",
+  "hometalk.starter.aboutClear": "Ne plus parler de {name}",
+  "hometalk.starter.next": "Ce que tu peux faire ensuite",
+};

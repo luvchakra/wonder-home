@@ -25,6 +25,7 @@ import { loadingEs } from "./areas/loading/es";
 import { welcomeEs } from "./areas/welcome/es";
 import { whatsappEs } from "./areas/whatsapp/es";
 import { choicesEs } from "./areas/choices/es";
+import { startersEs } from "./areas/starters/es";
 
 export const es: Catalog = {
   "common.next": "Siguiente",
@@ -590,12 +591,6 @@ export const es: Catalog = {
   "hometalk.ui.helpQuestion": "¿En qué puedo ayudarte hoy?",
   "hometalk.ui.intro": "Pregunta con tus palabras. Revisaré el hogar, haré lo que pidas y te diré cómo deshacerlo. Los pagos y los cambios de acceso siempre esperan tu aprobación.",
   "hometalk.ui.suggestionsHeading": "Algunas cosas que puedes preguntar",
-  "hometalk.ui.suggestion.outing": "Planea una salida en familia este fin de semana",
-  "hometalk.ui.suggestion.coriander": "Añade cilantro a la lista de la compra",
-  "hometalk.ui.suggestion.project": "¿Cómo va el proyecto de Anaya?",
-  "hometalk.ui.suggestion.schedule": "Muéstrame el horario de mañana",
-  "hometalk.ui.suggestion.bill": "Paga la factura de la luz",
-  "hometalk.ui.suggestion.schoolRun": "Priya se encarga de llevar a los niños al colegio desde ahora",
   "hometalk.ui.confirm": "Confirmar",
   "hometalk.ui.askAdult": "Pedir a un adulto",
   "hometalk.ui.waitingFor": "Esperando el visto bueno de {name}",
@@ -1176,4 +1171,5 @@ export const es: Catalog = {
   ...welcomeEs,
   ...whatsappEs,
   ...choicesEs,
+  ...startersEs,
 };

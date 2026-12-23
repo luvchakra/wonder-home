@@ -347,3 +347,16 @@ describe("the model leads a question the rules also answer", () => {
     expect(result.kind === "reply" && result.intent.parameters.subject).toBe("Asmi");
   });
 });
+
+describe("a reminder about something already on record (2026-12-23)", () => {
+  const party = { utterance: "Remind me about Asmi's birthday party on 21 November 2026 at 9am." };
+
+  it("writes a new dated thing down with its reminder, but never the record open on the screen a second time", async () => {
+    const fresh = await converse(turn(party));
+    const open = await converse(turn({ ...party, alreadyOnRecord: true }));
+    if (fresh.kind !== "reply" || open.kind !== "reply") throw new Error("expected replies");
+    expect(fresh.intent.parameters.recordsThing).toBe(true);
+    expect(open.intent.action).toBe("set_reminder");
+    expect(open.intent.parameters.recordsThing).toBeUndefined();
+  });
+});

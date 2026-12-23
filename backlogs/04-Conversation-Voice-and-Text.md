@@ -36,6 +36,7 @@
 | 30 | P1 | 04-030 | Ask me about family (AMAF) | Done | The owner, 2026-10-20. "Ask me about my family" (or the HomeTalk chip) starts a rules-only interview, one question at a time, about what the household does not have yet: allergies, birthdays and anniversaries, school, class and hours, diet, address, work, relationships, phones, activities, duty owners, helper days, pets and vets, likes and dislikes, bills (`packages/core/src/amaf/`). Each answer is written through its module's own service under the person's session (`apps/web/app/_lib/hometalk-amaf.ts`), and recorded in `amaf_answers` for undo and provenance. A disagreement with the record is said back with its source and changes nothing until the person decides. An answer it cannot place is kept as a note, including a name that is nobody in the family (fixed 2026-10-21: it was read as a food). Adults only, app only. Skip, stop and undo are supported. Tests: amaf 26. Checked live on the database: birthday and address saved, a twice-unclear diet kept as a note, Stop counted 3. Help (Talk to WonderHome) in all eight languages. |
 | 31 | P0 | 04-031 | Ask me about family saves what is said about someone else, and every note | Done | The owner, 2026-10-22: "Upasana birthday is 24 June 1986", said while Manan's school hours were asked, got "I couldn't save that just now". Causes: the sentence was read only against the waiting question, so on its second try it became a note on Manan's school hours; and that note was refused because `amafMemoryKey` put the member's full uuid in the key, which `memories.key` (`^[a-z][a-z0-9_.]{1,60}$`) cannot hold, so no note about a person had ever been kept. Now facts carry a `cue` (birthday, anniversary, phone, school hours): a sentence naming another household member is read against those for that person, saved for them, and the waiting question asked again; a sentence naming someone else is never saved to the question's subject ("Manan's birthday is…" while Upasana's was asked), nor kept as a note on it; the note key keeps 12 hex characters of the member id, and a test holds every fact's key to the constraint; "put it back" re-applies what the last undo took back, through the same service, within the hour and only if nothing was saved since. Help ¶17 in eight languages |
 | 32 | P0 | 04-032 | HomeTalk takes what was said, and asks only what it must | Done | The owner, 2026-11-20: "add a reminder for tomorrow doctor appointment at 1 o'clock" asked "What time should I remind you?" with day chips. PR #583 fixed that sentence (time reader, slot-matched chips, appointment said as a reminder); the follow-up PR adds a 100-sentence understanding set (`npm run eval -- --set understanding`), rules path 45 → 91/100 understood in one go, 48 → 10 needless questions. Note `docs/progress/2026-11-20-hometalk-understanding.md`. Open: the nine sentences in `evaluation/cases-understanding.ts` `STILL_WEAK`; a provider run of the set. |
+| 33 | P0 | 04-033 | HomeTalk knows the screen and offers the next step | Done | The owner, 2026-12-23: review all AI use, make it seamless and interconnected. "This" is the record that was open; suggestions from the household's own records; one-tap Undo and next step; dish ideas and the Calendar's look-ahead asked for in HomeTalk; Help hands over what it can't answer; day words in every language. `docs/progress/2026-12-23-connected-hometalk.md`. |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 
@@ -438,6 +439,17 @@ responsibilities .
 **Definition of Done**
 - Relevant unit tests pass (`components/ui/live-float.test.ts`, `shouldArmFloat`).
 - Browser-checked at 360px and desktop.
+
+### Story 04-033 — HomeTalk knows the screen and offers the next step
+**Epic:** Text Conversation
+**Priority:** P0
+**Goal:** Opening HomeTalk from any screen carries on from that screen: "this" is what was open, the suggestions are about this household, and what to do next is one tap.
+
+**Acceptance criteria**
+- "This" means the bill, event, grocery item or recipe that was open, read through the person's own session, named on screen and dismissible.
+- Suggestions name only what is on record; a finished action offers Undo where it can be undone.
+- Dish ideas and the Calendar's look-ahead can be asked for in HomeTalk; Help hands over what it cannot answer.
+- Words in all eight languages; help updated.
 
 ### Story 04-021 — Wait to speak until HomeTalk can hear
 **Epic:** Voice Channels

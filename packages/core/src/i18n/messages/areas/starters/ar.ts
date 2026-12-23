@@ -1,0 +1,33 @@
+import type { AreaCatalog } from "../types";
+import type { startersEn } from "./en";
+
+export const startersAr: AreaCatalog<typeof startersEn> = {
+  "hometalk.starter.needs": "ما الذي يحتاج إليّ اليوم؟",
+  "hometalk.starter.tomorrow": "ماذا لدينا غدًا؟",
+  "hometalk.starter.week": "ماذا لدينا هذا الأسبوع؟",
+  "hometalk.starter.ahead": "لماذا ينبغي أن نستعد؟",
+  "hometalk.starter.outing": "خطّط لنزهة عائلية في عطلة نهاية هذا الأسبوع",
+  "hometalk.starter.billsDue": "ما الفواتير المستحقة هذا الشهر؟",
+  "hometalk.starter.billWhen": "متى يستحق {name}؟",
+  "hometalk.starter.shopping": "ماذا في قائمة التسوق؟",
+  "hometalk.starter.runningLow": "ما الذي أوشك على النفاد؟",
+  "hometalk.starter.coriander": "أضف الكزبرة إلى قائمة البقالة",
+  "hometalk.starter.dinner": "ماذا على العشاء الليلة؟",
+  "hometalk.starter.cook": "ماذا يمكننا أن نطبخ غدًا؟",
+  "hometalk.starter.childDue": "ماذا لدى {name} في المدرسة؟",
+  "hometalk.starter.appointment": "متى موعدي القادم؟",
+  "hometalk.starter.duties": "من يتولى ماذا في البيت؟",
+  "hometalk.starter.goOut": "أين يمكننا الذهاب في عطلة نهاية هذا الأسبوع؟",
+  "hometalk.starter.family": "ماذا تعرف عنا؟",
+  "hometalk.starter.canDo": "ماذا يمكنك أن تفعل؟",
+  "hometalk.starter.remindBefore": "ذكّرني قبلها بيوم",
+  "hometalk.starter.clash": "هل يتعارض مع شيء آخر؟",
+  "hometalk.starter.lastBought": "متى اشتريناه آخر مرة؟",
+  "hometalk.starter.addThis": "أضفه إلى قائمة التسوق",
+  "hometalk.starter.planThis": "ضعه لعشاء الغد",
+  "hometalk.starter.planDish": "ضع {name} في الخطة",
+  "hometalk.starter.undo": "تراجع",
+  "hometalk.starter.about": "«هذا» يعني {name}",
+  "hometalk.starter.aboutClear": "التوقف عن الحديث عن {name}",
+  "hometalk.starter.next": "ما يمكنك فعله بعد ذلك",
+};

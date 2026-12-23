@@ -80,3 +80,10 @@ describe("questions the records answer, picked out by the model", () => {
     expect(documentQuestionOf(read({ action: "unknown" }, { source: "model", failure: "unparseable" }), "what did the school notice change?")).toEqual({ about: "school notice" });
   });
 });
+
+describe("what there is to eat (2026-12-23)", () => {
+  it("is the meal plan's to answer, not the calendar's", () => {
+    expect(asksAgenda(read(), "What's for dinner tonight?")).toBe(false);
+    expect(lookAheadOf(read(), "What's for dinner tonight?")).toBeNull();
+  });
+});

@@ -11,6 +11,7 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-23 | [HomeTalk connected to the rest of the app](2026-12-23-connected-hometalk.md) |
 | 2026-12-23 | [Weekly code scan, shorter report storage](2026-12-23-fewer-build-minutes.md) |
 | 2026-12-16 | [Nightly E2E and the weekly secrets scan back to green](2026-12-16-nightly-and-secrets-scan.md) |
 | 2026-12-12 | [HomeTalk keeps one voice](2026-12-12-one-voice.md) |

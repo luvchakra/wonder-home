@@ -214,3 +214,18 @@ export function predictHousehold(input: {
 export function describePredictionBasis(basis: PredictionBasis): string {
   return basis === "purchase_history" ? "From your buying pattern" : basis === "stated" ? "From what you told WonderHome" : "From dates already set";
 }
+
+/** "What should we plan for?", "anything to prepare for?": asks what is worth acting on early, not only what is next. */
+export function asksToPlan(utterance: string): boolean {
+  return /\b(?:plan(?:ning)? for|plan ahead|prepare for|get ready for|look(?:ing)? ahead|watch out for|look out for|heads[- ]?up)\b/i.test(utterance);
+}
+
+/** The look-ahead as HomeTalk says it, each with the screen to act on; null when there is nothing worth it. */
+export function worthPlanning(predictions: readonly Prediction[]): string | null {
+  if (predictions.length === 0) return null;
+  const where: Record<Prediction["domain"], string> = { groceries: "Groceries", bills: "Bills", school: "School" };
+  return `Worth planning for:\n${predictions
+    .slice(0, 5)
+    .map((prediction) => `- **${prediction.title}** — ${prediction.reason} → [${where[prediction.domain]}](${prediction.href})`)
+    .join("\n")}`;
+}

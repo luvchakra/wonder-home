@@ -11,11 +11,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**464 of 513 stories done — 90.4%**
+**465 of 514 stories done — 90.5%**
 
 | Status | Stories |
 |---|---:|
-| Done | 464 |
+| Done | 465 |
 | In Progress | 14 |
 | Blocked | 1 |
 | Not Started | 30 |
@@ -29,7 +29,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 01 Identity & Family Accounts | `█████████░` | 14 | 15 | 1 in progress |
 | 02 Household Configuration & Playbook | `██████████` | 9 | 9 | — |
 | 03 Outcome & Routine Engine | `██████████` | 8 | 8 | — |
-| 04 Conversation, Voice & Text | `█████████░` | 30 | 32 | 1 in progress, 1 not started |
+| 04 Conversation, Voice & Text | `█████████░` | 31 | 33 | 1 in progress, 1 not started |
 | 05 Household Certification & Understanding | `██████████` | 12 | 12 | — |
 | 06 Actionable Notification Engine | `██████████` | 8 | 8 | — |
 | 07 Househelper & Home Operations | `██████████` | 10 | 10 | — |
@@ -188,7 +188,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 04 — Conversation, Voice & Text
 
-30 of 32 done `█████████░`
+31 of 33 done `█████████░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -224,6 +224,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `04-030` Ask me about family (AMAF) | P1 | Done | The owner, 2026-10-20. "Ask me about my family" (or the HomeTalk chip) starts a rules-only interview, one question at a time, about what the household does not have yet: allergies, birthdays and anniversaries, school, class and hours, diet, address, work, relationships, phones, activities, duty owners, helper days, pets and vets, likes and dislikes, bills (`packages/core/src/amaf/`). Each answer is written through its module's own service under the person's session (`apps/web/app/_lib/hometalk-amaf.ts`), and recorded in `amaf_answers` for undo and provenance. A disagreement with the record is said back with its source and changes nothing until the person decides. An answer it cannot place is kept as a note, including a name that is nobody in the family (fixed 2026-10-21: it was read as a food). Adults only, app only. Skip, stop and undo are supported. Tests: amaf 26. Checked live on the database: birthday and address saved, a twice-unclear diet kept as a note, Stop counted 3. Help (Talk to WonderHome) in all eight languages. |
 | `04-031` Ask me about family saves what is said about someone else, and every note | P0 | Done | The owner, 2026-10-22: "Upasana birthday is 24 June 1986", said while Manan's school hours were asked, got "I couldn't save that just now". Causes: the sentence was read only against the waiting question, so on its second try it became a note on Manan's school hours; and that note was refused because `amafMemoryKey` put the member's full uuid in the key, which `memories.key` (`^[a-z][a-z0-9_.]{1,60}$`) cannot hold, so no note about a person had ever been kept. Now facts carry a `cue` (birthday, anniversary, phone, school hours): a sentence naming another household member is read against those for that person, saved for them, and the waiting question asked again; a sentence naming someone else is never saved to the question's subject ("Manan's birthday is…" while Upasana's was asked), nor kept as a note on it; the note key keeps 12 hex characters of the member id, and a test holds every fact's key to the constraint; "put it back" re-applies what the last undo took back, through the same service, within the hour and only if nothing was saved since. Help ¶17 in eight languages |
 | `04-032` HomeTalk takes what was said, and asks only what it must | P0 | Done | The owner, 2026-11-20: "add a reminder for tomorrow doctor appointment at 1 o'clock" asked "What time should I remind you?" with day chips. PR #583 fixed that sentence (time reader, slot-matched chips, appointment said as a reminder); the follow-up PR adds a 100-sentence understanding set (`npm run eval -- --set understanding`), rules path 45 → 91/100 understood in one go, 48 → 10 needless questions. Note `docs/progress/2026-11-20-hometalk-understanding.md`. Open: the nine sentences in `evaluation/cases-understanding.ts` `STILL_WEAK`; a provider run of the set. |
+| `04-033` HomeTalk knows the screen and offers the next step | P0 | Done | The owner, 2026-12-23: review all AI use, make it seamless and interconnected. "This" is the record that was open; suggestions from the household's own records; one-tap Undo and next step; dish ideas and the Calendar's look-ahead asked for in HomeTalk; Help hands over what it can't answer; day words in every language. `docs/progress/2026-12-23-connected-hometalk.md`. |
 
 ### 05 — Household Certification & Understanding
 
@@ -819,4 +820,4 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `27-024` The notification center | P0 | Done | The owner, 2026-10-22: "add notification center where adult can update their notification choices". Settings → Notifications opens with one row per kind (`_components/notification-center-card.tsx`, `ExpandableRow`): the collapsed row says in words whether it comes, when and where; opened, "Get these", "When" and "Where" change it, each saving at once and only that kind (`saveReminderKindAction`), so an untouched kind keeps following the household's starting timing. It replaces the separate timing and "What goes where" cards (both removed). A kind or channel an Admin turned off for the household says so and is not offered. Words in eight languages; help ¶8 and the reminder-timing FAQ |
 | `27-025` Household notifications for Admins | P0 | Done | The owner, 2026-10-22: "notification related admin settings that can control the notification experience of all users". Manage Household → Household notifications (`/household/notifications`, Admins only): each kind on or off for everyone and its starting timing; which channels beyond the app may reach anyone; whether an unanswered reminder takes the second-channel step and the backup step; the household's quiet hours. Kept as two versioned, audited `policies` rows (`notifications/household-settings.ts`; Quiet hours keeps HomeTalk's row), written only when something changed and only real choices. Enforced on the server: `reconcile.ts` (kinds off, starting timing, both steps, quiet hours) and `deliverNotification` (a channel off holds everything but a critical alert). A person narrows these and never widens them. Help ¶15 in eight languages |
 
-_Generated 2026-11-30 from 28 backlog files._
+_Generated 2026-12-23 from 28 backlog files._
