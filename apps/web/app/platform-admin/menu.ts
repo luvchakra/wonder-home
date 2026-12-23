@@ -6,6 +6,7 @@ export const BACK_TO_APP_HREF = "/";
 export type PlatformMenuIcon =
   | "overview"
   | "households"
+  | "feedback"
   | "plans"
   | "performance"
   | "ai"
@@ -39,6 +40,7 @@ export type PlatformMenuEntry = {
 export const PLATFORM_MENU: readonly PlatformMenuEntry[] = [
   { href: "/platform-admin", label: "Overview", icon: "overview", tone: "primary" },
   { href: "/platform-admin/households", label: "Households & people", icon: "households", tone: "people", group: "Run" },
+  { href: "/platform-admin/feedback", label: "Feedback", icon: "feedback", tone: "home", group: "Run", capability: "feedback.manage" },
   { href: "/platform-admin/plans", label: "Plans & billing", icon: "plans", tone: "money", group: "Run", capability: "subscription.manage" },
   { href: "/platform-admin/performance", label: "Performance", icon: "performance", tone: "ai", group: "Run" },
   { href: "/platform-admin/ai", label: "AI & providers", icon: "ai", tone: "ai", group: "Configure" },

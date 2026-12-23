@@ -24,6 +24,7 @@ import { eventsEn } from "./areas/events/en";
 import { calendarEn } from "./areas/calendar/en";
 import { memberInviteEn } from "./areas/memberinvite/en";
 import { whatsNewEn } from "./areas/whatsnew/en";
+import { feedbackEn } from "./areas/feedback/en";
 import { resetHomeEn } from "./areas/reset/en";
 import { settingsSearchEn } from "./areas/settings-search/en";
 import { todayEn } from "./areas/today/en";
@@ -1170,6 +1171,7 @@ export const en = {
   ...eventsEn,
   ...calendarEn,
   ...whatsNewEn,
+  ...feedbackEn,
   ...resetHomeEn,
   ...settingsSearchEn,
   ...todayEn,

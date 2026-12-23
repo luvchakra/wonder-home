@@ -11,14 +11,14 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**465 of 514 stories done — 90.5%**
+**466 of 516 stories done — 90.3%**
 
 | Status | Stories |
 |---|---:|
-| Done | 465 |
+| Done | 466 |
 | In Progress | 14 |
 | Blocked | 1 |
-| Not Started | 30 |
+| Not Started | 31 |
 | Deferred | 4 |
 
 ## By module
@@ -41,7 +41,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 13 Maintenance, Laundry & Pet Care | `█████████░` | 10 | 11 | 1 in progress |
 | 14 AI Orchestration & Learning | `████████░░` | 72 | 82 | 1 in progress, 6 not started, 3 deferred |
 | 15 Privacy, Security & Governance | `████████░░` | 12 | 14 | 2 not started |
-| 16 Platform Admin & Operations | `███████░░░` | 11 | 14 | 3 not started |
+| 16 Platform Admin & Operations | `███████░░░` | 12 | 16 | 4 not started |
 | 17 External Integrations | `█████████░` | 10 | 11 | 1 not started |
 | 18 API & Developer Platform | `██████████` | 8 | 8 | — |
 | 19 Testing, Observability & Production | `██████████` | 8 | 8 | — |
@@ -88,6 +88,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `16-011` Test connection for each provider key | 16 Platform Admin & Operations | P1 | Not Started |
 | `16-012` Editors in Plans & billing | 16 Platform Admin & Operations | P1 | Not Started |
 | `16-013` Claude model choice without a deploy | 16 Platform Admin & Operations | P2 | Not Started |
+| `16-016` Tell the sender their feedback was answered | 16 Platform Admin & Operations | P2 | Not Started |
 | `17-017` Read approved senders by signing in (Gmail / Outlook OAuth, read-only) | 17 External Integrations | P2 | Not Started |
 | `21-011` Edit an appointment | 21 Health and Fitness | P2 | Not Started |
 | `22-008` Right-to-left readiness | 22 Internationalization and Localization | P1 | Deferred |
@@ -537,7 +538,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 16 — Platform Admin & Operations
 
-11 of 14 done `███████░░░`
+12 of 16 done `███████░░░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -555,6 +556,8 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `16-012` Editors in Plans & billing | P1 | Not Started | Follow-up of 16-010: plan feature policies and experiments are editable only through the API today; move the editors onto the page |
 | `16-013` Claude model choice without a deploy | P2 | Not Started | Follow-up of 16-010: `ai/model-client.ts` model constants become per-call reads so `WONDERHOME_AI_*_MODEL` can move into the registry |
 | `16-014` Actionable Overview | P1 | Done | Owner, 2026-11-07. `/platform-admin` opens with the state in a sentence, then Needs you (one action each, raised only from real signals: failing or stale background jobs, AI key alerts, HomeTalk/HomeSend/delivery failure spikes, billing differences, failed plan payments, advisor findings beyond baseline, open support grants, settings still from Vercel, Vercel variables to delete, quiet setups), Growth & use (7/30 days with deltas and sparklines, plans adding up to the total, HomeSend confirmed vs checking) and Health (jobs, HomeTalk p95, failures, advisor, migrations). One staff-only RPC `platform_overview`, kept per server for 60 s; `packages/core/src/platform/overview.ts`. Not watched yet: nightly E2E, deploy state (no GitHub/Vercel token in the portal), CSP reports (not stored) |
+| `16-015` Send feedback | P1 | Done | Owner, 2026-12-23. More → Send feedback (and the account menu, and Get help): every member picks a kind (a feature, an idea, a problem, a comment) and a part of the app, writes it, and sees where it stands with any reply; private to them, editable while Sent, removable any time, 20 a day. Staff read and answer in Platform admin → Feedback (`feedback.manage`), and unread ones raise a Needs you on Overview |
+| `16-016` Tell the sender their feedback was answered | P2 | Not Started | Follow-up of 16-015: a reply shows on Send feedback only; a notification kind (module 23 source, policy entry and words in every language) would tell them |
 
 ### 17 — External Integrations
 

@@ -1,0 +1,93 @@
+import { CircleAlert, Lightbulb, MessageSquareText, Sparkles } from "lucide-react";
+import type { ComponentType } from "react";
+
+import { adminClientFor, adminGrant } from "@wonderhome/core/db/admin-context";
+import { FEEDBACK_STATUSES, feedbackAreaKey, type FeedbackKind, type FeedbackStatus } from "@wonderhome/core/feedback/feedback";
+import { FEEDBACK_VIEWS, listFeedbackForStaff, type FeedbackView } from "@wonderhome/core/feedback/repository";
+import { en } from "@wonderhome/core/i18n/messages/en";
+import { translator } from "@wonderhome/core/i18n/translate";
+import { Card } from "@wonderhome/core/ui/card";
+import { IconTile, type IconTone } from "@wonderhome/core/ui/icon-tile";
+import { SegmentedControl } from "@wonderhome/core/ui/segmented-control";
+
+import { platformStaff } from "../../_lib/platform-staff";
+import { Pager, pageNumber, when } from "../_ui/directory";
+import { PageBody, PageTitle } from "../_ui/page-title";
+import { AnswerForm } from "./answer-form";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Feedback · Platform admin", robots: { index: false, follow: false } };
+
+const KIND: Record<FeedbackKind, { label: string; icon: ComponentType<{ className?: string }>; tone: IconTone }> = {
+  feature: { label: "About a feature", icon: Sparkles, tone: "ai" },
+  idea: { label: "An idea", icon: Lightbulb, tone: "home" },
+  issue: { label: "A problem", icon: CircleAlert, tone: "attention" },
+  comment: { label: "A comment", icon: MessageSquareText, tone: "primary" },
+};
+const STATUS: Record<FeedbackStatus, string> = { new: "Not looked at yet", reviewing: "Being looked at", planned: "Planned", done: "Done", declined: "Not planned" };
+const EMPTY: Record<FeedbackView, string> = {
+  new: "Nothing new to read. What people send from More → Send feedback arrives here.",
+  open: "Nothing is in hand. Mark something as Being looked at or Planned and it moves here.",
+  closed: "Nothing is finished yet. Done and Not planned end up here.",
+};
+
+/** What people using WonderHome have written to the team, and the team's answer to each (story 16-015). */
+export default async function PlatformFeedbackPage({ searchParams }: { searchParams: Promise<{ view?: string; page?: string }> }) {
+  const staff = await platformStaff("feedback.manage");
+  if (!staff) return null; // the layout has already answered 404
+  const sp = await searchParams;
+  const view: FeedbackView = sp.view && Object.hasOwn(FEEDBACK_VIEWS, sp.view) ? (sp.view as FeedbackView) : "new";
+  const page = pageNumber(sp.page);
+  const found = await listFeedbackForStaff(adminClientFor(adminGrant.platformAdmin(staff, "read feedback about WonderHome")), staff, { view, page });
+  const t = translator("en", en);
+  const statuses = FEEDBACK_STATUSES.map((value) => ({ value, label: STATUS[value] }));
+
+  return (
+    <PageBody>
+      <PageTitle title="Feedback" subtitle="Ideas, problems and comments people sent about WonderHome. They see where theirs stands and your reply on their own Send feedback page." />
+      <SegmentedControl
+        label="Which feedback"
+        active={view}
+        segments={[
+          { key: "new", label: "New", href: "/platform-admin/feedback" },
+          { key: "open", label: "In hand", href: "/platform-admin/feedback?view=open" },
+          { key: "closed", label: "Closed", href: "/platform-admin/feedback?view=closed" },
+        ]}
+      />
+      {found === null ? (
+        <p className="text-sm text-[var(--wh-foreground-muted)]">Feedback is not on this database yet: apply migration 20261223110000_app_feedback.</p>
+      ) : found.rows.length === 0 ? (
+        <p className="text-sm text-[var(--wh-foreground-muted)]">{EMPTY[view]}</p>
+      ) : (
+        <>
+          <ul className="space-y-3">
+            {found.rows.map((item) => {
+              const kind = KIND[item.kind];
+              return (
+                <li key={item.id}>
+                  <Card className="space-y-4">
+                    <div className="flex items-start gap-3">
+                      <IconTile icon={kind.icon} tone={kind.tone} />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold break-words">
+                          {kind.label} · {t(feedbackAreaKey(item.area))}
+                        </p>
+                        <p className="text-sm break-words text-[var(--wh-foreground-muted)]">
+                          {item.from ?? "Someone"} · {when(item.createdAt)}
+                          {item.handledAt ? ` · last answered ${when(item.handledAt)}` : ""}
+                        </p>
+                      </div>
+                    </div>
+                    <p className="text-sm break-words whitespace-pre-wrap">{item.message}</p>
+                    <AnswerForm id={item.id} status={item.status} reply={item.reply ?? ""} statuses={statuses} />
+                  </Card>
+                </li>
+              );
+            })}
+          </ul>
+          <Pager base="/platform-admin/feedback" params={{ view: view === "new" ? "" : view }} page={page} total={found.total} />
+        </>
+      )}
+    </PageBody>
+  );
+}

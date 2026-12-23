@@ -15,6 +15,7 @@ import { eventsZh } from "./areas/events/zh";
 import { calendarZh } from "./areas/calendar/zh";
 import { memberInviteZh } from "./areas/memberinvite/zh";
 import { whatsNewZh } from "./areas/whatsnew/zh";
+import { feedbackZh } from "./areas/feedback/zh";
 import { resetHomeZh } from "./areas/reset/zh";
 import { settingsSearchZh } from "./areas/settings-search/zh";
 import { todayZh } from "./areas/today/zh";
@@ -1160,6 +1161,7 @@ export const zh: Catalog = {
   ...eventsZh,
   ...calendarZh,
   ...whatsNewZh,
+  ...feedbackZh,
   ...resetHomeZh,
   ...settingsSearchZh,
   ...todayZh,

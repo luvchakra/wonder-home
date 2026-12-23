@@ -25,10 +25,11 @@ export type PlatformAdmin = {
 
 /** What each platform role may do. Support deliberately cannot grant itself access. */
 const PLATFORM_CAPABILITIES: Record<PlatformRole, readonly string[]> = {
-  support: ["household.read_with_grant", "operations.read"],
+  support: ["household.read_with_grant", "operations.read", "feedback.manage"],
   operator: [
     "household.read_with_grant",
     "operations.read",
+    "feedback.manage",
     "ai_operations.read",
     "support_access.grant",
     "subscription.manage",
@@ -45,6 +46,7 @@ const PLATFORM_CAPABILITIES: Record<PlatformRole, readonly string[]> = {
   owner: [
     "household.read_with_grant",
     "operations.read",
+    "feedback.manage",
     "ai_operations.read",
     "support_access.grant",
     "subscription.manage",

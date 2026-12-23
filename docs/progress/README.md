@@ -11,6 +11,7 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-23 | [Send feedback](2026-12-23-send-feedback.md) |
 | 2026-12-23 | [Performance across every module](2026-12-23-performance-everywhere.md) |
 | 2026-12-23 | [HomeTalk connected to the rest of the app](2026-12-23-connected-hometalk.md) |
 | 2026-12-23 | [Weekly code scan, shorter report storage](2026-12-23-fewer-build-minutes.md) |

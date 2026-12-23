@@ -120,6 +120,7 @@ export const KNOWLEDGE_REGISTRY = {
   ai_corrections: { covered: "excluded", reason: "Evaluation evidence about the AI, not about the household; append-only." },
   amaf_answers: { covered: "excluded", reason: "Each answer is written into its own domain record, which is what HomeBrain reads." },
   bill_attachments: { covered: "excluded", reason: "Photos or PDFs attached to a bill (11-021): a file on record, not a fact; the bill and its payments are what HomeBrain reads." },
+  app_feedback: { covered: "excluded", reason: "What a member told the WonderHome team about the app (16-015): private to them, and about the product, not the household." },
   approvals: { covered: "excluded", reason: "A request waiting for an adult's tap; it reaches the approver as a notification." },
   asset_service_events: {
     covered: "registry",

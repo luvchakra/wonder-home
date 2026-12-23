@@ -152,6 +152,7 @@
       "reminder_preferences"
     ],
     "people": [
+      "app_feedback",
       "external_voice_identities",
       "helper_profiles",
       "household_invitations",

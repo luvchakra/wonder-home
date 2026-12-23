@@ -362,6 +362,12 @@ export const helpDe: AreaCatalog<typeof helpEn> = {
   "help.guide.home-upkeep.body.6":
     "Jeder Erwachsene kann eine Serviceanfrage stellen, sie weiterbringen – gebucht, in Arbeit, wartet auf Teile, erledigt –, ändern, wer sie wann übernimmt, oder sie absagen. Eine erledigte oder abgesagte Anfrage bleibt erhalten und wird nie wieder geöffnet.",
 
+  "help.guide.feedback.title": "Feedback senden",
+  "help.guide.feedback.summary": "Sag dem WonderHome-Team, was gut läuft, was nicht und was noch fehlt.",
+  "help.guide.feedback.body.1": "Öffne Mehr → Feedback senden oder Feedback senden in deinem Kontomenü. Wähle, ob es um eine Funktion, eine Idee, ein Problem oder einen Kommentar geht, wähle den Teil von WonderHome und schreib es in deinen eigenen Worten. Alle im Haushalt können Feedback senden, bis zu 20 am Tag.",
+  "help.guide.feedback.body.2": "Es geht mit deinem Namen an das WonderHome-Team. Niemand sonst in deinem Haushalt kann es sehen, auch kein Admin. Lass Passwörter, Kartennummern und Gesundheitsangaben weg.",
+  "help.guide.feedback.body.3": "„Was du gesendet hast“ auf derselben Seite zeigt den Stand – Gesendet, Wird angesehen, Geplant, Erledigt oder Nicht geplant – und jede Antwort. Solange „Gesendet“ dort steht, kannst du es bearbeiten, und entfernen kannst du jedes jederzeit endgültig.",
+
   "help.guide.household-and-roles.title": "Mitglieder, Rollen und was jede Person sieht",
   "help.guide.household-and-roles.summary": "Ein Haushalt, mehrere Identitäten und für jede eine eigene Ansicht.",
   "help.guide.household-and-roles.body.1":
@@ -551,6 +557,8 @@ export const helpDe: AreaCatalog<typeof helpEn> = {
   "help.faq.other-apps.a": "Wo es für dein WonderHome eingeschaltet ist, kann ein Admin unter Einstellungen → Verbindungen einen Schlüssel erstellen, mit dem eine vertrauenswürdige App die Einkaufsliste sehen oder etwas hinzufügen kann – nur das, was du angehakt hast – und er lässt sich jederzeit widerrufen.",
   "help.faq.activity-trail.q": "Kann ich sehen, wer eine Einstellung geändert hat?",
   "help.faq.activity-trail.a": "Als Admin ja. Unter Einstellungen → Haushalt → Aktivität steht, wer wann was geändert hat: Rollen, Einladungen, das Playbook, deine Regeln und verbundene Konten. Was jemand gesagt oder gefragt hat, wird nie festgehalten.",
+  "help.faq.send-feedback.q": "Wie melde ich ein Problem oder schlage eine Idee vor?",
+  "help.faq.send-feedback.a": "Mehr → Feedback senden. Wähle die Art und den Teil von WonderHome und schreib es in deinen eigenen Worten. Eine Antwort des Teams erscheint auf derselben Seite, und nur du siehst sie.",
 
   // Release notes (help/release-notes.ts).
   "help.release.title": "Versionshinweise",

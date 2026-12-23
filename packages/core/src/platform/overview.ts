@@ -185,6 +185,19 @@ export function nothingWaitsNeed(metrics: { openByHousehold: readonly { open: nu
   };
 }
 
+/** What families have written to the team and nobody has looked at yet (story 16-015). */
+export function feedbackNeed(unread: number | null): NeedItem | null {
+  if (!unread) return null;
+  return {
+    kind: "feedback",
+    // Something to read, not something broken: the opening sentence still says all is healthy.
+    severity: "tidy",
+    title: `${unread} ${unread === 1 ? "piece of feedback is" : "pieces of feedback are"} waiting to be read`,
+    why: "Someone using WonderHome wrote in with an idea, a problem or a comment. They see your reply and where it stands.",
+    action: { label: "Open Feedback", href: "/platform-admin/feedback" },
+  };
+}
+
 export type NeedSeverity = "critical" | "attention" | "tidy";
 export type NeedKind =
   | "jobs-failing"
@@ -200,7 +213,8 @@ export type NeedKind =
   | "support-grants"
   | "settings-from-vercel"
   | "vercel-variables"
-  | "quiet-setups";
+  | "quiet-setups"
+  | "feedback";
 
 export type NeedItem = {
   kind: NeedKind;

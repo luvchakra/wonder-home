@@ -11,6 +11,7 @@ import {
   Inbox,
   KeyRound,
   MessageCircle,
+  MessageSquareHeart,
   ShieldCheck,
   Sparkles,
   UserRound,
@@ -27,6 +28,7 @@ import {
   homesendAdded,
   jobStatuses,
   needsYou,
+  feedbackNeed,
   nothingWaitsNeed,
   openingSentence,
   plansAddUp,
@@ -67,6 +69,7 @@ const NEED_ICON: Record<NeedKind, ComponentType<{ className?: string }>> = {
   "settings-from-vercel": CloudCog,
   "vercel-variables": KeyRound,
   "quiet-setups": House,
+  feedback: MessageSquareHeart,
 };
 const SEVERITY_TONE: Record<NeedItem["severity"], IconTone> = { critical: "risk", attention: "attention", tidy: "neutral" };
 const GROWTH_ICON: Record<GrowthMetric["key"], { icon: ComponentType<{ className?: string }>; tone: IconTone }> = {
@@ -105,6 +108,8 @@ export type OverviewViewProps = {
   advisor: AdvisorSignal | null;
   /** "Nothing waits" measures (2026-11-14); null when not measured. */
   nothingWaits?: NothingWaitsMetrics | null;
+  /** Feedback nobody has looked at yet; null when it could not be counted. */
+  unreadFeedback?: number | null;
   /** HomeSend's decisions (14-085); null when not measured. */
   decisions?: HomeSendDecisionMetrics | null;
   settings: { saved: number; environment: number; stillInVercel: number; storeReady: boolean };
@@ -119,14 +124,15 @@ export type OverviewViewProps = {
  * The Overview, drawn from figures already read (the page does the reading):
  * what needs the admin first, then growth and use, then health (rule 17).
  */
-export function OverviewView({ snapshot, advisor, nothingWaits = null, decisions = null, settings, services, period, role, aiKeyAlert = null }: OverviewViewProps) {
+export function OverviewView({ snapshot, advisor, nothingWaits = null, unreadFeedback = null, decisions = null, settings, services, period, role, aiKeyAlert = null }: OverviewViewProps) {
   // Every age on the page is measured from when the figures were read, so they agree with each other.
   const nowMs = snapshot ? Date.parse(snapshot.takenAt) : 0;
   const now = new Date(nowMs);
   const isOwner = role === "owner";
   // The grants list (`/platform-admin/households/grants`) is the owner's; everyone else gets Security.
   const stuck = nothingWaitsNeed(nothingWaits);
-  const items = (snapshot ? [...needsYou(snapshot, settings, advisor, now), ...(stuck ? [stuck] : [])] : []).map((item) =>
+  const feedback = feedbackNeed(unreadFeedback);
+  const items = (snapshot ? [...needsYou(snapshot, settings, advisor, now), ...(stuck ? [stuck] : []), ...(feedback ? [feedback] : [])] : []).map((item) =>
     item.kind === "support-grants" && isOwner ? { ...item, action: { label: "See the grants", href: "/platform-admin/households/grants" } } : item,
   );
   const lede = snapshot

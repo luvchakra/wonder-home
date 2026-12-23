@@ -15,6 +15,7 @@ import { eventsMr } from "./areas/events/mr";
 import { calendarMr } from "./areas/calendar/mr";
 import { memberInviteMr } from "./areas/memberinvite/mr";
 import { whatsNewMr } from "./areas/whatsnew/mr";
+import { feedbackMr } from "./areas/feedback/mr";
 import { resetHomeMr } from "./areas/reset/mr";
 import { settingsSearchMr } from "./areas/settings-search/mr";
 import { todayMr } from "./areas/today/mr";
@@ -1160,6 +1161,7 @@ export const mr: Catalog = {
   ...eventsMr,
   ...calendarMr,
   ...whatsNewMr,
+  ...feedbackMr,
   ...resetHomeMr,
   ...settingsSearchMr,
   ...todayMr,

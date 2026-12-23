@@ -58,6 +58,8 @@ export type ShellLabels = {
   settings?: string;
   household?: string;
   logout?: string;
+  /** The avatar menu's Send feedback row. */
+  feedback?: string;
   /** The avatar menu's About WonderHome row. */
   about?: string;
   /** Said by the raised HomeTalk button while a conversation is in progress. */

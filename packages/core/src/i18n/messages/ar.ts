@@ -15,6 +15,7 @@ import { eventsAr } from "./areas/events/ar";
 import { calendarAr } from "./areas/calendar/ar";
 import { memberInviteAr } from "./areas/memberinvite/ar";
 import { whatsNewAr } from "./areas/whatsnew/ar";
+import { feedbackAr } from "./areas/feedback/ar";
 import { resetHomeAr } from "./areas/reset/ar";
 import { settingsSearchAr } from "./areas/settings-search/ar";
 import { todayAr } from "./areas/today/ar";
@@ -1202,6 +1203,7 @@ export const ar: Catalog = {
   ...eventsAr,
   ...calendarAr,
   ...whatsNewAr,
+  ...feedbackAr,
   ...resetHomeAr,
   ...settingsSearchAr,
   ...todayAr,

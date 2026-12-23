@@ -15,6 +15,7 @@ import { eventsDe } from "./areas/events/de";
 import { calendarDe } from "./areas/calendar/de";
 import { memberInviteDe } from "./areas/memberinvite/de";
 import { whatsNewDe } from "./areas/whatsnew/de";
+import { feedbackDe } from "./areas/feedback/de";
 import { resetHomeDe } from "./areas/reset/de";
 import { settingsSearchDe } from "./areas/settings-search/de";
 import { todayDe } from "./areas/today/de";
@@ -1160,6 +1161,7 @@ export const de: Catalog = {
   ...eventsDe,
   ...calendarDe,
   ...whatsNewDe,
+  ...feedbackDe,
   ...resetHomeDe,
   ...settingsSearchDe,
   ...todayDe,
