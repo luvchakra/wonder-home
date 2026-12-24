@@ -80,16 +80,18 @@ export async function parentsOf(admin: SupabaseClient, householdId: string, chil
   return own.length > 0 ? own : usable(admins, "member_id");
 }
 
-async function alertParent(admin: SupabaseClient, input: { householdId: string; child: { memberId: string; name: string }; parent: Parent; region: string; now: Date }): Promise<boolean> {
+async function alertParent(admin: SupabaseClient, input: { householdId: string; child: { memberId: string; name: string }; parent: Parent; danger: Danger; region: string; now: Date }): Promise<boolean> {
   // One alert an hour for each parent, however many messages the child sends in it.
-  const threadKey = `check-in:${input.child.memberId}:${Math.floor(input.now.getTime() / 3_600_000)}`;
+  const medical = input.danger.kind === "medical";
+  // A medical emergency is its own alert, so an earlier check-in this hour never hides it.
+  const threadKey = `check-in:${input.child.memberId}:${medical ? "medical:" : ""}${Math.floor(input.now.getTime() / 3_600_000)}`;
   const sent = async () => {
     const { data } = await admin.from("notifications").select("id").eq("household_id", input.householdId).eq("recipient_member_id", input.parent.memberId).eq("thread_key", threadKey).limit(1);
     return (data?.length ?? 0) > 0;
   };
   if (await sent()) return true;
 
-  const copy = parentAlert(firstName(input.child.name), input.region);
+  const copy = parentAlert(firstName(input.child.name), input.region, medical);
   const words = translator("en", en);
   const format = formatterFor(DEFAULT_PREFERENCES);
   const event: HouseholdEvent = {
@@ -119,11 +121,14 @@ async function alertParent(admin: SupabaseClient, input: { householdId: string; 
 }
 
 /** What a parent reads: go and check, how, and who to call. Never what the child said. */
-export function parentAlert(childName: string, region: string): NotificationCopy {
+export function parentAlert(childName: string, region: string, medical = false): NotificationCopy {
   return {
     v: REMINDER_MESSAGE_VERSION,
     title: msg("reminder.safety.title", { name: childName }),
-    body: msg(region === "IN" ? "reminder.safety.body" : "reminder.safety.bodyLocal", { name: childName }),
+    body: msg(
+      medical ? (region === "IN" ? "reminder.safety.medical" : "reminder.safety.medicalLocal") : region === "IN" ? "reminder.safety.body" : "reminder.safety.bodyLocal",
+      { name: childName },
+    ),
   };
 }
 

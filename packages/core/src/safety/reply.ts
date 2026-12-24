@@ -25,10 +25,15 @@ export function safetyReply(input: { danger: Danger; isChild: boolean; region: s
   const overdose = danger.kind === "overdose";
   const say = (key: Extract<TranslationKey, `safety.${string}`>, number?: string) => t(key, number ? { number } : undefined);
 
-  const comfort = danger.kind === "self_harm" ? (danger.aboutSomeoneElse ? "safety.comfort.someone" : "safety.comfort.self") : overdose ? "safety.comfort.overdose" : "safety.comfort.harmed";
+  const medical = danger.kind === "medical";
+  const comfort = medical ? "safety.comfort.medical" : danger.kind === "self_harm" ? (danger.aboutSomeoneElse ? "safety.comfort.someone" : "safety.comfort.self") : overdose ? "safety.comfort.overdose" : "safety.comfort.harmed";
 
   const calls: string[] = [];
-  if (inIndia) {
+  if (medical) {
+    calls.push(inIndia ? say("safety.call.medical", INDIA_HELPLINES.emergency) : say("safety.call.medicalLocal"));
+    calls.push(t("safety.stayWith"));
+    if (danger.alsoSelfHarm) calls.push(inIndia ? say("safety.call.talk", INDIA_HELPLINES.talk) : t("safety.call.directory", { site: HELPLINE_DIRECTORY }));
+  } else if (inIndia) {
     calls.push(say(overdose ? "safety.call.emergencyNow" : "safety.call.emergency", INDIA_HELPLINES.emergency));
     if (overdose) calls.push(say("safety.call.poison", INDIA_HELPLINES.poison));
     if (danger.kind !== "harmed") calls.push(say("safety.call.talk", INDIA_HELPLINES.talk));
@@ -41,9 +46,9 @@ export function safetyReply(input: { danger: Danger; isChild: boolean; region: s
   }
 
   const after: string[] = [];
-  if (told && told !== "nobody") after.push(t("safety.told", { names: told.names.join(", ") }));
+  if (told && told !== "nobody") after.push(t(medical ? "safety.toldMedical" : "safety.told", { names: told.names.join(", ") }));
   if (told === "nobody") after.push(t("safety.notTold"));
-  if (isChild) after.push(t("safety.trusted"));
+  if (isChild) after.push(t(medical ? "safety.adultNow" : "safety.trusted"));
   after.push(t("safety.notKept"));
 
   const text = [t(comfort), calls.map((line) => `- ${line}`).join("\n"), after.join(" ")].join("\n\n");
