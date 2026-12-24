@@ -40,6 +40,9 @@ create index privacy_file_removals_household_idx on public.privacy_file_removals
 alter table public.privacy_file_removals enable row level security;
 revoke all on public.privacy_file_removals from anon, authenticated;
 grant select, insert, update, delete on public.privacy_file_removals to service_role;
+-- Only the household column, and the policy below still hides every row: it
+-- lets the tenant-isolation test query this table like any other.
+grant select (household_id) on public.privacy_file_removals to authenticated;
 
 create policy privacy_file_removals_no_client_access
   on public.privacy_file_removals for all

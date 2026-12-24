@@ -275,7 +275,8 @@ test("refused: a member calling it, a request not due, called off, or the owner'
   assert.throws(() => fulfil(request(home, owner)), /is_owner/);
   assert.equal(psql(`select display_name from public.household_members where id = '${adult}';`, options), "Meera");
   psql(`update public.privacy_requests set status = 'cancelled' where status = 'pending';`, options);
-  assert.throws(() => asProfile(OWNER, `select count(*) from public.privacy_file_removals;`, options), /permission denied/);
+  assert.throws(() => asProfile(OWNER, `select path from public.privacy_file_removals;`, options), /permission denied/);
+  assert.equal(asProfile(OWNER, `select count(household_id) from public.privacy_file_removals;`, options), "0");
 });
 
 test("ownership: only the owner hands it over, only to an adult who can sign in and is staying", () => {
