@@ -135,6 +135,8 @@ export async function createNotification(
         category: input.category ?? "system",
         ...(input.copy ? { copy: input.copy } : {}),
         ...(input.reason ? { reason: input.reason } : {}),
+        // Something that cannot wait was already judged so by whoever decided it; the rest waits for the person's quiet hours to end.
+        holdForQuiet: riskLevel !== "critical" && riskLevel !== "high" && decision.factors.urgent !== true,
         now,
       },
       options.adapters,

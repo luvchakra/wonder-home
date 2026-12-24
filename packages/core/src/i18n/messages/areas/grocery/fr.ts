@@ -296,6 +296,8 @@ export const groceryFr: AreaCatalog<typeof groceryEn> = {
   "instamart.bill.other": "Autres changements de Swiggy",
   "instamart.handoff.button": "Terminer dans l'app Swiggy",
   "instamart.cart.unserviceable": "Instamart ne peut pas livrer ces articles à cette adresse : {names}. Retirez-les et revoyez le panier.",
+  "instamart.cart.overLimit": "Ce montant dépasse le plafond de dépense de votre foyer, {limit}.",
+  "instamart.cart.overLimitOk": "Commander quand même",
   "instamart.place.button": "Passer la commande",
   "instamart.place.working": "Commande en cours…",
   "instamart.place.note": "Ceci passe une vraie commande sur Swiggy Instamart. Pour annuler une commande, appelez le service client Swiggy au 080-67466729.",

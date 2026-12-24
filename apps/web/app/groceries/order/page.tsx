@@ -120,6 +120,8 @@ export default async function InstamartOrderPage({ searchParams }: { searchParam
     payWith: t("instamart.cart.payment"),
     payments: { COD: t("instamart.payment.cod"), SwiggyPay: t("instamart.payment.swiggyMoney") },
     noPayment: t("instamart.cart.noPayment"),
+    overLimit: t("instamart.cart.overLimit", { limit: "{limit}" }),
+    overLimitOk: t("instamart.cart.overLimitOk"),
     place: t("instamart.place.button"),
     placing: t("instamart.place.working"),
     placeNote: t("instamart.place.note"),

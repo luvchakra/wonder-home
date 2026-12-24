@@ -5,7 +5,9 @@ import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 
 import type { Diet, DietClash, DishDiet } from "@wonderhome/core/meals/diet";
+import { allergyHits, type AllergyRule } from "@wonderhome/core/meals/allergy";
 import { dietNotes, filterDishes, NO_FILTER, type PickerDish, type PickerFilter } from "@wonderhome/core/meals/recipe-picker";
+import { allergyLine, type AllergyLabels } from "./allergy-check";
 import { IconTile } from "@wonderhome/core/ui/icon-tile";
 
 export type RecipePickerLabels = {
@@ -81,6 +83,8 @@ export function RecipePicker({
   onChange,
   familyDiet,
   people,
+  allergies,
+  allergyLabels,
   labels,
 }: {
   dishes: PickerDish[];
@@ -90,6 +94,9 @@ export function RecipePicker({
   familyDiet: Diet | null;
   /** Each person with a diet of their own, by name. */
   people: { name: string; diet: Diet }[];
+  /** Allergies on record: said beside the dish, and asked again before it is planned. */
+  allergies: readonly AllergyRule[];
+  allergyLabels: AllergyLabels;
   labels: RecipePickerLabels;
 }) {
   const [open, setOpen] = useState(false);
@@ -241,6 +248,11 @@ export function RecipePicker({
                       </span>
                       <span className="block text-xs font-medium">{nutrition(dish)}</span>
                       <span className="block text-xs text-[var(--wh-foreground-subtle)]">{fill(labels.time, { minutes: dish.minutes, serves: dish.serves })}</span>
+                      {allergyHits({ name: dish.name, ingredients: dish.ingredientNames }, allergies).map((hit) => (
+                        <span key={`${hit.name}|${hit.food}`} className="block text-xs font-medium text-[var(--wh-risk)]">
+                          {allergyLine(hit, allergyLabels)}
+                        </span>
+                      ))}
                       {notes.map((note) => (
                         <span key={note.name} className="block text-xs text-[var(--wh-attention)]">
                           {fill(labels.notFor, { name: note.name, diet: labels.diets[note.diet], reason: labels.clashes[note.clash] })}

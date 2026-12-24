@@ -18,6 +18,7 @@ import { EmptyState } from "@wonderhome/core/ui/states";
 import { applyConfigurationAction, previewConfigurationAction, savePlaybookAction, savePolicyAction } from "../../(auth)/configuration-actions";
 import { PlaybookForm, PolicyForm, TeachForm } from "../../_components/config-forms";
 import { PlaybookRowControls, PolicyRowControls } from "../../_components/playbook-controls";
+import { WRITTEN_POLICY_CATEGORY } from "@wonderhome/core/household/spending-limit";
 import { configFormLabels, playbookControlLabels, policyCategoryWords } from "../../_lib/manage-labels";
 import { groupByArea } from "../../_lib/responsibility-groups";
 import type { Session } from "../../_lib/session";
@@ -55,15 +56,16 @@ export async function ManageSection({ session }: { session: Session }) {
   const [{ count: memberCount }, playbook, policies, responsibilities, integrations, setupFacts, address] = await Promise.all([
     supabase.from("household_members").select("id", { count: "exact", head: true }).eq("household_id", householdId).eq("status", "active"),
     supabase.from("playbook_items").select("id, outcome_key, name, outcome_definition, operating_window, escalation, active").eq("household_id", householdId).order("name"),
-    supabase.from("policies").select("id, category, name, active, rule").eq("household_id", householdId).eq("active", true).order("category"),
+    // Only the limits people write here. Every other row is one of WonderHome's own settings, edited on its own screen (rule 23).
+    supabase.from("policies").select("id, category, name, active, rule").eq("household_id", householdId).eq("category", WRITTEN_POLICY_CATEGORY).eq("active", true).order("name"),
     supabase.from("responsibilities").select("ai_mode").eq("household_id", householdId),
     listIntegrations(supabase, householdId).catch(() => []),
     loadSetupFacts(supabase, membership.household).catch(() => null),
     loadHouseholdAddress(supabase, householdId).catch(() => null),
   ]);
   const setup = setupFacts ? localizeSetup(assessSetup(setupFacts), t) : null;
-  const controlLabels = playbookControlLabels(t);
-  const formLabels = configFormLabels(t);
+  const controlLabels = playbookControlLabels(t, membership.locale?.household.currency ?? undefined);
+  const formLabels = configFormLabels(t, membership.locale?.household.currency ?? undefined);
 
   const items = (playbook.data as PlaybookRow[] | null) ?? [];
   const playbookOptions = items.map((item) => ({ key: item.outcome_key, label: item.name }));
@@ -212,9 +214,8 @@ export async function ManageSection({ session }: { session: Session }) {
                       policy={{
                         category: rule.category,
                         name: rule.name,
-                        limitMinor: rule.rule?.limitMinor ?? null,
+                        limit: typeof rule.rule?.limitMinor === "number" ? rule.rule.limitMinor / 100 : null,
                         note: rule.rule?.note ?? null,
-                        conditionMemberType: rule.rule?.condition?.kind === "member_type" ? rule.rule.condition.memberType : null,
                         conditionStartHour: rule.rule?.condition?.kind === "hour_range" ? rule.rule.condition.startHour : null,
                         conditionEndHour: rule.rule?.condition?.kind === "hour_range" ? rule.rule.condition.endHour : null,
                       }}

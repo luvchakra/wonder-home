@@ -307,7 +307,10 @@ export default async function MealsPage({
     const diet = dietOf(member.id);
     return diet ? [{ name: member.displayName, diet }] : [];
   });
-  const plan = { dishes, familyDiet, people: dietPeople, pickerLabels };
+  const allergies = allPreferences
+    .filter((preference) => preference.kind === "allergy" || preference.kind === "medical")
+    .flatMap((preference) => (preference.member_id === null ? [{ name: null, food: preference.subject }] : nameOf(preference.member_id) ? [{ name: nameOf(preference.member_id), food: preference.subject }] : []));
+  const plan = { dishes, familyDiet, people: dietPeople, allergies, pickerLabels };
 
   const tomorrow = shiftDay(today, 1);
   const dayWords = (date: Date) => dateTimeFormat(viewer.language, { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" }).format(date);
@@ -456,7 +459,7 @@ export default async function MealsPage({
                     <RepeatLastWeek
                       householdId={householdId}
                       week={weekStart}
-                      labels={{ action: t("meals.week.repeat"), working: t("meals.week.repeating"), copied: t("meals.week.copied", { count: "{count}" }), copiedOne: t("meals.week.copiedOne"), none: t("meals.week.copyNone") }}
+                      labels={{ action: t("meals.week.repeat"), working: t("meals.week.repeating"), copied: t("meals.week.copied", { count: "{count}" }), copiedOne: t("meals.week.copiedOne"), none: t("meals.week.copyNone"), leftOut: t("meals.week.leftOut", { names: "{names}" }) }}
                     />
                   ) : null}
                 </div>
@@ -544,7 +547,7 @@ export default async function MealsPage({
             householdId={householdId}
             canEdit={adult}
             options={templateOptions}
-            picker={plan}
+            picker={{ ...plan, allergyLabels: formLabels.allergy }}
             labels={{
               title: t("meals.template.title"),
               lede: t("meals.template.lede"),
@@ -1102,6 +1105,7 @@ function MealCard({
               saving: labels.saving,
               orRecipe: labels.orRecipe,
               noRecipe: labels.noRecipe,
+              allergy: labels.allergy,
               useRecipe: labels.useRecipe,
             },
           }}
