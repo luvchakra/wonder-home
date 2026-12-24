@@ -15,6 +15,10 @@ import { sameSitePath } from "@wonderhome/core/security/same-site-path";
  * signed-in session — and it runs on the server, where the cookies can be set
  * with the flags the browser will not let script touch.
  *
+ * A link in WonderHome's own emails carries `token_hash` instead of a code. A
+ * code only works in the browser that asked for it, and on a phone the mail
+ * app often opens a different one; the hash works in any.
+ *
  * `next` is checked rather than trusted. It arrives in a URL, and a URL is
  * something an attacker can compose and send to somebody: an open redirect
  * here would let a phishing link finish its journey on our domain.
@@ -24,17 +28,22 @@ export async function GET(request: Request) {
   const code = url.searchParams.get("code");
   const next = safeNext(url.searchParams.get("next"));
 
-  if (!code) {
+  const tokenHash = url.searchParams.get("token_hash");
+  const type = emailLinkType(url.searchParams.get("type"));
+
+  if (!code && !(tokenHash && type)) {
     const error = url.searchParams.get("error_description") ?? url.searchParams.get("error");
     if (error) log.warn("auth callback returned without a code", { reason: error });
     return NextResponse.redirect(new URL("/sign-in?error=link", url.origin));
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+  const { data, error } = code
+    ? await supabase.auth.exchangeCodeForSession(code)
+    : await supabase.auth.verifyOtp({ token_hash: tokenHash!, type: type! });
 
   if (error) {
-    log.warn("auth callback could not exchange the code", { reason: error.code ?? "unknown" });
+    log.warn("auth callback could not verify the link", { reason: error.code ?? "unknown" });
     return NextResponse.redirect(new URL("/sign-in?error=link", url.origin));
   }
 
@@ -44,6 +53,11 @@ export async function GET(request: Request) {
   // Platform staff listed in WONDERHOME_PLATFORM_ADMINS by a verified email.
   if (data.user) await applyPlatformAdminsVariable(data.user.id, { force: true });
   return NextResponse.redirect(new URL(next, url.origin));
+}
+
+/** The two kinds of link WonderHome emails: confirming an address, and a new password. */
+function emailLinkType(value: string | null): "email" | "recovery" | null {
+  return value === "email" || value === "recovery" ? value : null;
 }
 
 /** Only a path on this site, never another origin (`sameSitePath`). */
