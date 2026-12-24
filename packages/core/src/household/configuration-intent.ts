@@ -66,7 +66,6 @@ export const UNDERSTOOD_SHAPES: readonly { example: string; does: string }[] = [
   { example: "Handle the laundry yourself.", does: "Lets WonderHome act on an outcome and tell you afterwards." },
   { example: "Never spend more than ₹2,000 without asking me.", does: "Sets the household spending limit." },
   { example: "No notifications between 9pm and 7am.", does: "Sets quiet hours." },
-  { example: "Sunday lunch is family time, 1pm to 3pm.", does: "Protects time nothing may be scheduled over." },
 ];
 
 /**
@@ -260,22 +259,8 @@ export function proposeConfiguration(
       };
 
     case "family_time":
-      return {
-        kind: "change",
-        summary: `Hold ${intent.label.toLowerCase()} as family time, ${formatHour(intent.startHour)} to ${formatHour(intent.endHour)}.`,
-        downstream: downstreamOf({
-          kind: "policy",
-          category: "family_time",
-          name: intent.label,
-          version: context.nextVersionFor("family_time", intent.label),
-        }),
-        change: {
-          kind: "policy",
-          category: "family_time",
-          name: intent.label,
-          rule: { startHour: intent.startHour, endHour: intent.endHour, protected: true, note: sentenceOf(utterance) },
-        },
-      };
+      // Time for the family is an event everyone can see, not a rule here: saved as a rule, nothing would read it.
+      return { kind: "refused", reason: `Family time goes on the Calendar, where everyone sees it is taken. Add ${intent.label.toLowerCase()} there, ${formatHour(intent.startHour)} to ${formatHour(intent.endHour)}.` };
   }
 }
 

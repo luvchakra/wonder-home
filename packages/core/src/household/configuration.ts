@@ -525,7 +525,7 @@ function autonomyEffects(mode: AutonomyMode): string[] {
 function policyEffects(category: PolicyCategory): string[] {
   switch (category) {
     case "spending":
-      return ["Purchases and payments are measured against this before anything is spent."];
+      return ["Every order still needs a person's OK. Above this amount, WonderHome asks a second time before placing it."];
     case "privacy":
       return ["What each person can see is narrowed by this, on the server and in the database."];
     case "family_time":

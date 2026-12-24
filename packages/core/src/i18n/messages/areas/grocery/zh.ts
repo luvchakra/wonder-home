@@ -296,6 +296,8 @@ export const groceryZh: AreaCatalog<typeof groceryEn> = {
   "instamart.bill.other": "Swiggy 的其他调整",
   "instamart.handoff.button": "在 Swiggy 应用中完成",
   "instamart.cart.unserviceable": "Instamart 无法把这些送到这个地址：{names}。去掉它们，再查看一次购物车。",
+  "instamart.cart.overLimit": "这超过了你家 {limit} 的开支上限。",
+  "instamart.cart.overLimitOk": "仍然下单",
   "instamart.place.button": "下单",
   "instamart.place.working": "正在下单…",
   "instamart.place.note": "这会在 Swiggy Instamart 上下一笔真实订单。如需取消订单，请拨打 Swiggy 客服 080-67466729。",

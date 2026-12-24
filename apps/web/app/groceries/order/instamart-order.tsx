@@ -49,6 +49,8 @@ export type InstamartWords = {
   payWith: string;
   payments: Record<"COD" | "SwiggyPay", string>;
   noPayment: string;
+  overLimit: string;
+  overLimitOk: string;
   place: string;
   placing: string;
   placeNote: string;
@@ -80,6 +82,7 @@ export function InstamartOrder({
   const [lines, setLines] = useState<MatchedLine[] | null>(null);
   const [picks, setPicks] = useState<Record<string, Pick>>({});
   const [cart, setCart] = useState<CartView | null>(null);
+  const [overOk, setOverOk] = useState(false);
   const [payment, setPayment] = useState<"COD" | "SwiggyPay" | null>(null);
   const [message, setMessage] = useState<{ tone: "info" | "attention"; text: string } | null>(null);
   const [pending, start] = useTransition();
@@ -128,13 +131,14 @@ export function InstamartOrder({
       if ("problem" in result) return setMessage({ tone: "attention", text: words.problems[result.problem] });
       if ("refused" in result) return setMessage({ tone: "attention", text: fill(words.refused, { message: result.refused }) });
       setCart(result.cart);
+      setOverOk(false);
       setPayment(result.cart.payments[0] ?? null);
     });
 
   const place = () =>
     run("place", async () => {
       if (!cart || !payment) return;
-      const result = await placeOrderAction({ householdId, addressId, payment, reviewed: cart.fingerprint, picks: chosen() });
+      const result = await placeOrderAction({ householdId, addressId, payment, reviewed: cart.fingerprint, picks: chosen(), ...(overOk && cart.overLimitMinor !== null ? { overLimitOk: cart.overLimitMinor } : {}) });
       if ("placed" in result) {
         setCart(null);
         setLines(null);
@@ -144,6 +148,11 @@ export function InstamartOrder({
       if ("changed" in result) {
         setCart(null);
         return setMessage({ tone: "info", text: words.changed });
+      }
+      if ("overLimitMinor" in result) {
+        // The limit changed since the review: shown, and asked for again.
+        setOverOk(false);
+        return setCart({ ...cart, overLimitMinor: result.overLimitMinor });
       }
       if ("unknown" in result) return setMessage({ tone: "attention", text: words.unknown });
       if ("refused" in result) return setMessage({ tone: "attention", text: fill(words.refused, { message: result.refused }) });
@@ -326,6 +335,7 @@ export function InstamartOrder({
           ) : cart.deliverTo ? (
             <p className="text-sm break-words">{fill(words.deliveredTo, { address: cart.deliverTo })}</p>
           ) : null}
+          {!blocked && cart.overLimitMinor !== null ? <Alert tone="attention">{fill(words.overLimit, { limit: paise(cart.overLimitMinor) })}</Alert> : null}
           {blocked ? null : cart.payments.length === 0 ? (
             // Instamart takes only UPI for this cart. The cart is already in the person's Swiggy
             // account, so the one thing to do is finish it there; WonderHome never pays.
@@ -354,8 +364,14 @@ export function InstamartOrder({
                   ))}
                 </div>
               </fieldset>
+              {cart.overLimitMinor !== null ? (
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
+                  <input type="checkbox" checked={overOk} onChange={(event) => setOverOk(event.target.checked)} className="size-5 accent-[var(--wh-primary)]" />
+                  {words.overLimitOk}
+                </label>
+              ) : null}
               <p className="text-xs text-[var(--wh-foreground-subtle)]">{words.placeNote}</p>
-              <Button type="button" onClick={place} disabled={pending || !payment} className="w-full sm:w-auto">
+              <Button type="button" onClick={place} disabled={pending || !payment || (cart.overLimitMinor !== null && !overOk)} className="w-full sm:w-auto">
                 {busy === "place" ? words.placing : words.place}
               </Button>
             </>

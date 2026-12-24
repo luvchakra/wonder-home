@@ -10,6 +10,11 @@ const KEEP = { name: "{name}", minutes: "{minutes}", serves: "{serves}", items: 
 /** Every meal sheet's words in the viewer's language (story 22-004); `unitNames` are the grocery words' own. */
 export function mealFormLabels(t: Translate, unitNames: Record<string, string>): MealFormLabels {
   return {
+    allergy: {
+      notSafe: t("mealForm.allergy.notSafe", { name: "{name}", food: "{food}", ingredient: "{ingredient}" }),
+      notSafeHousehold: t("mealForm.allergy.notSafeHousehold", { food: "{food}", ingredient: "{ingredient}" }),
+      planAnyway: t("mealForm.allergy.planAnyway"),
+    },
     slots: {
       breakfast: t("reminder.meal.slot.breakfast"),
       lunch: t("reminder.meal.slot.lunch"),

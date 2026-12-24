@@ -14,6 +14,9 @@ import type { PushReason } from "./push-gate";
  * visible instead of retried forever. At most one retry per notification and
  * channel waits at a time (the dedupe key). The retry itself is in
  * `retry-handler.ts`; this file only queues, so `deliver.ts` can use it.
+ *
+ * The same queue carries a notice that came up in someone's quiet hours (`at`):
+ * the app shows it at once, and the buzz waits for the morning.
  */
 export const NOTIFICATION_RETRY_KIND = "notification.retry";
 export const NOTIFICATION_RETRY_ATTEMPTS = 3;
@@ -21,9 +24,9 @@ const FIRST_RETRY_AFTER_SECONDS = 120;
 
 export async function enqueueNotificationRetry(
   admin: SupabaseClient,
-  input: { householdId: string; notificationId: string; channel: DeliveryChannel; reason: PushReason; now?: Date },
+  input: { householdId: string; notificationId: string; channel: DeliveryChannel; reason: PushReason; now?: Date; /** Held until the person's quiet hours end, rather than a failed try. */ at?: Date },
 ): Promise<boolean> {
-  const runAfter = new Date((input.now ?? new Date()).getTime() + FIRST_RETRY_AFTER_SECONDS * 1000).toISOString();
+  const runAfter = (input.at ?? new Date((input.now ?? new Date()).getTime() + FIRST_RETRY_AFTER_SECONDS * 1000)).toISOString();
   const { error } = await admin.from("jobs").insert({
     household_id: input.householdId,
     kind: NOTIFICATION_RETRY_KIND,

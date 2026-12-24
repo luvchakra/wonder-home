@@ -1,3 +1,4 @@
+import { allergenIn } from "./allergy";
 import { isoDate, silent, type HomeAssessment } from "../home/assessment";
 import { ingredientNames } from "./shortfall";
 import { dietClash, dishDietOf, isDiet, type Diet, type DietClash } from "./diet";
@@ -256,7 +257,9 @@ export function checkPreferences(
   const hits = relevant.filter(
     (preference) =>
       preference.kind !== "diet" &&
-      names.some((name) => name.includes(preference.subject.toLowerCase())),
+      (preference.kind === "allergy" || preference.kind === "medical"
+        ? allergenIn(preference.subject, names) !== null
+        : names.some((name) => name.includes(preference.subject.toLowerCase()))),
   );
 
   const unsafe = hits.filter(

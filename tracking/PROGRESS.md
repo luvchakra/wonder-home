@@ -423,3 +423,7 @@ disagree again.)
 | 2026-12-24 | 14 | 14-057 | In Progress | partial-draft, reply-stream (core and web, unit), browser 360/1280 with a stand-in turn | The reply appears as it is written, each sentence validated first; left: voice by the sentence, Gemini and OpenAI, other languages |
 | 2026-12-24 | 04 | 04-035 | Done | context-store/provider-findings (unit), offline eval 547/547 (unsafe 0/89), 149 live-model cases, typecheck, build | Far-off events found, private events kept private in HomeTalk |
 | 2026-12-24 | 23, 26 | 23-016, 26-027 | Done | notifications 448, family/help/i18n/calendar/finance unit, typecheck, lint, build, bundle; replay on a private local Supabase over several days; browser at 360px | Birthdays, repeating events and unpaid bills are reminded about again; `docs/progress/2026-12-24-lost-reminders.md` |
+| 2026-12-24 | 02 | 02-010 | Done | unit, typecheck, lint, build, browser 360/1280 | Hand-written policies: spending limits only, and an order above one asks a second time |
+| 2026-12-24 | 21 | 21-014 | Done | unit, typecheck, lint, build, browser 360/1280 | Appointments move and cancel on the family calendar; a child's reminders go to a guardian |
+| 2026-12-24 | 25 | 25-056 | Done | unit, typecheck, lint, build, browser 360/1280 | Allergies checked before a meal is planned by hand |
+| 2026-12-24 | 27 | 27-026 | Done | unit, typecheck, lint, build, browser 360/1280 | Notices wait for quiet hours to end |

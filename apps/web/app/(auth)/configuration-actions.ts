@@ -5,8 +5,9 @@ import { z } from "zod";
 
 import { toErrorBody } from "@wonderhome/core/api/errors";
 import { createClient } from "@wonderhome/core/db/server";
+import { WRITTEN_POLICY_CATEGORY } from "@wonderhome/core/household/spending-limit";
 import { AUTONOMY_MODES } from "@wonderhome/core/household/autonomy";
-import { POLICY_CATEGORIES, slugifyOutcomeKey, type PolicyCondition } from "@wonderhome/core/household/configuration";
+import { slugifyOutcomeKey, type PolicyCondition } from "@wonderhome/core/household/configuration";
 import { proposeConfiguration } from "@wonderhome/core/household/configuration-intent";
 import {
   applyConfigurationChange,
@@ -22,7 +23,6 @@ import {
 } from "@wonderhome/core/household/configuration-repository";
 import { acceptRebalance } from "@wonderhome/core/household/workload-repository";
 import { listMembers, requireHouseholdAdmin } from "@wonderhome/core/identity/households";
-import { MEMBER_TYPES } from "@wonderhome/core/identity/schemas";
 
 import type { ActionState } from "./actions";
 
@@ -213,19 +213,29 @@ export async function savePlaybookAction(
   }
 }
 
+/** A box left empty is no answer; `z.coerce` alone would read it as 0. */
+const optionalHour = z.preprocess((value) => (value === "" || value === null ? undefined : value), z.coerce.number().int().min(0).max(23).optional());
+
 const policySchema = z.object({
   householdId: z.uuid(),
-  category: z.enum(POLICY_CATEGORIES),
   name: z.string().trim().min(1).max(120),
-  /** The one rule the wizard collects today: an amount WonderHome may not pass. */
-  limitMinor: z.union([z.coerce.number().int().min(0), z.literal("")]).optional(),
+  /** Decimal, in the household's currency (rule 22); stored in minor units like every amount. */
+  limit: z
+    .string()
+    .trim()
+    .regex(/^\d{1,9}(\.\d{1,2})?$/, "Enter the limit as an amount, such as 2000."),
   note: z.string().trim().max(300).optional(),
-  /** Narrows this policy to a specific case (02-008); a household picks at most one. */
-  conditionMemberType: z.union([z.enum(MEMBER_TYPES), z.literal("")]).optional(),
-  conditionStartHour: z.union([z.coerce.number().int().min(0).max(23), z.literal("")]).optional(),
-  conditionEndHour: z.union([z.coerce.number().int().min(0).max(23), z.literal("")]).optional(),
+  /** Narrows the limit to certain hours (02-008). */
+  conditionStartHour: optionalHour,
+  conditionEndHour: optionalHour,
 });
 
+/**
+ * Saves a spending limit — the only policy written by hand. The category is
+ * set here, never read from the form: WonderHome's own settings live in the
+ * same table, and one of them ("AI data use") saved through this form would
+ * lose what the household had unticked (`household/spending-limit.ts`).
+ */
 export async function savePolicyAction(
   _previous: ActionState,
   formData: FormData,
@@ -235,17 +245,10 @@ export async function savePolicyAction(
     return { error: parsed.error.issues[0]?.message ?? "Please check the details above." };
   }
 
-  const { householdId, category, name, limitMinor, note, conditionMemberType, conditionStartHour, conditionEndHour } =
-    parsed.data;
-
-  // A household names one thing this policy is narrowed to. Member type is
-  // asked first and wins if both were somehow submitted, rather than
-  // refusing the save over an unlikely double-fill.
-  const condition: PolicyCondition | null = conditionMemberType
-    ? { kind: "member_type", memberType: conditionMemberType }
-    : typeof conditionStartHour === "number" && typeof conditionEndHour === "number"
-      ? { kind: "hour_range", startHour: conditionStartHour, endHour: conditionEndHour }
-      : null;
+  const { householdId, name, limit, note, conditionStartHour, conditionEndHour } = parsed.data;
+  if ((conditionStartHour === undefined) !== (conditionEndHour === undefined)) return { error: "Give both hours, or neither." };
+  const condition: PolicyCondition | null =
+    conditionStartHour !== undefined && conditionEndHour !== undefined ? { kind: "hour_range", startHour: conditionStartHour, endHour: conditionEndHour } : null;
 
   try {
     const supabase = await createClient();
@@ -254,10 +257,11 @@ export async function savePolicyAction(
     const saved = await savePolicy(supabase, {
       householdId,
       actorMemberId: membership.memberId,
-      category,
+      category: WRITTEN_POLICY_CATEGORY,
       name,
       rule: {
-        ...(typeof limitMinor === "number" ? { limitMinor } : {}),
+        limitMinor: Math.round(Number(limit) * 100),
+        currency: membership.locale?.household.currency ?? "INR",
         ...(note ? { note } : {}),
       },
       condition,
@@ -434,9 +438,9 @@ export async function retirePolicyAction(_previous: ActionState, formData: FormD
   try {
     const supabase = await createClient();
     const membership = await requireHouseholdAdmin(supabase, parsed.data.householdId);
-    await retirePolicy(supabase, { householdId: parsed.data.householdId, actorMemberId: membership.memberId, policyId: parsed.data.policyId });
+    await retirePolicy(supabase, { householdId: parsed.data.householdId, actorMemberId: membership.memberId, policyId: parsed.data.policyId, category: WRITTEN_POLICY_CATEGORY });
     revalidatePath("/settings");
-    return { notice: "Stood down. Until you set another, WonderHome asks before anything this covered." };
+    return { notice: "Stood down. Every order still needs a person's OK." };
   } catch (thrown) {
     return { error: toErrorBody(thrown, "configuration").body.error.message };
   }

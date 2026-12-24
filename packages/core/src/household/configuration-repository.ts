@@ -243,16 +243,17 @@ async function removeResponsibilityImpl(
   });
 }
 
-/** Stands a policy down. Its versions stay on record; nothing is in force under that name afterwards. */
+/** Stands a policy down, inside the category the caller edits. Its versions stay on record; nothing is in force under that name afterwards. */
 async function retirePolicyImpl(
   supabase: SupabaseClient,
-  input: { householdId: string; actorMemberId: string; policyId: string },
+  input: { householdId: string; actorMemberId: string; policyId: string; category: PolicyCategory },
 ): Promise<void> {
   const { data, error } = await supabase
     .from("policies")
     .update({ active: false })
     .eq("household_id", input.householdId)
     .eq("id", input.policyId)
+    .eq("category", input.category)
     .eq("active", true)
     .select("id, name, category");
 

@@ -46,7 +46,7 @@ export function perWeekWords(perWeek: number, t: Translate): string {
   return Number.isInteger(value) ? t("manage.perWeek.times", { count: whole }) : t("manage.perWeek.aboutTimes", { count: whole });
 }
 
-export function configFormLabels(t: Translate): ConfigFormLabels {
+export function configFormLabels(t: Translate, currency = "INR"): ConfigFormLabels {
   return {
     saving: t("common.saving"),
     nobodyYet: t("manage.resp.nobodyYet"),
@@ -83,20 +83,13 @@ export function configFormLabels(t: Translate): ConfigFormLabels {
     dependsOnHint: t("manage.form.dependsOnHint"),
     savePlaybook: t("manage.form.savePlaybook"),
     nextVersion: t("manage.form.nextVersion"),
-    governs: t("manage.form.governs"),
     categories: Object.fromEntries(POLICY_CATEGORY_KEYS.map((category) => [category, t(`manage.policyCategory.${category}`)])),
     policyNamePlaceholder: t("manage.form.policyNamePlaceholder"),
-    limit: t("manage.form.limit"),
+    limit: t("manage.form.limit", { currency }),
     limitHint: t("manage.form.limitHint"),
     note: t("manage.form.note"),
     notePlaceholder: t("manage.form.notePlaceholder"),
     narrow: t("manage.form.narrow"),
-    appliesTo: t("manage.form.appliesTo"),
-    everyone: t("manage.form.everyone"),
-    adults: t("manage.form.adults"),
-    children: t("manage.form.children"),
-    helpers: t("manage.form.helpers"),
-    appliesToHint: t("manage.form.appliesToHint"),
     saveNewVersion: t("manage.form.saveNewVersion"),
     savePolicy: t("manage.form.savePolicy"),
     teach: t("manage.form.teach"),
@@ -109,7 +102,7 @@ export function configFormLabels(t: Translate): ConfigFormLabels {
   };
 }
 
-export function playbookControlLabels(t: Translate): PlaybookControlLabels {
+export function playbookControlLabels(t: Translate, currency?: string): PlaybookControlLabels {
   return {
     edit: t("manage.edit"),
     pause: t("manage.pause"),
@@ -117,7 +110,7 @@ export function playbookControlLabels(t: Translate): PlaybookControlLabels {
     standDown: t("manage.standDown"),
     playbookSheetLede: t("manage.playbookSheetLede"),
     policySheetLede: t("manage.policySheetLede"),
-    form: configFormLabels(t),
+    form: configFormLabels(t, currency),
   };
 }
 
