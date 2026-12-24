@@ -1,0 +1,62 @@
+# Is the live site up, asked from outside (crash alerts, the owner, 2026-12-24). A crash inside the running app emails
+# the owner by itself (packages/core/src/observability/crash-alerts.ts); a site that is down altogether, or a database
+# that is, can't. When it is down this opens one issue that mentions the owner, which GitHub emails, and closes it with a
+# comment once the site is back.
+#
+# Two ways in: delivery-clock.yml calls it every 5 minutes (dispatched by the database's own clock), and its own
+# schedule covers the database being the thing that is down. GitHub's schedule is best-effort, sometimes hours late.
+# If GitHub itself stops, the site notices and emails instead (`noteWatchStopped`).
+#
+# No secrets, nothing installed, never a pull request. Detail: docs/crash-alerts.md
+name: Site watch
+
+on:
+  schedule:
+    - cron: "8,23,38,53 * * * *"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    name: Watch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      # One look at a time, so two never open the same issue.
+      group: site-watch
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/site-watch.mjs
+          sparse-checkout-cone-mode: false
+      - name: Look
+        id: look
+        run: node scripts/site-watch.mjs
+      - name: Tell the owner
+        if: steps.look.outputs.state == 'up' || steps.look.outputs.state == 'down'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          STATE: ${{ steps.look.outputs.state }}
+          DETAIL: ${{ steps.look.outputs.detail }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="WonderHome is down"
+          n=$(gh issue list --state open --limit 100 --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+          if [ "$STATE" = "up" ]; then
+            if [ -n "$n" ]; then gh issue close "$n" --comment "@$OWNER WonderHome is back up. $RUN_URL"; fi
+            exit 0
+          fi
+          if [ -z "$n" ]; then
+            body=$(printf '@%s the live site did not answer properly three times in a row.\n\nWhat was seen: %s\n\nTo get it fixed, tell Claude in the WonderHome project that the site is down. This closes by itself when the site is back.\n\n%s' "$OWNER" "$DETAIL" "$RUN_URL")
+            gh issue create --title "$title" --body "$body"
+          fi

@@ -96,6 +96,13 @@ describe("needsYou", () => {
     expect(openingSentence(items)).toMatch(/^1 problem to fix\. 2 things need you: the background job /);
   });
 
+  it("raises today's crashes from their own rows, which never count as jobs", () => {
+    const s = healthy();
+    const row = (step: string, lastErrorAt: string) => ({ step, runner: "vercel", lastOkAt: null, lastErrorAt, lastError: "/bills · TypeError", runUrl: null });
+    s.jobs = [...s.jobs, row("crash.server.aaaaaaaaaaaaaaaa", NOW.toISOString()), row("crash.browser.bbbbbbbbbbbbbbbb", "2026-10-01T00:00:00Z")];
+    expect(needsYou(s, null, null, NOW)).toMatchObject([{ kind: "crashes", severity: "critical", title: "the app broke in 1 place today" }]);
+  });
+
   it("raises stale jobs (GitHub stopped), and a missing heartbeat counts as stale", () => {
     const s = healthy();
     s.jobs = s.jobs.slice(1).map((j, i) => (i === 0 ? { ...j, lastOkAt: "2026-11-01T00:00:00Z" } : j));

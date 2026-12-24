@@ -137,6 +137,9 @@ export function parseOverview(raw: unknown): OverviewSnapshot | null {
 export type JobState = "healthy" | "stale" | "failing";
 export type JobStatus = { step: string; runner: string | null; state: JobState; lastOkAt: string | null; lastError: string | null; runUrl: string | null };
 
+/** The live project's logs. Vercel keeps about an hour of them. */
+export const VERCEL_LOGS_URL = "https://vercel.com/wonder-home-team/wonder-home/logs";
+
 /** Where the background-jobs workflow's runs are listed. */
 export const BACKGROUND_JOBS_RUNS_URL = "https://github.com/luvchakra/wonder-home/actions/workflows/background-jobs.yml";
 
@@ -200,6 +203,7 @@ export function feedbackNeed(unread: number | null): NeedItem | null {
 
 export type NeedSeverity = "critical" | "attention" | "tidy";
 export type NeedKind =
+  | "crashes"
   | "jobs-failing"
   | "ai-key"
   | "hometalk-failing"
@@ -275,6 +279,20 @@ export function needsYou(
     });
   }
 
+  // Kept beside the job heartbeats, one row per kind of crash (`observability/crash-alerts.ts`).
+  const crashes = snapshot.jobs
+    .filter((j) => /^crash\.(server|browser)\./.test(j.step) && j.lastErrorAt !== null && now.getTime() - Date.parse(j.lastErrorAt) < 24 * 60 * 60_000)
+    .sort((a, b) => Date.parse(b.lastErrorAt!) - Date.parse(a.lastErrorAt!));
+  if (crashes[0]) {
+    items.push({
+      kind: "crashes",
+      severity: "critical",
+      title: `the app broke in ${plural(crashes.length, "place", "places")} today`,
+      why: `Last: ${crashes[0].lastError ?? "unknown"}. Someone was stopped by it; you were emailed when it began.`,
+      action: { label: "Open Vercel logs", href: VERCEL_LOGS_URL, external: true },
+    });
+  }
+
   for (const alert of snapshot.aiKeyAlerts) {
     const provider = PROVIDER[alert.provider] ?? alert.provider;
     items.push({
@@ -333,7 +351,7 @@ export function needsYou(
       severity: "attention",
       title: `${ht.homesendFailed} HomeSend items failed today`,
       why: `That is more than twice the usual (${prevAvg.toFixed(1)} a day over the week before). Things people sent are not being read.`,
-      action: { label: "Open Vercel logs", href: "https://vercel.com/kunals-projects-9f64757f/wonderhome/logs", external: true },
+      action: { label: "Open Vercel logs", href: VERCEL_LOGS_URL, external: true },
     });
   }
 

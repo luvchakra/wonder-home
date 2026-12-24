@@ -165,6 +165,7 @@ The user guide is for signed-in members only.
 
 ## Where it is hosted
 - Scheduled and batch work runs on GitHub Actions (`background-jobs.yml`); Vercel keeps delivery, people's requests and webhooks, and takes a step back when its heartbeat goes stale (`docs/background-jobs.md`).
+- Crash alerts: an unhandled failure on the live site emails the owner, and `site-watch.yml` checks from outside that it is up (`docs/crash-alerts.md`). A caught error a person was stopped by goes through `toErrorBody` or `reportError`, or nobody hears of it.
 - Two environments, both on Vercel (owner, 2026-12-05: "i will stay with vercel hobby for now"): **production** (`main`, `home.wonderapps.biz`, Supabase `wonderhome`) and **test** (Preview of the same project on branch `test`, `test.home.wonderapps.biz`, Supabase `wonderhome-test`, `nqadkrxwzivnpqtolloq`; `docs/test-environment.md`). Never "staging".
 - **Google Cloud Run is ready but off**: the image, `deploy-cloud-run.yml` and the setup script are merged, and every run skips until the owner runs the setup and saves the repository variables. Nothing is served from it. Detail: `docs/hosting.md`.
 - Vercel project `wonder-home` (`prj_kQ8Yy1VUSvw8NncR9O0zMW72wHkz`) in team WonderHomeTeam (`wonder-home-team`, `team_t1QQKW2ZVb3jt7R1FcSkyelC`, Hobby): serves `home.wonderapps.biz`, production from `main` (checked 2026-12-05). The older `kunals-projects` ids are history: `docs/hosting.md`.

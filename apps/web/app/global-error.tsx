@@ -1,5 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
+
+import { reportBrokenScreen } from "./_lib/report-broken-screen";
+
 /**
  * Catches an exception thrown by the root layout itself (fonts, metadata,
  * or anything else in `app/layout.tsx`) — the one place `app/error.tsx`
@@ -12,11 +16,14 @@
  * still renders even if the failure is font- or CSS-related.
  */
 export default function GlobalError({
+  error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => reportBrokenScreen(error), [error]);
+
   return (
     <html lang="en">
       <body style={{ margin: 0, minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", background: "#fbf8f3", fontFamily: "system-ui, sans-serif", padding: "1.5rem" }}>

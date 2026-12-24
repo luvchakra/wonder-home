@@ -8,6 +8,8 @@ import { Wordmark } from "@wonderhome/core/ui/brand";
 import { IconTile } from "@wonderhome/core/ui/icon-tile";
 import { LeafDecor } from "@wonderhome/core/ui/leaf-decor";
 
+import { reportBrokenScreen } from "./_lib/report-broken-screen";
+
 /**
  * The app-wide error boundary (Next.js App Router convention).
  *
@@ -31,9 +33,8 @@ export default function GlobalRouteError({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Not a diagnostics pipeline — just keeps the failure visible in the
-    // server console instead of vanishing the moment the boundary catches it.
     console.error("Unhandled route error", error);
+    reportBrokenScreen(error);
   }, [error]);
 
   return (
