@@ -88,7 +88,7 @@ export async function createNotification(
     decision_factors: decision.factors,
     scheduled_for: decision.deliverAt.toISOString(),
     // A high risk is marked as one; everything else stays ordinary (§35: High is rare).
-    priority: decision.factors.riskLevel === "high" ? "high" : "normal",
+    priority: decision.factors.riskLevel === "critical" ? "critical" : decision.factors.riskLevel === "high" ? "high" : "normal",
     category: input.category ?? "system",
     source_type: input.source?.type ?? null,
     source_id: input.source?.id ?? null,

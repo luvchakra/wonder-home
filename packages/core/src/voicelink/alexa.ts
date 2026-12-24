@@ -335,9 +335,9 @@ export type AlexaResponse = {
 };
 
 /** Short, plain, heard once: Alexa rejects very long speech, and nobody wants it. */
-function spoken(text: string): string {
+function spoken(text: string, limit = 600): string {
   const clean = text.replace(/[<>&]/g, " ").replace(/\s{2,}/g, " ").trim();
-  return clean.length > 600 ? `${clean.slice(0, clean.lastIndexOf(" ", 590))}…` : clean;
+  return clean.length > limit ? `${clean.slice(0, clean.lastIndexOf(" ", limit - 10))}…` : clean;
 }
 
 export function localAlexaResponse(speech: string | null, endSession: boolean): AlexaResponse {
@@ -374,7 +374,8 @@ export function alexaResponseFor(answer: HomeTalkResponse): AlexaResponse {
   return {
     version: "1.0",
     response: {
-      outputSpeech: { type: "PlainText", text: spoken(speech) },
+      // A safety answer is said whole: a cut one could lose the number to call.
+      outputSpeech: { type: "PlainText", text: spoken(speech, answer.safety ? 1200 : undefined) },
       ...(waiting ? { reprompt: { outputSpeech: { type: "PlainText", text: answer.status === "approval_required" ? "Should I go ahead? Say yes or no." : "What would you like?" } } } : {}),
       shouldEndSession: !waiting,
     },

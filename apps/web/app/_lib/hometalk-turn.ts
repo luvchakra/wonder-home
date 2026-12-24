@@ -138,6 +138,7 @@ import { agendaAllows, channelAllowsAction, channelRefusal, narrowToChannel, VOI
 
 import { addIfAllowed } from "@/app/(auth)/home-send-auto";
 import { reconcileRemindersNow } from "@/app/_lib/reminders";
+import { safetyTurn } from "@/app/_lib/safety-turn";
 import { householdAgenda, narrowAgenda, type HouseholdAgenda } from "@/app/_lib/agenda";
 import { continueAmaf, pendingAmaf, startAmaf } from "@/app/_lib/hometalk-amaf";
 import { dishIdeasFor } from "@/app/_lib/dish-ideas";
@@ -262,6 +263,11 @@ export type HomeTalkInput = {
  * for a reply the household has not agreed may reach a model provider.
  */
 export async function homeTalkTurn(input: HomeTalkInput) {
+  // Someone who may be in danger is answered before anything else is read, asked, counted or written (04-037).
+  if ("utterance" in input.body) {
+    const answer = await safetyTurn(input.supabase, input.householdId, input.body.utterance, input.source ?? "web");
+    if (answer) return answer;
+  }
   const speaking: Speaking = { carried: new Set<ContentClass>(["general"]), membership: null, people: null };
   const result = await turnInEnglish(input, speaking);
   return withNextSteps(input, await inTheirLanguage(input, result, speaking), speaking);

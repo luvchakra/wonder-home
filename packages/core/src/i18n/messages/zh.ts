@@ -25,6 +25,7 @@ import { groceryZh } from "./areas/grocery/zh";
 import { loadingZh } from "./areas/loading/zh";
 import { welcomeZh } from "./areas/welcome/zh";
 import { whatsappZh } from "./areas/whatsapp/zh";
+import { safetyZh } from "./areas/safety/zh";
 import { choicesZh } from "./areas/choices/zh";
 import { startersZh } from "./areas/starters/zh";
 
@@ -1202,6 +1203,7 @@ export const zh: Catalog = {
   ...loadingZh,
   ...welcomeZh,
   ...whatsappZh,
+  ...safetyZh,
   ...choicesZh,
   ...startersZh,
 };

@@ -61,6 +61,18 @@ export function stableStringify(value: unknown): string {
   return `{${entries.join(",")}}`;
 }
 
+/**
+ * Answers that are never written down, not even for a retry: what HomeTalk
+ * says to someone who may be in danger (`safety/`). The key is given back
+ * instead, so a retry runs again and is answered again.
+ */
+const NEVER_KEPT = new WeakSet<object>();
+
+export function neverKept<T extends object>(body: T): T {
+  NEVER_KEPT.add(body);
+  return body;
+}
+
 export type RecordedResponse = { status: number; body: unknown };
 
 export type IdempotencyStore = {
@@ -138,7 +150,8 @@ export async function withIdempotency<T>(
 
   // Only successful outcomes are worth replaying: a failure should be allowed
   // to be retried properly rather than permanently cached as an error.
-  if (outcome.status < 400) {
+  const kept = !(outcome.body !== null && typeof outcome.body === "object" && NEVER_KEPT.has(outcome.body));
+  if (outcome.status < 400 && kept) {
     await store.record({ key: input.key, endpoint: input.endpoint, requestHash, response: outcome });
   } else {
     await store.release?.(input.key, input.endpoint).catch(() => undefined);

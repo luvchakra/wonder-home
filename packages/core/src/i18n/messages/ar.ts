@@ -25,6 +25,7 @@ import { groceryAr } from "./areas/grocery/ar";
 import { loadingAr } from "./areas/loading/ar";
 import { welcomeAr } from "./areas/welcome/ar";
 import { whatsappAr } from "./areas/whatsapp/ar";
+import { safetyAr } from "./areas/safety/ar";
 import { choicesAr } from "./areas/choices/ar";
 import { startersAr } from "./areas/starters/ar";
 
@@ -1244,6 +1245,7 @@ export const ar: Catalog = {
   ...loadingAr,
   ...welcomeAr,
   ...whatsappAr,
+  ...safetyAr,
   ...choicesAr,
   ...startersAr,
 };

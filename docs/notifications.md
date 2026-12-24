@@ -10,6 +10,7 @@ Detail: `docs/notifications.md`. Reminders are about real records, never fired-a
 - Acting on the thing goes through the domain's own service, never a notification write.
 - Only `deliverNotification` pushes (`notifications/web-push.ts`, `push-gate.ts`), mails (`notifications/email.ts`, to the account's confirmed email) or sends anything. Every email uses `email/layout.ts` `renderEmailLayout`. Muting (`notification_channel_mutes`) is honoured, but critical always goes.
 - Notices (`notices.ts`) are one thread per record, built with a test. A new kind is a new source plus a policy entry, with `reminder.*` wording in every language, never a new writer of `notifications`.
+- One exception to "about real records": the check-in alert to a parent (`safety/tell-parent.ts`), critical, sent at once, at most one an hour for a child, and never holding what the child said.
 
 
 Smart notifications (module 23, `packages/core/src/notifications/`) are

@@ -290,6 +290,9 @@ export function Assistant({
     scroller.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
   }, []);
 
+  /** The last reply's own spoken words, when it must not be shortened. */
+  const sayWhole = useRef<string | null>(null);
+
   const send = useCallback(
     async (
       utterance: string,
@@ -365,6 +368,7 @@ export function Assistant({
           amaf?: AssistantMessage["amaf"];
           choices?: HomeTalkChoices | null;
           questionOnly?: boolean;
+          speech?: string;
         }[] = Array.isArray(payload.replies) && payload.replies.length > 0 ? payload.replies : [payload.reply];
         setMessages((current) =>
           current
@@ -392,6 +396,8 @@ export function Assistant({
         const href = replies.map((reply) => safeHref(reply.navigate)).find(Boolean);
         if (href) talk?.navigate(href);
         else if (replies.some((reply) => reply.action?.status === "executed")) router.refresh();
+        // A safety answer is said whole, numbers and all (04-037); anything else is summed up for the voice.
+        sayWhole.current = replies.find((reply) => reply.proposal === "safety")?.speech ?? null;
         return replies.map((reply) => reply.text).join("\n\n");
       } catch (caught) {
         if (flight.why) {
@@ -421,6 +427,9 @@ export function Assistant({
   const handleLiveUtterance = useCallback(
     async (transcript: string, confidence: number): Promise<string> => {
       const replyText = await send(transcript, "voice", confidence, undefined, undefined, true);
+      const whole = sayWhole.current;
+      sayWhole.current = null;
+      if (whole) return whole;
       // Heard as a short summary (the owner, 2026-10-20); the whole reply stays on screen.
       return replyText
         ? spokenSummary(replyText, { language: labels.time.locale, tail: labels.restOnScreen, more: (count) => labels.andMore.replace("{count}", String(count)) })

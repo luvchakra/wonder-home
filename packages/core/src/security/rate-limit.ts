@@ -25,6 +25,11 @@ import { log } from "../observability/logger";
 export const RATE_LIMITS = {
   /** HomeTalk turns, per member: faster than anyone talks, slower than a script. */
   "hometalk.turn": { max: 30, windowSeconds: 60 },
+  /**
+   * Not a limit: marks for a day that nothing this member says may be passed on at home
+   * (`safety/tell-parent.ts`). Never refuses anything, and holds no words.
+   */
+  "hometalk.home_hold": { max: 100_000, windowSeconds: 86_400 },
   /** Model calls, per household per hour. Past it, turns use the rules, with a disclosure. */
   "ai.model": { max: 150, windowSeconds: 3600 },
   /** HomeSend uploads, pastes and shares, per member. */
@@ -109,6 +114,7 @@ type Scope = "staff" | "member" | "household" | "ip" | "key" | "link" | "session
 
 export const RATE_LIMIT_SCOPES: Record<RateLimitBucket, Scope> = {
   "hometalk.turn": "member",
+  "hometalk.home_hold": "member",
   "ai.model": "household",
   "homesend.intake": "member",
   "homesend.link": "member",
