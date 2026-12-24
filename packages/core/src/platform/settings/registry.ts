@@ -33,6 +33,7 @@ export const SETTING_GROUPS = {
   billing: { label: "Payments", page: "integrations" },
   jobs: { label: "Background jobs", page: "integrations" },
   features: { label: "Features", page: "configuration" },
+  retention: { label: "Old data", page: "configuration" },
 } as const satisfies Record<string, { label: string; page: SettingPage }>;
 
 export type SettingPage = "ai" | "integrations" | "configuration";
@@ -897,6 +898,29 @@ const entries = [
     schema: choice("on", "off"),
     defaultValue: "on",
     description: "Kill-switch for HomeBrain's kept household context. Off makes every turn read the records afresh.",
+    editableBy: "operator",
+  },
+  // Old data
+  {
+    key: "WONDERHOME_RETENTION_DAYS",
+    label: "Delete old entries after",
+    group: "retention",
+    kind: "config",
+    input: {
+      type: "choice",
+      options: [
+        { value: "30", label: "1 month" },
+        { value: "60", label: "2 months" },
+        { value: "90", label: "3 months" },
+        { value: "180", label: "6 months" },
+        { value: "365", label: "1 year" },
+        { value: "off", label: "Never (keep everything)" },
+      ],
+    },
+    schema: choice("30", "60", "90", "180", "365", "off"),
+    defaultValue: "60",
+    description:
+      "How long passed plans, helpers' past days off, settled notifications and items HomeSend set aside are kept. After this they are hidden or deleted overnight; hidden ones are deleted for good 30 days later. A household's own choice in Settings → Privacy & security always wins. Health, money, school and safety records are never deleted.",
     editableBy: "operator",
   },
 ] as const satisfies readonly SettingDefinition[];

@@ -213,8 +213,8 @@ const SECTIONS: readonly SectionShape[] = [
   {
     id: "privacy",
     group: "Privacy and trust",
-    updated: "2026-12-10",
-    keywords: ["privacy", "data", "security", "training", "delete", "export", "download", "gdpr", "consent", "retention", "cleanup", "reset home", "danger zone", "download full data", "start over", "wipe", "remove all members", "zip", "health password", "encrypted", "aes-256", "7-zip", "download my data", "my copy"],
+    updated: "2026-12-24",
+    keywords: ["privacy", "data", "security", "training", "delete", "export", "download", "gdpr", "consent", "retention", "cleanup", "old data", "delete old", "keep everything", "reset home", "danger zone", "download full data", "start over", "wipe", "remove all members", "zip", "health password", "encrypted", "aes-256", "7-zip", "download my data", "my copy"],
   },
   {
     id: "ai-key",

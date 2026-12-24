@@ -11,14 +11,14 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**467 of 517 stories done — 90.3%**
+**468 of 517 stories done — 90.5%**
 
 | Status | Stories |
 |---|---:|
-| Done | 467 |
+| Done | 468 |
 | In Progress | 14 |
 | Blocked | 1 |
-| Not Started | 31 |
+| Not Started | 30 |
 | Deferred | 4 |
 
 ## By module
@@ -40,7 +40,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 12 Family Time & Social Activities | `██████████` | 9 | 9 | — |
 | 13 Maintenance, Laundry & Pet Care | `█████████░` | 10 | 11 | 1 in progress |
 | 14 AI Orchestration & Learning | `████████░░` | 72 | 82 | 1 in progress, 6 not started, 3 deferred |
-| 15 Privacy, Security & Governance | `████████░░` | 12 | 14 | 2 not started |
+| 15 Privacy, Security & Governance | `█████████░` | 13 | 14 | 1 not started |
 | 16 Platform Admin & Operations | `███████░░░` | 12 | 16 | 4 not started |
 | 17 External Integrations | `█████████░` | 10 | 11 | 1 not started |
 | 18 API & Developer Platform | `██████████` | 8 | 8 | — |
@@ -83,7 +83,6 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `14-057` HomeBrain 4.0 phase 3c — the reply streamed to the person | 14 AI Orchestration & Learning | P0 | Not Started |
 | `14-079` "Is this for Asmi's Mid-Term Unit Test 2?" when two exams of one child both fit | 14 AI Orchestration & Learning | P1 | Not Started |
 | `14-080` Other documents attach to the record they are about | 14 AI Orchestration & Learning | P1 | Not Started |
-| `15-013` Data retention phase 2b: notifications (household window) + HomeSend + enable real purge | 15 Privacy, Security & Governance | P1 | Not Started |
 | `15-012` Data retention phase 3: school items (household window) + "recently cleaned" view | 15 Privacy, Security & Governance | P2 | Not Started |
 | `16-011` Test connection for each provider key | 16 Platform Admin & Operations | P1 | Not Started |
 | `16-012` Editors in Plans & billing | 16 Platform Admin & Operations | P1 | Not Started |
@@ -517,7 +516,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 15 — Privacy, Security & Governance
 
-12 of 14 done `████████░░`
+13 of 14 done `█████████░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -532,8 +531,8 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `15-009` Hardening against AI-assisted reverse engineering | P0 | Done | The owner, 2026-10-21 (a hardening prompt). Audit and fixes in `docs/progress/2026-10-21-reverse-engineering-hardening.md`. Fixed: an open redirect after sign-in (`/\evil.com` passed the `?next=` check; one `security/same-site-path.ts` check now backs all five places); the full API description (`/api/v1/openapi`) is for signed-in members in production; the sign-in gate is deny-by-default (`/health`, `/home-send` and `/onboarding` were reachable to their pages signed out); `robots.txt` refuses AI crawlers and lets search engines read only the landing and legal pages; signed-in pages carry noindex and every page `X-Robots-Tag: noai, noimageai`; sign-in, sign-up, password reset and phone codes are throttled per hashed address (`auth.attempt`); a 429 carries `Retry-After`; every rate-limit refusal is logged; HomeBrain's answer prompt treats facts as data and never reveals its instructions, and a fact can no longer start a line of its own; `check:bundle` fails if a prompt reaches client JavaScript; a proprietary `LICENSE`; a canary record in the partner sandbox; draft terms for legal review (`docs/legal/TERMS-DRAFT.md`). Owner actions listed in the note. |
 | `15-010` Data retention: periodic cleanup framework (phase 1) | P1 | Done | The owner, 2026-10-28. Soft-delete→grace→purge framework; Admin retention window (default 90d, Privacy Centre, 8 languages); nightly cleanup engine on `/platform/retention`; counts-only audit (`retention_cleanup_runs`); soft-delete enabled for `availability_exceptions` and `family_event_changes`; hard purge gated off (G7). Design + open questions in `docs/data-retention.md`; `docs/progress/2026-10-28-data-retention-cleanup.md`. |
 | `15-011` Data retention phase 2a: passed calendar events + purge dry-run | P1 | Done | The owner, 2026-10-28 (Q1, Q4). `family_events` soft-delete on the household window (kept: `protected`, `birthday`, `appointment`, recurring), with `soft_deleted_at` reader filters across calendar/event-detail/list/chat and a resurrection-safe design (reminder readers are future/recent-only); the purge runs **dry-run only** (reports counts, deletes nothing). Reader code reads the new column, so the migration applies live before merge. `docs/data-retention.md`; `docs/progress/2026-10-28-data-retention-phase-2a.md`. |
-| `15-013` Data retention phase 2b: notifications (household window) + HomeSend + enable real purge | P1 | Not Started | Owner Q5 (notifications on the household window, 180d backstop kept) and Q4 (flip purge from dry-run to real once the owner has seen a report). HomeSend adds Storage-object cleanup. Deferred behind PR #419, which edits the HomeSend readers. `docs/data-retention.md` §10. |
-| `15-012` Data retention phase 3: school items (household window) + "recently cleaned" view | P2 | Not Started | Owner Q3: handled/terminal `school_items` (`done`, `submitted`, `missed`, `cancelled`) on the household window, child-conservative (never a pending item); a member-facing "recently cleaned / restore" view; per-category windows if wanted. `docs/data-retention.md` §10. |
+| `15-013` Data retention phase 2b: old data is really deleted, on a window staff can set | P1 | Done | The owner, 2026-12-24: "Keep default retention period as 2 months and make this time period configurable in the admin portal." Default 60 days (`WONDERHOME_RETENTION_DAYS`, Platform admin → Configuration → Old data; a household's own choice wins). Hidden entries are deleted for good 30 days later; settled notifications and what HomeSend set aside (with files) are deleted on the same window. Bills, receipts, health documents, household notes, school work and HomeSend items that added something are kept. No migration. `docs/data-retention.md` §11; `docs/progress/2026-12-24-old-data-deleted.md`. |
+| `15-012` Data retention phase 3: school items (household window) + "recently cleaned" view | P2 | Not Started | Owner Q3: handled/terminal `school_items` (`done`, `submitted`, `missed`, `cancelled`) on the household window, child-conservative (never a pending item); a member-facing "recently cleaned / restore" view; per-category windows if wanted. Decide first: done and submitted work counts toward a child's points (`school/goal-repository.ts`), so deleting it would lower them. `docs/data-retention.md` §10–11. |
 | `15-014` Reset home and Download full data (Settings → Danger zone) | P0 | Done | The owner, 2026-11-20: "in settings give option to reset home … mark it as danger zone, give option to download full data before reset". Owner only (`household/reset-policy.ts`; never another Admin, a child, voice, HomeTalk, WhatsApp or an agent), home's name typed, step-up (password, or a Google sign-in in the last ten minutes). One transaction (`public.reset_household`, service role only, re-checks the owner): every member but the owner and every household table's rows go, except plan/billing history, metering, step-up attempts and the audit trail (one `household.reset` entry); Storage after the commit, retried, leftovers audited; onboarding restarts. "Download full data": one streamed ZIP (a JSON per table by area, uploaded files, README), read as the owner (`public.household_export_rows`, security invoker) so others' private health records and HomeTalk chats stay out. Table list from the schema (`household/reset-tables.json`, held to the catalog by `scripts/test-household-reset-rls.mjs`). Migration `20261121010000_household_reset.sql` is applied by the owner. `docs/progress/2026-11-20-reset-home.md`. Follow-up (owner, 2026-11-20, "for health record ask for password and encrypt with that password"): the health tables and files the owner can see go into `health-records-protected.zip` inside the download, each entry WinZip AES-256 with a password of at least 12 characters typed at download time and never kept; `docs/progress/2026-11-20-reset-home-health-password.md`. And (owner, 2026-11-20, "everyone should have similar option to download the data"): every adult and helper gets "Download my data" in Settings → Privacy & security (never a child), the same component and route, holding exactly what that person can see (proved table by table in the DB test), 5 an hour. |
 
 ### 16 — Platform Admin & Operations
@@ -824,4 +823,4 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `27-024` The notification center | P0 | Done | The owner, 2026-10-22: "add notification center where adult can update their notification choices". Settings → Notifications opens with one row per kind (`_components/notification-center-card.tsx`, `ExpandableRow`): the collapsed row says in words whether it comes, when and where; opened, "Get these", "When" and "Where" change it, each saving at once and only that kind (`saveReminderKindAction`), so an untouched kind keeps following the household's starting timing. It replaces the separate timing and "What goes where" cards (both removed). A kind or channel an Admin turned off for the household says so and is not offered. Words in eight languages; help ¶8 and the reminder-timing FAQ |
 | `27-025` Household notifications for Admins | P0 | Done | The owner, 2026-10-22: "notification related admin settings that can control the notification experience of all users". Manage Household → Household notifications (`/household/notifications`, Admins only): each kind on or off for everyone and its starting timing; which channels beyond the app may reach anyone; whether an unanswered reminder takes the second-channel step and the backup step; the household's quiet hours. Kept as two versioned, audited `policies` rows (`notifications/household-settings.ts`; Quiet hours keeps HomeTalk's row), written only when something changed and only real choices. Enforced on the server: `reconcile.ts` (kinds off, starting timing, both steps, quiet hours) and `deliverNotification` (a channel off holds everything but a critical alert). A person narrows these and never widens them. Help ¶15 in eight languages |
 
-_Generated 2026-12-23 from 28 backlog files._
+_Generated 2026-12-24 from 28 backlog files._

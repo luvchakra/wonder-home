@@ -8,6 +8,13 @@ Owner request, 2026-10-28:
 > storing non-required personal information about people. Create jobs that clean
 > up the system periodically, keeping these principles in mind.
 
+> **Now (2026-12-24, story 15-013).** Old entries are really deleted. The
+> default window is **60 days** ("2 months", the owner, 2026-12-24), set by
+> staff in Platform admin → Configuration → **Old data** ("Delete old entries
+> after", `WONDERHOME_RETENTION_DAYS`); a household's own choice in Settings →
+> Privacy & security wins. §11 is the current behaviour. Where an earlier
+> section says 90 days, "gated" or "dry-run", §11 replaces it.
+
 This is **design-first and phased**. Phase 1 (the framework + the reversible
 soft-delete step for the safest categories, hard purge gated off) is built and
 shipping with this doc. Everything else is staged below as questions for the
@@ -280,3 +287,38 @@ the "turn on auto-merge immediately" rule yields to "don't deploy a reader that
 its column has not landed for yet".
 
 Backlog: module 15 (Privacy/Security/Governance) carries these as stories.
+
+## 11. What runs every night (since 2026-12-24)
+
+The owner, 2026-12-24: "WonderHome doesn't delete old data automatically …
+Keep default retention period as 2 months and make this time period
+configurable in the admin portal. So no need to ask me, just implement it".
+That is the go-ahead Q4 was waiting for. The nightly dry runs of 20–23
+December reported 0 rows hidden and 0 to delete on the live project.
+
+| What | Hidden after | Deleted for good | Never touched |
+| --- | --- | --- | --- |
+| Passed one-off events | the window | 30 days later | protected, repeating, birthdays, appointments; events with a gift plan or a linked health appointment stay hidden; so do imported ones (the next sync would bring a deleted one back) |
+| Helpers' past days off, calendar change records | the window | 30 days later | — |
+| Settled notifications (acted, resolved, expired, dismissed) | — | the window, at least 60 days (reminder timing learns from 60) | open ones (the 180-day platform schedule still applies) |
+| What HomeSend set aside (dismissed, undone, archived), with its file and its attachments | — | 30 days after the window, at least 90 days (each kind's bar is worked out from 90) | bills, receipts and health documents; household notes (`kept_as_note`); anything whose entry is still on record; an email with an attachment that must be kept |
+
+- **Keep everything** (a household's choice, or the platform's default for
+  those that never chose) stops all four, including deleting what is already
+  hidden.
+- **When a choice can't be read, nothing is deleted.** That covers a failed
+  read of the households' choices and a server that could not read the saved
+  platform settings. The run reports it and is retried.
+- **Added items stay.** A HomeSend item that added something (`routed`) is the
+  source its entry links back to, so it is kept.
+- **School work stays.** Done and submitted `school_items` are counted into a
+  child's points (`school/goal-repository.ts`), so deleting them would take
+  points away. 15-012 has to settle that first.
+- Every deletion leaves a counts-only `retention_cleanup_runs` row
+  (`phase = 'purge'`).
+- The fixed schedules in `privacy/retention.ts` (conversations 90 days, audit
+  two years, …) are unchanged by this setting.
+
+Code: `privacy/cleanup.ts` (hide, then purge), `privacy/cleanup-direct.ts`
+(notifications, HomeSend), `privacy/retention-window-repository.ts` (whose
+window), called from `jobs/daily.ts`.

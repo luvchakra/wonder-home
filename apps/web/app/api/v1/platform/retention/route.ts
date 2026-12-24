@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     const admin = createAdminClient();
     const now = new Date();
     // The sweeps that send nothing (purge, handoffs, deletions, cleanup, the
-    // purge dry-run, old events, catalog staples) run on GitHub Actions too
+    // purge of hidden entries, old events, catalog staples) run on GitHub Actions too
     // (`background-jobs.yml`, 2026-11-07); while its `daily.retention`
     // heartbeat is fresh they are skipped here, and done here once it is not.
     const onGitHub = (await ranOnGitHub(admin, ["daily.retention"], now)).has("daily.retention");
@@ -157,7 +157,8 @@ export async function POST(request: Request) {
         smartReminders: smartReminderSummary ?? { error: smartReminderError },
         jobs: jobsSummary ?? { error: jobsError },
         cleanup: retention?.cleanup ?? null,
-        purgeDryRun: retention?.purgeDryRun ?? null,
+        purge: retention?.purge ?? null,
+        direct: retention?.direct ?? null,
         reconciliation: reconciliation ?? { error: reconciliationError },
       },
       {
