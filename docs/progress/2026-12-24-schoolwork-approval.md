@@ -12,4 +12,4 @@
 
 **Verified.** Unit tests for the rule, the notices and HomeTalk's reply; `scripts/test-school-rls.mjs` with a signed-in child; and in a browser against a throwaway local Supabase (`scripts/e2e-local-supabase.sh`), at 360 px and 1280 px: child sends two, parent says yes to one and not yet to the other, the star and the notices follow. The local database was deleted afterwards.
 
-**Open.** The migration on the live project, which waits for the owner's yes. Until then the app holds the rule and the database does not yet.
+**Open.** Nothing. PR #693 deployed, then the migration was applied to live on 2026-12-24 (trigger, index and history row checked; no stored row changed).
