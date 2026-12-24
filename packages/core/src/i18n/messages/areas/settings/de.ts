@@ -414,10 +414,18 @@ export const settingsDe: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.delete.canStop": "Bis dahin können Sie das stoppen, und nichts wird entfernt worden sein.",
   "settingsPage.privacy.delete.owner":
     "Sie sind der Eigentümer dieses Haushalts. Übergeben Sie zuerst oben die Eigentümerrolle, dann können Sie die Löschung hier beantragen.",
-  "settingsPage.privacy.delete.ownerAlone":
-    "Bis jemand übernehmen kann, löschen Sie mit „Zuhause zurücksetzen“ alles, was das Zuhause gespeichert hat. Ihr eigenes Profil und Ihre Anmeldung bleiben.",
-  "settingsPage.privacy.delete.resetLink":
-    "Zu „Zuhause zurücksetzen“",
+  "settingsPage.privacy.delete.closesGoes":
+    "Niemand sonst hier kann die Eigentümerrolle übernehmen. Wenn Sie Ihre Daten löschen lassen, wird dieses Zuhause deshalb endgültig geschlossen. Alles darin wird für alle gelöscht: Mitglieder, Rechnungen, Kalender, Gesundheitsdaten, Schule, Gespräche und Dateien. Auch Ihr Profil und Ihre Anmeldung werden gelöscht, ebenso die Anmeldung eines Kindes, außer bei Zugehörigkeit zu einem weiteren Zuhause. Alle anderen behalten ihre Anmeldung.",
+  "settingsPage.privacy.delete.closesStays":
+    "Was bleibt: der Abrechnungsverlauf des Tarifs und das Aktivitätsprotokoll, ohne Ihren Namen. Wenn Sie eine Kopie Ihrer Daten möchten, laden Sie sie vorher oben herunter.",
+  "settingsPage.privacy.delete.closesWaits":
+    "Gehört dann ein anderer Erwachsener mit eigener Anmeldung zu diesem Zuhause oder läuft noch ein kostenpflichtiger Tarif, wird nichts gelöscht, bis Sie die Eigentümerrolle übergeben oder den Tarif kündigen.",
+  "settingsPage.privacy.delete.closesUnderstand":
+    "Ich verstehe, dass damit ein Countdown beginnt und dass danach dieses Zuhause mit allem darin für alle gelöscht ist.",
+  "settingsPage.privacy.delete.paidPlan":
+    "Ihr Zuhause hat einen kostenpflichtigen Tarif. Kündigen Sie ihn zuerst, damit Sie nicht für ein gelöschtes Zuhause zahlen. Danach können Sie die Löschung hier beantragen.",
+  "settingsPage.privacy.delete.paidPlanLink":
+    "Zu Ihrem Tarif",
   "settingsPage.privacy.ownership.title":
     "Eigentümerrolle übergeben",
   "settingsPage.privacy.ownership.body":

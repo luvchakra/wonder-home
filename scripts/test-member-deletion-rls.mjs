@@ -10,8 +10,10 @@
  *     deleting one leaves none of their rows, and every row of the other
  *     person, and of another household, byte for byte as it was;
  *   - what they sent in goes, and a shared bill keeps its record;
- *   - only the service role may carry one out, only a matured pending request,
- *     and never the owner's;
+ *   - only the service role may carry one out, only a matured pending request;
+ *   - an owner is refused while another adult signs in or a provider still
+ *     charges, and otherwise the home closes: nothing is left in it but its
+ *     billing history, metering and audit trail, naming nobody;
  *   - only the owner can hand the home over, to an adult who can sign in, and
  *     no Admin can name themselves the owner.
  *
@@ -251,6 +253,61 @@ test("a real home: contact details, health, chats and what they sent go; shared 
   );
   assert.equal(asProfile(OWNER, `select count(*) from public.privacy_requests where status = 'completed';`, options), "1");
   assert.equal(psql(`select count(*) from public.audit_events where event_type = 'privacy.deletion_fulfilled' and target_id = '${leaver}';`, options), "1");
+});
+
+/** Two homes with a row in every table: one closes with its owner, the other must not notice. */
+test("an owner nobody can take over from: the home closes, and only that home", () => {
+  const [SOLE, KID, HELPER, SHARED_KID] = ["d1", "d2", "d3", "d4"].map((prefix) => `${prefix}111111-1111-4111-8111-111111111111`);
+  for (const [id, name] of [[SOLE, "Devika"], [KID, "Kabir"], [HELPER, "Lata"], [SHARED_KID, "Nila"]]) profile(id, name, every);
+  const home = household(SOLE, "Rao Home", every);
+  const other = psql(`select id from public.households where name = 'Banerjee Home';`, every);
+  member(home.id, KID, "Kabir", { type: "child", role: "child" }, every);
+  member(home.id, HELPER, "Lata", { type: "helper", role: "helper" }, every);
+  member(home.id, SHARED_KID, "Nila", { type: "child", role: "child" }, every);
+  member(other, SHARED_KID, "Nila", { type: "child", role: "child" }, every);
+  member(home.id, null, "Grandma", {}, every);
+  psql(`set session_replication_role = replica;
+        select public.test_fill('${home.id}', '${home.owner}');
+        insert into storage.objects (bucket_id, name) values
+          ('home-send', '${home.id}/bill.jpg'), ('health-records', '${home.id}/deep/er/scan.pdf'), ('avatars', '${home.id}/${home.owner}/me.jpg'),
+          ('avatars', '${other}/theirs.jpg'), ('grocery-catalog', '${home.id}/not-theirs.jpg');
+        delete from public.household_subscriptions where household_id = '${home.id}';
+        insert into public.household_subscriptions (household_id, plan_key, status, provider) values ('${home.id}', 'pro', 'active', 'razorpay');`, every);
+  const otherBefore = rows(other, every);
+  const homeBefore = rows(home.id, every).length;
+  const id = request(home.id, home.owner, {}, every);
+
+  // A provider still charging, then another adult who signs in: it waits, and nothing has moved.
+  assert.throws(() => fulfil(id, every), /paid_plan/);
+  psql(`update public.household_subscriptions set cancel_at_period_end = true where household_id = '${home.id}';`, every);
+  const late = member(home.id, ADULT, "Meera", {}, every);
+  assert.throws(() => fulfil(id, every), /is_owner/);
+  assert.ok(rows(home.id, every).length >= homeBefore, "a refused request removed something");
+  psql(`delete from public.household_roles where member_id = '${late}'; delete from public.household_members where id = '${late}';`, every);
+
+  const result = fulfil(id, every);
+  assert.equal(result.home_closed, true);
+  assert.equal(result.account_deleted, true);
+
+  const kept = new Set([...lines(psql(`select unnest(wh.household_reset_kept_tables());`, every)), "household_members", "privacy_file_removals"]);
+  const left = rows(home.id, every);
+  assert.deepEqual([...new Set(left.map((row) => row.split("|")[0]))].filter((table) => !kept.has(table)), [], "the closed home still holds these");
+  assert.deepEqual(left.filter((row) => /Devika|Kabir|Lata|Nila|Grandma|Rao Home/.test(row)), [], "somebody is still named");
+  assert.equal(psql(`select name || '|' || status from public.households where id = '${home.id}';`, every), "Closed home|closed");
+  assert.equal(psql(`select string_agg(display_name || '|' || status || '|' || coalesce(profile_id::text, ''), ',') from public.household_members where household_id = '${home.id}';`, every), "Removed member|inactive|");
+  assert.equal(psql(`select count(*) from public.household_subscriptions where household_id = '${home.id}';`, every), "1");
+  assert.equal(psql(`select count(*) from public.audit_events where household_id = '${home.id}' and event_type = 'privacy.deletion_fulfilled' and metadata ->> 'homeClosed' = 'true';`, every), "1");
+  assert.equal(psql(`select count(*) from public.audit_events where household_id = '${home.id}' and actor_profile_id is not null;`, every), "0");
+  assert.deepEqual(
+    lines(psql(`select bucket || '/' || path from public.privacy_file_removals where household_id = '${home.id}' order by 1;`, every)),
+    [`avatars/${home.id}/${home.owner}/me.jpg`, `health-records/${home.id}/deep/er/scan.pdf`, `home-send/${home.id}/bill.jpg`],
+  );
+
+  // The owner's and the only-here child's sign-ins go; the helper's, and the child with another home, stay.
+  const signIns = (table) => lines(psql(`select id from ${table} where id in ('${SOLE}', '${KID}', '${HELPER}', '${SHARED_KID}') order by id;`, every));
+  assert.deepEqual(signIns("auth.users"), [HELPER, SHARED_KID]);
+  assert.deepEqual(signIns("public.profiles"), [HELPER, SHARED_KID]);
+  assert.deepEqual(rows(other, every), otherBefore, "another household changed");
 });
 
 test("somebody with another home keeps their sign-in and everything there", () => {

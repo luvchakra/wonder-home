@@ -34,7 +34,8 @@ WonderHome **already has a retention system** (story 15-007):
 - `packages/core/src/privacy/fulfill-deletion.ts` — a matured deletion request
   acts on its own 30-day grace window. `public.fulfill_member_deletion` removes
   what is the person's in one transaction; what goes, what is only unassigned
-  and what stays, with the reason, is `privacy/member-deletion.json`.
+  and what stays, with the reason, is `privacy/member-deletion.json`. An owner
+  nobody can take over from closes the home with it.
 - `apps/web/app/api/v1/platform/retention/route.ts` — the nightly platform
   sweep (Vercel Cron, `Bearer $CRON_SECRET`) that runs all of the above across
   every household.

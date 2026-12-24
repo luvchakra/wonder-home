@@ -255,9 +255,9 @@ export function exportFormLabels(t: Translate): ExportFormLabels {
   };
 }
 
-export function deletionFormLabels(t: Translate): DeletionFormLabels {
+export function deletionFormLabels(t: Translate, closesHome: boolean): DeletionFormLabels {
   return {
-    understand: t("settingsPage.privacy.delete.understand"),
+    understand: t(closesHome ? "settingsPage.privacy.delete.closesUnderstand" : "settingsPage.privacy.delete.understand"),
     submit: t("settingsPage.privacy.delete.submit"),
     recording: t("settingsPage.privacy.delete.recording"),
     confirmFirst: t("settingsPage.privacy.confirm.first"),

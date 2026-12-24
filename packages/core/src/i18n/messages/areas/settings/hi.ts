@@ -411,10 +411,18 @@ export const settingsHi: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.delete.canStop": "तब तक आप इसे रोक सकते हैं, और कुछ भी हटाया नहीं गया होगा।",
   "settingsPage.privacy.delete.owner":
     "आप इस घर के मालिक हैं, इसलिए पहले ऊपर मालिकाना हक सौंपें। फिर आप यहाँ इसके लिए कह सकते हैं।",
-  "settingsPage.privacy.delete.ownerAlone":
-    "जब तक कोई यह ज़िम्मेदारी नहीं ले सकता, घर की हर चीज़ मिटाने का तरीका घर रीसेट है। आपकी अपनी प्रोफ़ाइल और साइन-इन रहते हैं।",
-  "settingsPage.privacy.delete.resetLink":
-    "घर रीसेट पर जाएँ",
+  "settingsPage.privacy.delete.closesGoes":
+    "यहाँ कोई और मालिक नहीं बन सकता, इसलिए आपका डेटा हटाने से यह घर हमेशा के लिए बंद हो जाएगा। इसमें रखा सब कुछ, सबके लिए हट जाएगा: सदस्य, बिल, कैलेंडर, स्वास्थ्य रिकॉर्ड, स्कूल, बातचीत और फ़ाइलें। आपकी प्रोफ़ाइल और साइन-इन भी हटेंगे, और बच्चे का साइन-इन भी, जब तक वे किसी और घर के सदस्य न हों। बाकी सबका साइन-इन उन्हीं का रहता है।",
+  "settingsPage.privacy.delete.closesStays":
+    "क्या रहता है: प्लान का बिलिंग इतिहास और गतिविधि लॉग, आपके नाम के बिना। अगर आपको अपने डेटा की कॉपी चाहिए, तो पहले ऊपर से डाउनलोड करें।",
+  "settingsPage.privacy.delete.closesWaits":
+    "अगर तब तक इस घर में साइन इन करने वाला कोई और वयस्क हो, या पेड प्लान चल रहा हो, तो जब तक आप मालिकाना हक न सौंपें या प्लान रद्द न करें, कुछ भी नहीं हटेगा।",
+  "settingsPage.privacy.delete.closesUnderstand":
+    "मैं समझता/समझती हूँ कि इससे उलटी गिनती शुरू होती है, और उसके खत्म होने पर यह घर और इसकी हर चीज़ सबके लिए चली जाएगी।",
+  "settingsPage.privacy.delete.paidPlan":
+    "आपका घर पेड प्लान पर है। पहले इसे रद्द करें, ताकि हट चुके घर के लिए आपसे पैसे न लिए जाएँ। फिर आप यहाँ इसके लिए कह सकते हैं।",
+  "settingsPage.privacy.delete.paidPlanLink":
+    "अपने प्लान पर जाएँ",
   "settingsPage.privacy.ownership.title":
     "मालिकाना हक सौंपें",
   "settingsPage.privacy.ownership.body":

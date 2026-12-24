@@ -10,10 +10,11 @@ import { toErrorBody } from "@wonderhome/core/api/errors";
 import { createClient, verifyUser } from "@wonderhome/core/db/server";
 import { createIsolatedClient } from "@wonderhome/core/db/isolated";
 import { adminGrant } from "@wonderhome/core/db/admin-context";
-import { transferOwnership } from "@wonderhome/core/household/ownership";
+import { loadBillingTerms } from "@wonderhome/core/billing/account";
+import { ownerCandidates, transferOwnership } from "@wonderhome/core/household/ownership";
 import { isHouseholdOwner } from "@wonderhome/core/household/reset-policy";
 import { requireHouseholdAdmin, requireMembership } from "@wonderhome/core/identity/households";
-import { cancelDeletion, requestDeletion } from "@wonderhome/core/privacy/repository";
+import { cancelDeletion, deletionStanding, requestDeletion } from "@wonderhome/core/privacy/repository";
 import { STEP_UP_PURPOSES } from "@wonderhome/core/security/step-up";
 import { recordFreshSignIn, verifyStepUp } from "@wonderhome/core/security/step-up-repository";
 
@@ -156,8 +157,12 @@ export async function requestDeletionAction(
 
     // An account that signs in with Google alone has no password to confirm: a
     // fresh Google sign-in, read from the verified session, is its proof.
-    const isHead = membership.roles.includes("head");
-    if (!isHead) {
+    const isOwner = membership.roles.includes("head");
+    const [candidates, terms] = isOwner
+      ? await Promise.all([ownerCandidates(supabase, parsed.data.householdId, membership.memberId), loadBillingTerms(supabase, parsed.data.householdId)])
+      : [[], null];
+    const standing = deletionStanding({ isOwner, candidates: candidates.length, terms });
+    if (standing === "member" || standing === "closes_home") {
       const proof = await staffStepUp();
       if (proof.method === "google" && proof.freshUntil) {
         await recordFreshSignIn({ householdId: parsed.data.householdId, memberId: membership.memberId, purpose: "deletion" });
@@ -167,7 +172,7 @@ export async function requestDeletionAction(
     const { actsAt } = await requestDeletion(supabase, {
       householdId: parsed.data.householdId,
       memberId: membership.memberId,
-      isHead,
+      standing,
     });
 
     revalidatePath("/settings/privacy");
