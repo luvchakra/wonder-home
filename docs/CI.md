@@ -64,20 +64,17 @@ Details, budgets and how to add to them: `docs/performance-budgets.md`.
 
 ## Nightly E2E (`e2e-nightly.yml`)
 
-1. **Clean up** (`scripts/e2e-cleanup.mjs`). The script:
-   - removes E2E accounts left by earlier runs: emails on `@e2e.wonderhome-test.internal`, older than two hours. This happens only when the test environment's project (`wonderhome-test`) is configured as the `TEST_SUPABASE_URL` / `TEST_SUPABASE_SERVICE_ROLE_KEY` repository secrets;
-   - refuses the production project.
-
-   Today's suite needs none of this. It runs against a placeholder Supabase URL and creates nothing anywhere, so this step logs "nothing to clean". Any spec that starts creating real data must:
-   - create its accounts on that email domain;
-   - reset any shared setting it changes in the same script, so a run killed halfway cannot break the next one.
+1. **Its own database** (`scripts/e2e-local-supabase.sh`, since 2026-12-24). The Supabase CLI starts Postgres, Auth, PostgREST and Storage in Docker on the runner, applies every file in `supabase/migrations`, and the run uses it alone; it is gone when the job ends. Settings are in `e2e/local-supabase/config.toml` (kept out of `supabase/` so nothing mistakes it for a hosted project's). Starting it takes about a minute.
+   - Why: on the shared `wonderhome-test` project (Free plan, smallest compute, shared CPU) sign-ins and saves stalled on 19, 20 and 22 December with no code change, a Supabase 504 among them (`docs/progress/2026-12-24-nightly-own-database.md`).
+   - Every night starts from the same empty database, so nothing left over from an earlier run can change one, and nothing needs cleaning up.
+   - Specs still name their accounts on `@e2e.wonderhome-test.internal` and reset any shared setting they change.
 2. **Plan** (`scripts/e2e-plan.mjs`). The planner splits the suite into parts by **measured time**, not file count:
    - The times come from `e2e/timings.json`.
    - The whole run is one part while it fits 25 minutes.
    - Past that, a spec that alone reaches the target gets a part of its own, and the rest are balanced longest-first.
    - A spec with no timing yet counts as the slowest known one.
    - Each part gets a time budget of three times its estimate, between 10 and 60 minutes.
-3. **Run** each part against a fresh `npm run build`, with no build cache restored. The run uses:
+3. **Run** each part against a fresh `npm run build` made for that database (`NEXT_PUBLIC_*` are inlined at build time), with no build cache restored. The run uses:
    - one retry;
    - traces kept for every failure;
    - the budget passed as `--global-timeout`. When it runs out, Playwright stops starting tests and still writes its reports. Nothing is hard-killed.
@@ -90,21 +87,9 @@ Details, budgets and how to add to them: `docs/performance-budgets.md`.
    - the night's measured seconds per spec (`timings`). Copy them into `e2e/timings.json` when the suite's shape changes.
 6. **Alert.** The repository has no chat or paging integration. A failed scheduled run alerts the way GitHub does: an email to whoever last changed the workflow's schedule.
 
-**Signed-in specs.** `help.spec.ts` signs in as a throwaway member it creates and deletes itself. Since 2026-11-25 the nightly runs against the test environment's own Supabase project, `wonderhome-test`, never production (the nightly on the live project slowed it for every household, #641; `docs/test-environment.md`). Configure it under GitHub → Settings → Secrets and variables → Actions:
+**Signed-in specs.** They create throwaway members and households in the run's own database, so they need no secrets: the `TEST_SUPABASE_*` repository secrets are no longer read by the nightly (the test environment's other scripts still use them, `docs/test-environment.md`). The repository variable `E2E_ALLOW_LIVE_PROJECT` is read by no workflow and can be deleted.
 
-| Name | Kind | Value |
-|---|---|---|
-| `TEST_SUPABASE_URL` | secret | the test project's URL |
-| `TEST_SUPABASE_PUBLISHABLE_KEY` | secret | its publishable key |
-| `TEST_SUPABASE_SERVICE_ROLE_KEY` | secret | its service-role key |
-
-The workflow hands them to Playwright as `E2E_SUPABASE_*`. The repository variable `E2E_ALLOW_LIVE_PROJECT` is no longer read by any workflow and can be deleted.
-
-Without them those specs report themselves skipped.
-
-**The app server's service-role key (owner, 2026-11-08).** The nightly sets `E2E_SERVER_SERVICE_KEY=1`, so the app server Playwright starts gets `E2E_SUPABASE_SERVICE_ROLE_KEY` as its `SUPABASE_SERVICE_ROLE_KEY`, which server actions such as HomeSend "Add all anyway" need. `playwright.config.ts` passes it only for a real non-production project (the test project), or production with `E2E_ALLOW_LIVE_PROJECT=1`; otherwise it stays blank. Pull-request workflows never set it.
-
-Signed-in specs need a build made for that project. `NEXT_PUBLIC_*` values are inlined at build time, server code included. The nightly builds with them, and so does `npm run test:e2e` without `E2E_SKIP_BUILD`. A placeholder build reused with `E2E_SKIP_BUILD=1` makes every sign-in fail.
+**The app server's service-role key (owner, 2026-11-08).** The nightly sets `E2E_SERVER_SERVICE_KEY=1`, so the app server Playwright starts gets `E2E_SUPABASE_SERVICE_ROLE_KEY` (the local stack's) as its `SUPABASE_SERVICE_ROLE_KEY`, which server actions such as HomeSend "Add all anyway" need. `playwright.config.ts` passes it only for a real non-production project, or production with `E2E_ALLOW_LIVE_PROJECT=1`; otherwise it stays blank. Pull-request workflows never set it.
 
 **Start it by hand:**
 - GitHub → Actions → **E2E nightly** → **Run workflow**. Optionally list spec files (`e2e/auth.spec.ts e2e/session.spec.ts`) or change the split target.
@@ -114,7 +99,7 @@ Signed-in specs need a build made for that project. `NEXT_PUBLIC_*` values are i
 - Fresh build: 70 s.
 - Full suite: 304 tests in 39 s on 4 workers, so one part.
 - On a GitHub runner, the whole nightly is a few minutes.
-- Two workers since 2026-12-23: with four, the test project's small database answered plain calls in about a second and sign-ins timed out.
+- On the run's own database (2026-12-24, a 4-core machine): 436 tests, 414 passed and 22 skipped on purpose, none failed or retried, in 2.4 minutes on 4 workers. The same suite took about 18 minutes on two workers against `wonderhome-test`.
 
 ## Local E2E before a risky merge
 
@@ -122,10 +107,10 @@ Signed-in specs need a build made for that project. `NEXT_PUBLIC_*` values are i
 npm run test:e2e -- e2e/auth.spec.ts e2e/session.spec.ts             # build, then run these specs, mobile and desktop
 npm run test:e2e -- e2e/auth.spec.ts --project=mobile               # one viewport
 
-# The signed-in specs too, against the test environment's project (TEST_SUPABASE_* in the session's environment):
-E2E_SUPABASE_URL=$TEST_SUPABASE_URL E2E_SUPABASE_PUBLISHABLE_KEY=$TEST_SUPABASE_PUBLISHABLE_KEY \
-E2E_SUPABASE_SERVICE_ROLE_KEY=$TEST_SUPABASE_SERVICE_ROLE_KEY E2E_SERVER_SERVICE_KEY=1 E2E_ALLOW_LIVE_PROJECT= \
-npm run test:e2e -- e2e/help.spec.ts
+# The signed-in specs too, against their own database, as the nightly does (needs Docker):
+set -a; eval "$(scripts/e2e-local-supabase.sh)"; set +a
+E2E_SERVER_SERVICE_KEY=1 npm run test:e2e -- e2e/help.spec.ts
+scripts/e2e-local-supabase.sh stop
 ```
 
 The command:
