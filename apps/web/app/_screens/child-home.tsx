@@ -675,7 +675,7 @@ function EventList({ events, timezone, t }: { events: FamilyEvent[]; timezone: s
       <ul className="divide-y divide-[var(--wh-border)]">
         {events.map((event) => (
           <CalendarItem
-            key={event.id}
+            key={`${event.id}:${event.startsAt.getTime()}`}
             title={event.title}
             kind={event.kind}
             day={formatDate(timezone, event.startsAt).split(" ")[0] ?? ""}

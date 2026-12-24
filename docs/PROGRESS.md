@@ -11,11 +11,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**472 of 520 stories done — 90.8%**
+**474 of 522 stories done — 90.8%**
 
 | Status | Stories |
 |---|---:|
-| Done | 472 |
+| Done | 474 |
 | In Progress | 15 |
 | Blocked | 1 |
 | Not Started | 28 |
@@ -48,10 +48,10 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 20 Subscriptions, Entitlements & Usage | `██████████` | 11 | 11 | — |
 | 21 Health and Fitness | `█████████░` | 11 | 12 | 1 not started |
 | 22 Internationalization and Localization | `████████░░` | 7 | 8 | 1 deferred |
-| 23 Smart Notifications | `██████████` | 13 | 13 | — |
+| 23 Smart Notifications | `██████████` | 14 | 14 | — |
 | 24 HomePlaces | `██████████` | 15 | 15 | — |
 | 25 HomeFood | `████████░░` | 43 | 53 | 10 not started |
-| 26 HomeEvents | `███████░░░` | 19 | 24 | 2 in progress, 3 not started |
+| 26 HomeEvents | `████████░░` | 20 | 25 | 2 in progress, 3 not started |
 | 27 Notification Channels and Events | `█████████░` | 24 | 25 | 1 blocked |
 
 ## What is left
@@ -662,7 +662,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 23 — Smart Notifications
 
-13 of 13 done `██████████`
+14 of 14 done `██████████`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -679,6 +679,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `23-011` HomeBrain smart digest | P1 | Done | "HomeBrain summary · Today" above the list: today's reminders, in the order they come, built from the same rows — a summary, never a second source. On unless the person turns it off (`notification_preferences.daily_digest`) |
 | `23-012` Timing learned from behaviour | P1 | Done | Off unless the person turns it on (`learn_timing`). Evidence is only them acting on a reminder itself (`acted` events, 60 days); five or more, with the middle half within two hours, moves the first reminder of that kind to their median time, on the quarter hour. Never over a timing they chose, never a "before" reminder, never past the next stage; quiet hours still apply, and the row says so only when a learned time actually moved it |
 | `23-013` Push notifications that arrive in time and only when they matter | P0 | Done | The owner, 2026-10-18 (PR #237): Web Push with VAPID (`notifications/web-push.ts`), a device per row in `push_subscriptions` (own rows only), `public/sw.js` to show it and open the right screen, and "Push on this phone" in Settings → Notifications (turn on, send a test, turn off). A push goes only to the recipient's devices, in their language, when `pushWorthSending` says it earns the interruption: critical always, high and timed reminders within a daily ceiling, low never; quiet hours hold except for critical; a newer word on the same thread replaces the older on the phone. pg_cron calls `/api/v1/notifications/dispatch` every five minutes (`deliverDueNotifications`), so a reminder lands at its time. Migration `20261018280000` live. Checked locally with a QA key pair: Chromium subscribed through Google's push service, the test push and a normal bill reminder were sent, a low one stayed in the app. Production waits on the owner: the VAPID keys on Vercel and `cron_secret` in Vault |
+| `23-016` Birthdays, repeating events and unpaid bills are reminded about again | P0 | Done | Gaps review, 2026-12-24 (PR #688). Birthday reminders were cancelled at midnight, a repeating event was reminded about on its first date only, and an unpaid monthly bill silenced every month after it. Each date now has its own reminder, an unpaid bill gets one follow-up three days after it was due, and no reminder is made for a bill more than 7 days late. `docs/progress/2026-12-24-lost-reminders.md`. Open: groceries, pet care, appliance and health recheck reminders have no source yet |
 
 ### 24 — HomePlaces
 
@@ -764,7 +765,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 26 — HomeEvents
 
-19 of 24 done `███████░░░`
+20 of 25 done `████████░░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -792,6 +793,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `26-024` A reminder for a dated thing puts the thing on the Calendar | P0 | Done | The owner, 2026-11-22: "i don't see the reminder set on calendar" — "add a reminder for asmis music exam on 24th" on WhatsApp set only a private notification. HomeBrain now reads the dated thing in a reminder request (`homebrain/dated-reminder.ts`); the executor files it through HomeSend (`ingestText`, as `file_with_homesend` does: school exam or event, bar, Checking, Undo) and ties the speaker's reminder to it, whose derived reminder then skips them (`reconcile.ts` `ownRemindersAbout`). Reply: "📅 Added … to the calendar" + "⏰ I'll remind you …"; "undo" takes back both. Same on WhatsApp and in the app ("set reminder …"/"reminder …" route to HomeTalk). Eval HU-101–104, parity test. Not backfilled: the owner's 22 Nov reminder stays a plain reminder. Help: Talk to WonderHome ¶5 in 8 languages. |
 | `26-025` Your own reminders on the Calendar, private to you | P1 | Done | The owner, 2026-11-22, with 26-024: a plain reminder ("remind me to call mum at 6") stays a reminder and shows on its day in the Calendar to the person who set it only, as a reminder row they can remove. Design inventory already lists reminders as a calendar source, "Recipient only" (`design/FAMILY-CALENDAR-PHASE0.md` §1.2). Done 2026-11-22: a `reminder` calendar source (`calendar/projection.ts` `reminderEntries`) read in `calendarRange`'s one wave through the member's own session (RLS `notifications_select_own`, recipient named too, range-bounded, `.limit(200)`, `notifications_recipient_open_idx`), on the screen's and HomeTalk span's reads only (a moment never clashes). Only the viewer's own rows, statuses generated/delivered/seen (a done, dismissed or undone reminder leaves, as it leaves Notifications); one tied to a recorded entry (`decision_factors.about`, 26-024) is skipped, the entry already shows. Row: bell tile, "Reminder · Just you", at its time, opens Notifications; Remove (bin, `removeCalendarReminderAction`) dismisses it through `dismissNotification` after checking id, household, recipient and kind. HomeBrain parity: `CALENDAR_SOURCE_RECORDS.reminder = ["notifications"]`; the context read adds the asker's own reminders due ahead (up to 10) and says each with its day and time. HomeTalk "what's on" says "(your reminder)" with its time. Help (Calendar, 8 languages). |
 | `26-026` Voice and typed answers never hide a birthday | P0 | Done | The owner's voice conversation, 2026-11-22 (Gemini Live): "which family member's birthday is coming up?" and "for the next month?" were both answered "none" while Asmi's (9 Dec) and Kunal's (11 Dec) birthdays were on the calendar. Causes: the Gemini tool `get_upcoming_events` dropped the topic ("What is happening this week?"); "this week" said on a Sunday was that Sunday only; December was cut at a dozen entries (through 7 Dec). Fixed: the tool carries `about` (birthdays, holidays) and keeps it on follow-ups; "this week" on a Sunday is the week ahead (`conversation/temporal.ts`); a long month's answer always lists its birthdays and holidays under "Also in …", and a question naming birthdays or holidays answers only that kind (`calendar/answer.ts` `calendarKindIn`, `isBirthday` — never a public holiday called a birthday); Hinglish "aane wala", "agle", "janamdin". Gemini is told never to claim absence unless the tool said so. Eval HT-197–HT-202. One reader serves typed, WhatsApp and voice (`hometalk-turn.ts`). |
+| `26-027` Repeating events and yearly birthdays show wherever events are listed | P0 | Done | Gaps review, 2026-12-24 (PR #688). Home, Family, a child's Home and Today read only a repeating event's first date, and a birthday only in the year its row holds; `listEvents` with `exams` now gives each date in the window, less those called off and with those moved (`family/repository.ts` `repeatingEvents`). An all-day family moment says "All day", never "12:00 am – 12:00 am" |
 
 ### 27 — Notification Channels and Events
 

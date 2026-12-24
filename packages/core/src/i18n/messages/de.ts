@@ -392,6 +392,8 @@ export const de: Catalog = {
   "reminder.bill.dueTomorrow": "Morgen fällig",
   "reminder.bill.dueToday": "Heute fällig",
   "reminder.bill.wasDueYesterday": "War gestern fällig",
+  "reminder.bill.wasDueOn": "War am {date} fällig",
+  "reminder.bill.earlierUnpaid": "{body} Auch die vom {date} ist noch als unbezahlt vermerkt.",
   "reminder.bill.body": "{when}. Bis {date} bezahlen.",
   "reminder.bill.bodyAmount": "{when} · {amount}. Bis {date} bezahlen.",
   "reminder.bill.unpaid": "{when}. Sie ist noch als unbezahlt vermerkt.",
@@ -449,6 +451,8 @@ export const de: Catalog = {
   "reminder.pet.kind.exercise": "Bewegung",
   "reminder.family.startsAt": "Beginnt um {time}.",
   "reminder.family.startsTomorrowAt": "Beginnt morgen um {time}.",
+  "reminder.occasion.birthday": "{name} hat Geburtstag",
+  "reminder.occasion.specialDay": "Besonderer Tag für {name}",
 
   "notifications.title": "Benachrichtigungen",
   "notifications.backHome": "Zurück zur Startseite",

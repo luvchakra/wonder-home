@@ -392,6 +392,8 @@ export const zh: Catalog = {
   "reminder.bill.dueTomorrow": "明天到期",
   "reminder.bill.dueToday": "今天到期",
   "reminder.bill.wasDueYesterday": "昨天已到期",
+  "reminder.bill.wasDueOn": "已于 {date} 到期",
+  "reminder.bill.earlierUnpaid": "{body} {date} 到期的那期也仍显示未支付。",
   "reminder.bill.body": "{when}。请在 {date} 前支付。",
   "reminder.bill.bodyAmount": "{when} · {amount}。请在 {date} 前支付。",
   "reminder.bill.unpaid": "{when}。目前仍显示未支付。",
@@ -449,6 +451,8 @@ export const zh: Catalog = {
   "reminder.pet.kind.exercise": "运动",
   "reminder.family.startsAt": "{time} 开始。",
   "reminder.family.startsTomorrowAt": "明天 {time} 开始。",
+  "reminder.occasion.birthday": "{name} 的生日",
+  "reminder.occasion.specialDay": "{name} 的特别日子",
 
   "notifications.title": "通知",
   "notifications.backHome": "返回首页",

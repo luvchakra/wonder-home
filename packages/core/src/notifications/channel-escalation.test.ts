@@ -35,8 +35,8 @@ describe("the channel step comes only for an unanswered last reminder (27-007)",
     }
   });
   it("is one extra delivery of the last reminder, within the same ceiling as before", () => {
-    expect(maxRemindersFor("bills", null)).toBe(3);
-    expect(maxDeliveriesFor("bills", null)).toBe(4);
+    expect(maxRemindersFor("bills", null)).toBe(4);
+    expect(maxDeliveriesFor("bills", null)).toBe(5);
     expect(maxDeliveriesFor("meals", null)).toBe(1);
     for (const category of TUNABLE_CATEGORIES) for (const preset of REMINDER_POLICIES[category].presets) expect(maxDeliveriesFor(category, preset.key)).toBeLessThanOrEqual(10);
   });

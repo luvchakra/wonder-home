@@ -201,7 +201,7 @@ async function TodayBody({ session, active, now, reads }: { session: Session; ac
     if (event.status === "cancelled") continue;
     const participates = event.ownerMemberId === membership.memberId || event.participants.some((p) => p.memberId === membership.memberId);
     items.push({
-      key: `event.${event.id}`,
+      key: `event.${event.id}.${event.startsAt.getTime()}`,
       at: event.startsAt,
       // An all-day event (a child's exam paper) is said as "Today", never "00:00".
       time: event.allDay ? t("today.today") : formatTime(timezone, event.startsAt),

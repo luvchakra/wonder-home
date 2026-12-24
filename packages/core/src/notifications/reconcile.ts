@@ -2,6 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { loadNothingWaits } from "../household/nothing-waits-repository";
 import { unconfirmedEntityIds } from "../homesend/changes";
+import { sameTitledOnDay } from "../calendar/duplicates";
+import type { OccurrenceException } from "../calendar/recurrence";
+import { isPartRow } from "../finance/part-payment";
 import { formatterFor } from "../i18n/format";
 import { parseCopy, sameCopy } from "./message";
 import { NO_MEMBER_CHOICES, parseHouseholdSettings, resolvePreferences } from "../i18n/preferences";
@@ -28,9 +31,13 @@ import { HOUSEHOLD_NOTIFICATIONS_POLICY, QUIET_HOURS_POLICY, parseHouseholdNotif
 import { childQuietHours } from "./child-quiet";
 import { escalateAcrossChannels } from "./channel-escalation";
 import {
+  BILL_AHEAD_DAYS,
   RECONCILED_SOURCE_TYPES,
+  billDueToRemind,
   billSubject,
+  eventsToRemind,
   notYetConfirmed,
+  occasionSubjects,
   familySubject,
   grocerySubject,
   mealSubject,
@@ -39,15 +46,17 @@ import {
   examPaperSubject,
   schoolDaySubject,
   schoolSubject,
+  type BillMonths,
   type BillRow,
   type FamilyEventRow,
   type MealRow,
   type PetCareRow,
+  type ReminderSourceType,
   type ReminderSubject,
   type SchoolItemRow,
   type SourceContext,
 } from "./sources";
-import { localMoment, quietHoursFrom, type QuietHours } from "./timing";
+import { localMoment, quietHoursFrom, shiftDate, type QuietHours } from "./timing";
 
 /**
  * Keeping reminders true to the household (stories 23-001, 23-003, 23-004).
@@ -123,6 +132,22 @@ export function ownRemindersAbout(rows: readonly Pick<OpenRow, "recipient_member
     if (about && typeof about.sourceType === "string" && typeof about.sourceId === "string") covered.add(`${row.recipient_member_id}|${about.sourceType}:${about.sourceId}`);
   }
   return covered;
+}
+
+/**
+ * Whether a person's own reminder already covers this subject. For one date of
+ * a repeating event it covers only the date it was set for: a reminder about
+ * this Saturday says nothing about next Saturday.
+ */
+function coveredByOwn(subject: ReminderSubject, memberId: string, covered: ReadonlySet<string>, rows: readonly OpenRow[]): boolean {
+  const about = `${memberId}|${subject.sourceType}:${subject.sourceId}`;
+  if (!covered.has(about)) return false;
+  const at = subject.occurrenceAt?.getTime();
+  if (at === undefined) return true;
+  return rows.some((row) => {
+    const set = Date.parse(row.scheduled_for);
+    return set <= at && set > at - 2 * 86_400_000 && ownRemindersAbout([row]).has(about);
+  });
 }
 
 export async function reconcileHouseholdReminders(
@@ -210,14 +235,14 @@ async function reconcile(
   const horizon = (days: number) => new Date(now.getTime() + days * 86_400_000).toISOString();
   const since = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
 
-  const [bills, school, meals, groceries, pets, events, members, roles, responsibilities, guardians, reminderPrefs, channelPrefs, householdPolicies, open, closed, checking, nothingWaits, papers] =
+  const [bills, school, meals, groceries, pets, events, repeatingEvents, members, roles, responsibilities, guardians, reminderPrefs, channelPrefs, householdPolicies, open, closed, checking, nothingWaits, papers] =
     await Promise.all([
       admin
         .from("obligations")
-        .select("id, name, payee, amount_minor, currency, due_on, status, responsible_member_id")
+        .select("id, name, payee, amount_minor, currency, due_on, status, responsible_member_id, recurrence")
         .eq("household_id", householdId)
         .in("status", ["expected", "received", "scheduled", "overdue"])
-        .lte("due_on", horizon(8).slice(0, 10)),
+        .lte("due_on", horizon(BILL_AHEAD_DAYS).slice(0, 10)),
       admin
         .from("school_items")
         .select("id, child_member_id, kind, title, due_at, due_time_known, status")
@@ -243,12 +268,25 @@ async function reconcile(
         .eq("household_id", householdId),
       admin
         .from("family_events")
-        .select("id, title, kind, starts_at, status, owner_member_id")
+        .select(EVENT_COLUMNS)
         .eq("household_id", householdId)
         .in("status", ["proposed", "planned", "confirmed"])
-        .gte("starts_at", now.toISOString())
+        .is("soft_deleted_at", null)
+        .is("recurrence", null)
+        // From two days back: an all-day event started at midnight, and its reminder comes that morning.
+        .gte("starts_at", since(2))
         .lte("starts_at", horizon(2)),
-      admin.from("household_members").select("id, profile_id, member_type, status, display_name, nickname, date_of_birth").eq("household_id", householdId),
+      // A repeating event's row holds only its first date, however long ago; `eventsToRemind` works out the ones near now.
+      admin
+        .from("family_events")
+        .select(EVENT_COLUMNS)
+        .eq("household_id", householdId)
+        .in("status", ["proposed", "planned", "confirmed"])
+        .is("soft_deleted_at", null)
+        .not("recurrence", "is", null)
+        .lte("starts_at", horizon(2))
+        .limit(500),
+      admin.from("household_members").select("id, profile_id, member_type, status, display_name, nickname, date_of_birth, special_occasion_date, special_occasion_label").eq("household_id", householdId),
       admin.from("household_roles").select("member_id, role").eq("household_id", householdId),
       admin.from("responsibilities").select("outcome_key, primary_member_id, backup_member_id").eq("household_id", householdId),
       admin.from("member_guardians").select("child_member_id, guardian_member_id").eq("household_id", householdId),
@@ -295,6 +333,23 @@ async function reconcile(
         .limit(60),
     ]);
   const holdChecking = nothingWaits.remindChecking === false;
+  // A read that failed must not look like "everything there is done": its open reminders are left as they are.
+  const unread = new Set<ReminderSourceType>();
+  if (bills.error) unread.add("obligation");
+  if (school.error || papers.error) unread.add("school_item").add("school_day");
+  if (meals.error) unread.add("meal");
+  if (groceries.error) unread.add("grocery_list");
+  if (pets.error) unread.add("pet_care_need");
+  if (events.error || repeatingEvents.error || members.error) unread.add("family_event");
+
+  const billRows = (bills.data ?? []) as BillRow[];
+  const repeatingRows = (repeatingEvents.data ?? []) as FamilyEventRow[];
+  const [billMonths, exceptions] = await Promise.all([
+    monthsOnRecord(admin, householdId, billRows, localMoment(now, timeZone).dateKey),
+    eventExceptions(admin, householdId, repeatingRows.map((row) => row.id)),
+  ]);
+  if (billMonths === null) unread.add("obligation");
+  if (exceptions === null) unread.add("family_event");
 
   // 1. What the records say deserves a reminder.
   const memberRows = (members.data ?? []) as {
@@ -305,16 +360,19 @@ async function reconcile(
     display_name: string;
     nickname: string | null;
     date_of_birth: string | null;
+    special_occasion_date?: string | null;
+    special_occasion_label?: string | null;
   }[];
   const displayNames = new Map(memberRows.map((row) => [row.id, row.nickname || row.display_name]));
 
   const subjects: ReminderSubject[] = [];
   const schoolRows = new Map<ReminderSubject, SchoolItemRow>();
-  for (const row of (bills.data ?? []) as BillRow[]) {
-    if (!checking.has(row.id)) push(subjects, billSubject(row, context));
-    else if (!holdChecking) push(subjects, notYetConfirmed(billSubject(row, context), true, context.format));
+  for (const row of billMonths ? billRows : []) {
+    const subject = billSubject(row, context, billMonths!.get(row.id));
+    if (!checking.has(row.id)) push(subjects, subject);
+    else if (!holdChecking) push(subjects, notYetConfirmed(subject, true, context.format));
   }
-  const eventRows = (events.data ?? []) as FamilyEventRow[];
+  const eventRows = eventsToRemind([...((events.data ?? []) as FamilyEventRow[]), ...(exceptions ? repeatingRows : [])], exceptions ?? new Map(), context);
   type PaperRead = { id: string; exam_id: string; subject: string; on_date: string; starts_at: string | null; exam: { child_member_id: string; title: string | null; active: boolean } | null };
   for (const paper of ((papers.data ?? []) as unknown as PaperRead[])) {
     if (!paper.exam?.active) continue;
@@ -355,6 +413,22 @@ async function reconcile(
     if (!checking.has(row.id)) push(subjects, familySubject(row, context));
     else if (!holdChecking) push(subjects, notYetConfirmed(familySubject(row, context), false, context.format));
   }
+  // Birthdays and special days, from the members' own dates; one the household also wrote down as an event is told once, by the event.
+  const occasionMembers = memberRows
+    .filter((row) => row.status !== "inactive")
+    .map((row) => ({
+      id: row.id,
+      name: row.nickname || row.display_name,
+      member_type: row.member_type,
+      date_of_birth: row.date_of_birth ?? null,
+      special_occasion_date: row.special_occasion_date ?? null,
+      special_occasion_label: row.special_occasion_label ?? null,
+    }));
+  const planned = eventRows.map((event) => ({ sourceId: event.id, title: event.title, start: new Date(event.starts_at) }));
+  for (const subject of occasionSubjects(occasionMembers, context)) {
+    const date = subject.anchor.kind === "day" ? subject.anchor.date : "";
+    if (!sameTitledOnDay(planned, { title: subject.text("today", now).title, date, timeZone })) subjects.push(subject);
+  }
 
   // 2. Who is responsible, and how they like to be reminded.
   const directory = buildDirectory(memberRows, roles.data ?? [], responsibilities.data ?? [], guardians.data ?? []);
@@ -392,7 +466,7 @@ async function reconcile(
   for (const subject of subjects) {
     const recipient = chooseReminderRecipient(subject, directory);
     // Someone who set their own reminder about it hears that one, not this one too.
-    if (recipient && !ownReminder.has(`${recipient.memberId}|${subject.sourceType}:${subject.sourceId}`)) routed.push({ subject, recipient });
+    if (recipient && !coveredByOwn(subject, recipient.memberId, ownReminder, (open.data ?? []) as OpenRow[])) routed.push({ subject, recipient });
   }
   const assignments = REMINDER_POLICIES.school.batching ? batchSchoolDays(routed, schoolRows, displayNames, context) : routed;
 
@@ -454,7 +528,8 @@ async function reconcile(
       now,
     );
     if (!escalation) continue;
-    desired.set(backupKey, escalation);
+    // The backup is asked once: a later reminder to the responsible person rewords theirs, and never sends it again.
+    desired.set(backupKey, alreadyEscalated ? { ...escalation, reminderSeq: openByKey.get(backupKey)!.reminder_seq } : escalation);
     if (!alreadyEscalated) escalations.push({ primaryRowId: primaryOpen.id, backupId });
   }
 
@@ -484,6 +559,7 @@ async function reconcile(
     const key = `${row.recipient_member_id}|${row.thread_key}`;
     const want = desired.get(key);
     if (!want) {
+      if (unread.has(row.source_type as ReminderSourceType)) continue;
       // The source is done, the person turned this off, or it went to someone else.
       if (await setStatus(admin, row.id, "resolved", now)) result.resolved += 1;
       continue;
@@ -497,7 +573,7 @@ async function reconcile(
   }
 
   for (const [key, want] of desired) {
-    if (seen.has(key)) continue;
+    if (seen.has(key) || subjectOf.get(key)?.onlyIfOpen) continue;
     const { error } = await admin.from("notifications").insert(insertFor(householdId, want));
     // A unique violation is a concurrent pass that got there first.
     if (!error) result.created += 1;
@@ -544,6 +620,64 @@ async function recordNextCheck(admin: SupabaseClient, householdId: string, at: D
   if (data && data.length > 0) return;
   // A forced pass for a household no page has opened yet gets its row. A row a write moved to now keeps now (the insert conflicts).
   await admin.from("notification_reconciliations").insert({ household_id: householdId, reconciled_at: now.toISOString(), next_due_at: at.toISOString() });
+}
+
+const EVENT_COLUMNS = "id, title, kind, starts_at, ends_at, status, owner_member_id, all_day, timezone, recurrence, external_id";
+
+/**
+ * What the household has on record for the later months of a repeating bill
+ * that still has an old month open: paid ahead, skipped, or an amount given.
+ * Read only for those bills, which are few. Null when it can't be read.
+ */
+async function monthsOnRecord(admin: SupabaseClient, householdId: string, rows: readonly BillRow[], today: string): Promise<Map<string, BillMonths> | null> {
+  const behind = rows.filter((row) => row.due_on && billDueToRemind(row, today)?.dueOn !== row.due_on && row.recurrence).map((row) => row.id);
+  const months = new Map<string, { closed: Set<string>; given: Map<string, { amountMinor: number; currency: string }> }>();
+  if (behind.length === 0) return months;
+  // A year back holds every month that could be the one reminded about; the bill's own older months stay as they are.
+  const since = shiftDate(today, -366).slice(0, 7);
+  const [paid, skipped, given] = await Promise.all([
+    admin.from("obligation_history").select("obligation_id, period_label, amount_minor, due_minor").eq("household_id", householdId).in("obligation_id", behind).gte("period_label", since).limit(1000),
+    admin.from("obligation_skips").select("obligation_id, period_label").eq("household_id", householdId).in("obligation_id", behind).gte("period_label", since).limit(1000),
+    admin.from("obligation_periods").select("obligation_id, period_label, amount_minor, currency").eq("household_id", householdId).in("obligation_id", behind).gte("period_label", since).limit(1000),
+  ]);
+  if (paid.error || skipped.error || given.error) return null;
+  const of = (id: string) => {
+    const found = months.get(id) ?? { closed: new Set<string>(), given: new Map<string, { amountMinor: number; currency: string }>() };
+    months.set(id, found);
+    return found;
+  };
+  type Month = { obligation_id: string; period_label: string; amount_minor: number; currency: string };
+  // A month paid only in part is still owed.
+  for (const row of (paid.data ?? []) as (Pick<Month, "obligation_id" | "period_label">)[]) if (!isPartRow(row as never)) of(row.obligation_id).closed.add(row.period_label);
+  for (const row of (skipped.data ?? []) as Pick<Month, "obligation_id" | "period_label">[]) of(row.obligation_id).closed.add(row.period_label);
+  for (const row of (given.data ?? []) as Month[]) of(row.obligation_id).given.set(row.period_label, { amountMinor: Number(row.amount_minor), currency: row.currency });
+  return months;
+}
+
+/** One date's own changes to a repeating event, by event. Null when they can't be read: a date called off must never remind. */
+async function eventExceptions(admin: SupabaseClient, householdId: string, eventIds: readonly string[]): Promise<Map<string, OccurrenceException[]> | null> {
+  const byEvent = new Map<string, OccurrenceException[]>();
+  if (eventIds.length === 0) return byEvent;
+  const { data, error } = await admin
+    .from("event_exceptions")
+    .select("event_id, occurrence_date, cancelled, title, starts_at, ends_at")
+    .eq("household_id", householdId)
+    .in("event_id", [...eventIds])
+    .limit(1000);
+  if (error) return null;
+  for (const row of (data ?? []) as { event_id: string; occurrence_date: string; cancelled: boolean; title: string | null; starts_at: string | null; ends_at: string | null }[]) {
+    byEvent.set(row.event_id, [
+      ...(byEvent.get(row.event_id) ?? []),
+      {
+        occurrenceDate: row.occurrence_date,
+        cancelled: row.cancelled === true,
+        title: row.title ?? null,
+        startsAt: row.starts_at ? new Date(row.starts_at) : null,
+        endsAt: row.ends_at ? new Date(row.ends_at) : null,
+      },
+    ]);
+  }
+  return byEvent;
 }
 
 function push(list: ReminderSubject[], subject: ReminderSubject | null): void {

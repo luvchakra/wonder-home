@@ -574,7 +574,7 @@ export default async function FamilyPage() {
                     <p className="text-base font-semibold">{t("family.moment")}</p>
                     <p className="text-sm text-[var(--wh-foreground-muted)]">{moment.title}</p>
                     <p className="mt-1 text-xs text-[var(--wh-foreground-subtle)]">
-                      {formatDate(timezone, moment.startsAt, "long")} · {formatTime(timezone, moment.startsAt)} – {formatTime(timezone, moment.endsAt)}
+                      {formatDate(timezone, moment.startsAt, "long")} · {moment.allDay ? t("calendar.entry.allDay") : `${formatTime(timezone, moment.startsAt)} – ${formatTime(timezone, moment.endsAt)}`}
                     </p>
                     {moment.protected ? (
                       <p className="mt-2 text-xs font-medium text-[var(--wh-tone-people)]">{t("family.protectedLine")}</p>
@@ -630,7 +630,7 @@ export default async function FamilyPage() {
                   <ul className="divide-y divide-[var(--wh-border)]">
                     {events.slice(0, 3).map((event) => (
                       <CalendarItem
-                        key={event.id}
+                        key={`${event.id}:${event.startsAt.getTime()}`}
                         title={event.title}
                         kind={event.kind}
                         protectedTime={event.protected}

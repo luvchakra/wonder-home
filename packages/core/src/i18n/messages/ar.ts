@@ -402,6 +402,8 @@ export const ar: Catalog = {
   "reminder.bill.dueTomorrow": "مستحقة غدًا",
   "reminder.bill.dueToday": "مستحقة اليوم",
   "reminder.bill.wasDueYesterday": "كانت مستحقة أمس",
+  "reminder.bill.wasDueOn": "كانت مستحقة في {date}",
+  "reminder.bill.earlierUnpaid": "{body} والمستحقة في {date} لا تزال أيضًا غير مدفوعة.",
   "reminder.bill.body": "{when}. ادفع قبل {date}.",
   "reminder.bill.bodyAmount": "{when} · {amount}. ادفع قبل {date}.",
   "reminder.bill.unpaid": "{when}. لا تزال تظهر غير مدفوعة.",
@@ -479,6 +481,8 @@ export const ar: Catalog = {
   "reminder.pet.kind.exercise": "التمرين",
   "reminder.family.startsAt": "يبدأ في {time}.",
   "reminder.family.startsTomorrowAt": "يبدأ غدًا في {time}.",
+  "reminder.occasion.birthday": "عيد ميلاد {name}",
+  "reminder.occasion.specialDay": "اليوم المميز لـ {name}",
 
   "notifications.title": "الإشعارات",
   "notifications.backHome": "العودة إلى الرئيسية",

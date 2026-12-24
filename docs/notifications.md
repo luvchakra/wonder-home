@@ -68,6 +68,14 @@ reminders about real records, never lines of text fired and forgotten.
   while generated, delivered or seen; one tied to a recorded entry
   (`decision_factors.about`) shows as that entry instead. Remove there
   dismisses it, the same state change as "Not needed".
+- **Things that come round again** (2026-12-24, `docs/progress/2026-12-24-lost-reminders.md`).
+  A repeating event (`eventsToRemind`), a member's birthday or special day
+  (`occasionSubjects`, from the member's own dates, never the stored event row)
+  and a repeating bill (`billDueToRemind`) each get one thread per date. An
+  unpaid bill gets one follow-up three days after it was due (`followUp`), and a
+  reminder already open stays until it is settled; no new one is made for a bill
+  more than `BILL_OVERDUE_DAYS` late (`onlyIfOpen`), so nothing old comes back
+  as news. A read that failed never clears reminders (`unread`).
 - **Timing.** `policies.ts` defines when each kind lands, as per-category
   presets a person picks from (`reminder_preferences`). Every time is on
   the household's clock (`timing.ts`); never read `getUTCHours()` for a
