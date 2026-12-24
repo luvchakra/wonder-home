@@ -54,6 +54,8 @@ export type PreparedReview = {
   reason?: string | null;
   /** One yes among several is all it needs (`waiting.ts` `bulkReady`): it may be ticked and added with others. */
   ready?: boolean;
+  /** A short-lived link to the file itself, for an item nothing has read: whoever fills it in needs to see it (HOME-26). */
+  fileUrl?: string | null;
 };
 
 const KIND_PRESENTATION: Record<string, { icon: typeof Wallet; tone: IconTone }> = {
@@ -513,6 +515,21 @@ export function HomeSendInbox({
           </div>
         ) : (
           <div className="space-y-3">
+            {/* Nothing read it, so what was sent is shown beside the form for the person who fills it in (HOME-26). */}
+            {openItemFull?.understanding?.notShared && (openItemFull.rawText || reviews[openItemFull.id]?.fileUrl) ? (
+              <div className="text-sm">
+                {openItemFull.rawText ? (
+                  <>
+                    <p className="font-medium">{calm.whatWasSent}</p>
+                    <p className="mt-1 max-h-48 overflow-y-auto rounded-[var(--wh-radius-sm)] bg-[var(--wh-surface-muted)] p-2 break-words whitespace-pre-wrap">{openItemFull.rawText}</p>
+                  </>
+                ) : (
+                  <a href={reviews[openItemFull.id]?.fileUrl ?? undefined} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-medium text-[var(--wh-primary)]">
+                    {calm.whatWasSent}
+                  </a>
+                )}
+              </div>
+            ) : null}
             <HomeSendConfirmStep
               key={openItem.id}
               item={openItem}

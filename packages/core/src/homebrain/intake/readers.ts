@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ClassifyFailure, IntakeContext, IntakeExtraction, IntakeSource } from "../../ai/classify-intake";
 import type { AudioClip } from "../../voice/provider";
 import { GEMINI_TRANSCRIPT_CONFIDENCE, geminiMayTranscribe } from "./audio";
+import { intakeSharing } from "./sharing";
 
 /**
  * HomeBrain's readers for what HomeSend receives: the model that reads an
@@ -11,23 +12,27 @@ import { GEMINI_TRANSCRIPT_CONFIDENCE, geminiMayTranscribe } from "./audio";
  * `IngestDeps` defaults; tests pass stand-ins.
  */
 
-/** A reading; nothing (an older stand-in's way of saying the provider failed); no provider at all; or why there is none (2026-11-21). */
-export type ClassifyResult = IntakeExtraction | null | "no_provider" | ClassifyFailure;
+/** A reading; nothing (an older stand-in's way of saying the provider failed); no provider at all; the household doesn't share it with one (HOME-26); or why there is none (2026-11-21). */
+export type ClassifyResult = IntakeExtraction | null | "no_provider" | "not_shared" | ClassifyFailure;
 
 export type TranscribeResult =
   | { status: "transcribed"; text: string; confidence: number }
   | { status: "unavailable" }
+  /** The household doesn't share what it sends in with an AI provider: the recording went nowhere. */
+  | { status: "not_shared" }
   | { status: "failed" };
 
-export type IntakeClassifier = (householdId: string, source: IntakeSource, context: IntakeContext) => Promise<ClassifyResult>;
+export type IntakeClassifier = (householdId: string, source: IntakeSource, context: IntakeContext, supabase: SupabaseClient) => Promise<ClassifyResult>;
 export type VoiceNoteTranscriber = (supabase: SupabaseClient, householdId: string, clip: AudioClip) => Promise<TranscribeResult>;
 
-export const defaultClassify: IntakeClassifier = async (householdId, source, context) => {
+export const defaultClassify: IntakeClassifier = async (householdId, source, context, supabase) => {
   const { readHouseholdKey } = await import("../../ai/credentials");
   const { resolveModelKey, currentPlatformKey } = await import("../../ai/model-key");
   const { classifyIntakeDetailed } = await import("../../ai/classify-intake");
   const householdKey = await readHouseholdKey(householdId).catch(() => null);
   const key = resolveModelKey(householdKey, (await currentPlatformKey()));
+  const sharing = await intakeSharing(supabase, householdId, key);
+  if (sharing !== "shared") return sharing === "not_shared" ? "not_shared" : { failed: "unreachable" };
   if (key.source === "none" || !key.provider || !key.key) return "no_provider";
   return classifyIntakeDetailed(key.provider, key.key, source, context);
 };
@@ -39,12 +44,14 @@ export const defaultClassify: IntakeClassifier = async (householdId, source, con
  * model; text is read by that model directly. Through `ai/provider-clients.ts`
  * only, on the household's own key or WonderHome's.
  */
-export const strongerClassify: IntakeClassifier = async (householdId, source, context) => {
+export const strongerClassify: IntakeClassifier = async (householdId, source, context, supabase) => {
   const { readHouseholdKey } = await import("../../ai/credentials");
   const { resolveModelKey, currentPlatformKey } = await import("../../ai/model-key");
   const { classifyIntake, classifyIntakeDetailed } = await import("../../ai/classify-intake");
   const householdKey = await readHouseholdKey(householdId).catch(() => null);
   const key = resolveModelKey(householdKey, (await currentPlatformKey()));
+  const sharing = await intakeSharing(supabase, householdId, key);
+  if (sharing !== "shared") return sharing === "not_shared" ? "not_shared" : { failed: "unreachable" };
   if (key.source === "none" || !key.provider || !key.key) return "no_provider";
   if ("image" in source || "document" in source) {
     const { readWordsOff } = await import("../../ai/read-words");
@@ -58,6 +65,12 @@ export const strongerClassify: IntakeClassifier = async (householdId, source, co
 };
 
 export const defaultTranscribe: VoiceNoteTranscriber = async (supabase, householdId, clip) => {
+  // Both speech services are Google's: the household's choice is checked before either hears it.
+  const sharing = await intakeSharing(supabase, householdId, { provider: "google", source: "platform" });
+  if (sharing !== "shared") {
+    logNotTranscribed("unknown", clip, sharing === "not_shared" ? "data_use_not_shared" : "no_data_use_policy");
+    return { status: sharing === "not_shared" ? "not_shared" : "failed" };
+  }
   const { loadVoiceSettings, resolveProvider } = await import("../../voice/repository");
   const settings = await loadVoiceSettings(supabase, householdId);
   // A voice note needs a server-side speech service whatever the household

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { embedderFor, fromVectorLiteral, toVectorLiteral, type Embedder } from "../sleep/embeddings";
+import { intakeSharing } from "../intake/sharing";
 import type { ValidatedDecision } from "../intake/decision";
 import { learnFromOutcome } from "./decision-rules";
 
@@ -149,9 +150,11 @@ export async function recentDecisions(client: SupabaseClient, householdId: strin
   return ((data ?? []) as unknown as Record<string, unknown>[]).map(asMemory);
 }
 
-async function embed(householdId: string, text: string, purpose: "document" | "query", embedder?: Embedder | null): Promise<{ vector: number[]; model: string } | null> {
+async function embed(client: SupabaseClient, householdId: string, text: string, purpose: "document" | "query", embedder?: Embedder | null): Promise<{ vector: number[]; model: string } | null> {
   const using = embedder === undefined ? await embedderFor(householdId).catch(() => null) : embedder;
   if (!using) return null;
+  // The household's own embedder is a provider too: its words go only where what was sent in may (HOME-26).
+  if (embedder === undefined && (await intakeSharing(client, householdId, { provider: using.provider, source: "platform" })) !== "shared") return null;
   const vectors = await using.embed([text], purpose).catch(() => null);
   const vector = vectors?.[0];
   return vector ? { vector, model: using.model } : null;
@@ -162,7 +165,7 @@ export async function similarDecisions(client: SupabaseClient, householdId: stri
   try {
     const memories = await recentDecisions(client, householdId);
     if (memories.length === 0) return [];
-    const embedded = memories.some((memory) => memory.embedding) ? await embed(householdId, query.text, "query", embedder) : null;
+    const embedded = memories.some((memory) => memory.embedding) ? await embed(client, householdId, query.text, "query", embedder) : null;
     return mostSimilar({ ...query, embedding: embedded?.vector ?? null }, memories);
   } catch {
     return [];
@@ -186,7 +189,7 @@ export async function rememberDecision(
 ): Promise<void> {
   try {
     const text = memoryText(input.title, input.decision.whatIs);
-    const embedded = await embed(householdId, text, "document", embedder);
+    const embedded = await embed(client, householdId, text, "document", embedder);
     const row = {
         household_id: householdId,
         intake_id: input.intakeId,

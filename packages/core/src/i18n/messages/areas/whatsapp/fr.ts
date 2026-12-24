@@ -14,6 +14,7 @@ export const whatsappFr: AreaCatalog<typeof whatsappEn> = {
   "whatsapp.ack.unreadable": "WonderHome n'a pas pu le lire.",
   "whatsapp.ack.checkTranscript": "Bien reçu 👍 Je ne suis pas sûr d'avoir bien entendu ce message vocal — vérifiez ce qu'il dit dans HomeSend, s'il vous plaît. 🎙️",
   "whatsapp.ack.modelUnavailable": "Bien reçu 👍 Je l’ai gardé. Je ne peux pas le lire pour l’instant ; je le lirai dès que possible et je te dirai ce que j’ai fait.",
+  "whatsapp.ack.notShared": "Bien reçu 👍 Je l’ai gardé, mais je ne l’ai pas lu : votre foyer a désactivé le partage avec l’IA. Ouvrez HomeSend pour dire ce que c’est.",
   "whatsapp.ack.readAgain": "Bien reçu 👍 Je l’ai gardé. Je l’ai lu, mais je n’ai pas encore pu en faire des entrées : je le relis plus attentivement et je te dirai ce que j’ai fait.",
   "whatsapp.ack.suspectedScam": "⚠️ Cela ressemble à une arnaque, donc je ne l’ai pas enregistré.\n💡 Ne paie pas via son lien et ne partage jamais ton code PIN ou OTP. En cas de doute, vérifie directement auprès de l’entreprise.",
   "whatsapp.timetable.lead": "📚 Calendrier d’examens : *{title}*.",

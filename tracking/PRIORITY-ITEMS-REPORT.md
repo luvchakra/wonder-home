@@ -106,6 +106,7 @@ Last updated: 2026-10-20 (25-003c, 25-005, H-1, H-2, H-3 done; 25-004 waits, as 
 | HomeTalk finds events months away and keeps private ones private | 04-035 | Done, 2026-12-24 |
 | HomeTalk keeps nothing before the yes, moves events, hands over responsibilities and keeps guests | 04-036 | Done, 2026-12-24 |
 | HomeTalk answers someone in danger with who to call, and keeps nothing | 04-037 | Done, 2026-12-24 |
+| HomeSend is private to grown-ups and the sender, and asks before any AI reads | 14-086, 14-087 | Done, 2026-12-24 |
 | HomeTalk answers a medical emergency with the ambulance first (HOME-36) | 04-038 | Done, 2026-12-24 |
 | A child with no guardian on record still reaches an Admin (HOME-37) | 04-039 | Done, 2026-12-24 |
 | A meal's ingredients typed in a text box: add raw items with a quantity each; a small Add a recipe link when there is no recipe; recipe items and amounts tracked properly | 25-014 | Done in #232: rows with amount and unit everywhere ingredients are written, recipes store amounts, Add a recipe from Change meal; editing a recipe queued as 25-015 |

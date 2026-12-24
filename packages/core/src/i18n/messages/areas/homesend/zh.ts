@@ -451,6 +451,7 @@ export const homesendZh: AreaCatalog<typeof homesendEn> = {
   "homesend.why.duplicate": "可能与 {title} 重复",
   "homesend.why.update": "可能会更改 {title}",
   "homesend.why.photo": "一张照片或文件",
+  "homesend.why.notShared": "未读取：已关闭与 AI 分享",
   "homesend.why.untraced": "读到了发送内容里没有的信息",
   "homesend.why.instructions": "里面有针对 WonderHome 的指令",
   "homesend.why.byEmail": "通过邮件收到",
@@ -650,4 +651,6 @@ export const homesendZh: AreaCatalog<typeof homesendEn> = {
   "homesend.setAside.deleteAllTitle#other": "永久删除 {count} 个放到一边的项？",
   "homesend.lead.needsYou#one": "1 项需要你说一句——在 HomeTalk 顶部的“需要你”里。",
   "homesend.lead.needsYou#other": "{count} 项需要你说一句——在 HomeTalk 顶部的“需要你”里。",
+  "homesend.lead.notShared#one": "1 项已保存但未读取，因为已关闭与 AI 分享。打开它来填写。",
+  "homesend.lead.notShared#other": "{count} 项已保存但未读取，因为已关闭与 AI 分享。逐一打开来填写。",
 };

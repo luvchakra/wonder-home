@@ -57,7 +57,7 @@ export { matchPaymentToBill, paymentTitle, readPaymentProof } from "./intake/pay
 export type { OpenBill, PaymentProof } from "./intake/payment-proof";
 export { matchPaymentForHousehold } from "./intake/payment-judge";
 export { judgeSenderDomain } from "./intake/sender-judge";
-export { judgeForHousehold as matchJudgeForHousehold } from "./judge-household";
+export { judgeForIntake as matchJudgeForHousehold } from "./judge-household";
 export type { Judge } from "./judge";
 export { buildUnderstanding, unreadableUnderstanding } from "./intake/understanding";
 export type { IntakeUnderstanding, UnderstandingMeta } from "./intake/understanding";

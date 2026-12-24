@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Judge } from "../judge";
-import { judgeForHousehold } from "../judge-household";
+import { judgeForIntake } from "../judge-household";
 import { agrees, daysBetween, matchPaymentToBill, OPEN_STATUSES, PAID_EARLY_DAYS, PAID_LATE_DAYS, type OpenBill, type PaymentMatch, type PaymentProof } from "./payment-proof";
 
 /**
@@ -69,5 +69,5 @@ export async function matchPaymentForHousehold(
   /** Already looked up for this household (`null`: rules only); left out, it is looked up here. */
   judge?: Judge | null,
 ): Promise<PaymentMatch & { decidedBy: "model" | "rules" }> {
-  return judgePaymentToBill(proof, bills, today, judge !== undefined ? judge : await judgeForHousehold(client, householdId));
+  return judgePaymentToBill(proof, bills, today, judge !== undefined ? judge : await judgeForIntake(client, householdId));
 }

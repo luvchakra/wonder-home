@@ -25,7 +25,7 @@ import type { ContextScope, HouseholdContextItem, PrivacyClass } from "./types";
  * consent gate: this file prepares candidates for it and never bypasses it.
  */
 
-export type WithheldItem = { id: string; reason: "other_household" | "permission" | "health_scope" | "event_visibility" };
+export type WithheldItem = { id: string; reason: "other_household" | "permission" | "health_scope" | "event_visibility" | "homesend_sender" };
 
 export function filterForViewer(
   items: readonly HouseholdContextItem[],
@@ -48,6 +48,10 @@ export function filterForViewer(
     }
     if (item.entityType === "event" && !maySeeEvent(item, viewer.memberId)) {
       withheld.push({ id: item.id, reason: "event_visibility" });
+      continue;
+    }
+    if (item.entityType === "homesend_item" && !maySeeHomeSend(item, viewer)) {
+      withheld.push({ id: item.id, reason: "homesend_sender" });
       continue;
     }
     if (item.privacyClass === "health") {
@@ -76,6 +80,14 @@ export function maySeeEvent(item: Pick<HouseholdContextItem, "attributes" | "sub
   if (visibility === undefined || visibility === "household") return true;
   if (typeof ownerMemberId === "string" && ownerMemberId === memberId) return true;
   return visibility === "participants" && item.subjectMemberIds.includes(memberId);
+}
+
+/**
+ * What was sent to HomeSend, as its own table's policy decides it (HOME-25): a grown-up sees the household's, a
+ * househelper or a child only what they sent. The context store is read without RLS, so it is held to it here too.
+ */
+export function maySeeHomeSend(item: Pick<HouseholdContextItem, "subjectMemberIds">, viewer: { memberId: string; tone: "adult" | "child" | "helper" }): boolean {
+  return viewer.tone === "adult" || item.subjectMemberIds.includes(viewer.memberId);
 }
 
 /** The consent gate's class for a privacy class. `private` is somebody's own business: the strictest non-credential class. */

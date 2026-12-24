@@ -187,7 +187,7 @@ export const settingsAr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.dataUseForm.allowDetail": "إذا أوقفت هذا، فلن يخرج أي شيء عن منزلك. يظل المساعد يعمل وفق قواعده الخاصة.",
   "settingsPage.dataUseForm.include": "ما يجوز أن يتضمنه",
   "settingsPage.dataUseForm.includeDetail":
-    "شؤون المنزل العادية — ما يجري اليوم، ومن يفعل ماذا، والقوائم — تُضمَّن دائمًا عندما يسأل المساعد. أما هذه فلا يرسلها إلا إذا سمحت بذلك.",
+    "شؤون المنزل العادية — ما يجري اليوم، ومن يفعل ماذا، والقوائم — تُضمَّن دائمًا عندما يسأل المساعد. أما هذه فلا يرسلها إلا إذا سمحت بذلك. لا يستطيع HomeSend معرفة ما في الصورة أو الرسالة قبل قراءتها، لذلك لا يقرأ بالذكاء الاصطناعي إلا عندما تكون كل هذه مفعّلة. وإلا فإنه يحتفظ بالعنصر لتعبّئه بنفسك.",
   "settingsPage.dataUseForm.child": "أي شيء عن أطفالك",
   "settingsPage.dataUseForm.child.detail": "المدرسة، والأنشطة، وكيف حالهم.",
   "settingsPage.dataUseForm.health": "الصحة",

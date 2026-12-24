@@ -154,6 +154,11 @@ export async function extractSchoolItemFromPhotoAction(
 
     const householdKey = await readHouseholdKey(householdId).catch(() => null);
     const key = resolveModelKey(householdKey, (await currentPlatformKey()));
+    // The household's "What the assistant may share" comes first, as for anything sent to HomeSend (HOME-26).
+    const { intakeSharing } = await import("@wonderhome/core/homebrain/intake/sharing");
+    if ((await intakeSharing(supabase, householdId, key)) !== "shared") {
+      return { error: "Your household hasn't agreed to share photos with AI, so this one wasn't read. Fill in the details below by hand, or an Admin can change it in Settings → AI Assistant." };
+    }
     if (key.source === "none" || !key.provider || !key.key) {
       return { error: "No AI provider is set up for this household yet. Fill in the details below by hand, or set one up in Settings." };
     }

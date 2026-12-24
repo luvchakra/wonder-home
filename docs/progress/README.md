@@ -11,6 +11,7 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-24 | [HomeSend: helpers and children see only what they sent; nothing goes to AI once sharing is off](2026-12-24-homesend-private.md) |
 | 2026-12-25 | [An owner nobody can take over from can have their data deleted](2026-12-25-close-home-with-sole-owner.md) |
 | 2026-12-24 | [Medical emergencies in HomeTalk, and approvals that reach an Admin](2026-12-24-medical-emergencies-and-approvals.md) |
 | 2026-12-25 | [Reminders that come back, and Appointment events](2026-12-25-daily-reminders.md) |

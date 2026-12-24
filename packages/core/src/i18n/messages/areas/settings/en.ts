@@ -187,7 +187,7 @@ export const settingsEn = {
   "settingsPage.dataUseForm.allowDetail": "Turn this off and nothing about your home leaves. The assistant still works from its own rules.",
   "settingsPage.dataUseForm.include": "What it may include",
   "settingsPage.dataUseForm.includeDetail":
-    "Ordinary household matters — what is on today, who does what, the lists — are always included when the assistant asks. These are the ones it only sends if you say so.",
+    "Ordinary household matters — what is on today, who does what, the lists — are always included when the assistant asks. These are the ones it only sends if you say so. HomeSend can't know what a photo or message holds before reading it, so it reads with AI only while every one of these is on. Otherwise it keeps the item for you to fill in.",
   "settingsPage.dataUseForm.child": "Anything about your children",
   "settingsPage.dataUseForm.child.detail": "School, activities, how they are getting on.",
   "settingsPage.dataUseForm.health": "Health",

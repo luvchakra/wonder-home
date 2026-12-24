@@ -32,14 +32,22 @@ type Row = Record<string, unknown>;
 /**
  * The household's agreement, or the conservative default.
  *
- * Every failure path lands on the default rather than on something
- * permissive: a database that will not answer must not be the reason a
- * child's information reaches a provider.
+ * A database that will not answer lands on the default too; where that is not
+ * careful enough, read it with `readDataUse`.
  */
 export async function loadDataUse(
   supabase: SupabaseClient,
   householdId: string,
 ): Promise<DataUsePolicy> {
+  return (await readDataUse(supabase, householdId)) ?? DEFAULT_DATA_USE;
+}
+
+/**
+ * The same agreement, or null when it could not be read. The default allows
+ * every kind (the owner, 2026-12-10), so something sent to HomeSend asks here:
+ * an unread choice must not be the reason a family's document leaves.
+ */
+export async function readDataUse(supabase: SupabaseClient, householdId: string): Promise<DataUsePolicy | null> {
   const { data, error } = await supabase
     .from("policies")
     .select("rule")
@@ -49,7 +57,8 @@ export async function loadDataUse(
     .eq("active", true)
     .maybeSingle();
 
-  if (error || !data) return DEFAULT_DATA_USE;
+  if (error) return null;
+  if (!data) return DEFAULT_DATA_USE;
 
   return dataUseFromRule((data as Row).rule);
 }

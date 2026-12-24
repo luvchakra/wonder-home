@@ -184,7 +184,7 @@ export const settingsFr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.dataUseForm.allowDetail": "Désactivé, rien sur votre foyer ne sort. L’assistant fonctionne toujours avec ses propres règles.",
   "settingsPage.dataUseForm.include": "Ce qu’il peut inclure",
   "settingsPage.dataUseForm.includeDetail":
-    "Les affaires courantes du foyer (ce qui est prévu aujourd’hui, qui fait quoi, les listes) sont toujours incluses quand l’assistant interroge. Voici celles qu’il n’envoie que si vous le dites.",
+    "Les affaires courantes du foyer (ce qui est prévu aujourd’hui, qui fait quoi, les listes) sont toujours incluses quand l’assistant interroge. Voici celles qu’il n’envoie que si vous le dites. HomeSend ne peut pas savoir ce que contient une photo ou un message avant de le lire ; il ne lit donc avec l’IA que si tout ceci est activé. Sinon, il garde l’élément pour que vous le complétiez.",
   "settingsPage.dataUseForm.child": "Tout ce qui concerne vos enfants",
   "settingsPage.dataUseForm.child.detail": "L’école, les activités, comment ils vont.",
   "settingsPage.dataUseForm.health": "Santé",

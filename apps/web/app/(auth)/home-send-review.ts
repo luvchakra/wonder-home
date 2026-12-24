@@ -18,7 +18,7 @@ import { buildDocumentPlan, readPlanContext, type DocumentPlan } from "@wonderho
 import { reconcileHomeSend, type HomeSendReconciliation } from "@wonderhome/core/homebrain/intake/reconcile";
 import { fillSubject } from "@wonderhome/core/homebrain/subject-fill";
 import { fillWithJudge } from "@wonderhome/core/homebrain/gap-judge";
-import { judgeForHousehold } from "@wonderhome/core/homebrain/judge-household";
+import { judgeForIntake } from "@wonderhome/core/homebrain/judge-household";
 import { readSenderHistory } from "@wonderhome/core/homesend/sender-history";
 import type { IntakePerson } from "@wonderhome/core/homebrain/intake/resolve";
 import { listHouseholdRules } from "@wonderhome/core/homebrain/rules-repository";
@@ -189,7 +189,7 @@ export async function prepareReview(
   // The household's model decides a blank payee or place first, from names on record; the rules otherwise (plan "AI for every decision", S6).
   const filled = await fillWithJudge(
     { kind: item.classifiedKind, extracted: item.extracted, items: memory.items, rules: memory.rules, sender, text, history: memory.history, receivedAt: item.createdAt ?? new Date().toISOString() },
-    () => judgeForHousehold(supabase, membership.household.id),
+    () => judgeForIntake(supabase, membership.household.id),
   );
   const kind = filled.kind;
   const extracted = filled.extracted;

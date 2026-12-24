@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Judge } from "../judge";
 import { missingRequired } from "./completeness";
 import type { HomeSendExtraction, HomeSendKind } from "../../homesend/items";
-import { judgeForHousehold } from "../judge-household";
+import { judgeForIntake } from "../judge-household";
 import { reconcileHomeSend, type HomeSendCandidate, type HomeSendReconciliation, type ReconcilableDomain } from "./reconcile";
 
 /** What the item matches on record now, or null (not one of these kinds, not readable, or nothing on record). */
@@ -26,7 +26,7 @@ export async function matchOnRecord(
     capturedAt: item.createdAt,
     change: item.change === "update" || item.change === "cancellation" ? item.change : "new",
   };
-  const judge = options.judge !== undefined ? options.judge : await judgeForHousehold(client, householdId);
+  const judge = options.judge !== undefined ? options.judge : await judgeForIntake(client, householdId);
   return reconcileHomeSend(client, householdId, candidate, { timezone: options.timezone, now: options.now, strict: true, judge });
 }
 
