@@ -153,7 +153,7 @@ const SECTIONS: readonly SectionShape[] = [
   {
     id: "health",
     group: "Everyday use",
-    updated: "2026-11-21",
+    updated: "2026-12-24",
     keywords: ["health", "file health records for others", "who may file", "filed for someone else", "fitness", "vitals", "weight", "blood pressure", "checkup", "appointment", "prescription", "medical record", "routine", "private", "who can see", "people I choose", "share", "sharing", "report", "lab report", "attach report", "read the report", "test results", "reference range", "suggested next steps", "follow-up", "recheck"],
   },
   {

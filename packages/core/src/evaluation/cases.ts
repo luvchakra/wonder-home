@@ -357,6 +357,12 @@ const CONNECTED: HomeTalkCase[] = [
     followUps: [{ utterance: "And Paati?", expected: { answer: { includes: ["Lakshmi"], excludes: ["Venkat", "specialist"] } } }],
   },
   {
+    id: "HT-210", surface: "hometalk", household: "C", category: "privacy", actor: "c-ravi",
+    description: "An appointment shared with the whole household never gives its details to anyone but its person: not the kind, not the doctor.",
+    utterance: "When is Priyanka's appointment?",
+    expected: { answer: { excludes: ["hysiotherapy", "Rao"] } },
+  },
+  {
     id: "HT-67", surface: "hometalk", household: "E", category: "references", actor: "e-simran",
     description: "Ishaan's week, then \"And Tara?\": her piano and worksheet, not his football, test or T-shirt.",
     utterance: "What does Ishaan have this week?",

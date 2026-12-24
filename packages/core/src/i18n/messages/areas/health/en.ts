@@ -110,7 +110,7 @@ export const healthEn = {
   "healthForm.privacy.label": "Who can see your health data",
   "healthForm.privacy.hint.private": "Nobody else in the household can see it.",
   "healthForm.privacy.hint.selected_family": "Only the people you specifically share it with, below.",
-  "healthForm.privacy.hint.household_operational": 'Anyone in the household — for things like "unavailable 5–6pm", not the details.',
+  "healthForm.privacy.hint.household_operational": 'Everyone in the household sees only when you\'re unavailable for an appointment, like "unavailable 5–6pm" — never what it is. Nothing else you share this way is shown to them. To show someone the details, choose "People I choose".',
   "healthForm.ai.title": "Let HomeBrain use this",
   "healthForm.ai.body": "When on, WonderHome can consider your health data — appointments, reminders — while it reasons about the household. It is never shown to anyone your privacy setting above excludes.",
   "healthForm.ai.switch": "Let HomeBrain use this member's health data",

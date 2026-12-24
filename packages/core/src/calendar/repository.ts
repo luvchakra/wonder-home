@@ -338,7 +338,7 @@ async function readHolidays(supabase: SupabaseClient, region: string, range: { f
 //
 // Each reads only the range, through the viewer's session, so the module's own
 // RLS decides the rows: `may_see_child` for school, `may_see_finance` for
-// bills, `may_see_health` for appointments.
+// bills, an appointment's own person, guardian or chosen people for its details.
 
 /** The range as instants, a day either side so nothing at the edge of another time zone is lost. */
 function widened(range: { from: string; to: string }, timeZone: string) {
@@ -442,27 +442,47 @@ async function readBills(supabase: SupabaseClient, householdId: string, range: {
 
 async function readAppointments(supabase: SupabaseClient, householdId: string, range: { from: string; to: string }, timeZone: string): Promise<AppointmentRecord[]> {
   const { from, to } = widened(range, timeZone);
-  const { data, error } = await supabase
-    .from("health_appointments")
-    .select("id, member_id, appointment_type, status, privacy_scope, starts_at, ends_at, provider, facility, family_event_id")
-    .eq("household_id", householdId)
-    .in("status", ["proposed", "confirmed"])
-    .gte("starts_at", from)
-    .lt("starts_at", to)
-    .limit(500);
-  if (error) failed("health", error);
-  return ((data as Row[] | null) ?? []).map((row) => ({
+  const [full, busy] = await Promise.all([
+    supabase
+      .from("health_appointments")
+      .select("id, member_id, appointment_type, status, starts_at, ends_at, provider, facility, family_event_id")
+      .eq("household_id", householdId)
+      .in("status", ["proposed", "confirmed"])
+      .gte("starts_at", from)
+      .lt("starts_at", to)
+      .limit(500),
+    // Shared with the whole household: when, and nothing about why.
+    supabase.rpc("shared_health_busy", { p_household_id: householdId, p_from: from, p_to: to }),
+  ]);
+  if (full.error) failed("health", full.error);
+  // A database without the function yet shares no times; any other failure is said.
+  if (busy.error && busy.error.code !== "PGRST202" && busy.error.code !== "42883") failed("health", busy.error);
+  const rows = ((full.data as Row[] | null) ?? []).map((row) => ({
     id: row.id as string,
     memberId: row.member_id as string,
     appointmentType: row.appointment_type as string,
     status: row.status as string,
-    privacyScope: row.privacy_scope as string,
     startsAt: new Date(row.starts_at as string),
     endsAt: date(row.ends_at),
     provider: (row.provider as string | null) ?? null,
     facility: (row.facility as string | null) ?? null,
     familyEventId: (row.family_event_id as string | null) ?? null,
   }));
+  const known = new Set(rows.map((row) => row.id));
+  const times = ((busy.data as Row[] | null) ?? [])
+    .filter((row) => !known.has(row.id as string))
+    .map((row) => ({
+      id: row.id as string,
+      memberId: row.member_id as string,
+      appointmentType: "other",
+      status: "confirmed",
+      startsAt: new Date(row.busy_from as string),
+      endsAt: date(row.busy_to),
+      provider: null,
+      facility: null,
+      familyEventId: (row.family_event_id as string | null) ?? null,
+    }));
+  return [...rows, ...times];
 }
 
 /** The children this viewer is a guardian of; none when it cannot be read, which only ever shows less. */

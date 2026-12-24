@@ -105,7 +105,7 @@ export const healthMr: AreaCatalog<typeof healthEn> = {
   "healthForm.privacy.label": "तुमची आरोग्य माहिती कोण पाहू शकते",
   "healthForm.privacy.hint.private": "घरातील इतर कोणीही ती पाहू शकत नाही.",
   "healthForm.privacy.hint.selected_family": "फक्त ज्यांच्याशी तुम्ही खाली खास शेअर कराल तेच लोक.",
-  "healthForm.privacy.hint.household_operational": "घरातील कोणीही — \"संध्याकाळी 5–6 उपलब्ध नाही\" अशा गोष्टींसाठी, तपशील नाही.",
+  "healthForm.privacy.hint.household_operational": "घरातील सर्वांना फक्त अपॉइंटमेंटसाठी तुम्ही कधी उपलब्ध नाही हे दिसते, जसे “संध्याकाळी 5–6 उपलब्ध नाही” — ती कशासाठी आहे हे कधीच नाही. अशा प्रकारे शेअर केलेले इतर काहीही त्यांना दिसत नाही. कोणाला तपशील दाखवायचे असतील तर “मी निवडलेले लोक” निवडा.",
   "healthForm.ai.title": "HomeBrain ला हे वापरू द्या",
   "healthForm.ai.body": "चालू असताना, घराबद्दल विचार करताना WonderHome तुमची आरोग्य माहिती — अपॉइंटमेंट, रिमाइंडर — विचारात घेऊ शकते. वरील गोपनीयता सेटिंग ज्यांना वगळते, त्यांना ती कधीच दाखवली जात नाही.",
   "healthForm.ai.switch": "HomeBrain ला या सदस्याची आरोग्य माहिती वापरू द्या",

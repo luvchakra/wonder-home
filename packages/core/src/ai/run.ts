@@ -55,6 +55,14 @@ export type RunSummary = {
 /** How long a running agent run holds the household's one-run lock before it counts as crashed. */
 const RUN_LOCK_MINUTES = 10;
 
+/**
+ * The plan as it is kept. Any member may read a run, and a health step's
+ * reason names somebody's checkup, so what is kept says only that there was one.
+ */
+export function planForRecord(steps: readonly PlannedStep[]): PlannedStep[] {
+  return steps.map((step) => (step.toolName.startsWith("health.") ? { ...step, rationale: "Something private is overdue.", arguments: {} } : step));
+}
+
 export async function runHouseholdAgents(
   supabase: SupabaseClient,
   householdId: string,
@@ -174,7 +182,7 @@ export async function runHouseholdAgents(
     .update({
       phase: run.phase,
       status: run.status,
-      plan: run.steps,
+      plan: planForRecord(run.steps),
       completed_steps: run.completedSteps,
       contracts: run.contracts,
       summary: headline.slice(0, 500),

@@ -112,9 +112,10 @@ test("the household administrator cannot write another adult's private appointme
   );
 });
 
-test("household_operational scope is visible to any member", () => {
+test("household_operational never shows another member the row itself; its person still reads it", () => {
   const id = createAppointment(PARTNER, partnerMember, "household_operational");
-  assert.equal(asProfile(HEAD, `select id from public.health_appointments where id = '${id}';`, options), id);
+  assert.equal(asProfile(PARTNER, `select id from public.health_appointments where id = '${id}';`, options), id);
+  assert.equal(asProfile(HEAD, `select count(*) from public.health_appointments where id = '${id}';`, options), "0", "another member read the details");
   assert.equal(asProfile(OUTSIDER, `select count(*) from public.health_appointments where id = '${id}';`, options), "0");
 });
 
