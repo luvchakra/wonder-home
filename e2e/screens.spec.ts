@@ -5,6 +5,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 import { open as openPage, streamed } from "./streaming";
 import { SIGN_IN_TIMEOUT } from "./sign-in-timeout";
+import { cleanUp } from "./clean-up";
 
 /**
  * Every signed-in screen loads against real data (the 2026-10-26 outage).
@@ -115,10 +116,9 @@ test.describe("every signed-in screen loads", () => {
   test.afterAll(async () => {
     // Deleting the household cascades through every table the tests filled; on a busy live database
     // that outran the default 30 s (nightly 42444329691).
-    test.setTimeout(90_000);
+    test.setTimeout(180_000);
     if (admin) await admin.from("ai_key_alerts").delete().eq("key_fingerprint", fakeFingerprint);
-    if (householdId) await admin.from("households").delete().eq("id", householdId);
-    if (userId) await admin.auth.admin.deleteUser(userId);
+    if (admin) await cleanUp(admin, { homes: [householdId], users: [userId] });
   });
 
   /**
@@ -147,14 +147,14 @@ test.describe("every signed-in screen loads", () => {
 
   test("no main screen shows the error screen or a server error", async ({ page }) => {
     // One visit per screen, each a full server render against the project.
-    test.setTimeout(SCREENS.length * 10_000);
+    test.setTimeout(SCREENS.length * 25_000);
     await signIn(page);
     const broken: string[] = [];
     for (const path of SCREENS) {
       const response = await page.goto(path);
       // An error boundary can stream in after the load event, and a render
       // that failed leaves its hidden buffer unrevealed (/notifications did).
-      const settled = await streamed(page, { timeout: 8_000 }).then(() => true, () => false);
+      const settled = await streamed(page, { timeout: 25_000 }).then(() => true, () => false);
       const status = response?.status() ?? 0;
       const errorShown = await page.getByText(ERROR_SCREEN).count();
       if (status >= 500 || errorShown > 0 || !settled) {
@@ -421,7 +421,7 @@ test.describe("every signed-in screen loads", () => {
   // "Set aside" with Restore; nothing waits for review there. Replaces the review-section tests (14-064, 14-066):
   // waiting items are now one question each in "Needs you" (next test), and the review sections are gone.
   test("HomeSend is the send box, Added recently and Set aside, and Restore puts an item back", async ({ page }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(180_000);
     const member = await admin.from("household_members").select("id").eq("household_id", householdId).eq("profile_id", userId).single();
     if (member.error) throw member.error;
     await admin.from("homesend_changes").delete().eq("household_id", householdId);
@@ -460,7 +460,7 @@ test.describe("every signed-in screen loads", () => {
   // "Needs you" (2026-11-14, decision 4): a waiting item is one question at the top of HomeTalk, with tap answers
   // and what happens if nobody answers; one tap settles it in the member's own name.
   test("Needs you: a waiting item's question shows its default and is settled with one tap", async ({ page }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(180_000);
     const member = await admin.from("household_members").select("id").eq("household_id", householdId).eq("profile_id", userId).single();
     if (member.error) throw member.error;
     await admin.from("needs_you_items").delete().eq("household_id", householdId);

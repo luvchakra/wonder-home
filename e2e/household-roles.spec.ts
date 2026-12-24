@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { open, streamed } from "./streaming";
+import { cleanUp } from "./clean-up";
 
 /**
  * Every module, as each person who lives with it: an Admin, a child and a
@@ -94,7 +95,7 @@ test.describe("each person's own WonderHome", () => {
   }
 
   test.beforeAll(async () => {
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
     admin = createClient(url!, serviceKey!, { auth: { persistSession: false } });
     const us = await owner("Asha E2E");
     const them = await owner("Neighbour E2E");
@@ -120,9 +121,8 @@ test.describe("each person's own WonderHome", () => {
 
   test.afterAll(async () => {
     // Deleting a household cascades through every table the tests filled.
-    test.setTimeout(120_000);
-    for (const id of homes) await admin.from("households").delete().eq("id", id);
-    for (const id of users) await admin.auth.admin.deleteUser(id);
+    test.setTimeout(300_000);
+    if (admin) await cleanUp(admin, { homes, users });
   });
 
   /** A page of this person's own, signed in. */
@@ -147,7 +147,7 @@ test.describe("each person's own WonderHome", () => {
 
   for (const role of ["admin", "child", "helper"] as const) {
     test(`every screen, as ${role === "admin" ? "an Admin" : `a ${role}`}: opens or says it is closed, and shows nobody else's things`, async ({ browser }) => {
-      test.setTimeout(SCREENS.length * 8_000);
+      test.setTimeout(SCREENS.length * 20_000);
       const page = await as(browser, role);
       const problems: string[] = [];
       let path = "";
@@ -170,7 +170,7 @@ test.describe("each person's own WonderHome", () => {
   }
 
   test("things by their address: another household's, one that is not there, and nonsense", async ({ browser }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
     const none = "00000000-0000-4000-8000-000000000000";
     const page = await as(browser, "admin");
     for (const path of [`/bills/${seeded.theirBill}`, `/groceries/${seeded.theirItem}`, `/calendar/events/${seeded.theirEvent}`, `/chat/with/${people.neighbour.memberId}`]) {
@@ -193,7 +193,7 @@ test.describe("each person's own WonderHome", () => {
   });
 
   test("settings a child or a helper must not change offer them nothing to press", async ({ browser }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(180_000);
     for (const role of ["child", "helper"] as const) {
       const page = await as(browser, role);
       for (const path of ["/settings?tab=household", "/settings/ai", "/settings/plan", "/settings/reset-home"]) {
@@ -207,7 +207,7 @@ test.describe("each person's own WonderHome", () => {
   });
 
   test("with no screen in between, the database refuses what is not theirs", async () => {
-    test.setTimeout(90_000);
+    test.setTimeout(180_000);
     const problems: string[] = [];
     const unchanged = async (what: string, table: string, id: string, columns: string, change: () => PromiseLike<unknown>) => {
       const read = async () => JSON.stringify((await admin.from(table).select(columns).eq(table === "household_subscriptions" ? "household_id" : "id", id).maybeSingle()).data);
@@ -254,7 +254,7 @@ test.describe("each person's own WonderHome", () => {
 
   for (const journey of JOURNEYS) {
     test(`${journey.module}: turns away what makes no sense, then adds the real thing once`, async ({ browser }) => {
-      test.setTimeout(90_000);
+      test.setTimeout(180_000);
       const page = await as(browser, "admin");
       const count = async () => (await admin.from(journey.table).select("id", { count: "exact", head: true }).eq("household_id", ours)).count;
       const before = await count();

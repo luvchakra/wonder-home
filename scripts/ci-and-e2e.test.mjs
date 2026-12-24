@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { scope } from "./ci-scope.mjs";
+import { cpuSeconds, cpuShare, markdown, rows } from "./e2e-db-health.mjs";
 import { E2E_EMAIL_DOMAIN, guard, isStale } from "./e2e-cleanup.mjs";
 import { plan } from "./e2e-plan.mjs";
 import { outcomeOf, summarize } from "./e2e-report.mjs";
@@ -146,4 +147,33 @@ test("cleanup removes only E2E accounts older than the window", () => {
   assert.equal(isStale({ email: `run-2@${E2E_EMAIL_DOMAIN}`, created_at: fresh }, { now }), false);
   assert.equal(isStale({ email: "parent@gmail.com", created_at: old }, { now }), false);
   assert.equal(isStale({ email: `x@evil-${E2E_EMAIL_DOMAIN}`, created_at: old }, { now }), false);
+});
+
+// --- e2e-db-health ----------------------------------------------------------
+
+const metrics = (idle, user, steal) =>
+  [`# TYPE node_cpu_seconds_total counter`, `node_cpu_seconds_total{cpu="0",mode="idle"} ${idle}`, `node_cpu_seconds_total{cpu="1",mode="idle"} ${idle}`, `node_cpu_seconds_total{cpu="0",mode="user"} ${user}`, `node_cpu_seconds_total{cpu="0",mode="steal"} ${steal}`, `node_load1 3`].join("\n");
+
+test("CPU counters are summed over processors, and a page without them is nothing", () => {
+  assert.deepEqual(cpuSeconds(metrics(100, 10, 5)), { idle: 200, user: 10, steal: 5 });
+  assert.equal(cpuSeconds("node_load1 3"), null);
+});
+
+test("CPU share is what was spent between two readings, with steal on its own", () => {
+  assert.deepEqual(cpuShare({ idle: 200, user: 10, steal: 5 }, { idle: 210, user: 30, steal: 75 }), { working: 20, steal: 70, iowait: 0, idle: 10 });
+  assert.equal(cpuShare({ idle: 1 }, { idle: 1 }), null);
+});
+
+test("the run is reported in two-minute rows, and without samples it says so", () => {
+  const samples = [
+    { at: "2026-12-24T00:00:00Z", readMs: 200, cpu: { idle: 0, steal: 0 } },
+    { at: "2026-12-24T00:01:00Z", readMs: 900, cpu: { idle: 50, steal: 50 } },
+    { at: "2026-12-24T00:02:30Z", readMs: 300 },
+  ];
+  assert.deepEqual(rows(samples), [
+    { minute: 0, readMs: 900, worstMs: 900, cpu: { working: 0, steal: 50, iowait: 0, idle: 50 } },
+    { minute: 2, readMs: 300, worstMs: 300, cpu: null },
+  ]);
+  assert.match(markdown(samples), /\| 0 \| 900 ms \| 900 ms \| 0% \| 50% \| 0% \| 50% \|/);
+  assert.match(markdown([]), /No samples/);
 });

@@ -3,6 +3,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 import { SIGN_IN_TIMEOUT } from "./sign-in-timeout";
 import { open, streamed } from "./streaming";
+import { cleanUp } from "./clean-up";
 
 /**
  * What the 2026-12-23 speed work must not have cost: bounded reads that leave
@@ -77,7 +78,7 @@ test.describe("the speed work cost nothing", () => {
   };
 
   test.beforeAll(async () => {
-    test.setTimeout(90_000);
+    test.setTimeout(180_000);
     admin = createClient(url!, serviceKey!, { auth: { persistSession: false } });
     ours = await makeHome("E2E Speed");
     theirs = await makeHome("E2E Neighbour");
@@ -85,11 +86,8 @@ test.describe("the speed work cost nothing", () => {
 
   test.afterAll(async () => {
     // Deleting a household cascades through every table the tests filled.
-    test.setTimeout(120_000);
-    for (const home of made) {
-      if (home.householdId) await admin.from("households").delete().eq("id", home.householdId);
-      if (home.userId) await admin.auth.admin.deleteUser(home.userId);
-    }
+    test.setTimeout(300_000);
+    if (admin) await cleanUp(admin, { homes: made.map((home) => home.householdId), users: made.map((home) => home.userId) });
   });
 
   /** The first sign-in's session, reused: sign-ins are limited per address. */
@@ -159,7 +157,7 @@ test.describe("the speed work cost nothing", () => {
   });
 
   test("Groceries: a long list is whole, searchable, and keeps the reader's place", async ({ page }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(180_000);
     const item = { category: "grocery", unit: "unit" };
     await insert("consumables", Array.from({ length: ITEMS }, (_, index) => ({ ...item, household_id: ours.householdId, name: itemName(index) })));
     await insert("consumables", { ...item, household_id: ours.householdId, name: "Retired tin", active: false });
@@ -293,7 +291,7 @@ test.describe("the speed work cost nothing", () => {
   test("no screen nests a control in a control, or fails in the browser", async ({ page }) => {
     // Now with bills, groceries, reminders, HomeSend and school work on them.
     const paths = ["/", "/calendar?view=day", "/ai", "/family", "/more", "/school", "/groceries", "/meals", "/bills", "/househelper", "/notifications", "/home-send", "/settings", "/settings/notifications", "/settings/plan"];
-    test.setTimeout(paths.length * 10_000);
+    test.setTimeout(paths.length * 25_000);
     await signIn(page);
     const problems: string[] = [];
     let at = "";

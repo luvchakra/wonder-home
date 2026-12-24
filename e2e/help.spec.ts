@@ -5,6 +5,7 @@ import { FAQ, GUIDE } from "../packages/core/src/help/guide";
 import { answerQuestion } from "../packages/core/src/help/search";
 
 import { streamed } from "./streaming";
+import { cleanUp } from "./clean-up";
 
 /**
  * The help centre is for signed-in members.
@@ -176,8 +177,8 @@ test.describe("signed in", () => {
   });
 
   test.afterAll(async () => {
-    if (householdId) await admin.from("households").delete().eq("id", householdId);
-    if (userId) await admin.auth.admin.deleteUser(userId);
+    test.setTimeout(180_000);
+    if (admin) await cleanUp(admin, { homes: [householdId], users: [userId] });
   });
 
   async function signIn(page: Page) {

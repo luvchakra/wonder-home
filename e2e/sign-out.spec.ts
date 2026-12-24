@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 
 import { streamed } from "./streaming";
 import { SIGN_IN_TIMEOUT } from "./sign-in-timeout";
+import { cleanUp } from "./clean-up";
 
 /**
  * Log out from the avatar menu really signs out (the 2026-11-22 defect: the
@@ -41,9 +42,9 @@ test.describe("Log out from the avatar menu", () => {
 
   test.afterAll(async () => {
     if (!userId) return;
+    test.setTimeout(180_000);
     const { data } = await admin.from("household_members").select("household_id").eq("profile_id", userId);
-    for (const row of data ?? []) await admin.from("households").delete().eq("id", row.household_id);
-    await admin.auth.admin.deleteUser(userId);
+    await cleanUp(admin, { homes: (data ?? []).map((row) => row.household_id as string), users: [userId] });
   });
 
   test("Log out signs the member out and gated pages send them to sign in", async ({ page, context }) => {

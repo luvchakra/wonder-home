@@ -3,6 +3,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 import { streamed } from "./streaming";
 import { SIGN_IN_TIMEOUT } from "./sign-in-timeout";
+import { cleanUp } from "./clean-up";
 
 /**
  * Reset home and Download full data (story 15-014).
@@ -79,10 +80,8 @@ test.describe("the owner downloads, then resets a QA home", () => {
   });
 
   test.afterAll(async () => {
-    test.setTimeout(90_000);
-    if (ids.household) await admin.from("households").delete().eq("id", ids.household);
-    if (ids.owner) await admin.auth.admin.deleteUser(ids.owner);
-    if (ids.other) await admin.auth.admin.deleteUser(ids.other);
+    test.setTimeout(180_000);
+    if (admin) await cleanUp(admin, { homes: [ids.household], users: [ids.owner, ids.other] });
   });
 
   /**
