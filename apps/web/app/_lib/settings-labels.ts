@@ -161,6 +161,7 @@ export function reminderSettingsLabels(t: Translate): ReminderSettingsLabels {
         school: t("nav.item.school"),
         groceries: t("nav.item.groceries"),
         bills: t("nav.item.bills"),
+        home: t("notifications.category.home"),
         pets: t("settingsPage.notifications.category.pets"),
         family: t("nav.family"),
       },
