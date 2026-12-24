@@ -24,6 +24,7 @@ const facts = (over: Partial<StaleFacts> = {}): StaleFacts => ({
   approvals: new Map(),
   appointments: new Map(),
   routines: new Map(),
+  checkups: new Map(),
   events: new Map(),
   ...over,
 });

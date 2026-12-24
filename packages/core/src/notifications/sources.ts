@@ -6,6 +6,7 @@ import type { Formatter } from "../i18n/format";
 import { en } from "../i18n/messages/en";
 import { translator } from "../i18n/translate";
 import { msg, plain, renderCopy, REMINDER_MESSAGE_VERSION, type NotificationCopy, type NotificationMessage } from "./message";
+import { DEFAULT_REORDER_LEAD_DAYS, REORDER_LEAD_DAYS } from "../commerce/consumables";
 import type { ReminderAnchor, ReminderPriority, TunableCategory } from "./policies";
 import { localMoment, shiftDate, atLocal } from "./timing";
 
@@ -28,6 +29,7 @@ export type ReminderSourceType =
   | "meal"
   | "grocery_list"
   | "pet_care_need"
+  | "home_asset"
   | "family_event";
 
 /** The source types the reconcile pass owns. Health, approvals and HomeTalk reminders keep their own writers. */
@@ -38,6 +40,7 @@ export const RECONCILED_SOURCE_TYPES: readonly ReminderSourceType[] = [
   "meal",
   "grocery_list",
   "pet_care_need",
+  "home_asset",
   "family_event",
 ];
 
@@ -336,6 +339,47 @@ export function mealSubject(row: MealRow, context: SourceContext): ReminderSubje
   };
 }
 
+export type StockedRow = {
+  name: string;
+  category: string;
+  low_level: number | null;
+  typical_quantity: number | null;
+  days_per_unit: number | null;
+  evidence_basis: string | null;
+  last_purchased_on: string | null;
+  last_purchased_quantity: number | null;
+  /** What somebody last said is at home, when anybody has. */
+  balance: { quantity: number; updated_at: string } | null;
+  /** Already on the list to buy: somebody has seen to it. */
+  listed: boolean;
+};
+
+/**
+ * What has just run low (2026-12-24): the household's own count at or under
+ * its low mark, or, where nobody has counted, the date its purchases say it
+ * runs out. "Just" is today or yesterday, so a thing left low for weeks is
+ * said once or twice and not every day, and a full pantry of old zeros says
+ * nothing at all.
+ */
+export function groceriesRunningLow(rows: readonly StockedRow[], context: SourceContext): GroceryNeedRow[] {
+  const today = localMoment(context.now, context.timeZone).dateKey;
+  const yesterday = shiftDate(today, -1);
+  const recent = (day: string) => day === today || day === yesterday;
+  const needs: GroceryNeedRow[] = [];
+  for (const row of rows) {
+    if (row.listed) continue;
+    if (row.balance) {
+      const low = row.balance.quantity <= 0 || (row.low_level !== null && row.balance.quantity <= row.low_level);
+      if (low && recent(localMoment(new Date(row.balance.updated_at), context.timeZone).dateKey)) needs.push({ name: row.name, category: row.category, needed_by: null });
+      continue;
+    }
+    if (row.days_per_unit === null || row.evidence_basis === null || !row.last_purchased_on) continue;
+    const runsOut = shiftDate(row.last_purchased_on, Math.round(row.days_per_unit * (row.last_purchased_quantity ?? row.typical_quantity ?? 1)));
+    if (recent(shiftDate(runsOut, -(REORDER_LEAD_DAYS[row.category] ?? DEFAULT_REORDER_LEAD_DAYS)))) needs.push({ name: row.name, category: row.category, needed_by: runsOut });
+  }
+  return needs.sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export type GroceryNeedRow = { name: string; needed_by: string | null; category: string };
 
 /**
@@ -383,6 +427,7 @@ export type PetCareRow = {
   last_done_on: string | null;
   interval_days: number | null;
   responsible_member_id: string | null;
+  created_at?: string;
   pet_name: string;
 };
 
@@ -394,10 +439,22 @@ export function petCareDueOn(row: Pick<PetCareRow, "due_on" | "last_done_on" | "
   return null;
 }
 
+/**
+ * The date of this care to remind about: its own, and for care that repeats
+ * the next one from today once that has passed. It moves on only when somebody
+ * marks it done, so one missed walk used to silence every one after it.
+ */
+export function petCareToRemind(row: Pick<PetCareRow, "due_on" | "last_done_on" | "interval_days" | "created_at">, today: string): string | null {
+  // Never done yet: counted from the day it was added.
+  const due = petCareDueOn(row.due_on || row.last_done_on || !row.created_at ? row : { ...row, last_done_on: row.created_at.slice(0, 10) });
+  if (!due || due >= today || !row.interval_days) return due;
+  return shiftDate(due, Math.ceil(daysBetween(due, today) / row.interval_days) * row.interval_days);
+}
+
 export function petSubject(row: PetCareRow, context: SourceContext): ReminderSubject | null {
-  const due = petCareDueOn(row);
-  if (!due || !PET_KINDS.has(row.kind)) return null;
   const today = localMoment(context.now, context.timeZone).dateKey;
+  const due = petCareToRemind(row, today);
+  if (!due || !PET_KINDS.has(row.kind)) return null;
   // Overdue care is the Home & Upkeep screen's to show; a reminder is ahead of time.
   if (due < today) return null;
 
@@ -421,6 +478,68 @@ export function petSubject(row: PetCareRow, context: SourceContext): ReminderSub
       );
     },
   };
+}
+
+export type HomeAssetRow = {
+  id: string;
+  name: string;
+  service_interval_days: number | null;
+  last_serviced_on: string | null;
+  warranty_expires_on: string | null;
+  amc_expires_on: string | null;
+  responsible_member_id: string | null;
+  created_at: string;
+};
+
+/**
+ * An appliance's dates (2026-12-24): its next service, and the end of its
+ * warranty and of its service contract. A service already asked for is
+ * somebody's already. A service reminder stays until the service is recorded,
+ * and none is made for one missed before anybody was told; cover that has
+ * ended is news no longer.
+ */
+export function assetSubjects(row: HomeAssetRow, serviceAsked: boolean, context: SourceContext): ReminderSubject[] {
+  const today = localMoment(context.now, context.timeZone).dateKey;
+  const base = {
+    category: "home" as const,
+    sourceType: "home_asset" as const,
+    sourceId: row.id,
+    owners: row.responsible_member_id ? [row.responsible_member_id] : [],
+    outcomeKeys: ["home.maintenance"],
+  };
+  const subjects: ReminderSubject[] = [];
+  const service = row.service_interval_days ? shiftDate(row.last_serviced_on ?? localMoment(new Date(row.created_at), context.timeZone).dateKey, row.service_interval_days) : null;
+  if (service && !serviceAsked) {
+    const title = msg("reminder.asset.service", { asset: row.name });
+    subjects.push({
+      ...base,
+      threadKey: `home_asset:${row.id}:service:${service}`,
+      anchor: { kind: "day", date: service },
+      expiresAt: endOfLocalDay(shiftDate(service, 366), context.timeZone),
+      ...(service < today ? { onlyIfOpen: true } : {}),
+      action: { action: "book_service", target: row.id },
+      text: (_stage, now) => {
+        const days = daysBetween(localMoment(now, context.timeZone).dateKey, service);
+        const params = { title: { msg: title } };
+        const body =
+          days === 0 ? msg("reminder.dueToday", params) : days === 1 ? msg("reminder.dueTomorrow", params) : msg(days < 0 ? "reminder.wasDueOn" : "reminder.dueOn", { ...params, date: { date: service } });
+        return reminderText(title, body, "medium", context.format);
+      },
+    });
+  }
+  for (const [kind, endsOn] of [["warranty", row.warranty_expires_on], ["amc", row.amc_expires_on]] as const) {
+    if (!endsOn || endsOn < today) continue;
+    const title = msg(`reminder.asset.${kind}`, { asset: row.name });
+    subjects.push({
+      ...base,
+      threadKey: `home_asset:${row.id}:${kind}:${endsOn}`,
+      anchor: { kind: "day", date: endsOn },
+      expiresAt: endOfLocalDay(endsOn, context.timeZone),
+      action: { action: "view_asset", target: row.id },
+      text: () => reminderText(title, msg("reminder.asset.coverEnds", { cover: { msg: title }, date: { date: endsOn } }), "medium", context.format),
+    });
+  }
+  return subjects;
 }
 
 const OPEN_EVENT = new Set(["proposed", "planned", "confirmed"]);

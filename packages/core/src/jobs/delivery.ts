@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { tellPlatformAdmins } from "../ai/platform-key-alert";
 import { sweepStaleProposals } from "../conversation/proposal-expiry";
 import { platformMailer } from "../email/mailer";
+import { runCheckupReminderSweep } from "../health/checkup-reminders";
 import { runHealthReminderSweep } from "../health/reminders";
 import { runMeasurementRoutineSweep } from "../health/routine-reminders";
 import { momentJudgeForHousehold } from "../homebrain/proposal-moment-model";
@@ -68,8 +69,8 @@ type Run = (admin: SupabaseClient, now: Date, context: DeliveryContext) => Promi
 export const DELIVERY_STEPS: Record<DeliveryStep, Run> = {
   "delivery.stages": async (admin, now) => ({ households: (await advanceDueStages(admin, now)).households }),
   "delivery.health": async (admin, now) => {
-    const [appointments, routines] = await Promise.all([runHealthReminderSweep(admin, now), runMeasurementRoutineSweep(admin, now)]);
-    return { sent: appointments.sent + routines.sent };
+    const [appointments, routines, checkups] = await Promise.all([runHealthReminderSweep(admin, now), runMeasurementRoutineSweep(admin, now), runCheckupReminderSweep(admin, now)]);
+    return { sent: appointments.sent + routines.sent + checkups.sent };
   },
   "delivery.due": async (admin, now) => {
     const { data, error } = await admin

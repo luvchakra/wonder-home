@@ -62,6 +62,8 @@ export type ChannelError = {
   code: "no_target" | "not_configured" | "unavailable" | "gone" | "rejected";
   retryable: boolean;
   message: string;
+  /** The provider's own error number, kept with the failure so its cause can be looked up. Never its text. */
+  providerCode?: number;
 };
 
 export type ChannelSendResult =

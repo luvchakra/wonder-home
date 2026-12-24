@@ -174,7 +174,7 @@ export async function deliverNotification(
       event_type: attempt.result.ok ? "sent" : "delivery_failed",
       metadata: attempt.result.ok
         ? { ...(attempt.result.providerMessageId ? { providerMessageId: attempt.result.providerMessageId } : {}), ...(input.retry ? { retry: true } : {}) }
-        : { code: attempt.result.error.code, retryable: attempt.result.error.retryable, ...(input.retry ? { retry: true } : {}) },
+        : { code: attempt.result.error.code, retryable: attempt.result.error.retryable, ...(attempt.result.error.providerCode ? { providerCode: attempt.result.error.providerCode } : {}), ...(input.retry ? { retry: true } : {}) },
     }));
     if (rows.length > 0) await admin.from("notification_events").insert(rows);
     // A failure worth another try is queued once per channel; a retry that fails is the queue's to back off (story 27-010).

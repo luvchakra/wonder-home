@@ -98,17 +98,29 @@ function oneLine(text: string, max: number): string {
   return text.replace(/\s+/g, " ").trim().slice(0, max) || "—";
 }
 
+/**
+ * Refusals that are about this deployment's WhatsApp set-up, not the person or
+ * the moment: every message fails the same way until somebody changes it at
+ * Meta. Read as "not set up" on Settings, never as "try again later".
+ * 131031 account locked, 131042 payment, 131045 and 133010 number not
+ * registered, 132000/132001/132005/132007/132012/132015/132016 the message
+ * template (missing, not approved in this language, wrong variables, paused).
+ */
+const SETUP_CODES = new Set([131031, 131042, 131045, 133010, 132000, 132001, 132005, 132007, 132012, 132015, 132016]);
+
 function errorForResponse(status: number, body: unknown): ChannelSendResult {
-  const code = (body as { error?: { code?: unknown } } | null)?.error?.code;
+  const given = (body as { error?: { code?: unknown } } | null)?.error?.code;
+  const code = typeof given === "number" ? given : undefined;
   // 131026: the number is not on WhatsApp, or cannot receive this message.
-  if (code === 131026 || code === 131030) return failure("no_target", false, "That number can't receive WhatsApp messages.");
-  if (status === 401 || status === 403) return failure("not_configured", false, "WhatsApp refused this deployment's credentials.");
-  if (status === 429 || status >= 500) return failure("unavailable", true, "WhatsApp is busy right now; this will be retried.");
-  return failure("unavailable", false, "WhatsApp did not accept this message.");
+  if (code === 131026 || code === 131030) return failure("no_target", false, "That number can't receive WhatsApp messages.", code);
+  if (status === 401 || status === 403) return failure("not_configured", false, "WhatsApp refused this deployment's credentials.", code);
+  if (code !== undefined && SETUP_CODES.has(code)) return failure("not_configured", false, "WhatsApp refused this deployment's message template or account.", code);
+  if (status === 429 || status >= 500) return failure("unavailable", true, "WhatsApp is busy right now; this will be retried.", code);
+  return failure("rejected", false, "WhatsApp did not accept this message.", code);
 }
 
-function failure(code: ChannelError["code"], retryable: boolean, message: string): ChannelSendResult {
-  return { ok: false, error: { code, retryable, message } };
+function failure(code: ChannelError["code"], retryable: boolean, message: string, providerCode?: number): ChannelSendResult {
+  return { ok: false, error: { code, retryable, message, ...(providerCode ? { providerCode } : {}) } };
 }
 
 /** A test server writes only to the numbers on its allow-list (docs/test-environment.md). */

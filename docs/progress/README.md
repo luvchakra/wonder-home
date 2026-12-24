@@ -11,6 +11,7 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-24 | [Groceries, pet care, appliances and rechecks remind; why WhatsApp refused](2026-12-24-promised-reminders.md) |
 | 2026-12-24 | [Birthdays, repeating events and unpaid bills are reminded about again](2026-12-24-lost-reminders.md) |
 | 2026-12-24 | [HomeTalk keeps nothing before the yes, moves events, hands over responsibilities and keeps guests](2026-12-24-hometalk-approval-moves-guests.md) |
 | 2026-12-24 | ["The whole household" no longer shows health details](2026-12-24-shared-health-no-details.md) |

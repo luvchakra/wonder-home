@@ -76,6 +76,13 @@ reminders about real records, never lines of text fired and forgotten.
   reminder already open stays until it is settled; no new one is made for a bill
   more than `BILL_OVERDUE_DAYS` late (`onlyIfOpen`), so nothing old comes back
   as news. A read that failed never clears reminders (`unread`).
+- **Sources added 2026-12-24** (`docs/progress/2026-12-24-promised-reminders.md`).
+  Groceries: what ran low today or yesterday and is not on the list to buy
+  (`groceriesRunningLow`; `cart_suggestions` is no longer read). Pet care:
+  repeating care moves on from a missed date (`petCareToRemind`). Appliances:
+  `assetSubjects`, category `home`, quiet once a service is asked for.
+  Checkups: a sweep beside the measurement one (`health/checkup-reminders.ts`),
+  cleared by `stale.ts`.
 - **Timing.** `policies.ts` defines when each kind lands, as per-category
   presets a person picks from (`reminder_preferences`). Every time is on
   the household's clock (`timing.ts`); never read `getUTCHours()` for a

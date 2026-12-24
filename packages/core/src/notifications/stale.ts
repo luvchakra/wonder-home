@@ -64,12 +64,14 @@ export type StaleFacts = {
   appointments: Map<string, { status: string; startsAt?: string | null; timeZone?: string | null }>;
   /** health_measurement_routines by id. */
   routines: Map<string, { status: string; reminderEnabled: boolean; nextDueOn: string | null }>;
+  /** health_checkups by id. */
+  checkups: Map<string, { status: string; nextDueOn: string | null }>;
   /** family_events by id. */
   events: Map<string, { endsAt: string | null; startsAt: string | null; status: string | null }>;
 };
 
 /** The kinds this pass reads behind. */
-export const STALE_SOURCE_TYPES = ["approval", "health_appointment", "health_routine", "event_replies", "event_change"] as const;
+export const STALE_SOURCE_TYPES = ["approval", "health_appointment", "health_routine", "health_checkup", "event_replies", "event_change"] as const;
 const DUPLICABLE = new Set<string>(STALE_SOURCE_TYPES);
 
 /** Money and health: cleared only when the record shows them settled, never for time passing. */
@@ -120,6 +122,14 @@ function sourceReason(row: OpenNotification, facts: StaleFacts, now: Date): Reso
       // The thread names the day it asked about; a logged measurement moves the routine past it.
       const asked = /:(\d{4}-\d{2}-\d{2})$/.exec(row.thread_key)?.[1];
       return asked && routine.nextDueOn && routine.nextDueOn > asked ? "settled" : null;
+    }
+    case "health_checkup": {
+      if (!id) return null;
+      const checkup = facts.checkups.get(id);
+      if (!checkup || checkup.status !== "active") return "source_gone";
+      // As with a measurement: the thread names the due date, and a checkup done or moved has another.
+      const asked = /:(\d{4}-\d{2}-\d{2})$/.exec(row.thread_key)?.[1];
+      return asked && checkup.nextDueOn && checkup.nextDueOn !== asked ? "settled" : null;
     }
     case "event_replies":
     case "event_change": {
@@ -179,13 +189,15 @@ async function loadFacts(admin: SupabaseClient, rows: readonly OpenNotification[
   const approvalIds = idsOf(["approval"]);
   const appointmentIds = idsOf(["health_appointment"]);
   const routineIds = idsOf(["health_routine"]);
+  const checkupIds = idsOf(["health_checkup"]);
   const eventIds = idsOf(["event_replies", "event_change"]);
   const none = Promise.resolve({ data: [], error: null });
-  const [actionsRead, approvalsRead, appointmentsRead, routinesRead, eventsRead] = await Promise.all([
+  const [actionsRead, approvalsRead, appointmentsRead, routinesRead, checkupsRead, eventsRead] = await Promise.all([
     approvalIds.length ? Promise.resolve(admin.from("conversation_actions").select("id, approval_status, result").in("id", approvalIds)).then((r) => r, () => ({ data: null, error: true })) : none,
     approvalIds.length ? Promise.resolve(admin.from("approvals").select("id, status").in("id", approvalIds)).then((r) => r, () => ({ data: null, error: true })) : none,
     appointmentIds.length ? Promise.resolve(admin.from("health_appointments").select("id, status, starts_at, households(timezone)").in("id", appointmentIds)).then((r) => r, () => ({ data: null, error: true })) : none,
     routineIds.length ? Promise.resolve(admin.from("health_measurement_routines").select("id, status, reminder_enabled, next_due_on").in("id", routineIds)).then((r) => r, () => ({ data: null, error: true })) : none,
+    checkupIds.length ? Promise.resolve(admin.from("health_checkups").select("id, status, next_due_on").in("id", checkupIds)).then((r) => r, () => ({ data: null, error: true })) : none,
     eventIds.length ? Promise.resolve(admin.from("family_events").select("id, starts_at, ends_at, status").in("id", eventIds)).then((r) => r, () => ({ data: null, error: true })) : none,
   ]);
   // A read that failed must not look like "the record is gone": its kind is skipped entirely.
@@ -193,6 +205,7 @@ async function loadFacts(admin: SupabaseClient, rows: readonly OpenNotification[
   if (!actionsRead.error && !approvalsRead.error) complete.add("approval");
   if (!appointmentsRead.error) complete.add("health_appointment");
   if (!routinesRead.error) complete.add("health_routine");
+  if (!checkupsRead.error) complete.add("health_checkup");
   if (!eventsRead.error) complete.add("event_replies").add("event_change");
   type R = Record<string, unknown>;
   const list = (read: { data: unknown }) => ((read.data as R[] | null) ?? []);
@@ -207,6 +220,7 @@ async function loadFacts(admin: SupabaseClient, rows: readonly OpenNotification[
       }),
     ),
     routines: new Map(list(routinesRead).map((row) => [row.id as string, { status: row.status as string, reminderEnabled: row.reminder_enabled !== false, nextDueOn: (row.next_due_on as string | null) ?? null }])),
+    checkups: new Map(list(checkupsRead).map((row) => [row.id as string, { status: row.status as string, nextDueOn: (row.next_due_on as string | null) ?? null }])),
     events: new Map(list(eventsRead).map((row) => [row.id as string, { startsAt: (row.starts_at as string | null) ?? null, endsAt: (row.ends_at as string | null) ?? null, status: (row.status as string | null) ?? null }])),
   };
 }

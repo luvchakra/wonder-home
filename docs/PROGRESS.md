@@ -11,11 +11,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**479 of 530 stories done — 90.4%**
+**480 of 531 stories done — 90.4%**
 
 | Status | Stories |
 |---|---:|
-| Done | 479 |
+| Done | 480 |
 | In Progress | 15 |
 | Blocked | 1 |
 | Not Started | 31 |
@@ -48,7 +48,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 20 Subscriptions, Entitlements & Usage | `██████████` | 11 | 11 | — |
 | 21 Health and Fitness | `█████████░` | 12 | 13 | 1 not started |
 | 22 Internationalization and Localization | `████████░░` | 7 | 8 | 1 deferred |
-| 23 Smart Notifications | `██████████` | 14 | 14 | — |
+| 23 Smart Notifications | `██████████` | 15 | 15 | — |
 | 24 HomePlaces | `██████████` | 15 | 15 | — |
 | 25 HomeFood | `████████░░` | 44 | 55 | 11 not started |
 | 26 HomeEvents | `███████░░░` | 20 | 26 | 2 in progress, 4 not started |
@@ -669,7 +669,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 23 — Smart Notifications
 
-14 of 14 done `██████████`
+15 of 15 done `██████████`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -686,7 +686,8 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `23-011` HomeBrain smart digest | P1 | Done | "HomeBrain summary · Today" above the list: today's reminders, in the order they come, built from the same rows — a summary, never a second source. On unless the person turns it off (`notification_preferences.daily_digest`) |
 | `23-012` Timing learned from behaviour | P1 | Done | Off unless the person turns it on (`learn_timing`). Evidence is only them acting on a reminder itself (`acted` events, 60 days); five or more, with the middle half within two hours, moves the first reminder of that kind to their median time, on the quarter hour. Never over a timing they chose, never a "before" reminder, never past the next stage; quiet hours still apply, and the row says so only when a learned time actually moved it |
 | `23-013` Push notifications that arrive in time and only when they matter | P0 | Done | The owner, 2026-10-18 (PR #237): Web Push with VAPID (`notifications/web-push.ts`), a device per row in `push_subscriptions` (own rows only), `public/sw.js` to show it and open the right screen, and "Push on this phone" in Settings → Notifications (turn on, send a test, turn off). A push goes only to the recipient's devices, in their language, when `pushWorthSending` says it earns the interruption: critical always, high and timed reminders within a daily ceiling, low never; quiet hours hold except for critical; a newer word on the same thread replaces the older on the phone. pg_cron calls `/api/v1/notifications/dispatch` every five minutes (`deliverDueNotifications`), so a reminder lands at its time. Migration `20261018280000` live. Checked locally with a QA key pair: Chromium subscribed through Google's push service, the test push and a normal bill reminder were sent, a low one stayed in the app. Production waits on the owner: the VAPID keys on Vercel and `cron_secret` in Vault |
-| `23-016` Birthdays, repeating events and unpaid bills are reminded about again | P0 | Done | Gaps review, 2026-12-24 (PR #688). Birthday reminders were cancelled at midnight, a repeating event was reminded about on its first date only, and an unpaid monthly bill silenced every month after it. Each date now has its own reminder, an unpaid bill gets one follow-up three days after it was due, and no reminder is made for a bill more than 7 days late. `docs/progress/2026-12-24-lost-reminders.md`. Open: groceries, pet care, appliance and health recheck reminders have no source yet |
+| `23-016` Birthdays, repeating events and unpaid bills are reminded about again | P0 | Done | Gaps review, 2026-12-24 (PR #688). Birthday reminders were cancelled at midnight, a repeating event was reminded about on its first date only, and an unpaid monthly bill silenced every month after it. Each date now has its own reminder, an unpaid bill gets one follow-up three days after it was due, and no reminder is made for a bill more than 7 days late. `docs/progress/2026-12-24-lost-reminders.md` |
+| `23-017` Groceries, pet care, appliances and rechecks remind | P0 | Done | Gaps review, 2026-12-24 (PR #691). Each was promised and nothing made it. Groceries come from what has just run low (`groceriesRunningLow`), pet care from Care reminders on a pet in Family, appliances from their service, warranty and service-contract dates (`assetSubjects`, new kind "Home & Upkeep"), rechecks from `health/checkup-reminders.ts`. Nothing long past is brought back. Migration `20261224160000`. `docs/progress/2026-12-24-promised-reminders.md` |
 
 ### 24 — HomePlaces
 
@@ -821,7 +822,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `27-008` A morning digest by push, email or WhatsApp | P1 | Done | The owner, 2026-10-20. Migration `20261020130000_notification_digest.sql` (live): `digest`, `digest_minute`, `digest_last_on` on a channel's preference row. Settings → Notifications → each channel: "Send one morning summary here" and a time on the household's clock. `digest.ts` sends, once a local day (claimed first), the person's own open reminders for today in their language through `deliverNotification` as a resolved `digest` notification; an empty day sends nothing; more than 3 hours late is skipped. A channel carrying a digest holds ordinary (normal and low) reminders back to the app; urgent and critical still go. Run by the delivery clock. |
 | `27-009` Email: unsubscribe, and stop on a rejected address | P1 | Done | The owner, 2026-10-20. Migration `20261020110000_notification_email_pause.sql` (live). Every notification email carries a signed one-tap link (`unsubscribe.ts`, HMAC of the member id; `WONDERHOME_LINK_SECRET` or `CRON_SECRET`) and `List-Unsubscribe` headers (RFC 8058): the page `/email-off` asks first (a mail scanner opening it changes nothing), `POST /api/v1/notifications/email-off` is the mail app's own one-click. Three refusals in a row from the mail server pause email (`email-health.ts`): switched off with a closed `paused_reason`, and Settings says why; saving the channel clears it. |
 | `27-010` Delivery that can be seen and retried | P1 | Done | The owner, 2026-10-20. A failure the channel marks retryable is queued on the shared job queue (`retry.ts`, `retry-handler.ts`: at most 3 tries, backoff by the queue, one waiting per notification and channel, never for what has since been settled, through the same door and gates). Drained by the delivery clock and the daily sweep; every drain knows the kind. Manage Household → Notification delivery (`/household/delivery`, Admins): per channel over 7 days, sent, did not arrive and why, arrived on a retry, waiting and given up; counts only. |
-| `27-011` WhatsApp goes live | P1 | Blocked | Needs a person: a Meta business account, an approved message template and the deployment's keys. The code is complete and tested. |
+| `27-011` WhatsApp goes live | P1 | Blocked | Needs a person: a Meta business account, an approved message template and the deployment's keys. The code is complete and tested. 2026-12-24 (PR #691): Meta refused all 87 reminders sent so far; a refusal now keeps Meta's own error number (`providerCode`) and Test WhatsApp checks the template. |
 | `27-012` A grocery order's progress tells the person who placed it | P2 | Done | The owner, 2026-10-20. One thread per order (`order:<id>`), rewritten as it moves — placed, confirmed, shipped, delivered, cancelled, failed — to whoever approved it (else the head Admin); a draft or one awaiting approval says nothing; kept three days after it ends. |
 | `27-013` A moved or cancelled event tells those going | P2 | Done | The owner, 2026-10-20. Migration `20261020140000_family_event_changes.sql` (live): the database records an event's start moving or its cancellation, with who did it, in the same statement (trigger, however it was changed). A notice per change goes to the event's owner and those invited who have not declined, never the person who made it, never anyone off the event; only while the event is ahead and the change still stands. |
 | `27-014` Weather that changes a plan tells the person it affects | P2 | Done | The owner, 2026-10-20. `weatherNotices`: only where Weather is on (`householdWeather`: provider, area, plan) — rain likely while an outing is on (owner), or rain that makes outdoor washing miss its deadline (whoever holds `laundry.ready`); rounded to ten per cent so a nudge is no news; never a forecast readout. Runs with the reminder pass. |

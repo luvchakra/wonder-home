@@ -236,6 +236,7 @@ const FALLBACK_LINKS: Record<string, { href: string; label: TranslationKey }> = 
   // A birthday or special day: the member's own date, with no event behind it.
   family_event: { href: "/calendar", label: "notifications.link.calendar" },
   school_day: { href: "/school", label: "notifications.link.school" },
+  home_asset: { href: "/household/home", label: "notifications.link.home" },
   grocery_list: { href: "/groceries", label: "notifications.link.groceries" },
   health_appointment: { href: "/health", label: "notifications.link.health" },
   health_routine: { href: "/health", label: "notifications.link.health" },

@@ -21,8 +21,7 @@ No migration, and no stored data is changed.
 - A private local Supabase with every migration applied and bills shaped like the live ones, run pass by pass over several days: birthday and anniversary delivered at 8:00 AM, a weekly class each week except a cancelled one, and one bill reminder on the first day rather than a flood.
 
 ## Open
-- Groceries, pet care, appliance service and cover, and health rechecks still have nothing that makes a reminder. Next PR.
+- Groceries, pet care, appliances, rechecks and WhatsApp: see `2026-12-24-promised-reminders.md`.
 - "Take pills every day" said to HomeTalk still makes one reminder.
-- WhatsApp refused all 87 reminders sent through it. Next PR.
 
 Code: `packages/core/src/notifications/{sources,plan,policies,reconcile}.ts`, `packages/core/src/family/repository.ts`.
