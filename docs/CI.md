@@ -65,7 +65,7 @@ Details, budgets and how to add to them: `docs/performance-budgets.md`.
 ## Nightly E2E (`e2e-nightly.yml`)
 
 1. **Its own database** (`scripts/e2e-local-supabase.sh`, since 2026-12-24). The Supabase CLI starts Postgres, Auth, PostgREST and Storage in Docker on the runner, applies every file in `supabase/migrations`, and the run uses it alone; it is gone when the job ends. Settings are in `e2e/local-supabase/config.toml` (kept out of `supabase/` so nothing mistakes it for a hosted project's). Starting it takes about a minute.
-   - Why: on the shared `wonderhome-test` project (Free plan, smallest compute, shared CPU) sign-ins and saves stalled on 19, 20 and 22 December with no code change, a Supabase 504 among them (`docs/progress/2026-12-24-nightly-own-database.md`).
+   - Why: on the shared `wonderhome-test` project (Free plan, smallest compute) sign-ins and saves stalled on 19, 20 and 22 December with no code change, a Supabase 504 among them. Its machine spends a run waiting for its disk, not its processor (`docs/progress/2026-12-24-nightly-own-database.md`).
    - Every night starts from the same empty database, so nothing left over from an earlier run can change one, and nothing needs cleaning up.
    - Specs still name their accounts on `@e2e.wonderhome-test.internal` and reset any shared setting they change.
 2. **Plan** (`scripts/e2e-plan.mjs`). The planner splits the suite into parts by **measured time**, not file count:

@@ -11,11 +11,9 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
-<<<<<<< Updated upstream
 | 2026-12-24 | [Crash alerts for the live app](2026-12-24-crash-alerts.md) |
-=======
+| 2026-12-24 | [Full download: one table's check, not all 200](2026-12-24-full-download-check.md) |
 | 2026-12-24 | [The nightly E2E suite gets its own database](2026-12-24-nightly-own-database.md) |
->>>>>>> Stashed changes
 | 2026-12-24 | [HomeTalk answers sooner: the answer starts early and appears as it is written](2026-12-24-hometalk-speed.md) |
 | 2026-12-24 | [Events months away, "And Paati?", and private events in HomeTalk](2026-12-24-far-off-events-and-private-ones.md) |
 | 2026-12-24 | [Wrong readings in HomeTalk and HomeSend, from a live-model run](2026-12-24-live-model-readings.md) |
