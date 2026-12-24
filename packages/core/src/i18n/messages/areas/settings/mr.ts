@@ -402,13 +402,47 @@ export const settingsMr: AreaCatalog<typeof settingsEn> = {
     "तुम्ही सांगताच काहीही काढले जात नाही. तुम्हाला विचार बदलण्यासाठी {count} दिवस मिळतो, आणि त्या काळात कधीही तुम्ही ते थांबवू शकता.",
   "settingsPage.privacy.delete.grace#other":
     "तुम्ही सांगताच काहीही काढले जात नाही. तुम्हाला विचार बदलण्यासाठी {count} दिवस मिळतात, आणि त्या काळात कधीही तुम्ही ते थांबवू शकता.",
-  "settingsPage.privacy.delete.shared":
-    "घराने मिळून जे ठरवले — प्लेबुक, नियम, जे भरले गेले — ते राहते, कारण ते इथे राहणाऱ्या सर्वांचे आहे. जे तुमचे आहे ते जाते.",
+  "settingsPage.privacy.delete.goes":
+    "काय जाते: तुमचे नाव, फोटो आणि वाढदिवस, तुमचा फोन आणि ईमेल, तुमच्या आरोग्याच्या नोंदी आणि फाइल्स, HomeTalk सोबतची तुमची संभाषणे, तुम्ही लिहिलेले चॅट संदेश, तुमच्या शाळा, उपक्रम आणि ठिकाणांच्या नोंदी, तुमची स्मरणपत्रे, आणि तुम्ही HomeSend ला पाठवलेले सर्व. तुम्ही दुसऱ्या घरात नसाल तर तुमचे साइन-इनही जाते.",
+  "settingsPage.privacy.delete.stays":
+    "काय राहते, कारण ते इथे राहणाऱ्या सर्वांचे आहे: प्लेबुक आणि नियम, सामायिक योजना आणि याद्या, आणि बिले व जे भरले गेले, बिलाच्या स्वतःच्या कागदपत्रासह. या सर्वांवरून तुमचे नाव निघते, पण इतरांनी लिहिलेल्या शब्दांत, जसे एखादी नोंद किंवा कार्यक्रमाचे नाव, तुमचा उल्लेख राहू शकतो. तुम्ही हे मागितले होते हे क्रियाकलाप नोंदीत राहते.",
   "settingsPage.privacy.delete.dueOn": "तुमचा डेटा {date} रोजी काढला जाणार आहे.",
   "settingsPage.privacy.delete.due": "तुमचा डेटा काढला जाणार आहे.",
   "settingsPage.privacy.delete.canStop": "तोपर्यंत तुम्ही हे थांबवू शकता, आणि काहीही काढले गेलेले नसेल.",
   "settingsPage.privacy.delete.owner":
-    "तुम्ही या घराचे मालक आहात. तुमचा डेटा काढल्यास घर चालवायला कोणी उरणार नाही, म्हणून आधी ही भूमिका दुसऱ्या प्रौढाकडे सोपवा — मग हा पर्याय इथे असेल.",
+    "तुम्ही या घराचे मालक आहात, म्हणून आधी वर मालकी सोपवा. मग तुम्ही इथे याची विनंती करू शकता.",
+  "settingsPage.privacy.delete.ownerAlone":
+    "कोणी जबाबदारी घेईपर्यंत, घरातील सर्व काही पुसण्याचा मार्ग म्हणजे घर रीसेट. तुमची स्वतःची प्रोफाइल आणि साइन-इन राहतात.",
+  "settingsPage.privacy.delete.resetLink":
+    "घर रीसेट वर जा",
+  "settingsPage.privacy.ownership.title":
+    "मालकी सोपवा",
+  "settingsPage.privacy.ownership.body":
+    "मालक नेहमी ॲडमिन राहतो, आणि फक्त तोच घर रीसेट करू शकतो. तुम्ही निवडलेली व्यक्ती लगेच मालक होते आणि तुम्ही ॲडमिन राहता. त्यानंतर फक्त तीच व्यक्ती ती परत सोपवू शकते.",
+  "settingsPage.privacy.ownership.who":
+    "नवीन मालक",
+  "settingsPage.privacy.ownership.choose":
+    "कोणाला तरी निवडा",
+  "settingsPage.privacy.ownership.submit":
+    "यांना मालक करा",
+  "settingsPage.privacy.ownership.submitting":
+    "सोपवत आहे…",
+  "settingsPage.privacy.ownership.none":
+    "अजून कोणी जबाबदारी घेऊ शकत नाही. त्यासाठी या घरातील दुसरी प्रौढ व्यक्ती हवी, जी स्वतः WonderHome मध्ये साइन इन करते आणि जिचा स्वतःचा डेटा काढला जात नाही.",
+  "settingsPage.privacy.ownership.invite":
+    "प्रौढ व्यक्तीला आमंत्रित करा",
+  "settingsPage.privacy.ownership.done":
+    "झाले. मालकी सोपवली गेली आहे, आणि तुम्ही ॲडमिन राहता.",
+  "settingsPage.privacy.ownership.error.reauth":
+    "आधी Google ने पुष्टी करा, मग दहा मिनिटांत सोपवा. काहीही बदलले नाही.",
+  "settingsPage.privacy.ownership.error.not_owner":
+    "फक्त घराचे मालक ती सोपवू शकतात. काहीही बदलले नाही.",
+  "settingsPage.privacy.ownership.error.not_eligible":
+    "ही व्यक्ती आत्ता जबाबदारी घेऊ शकत नाही. काहीही बदलले नाही.",
+  "settingsPage.privacy.ownership.error.not_available":
+    "सोपवणे अजून उपलब्ध नाही. काहीही बदलले नाही.",
+  "settingsPage.privacy.ownership.error.failed":
+    "हे झाले नाही, त्यामुळे काहीही बदलले नाही. कृपया पुन्हा प्रयत्न करा.",
   "settingsPage.privacy.delete.understand": "मला समजते की यामुळे उलटी गणती सुरू होते, आणि ती संपल्यावर माझा डेटा निघून जाईल.",
   "settingsPage.privacy.delete.submit": "माझा डेटा काढून टाकण्याची विनंती करा",
   "settingsPage.privacy.delete.recording": "नोंद होत आहे…",

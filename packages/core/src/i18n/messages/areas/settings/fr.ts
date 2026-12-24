@@ -405,13 +405,47 @@ export const settingsFr: AreaCatalog<typeof settingsEn> = {
     "Rien n’est supprimé au moment où vous le demandez. Vous avez {count} jour pour changer d’avis, et vous pouvez tout annuler à tout moment pendant ce délai.",
   "settingsPage.privacy.delete.grace#other":
     "Rien n’est supprimé au moment où vous le demandez. Vous avez {count} jours pour changer d’avis, et vous pouvez tout annuler à tout moment pendant ce délai.",
-  "settingsPage.privacy.delete.shared":
-    "Ce que le foyer a convenu ensemble (le guide, les règles, ce qui a été payé) reste, car cela appartient à tous ceux qui vivent ici. Ce qui est à vous s’en va.",
+  "settingsPage.privacy.delete.goes":
+    "Ce qui s’en va : votre nom, votre photo et votre anniversaire, votre téléphone et votre e-mail, vos dossiers et fichiers de santé, vos conversations avec HomeTalk, les messages de discussion que vous avez écrits, les informations sur votre école, vos activités et vos lieux, vos rappels et ce que vous avez envoyé à HomeSend. Votre compte de connexion aussi, sauf si vous appartenez à un autre foyer.",
+  "settingsPage.privacy.delete.stays":
+    "Ce qui reste, car cela appartient à tous ceux qui vivent ici : le guide et les règles, les projets et listes partagés, ainsi que les factures et ce qui a été payé, avec le document de chaque facture. Votre nom en est retiré, mais ce que d’autres ont écrit, comme une note ou le titre d’un événement, peut encore vous mentionner. Le journal d’activité garde la trace de votre demande.",
   "settingsPage.privacy.delete.dueOn": "La suppression de vos données est prévue le {date}.",
   "settingsPage.privacy.delete.due": "La suppression de vos données est prévue.",
   "settingsPage.privacy.delete.canStop": "Vous pouvez l’arrêter d’ici là, et rien n’aura été supprimé.",
   "settingsPage.privacy.delete.owner":
-    "Vous êtes le propriétaire de ce foyer. Supprimer vos données laisserait le foyer sans personne pour le gérer : confiez d’abord ce rôle à un autre adulte, et cette option apparaîtra ici.",
+    "Vous êtes le propriétaire de ce foyer : transmettez d’abord la propriété ci-dessus. Vous pourrez ensuite faire cette demande ici.",
+  "settingsPage.privacy.delete.ownerAlone":
+    "Tant que personne ne peut prendre le relais, Réinitialiser le foyer permet d’effacer tout ce que le foyer contient. Votre profil et votre compte de connexion restent.",
+  "settingsPage.privacy.delete.resetLink":
+    "Aller à Réinitialiser le foyer",
+  "settingsPage.privacy.ownership.title":
+    "Transmettre la propriété",
+  "settingsPage.privacy.ownership.body":
+    "Le propriétaire reste toujours administrateur et lui seul peut réinitialiser le foyer. La personne choisie devient propriétaire immédiatement et vous restez administrateur. Ensuite, elle seule peut vous la rendre.",
+  "settingsPage.privacy.ownership.who":
+    "Nouveau propriétaire",
+  "settingsPage.privacy.ownership.choose":
+    "Choisir une personne",
+  "settingsPage.privacy.ownership.submit":
+    "En faire le propriétaire",
+  "settingsPage.privacy.ownership.submitting":
+    "Transmission…",
+  "settingsPage.privacy.ownership.none":
+    "Personne ne peut encore prendre le relais. Il faut un autre adulte de ce foyer qui se connecte lui-même à WonderHome et dont les données ne sont pas en cours de suppression.",
+  "settingsPage.privacy.ownership.invite":
+    "Inviter un adulte",
+  "settingsPage.privacy.ownership.done":
+    "C’est fait. La propriété est transmise et vous restez administrateur.",
+  "settingsPage.privacy.ownership.error.reauth":
+    "Confirmez d’abord avec Google, puis transmettez dans les dix minutes. Rien n’a été modifié.",
+  "settingsPage.privacy.ownership.error.not_owner":
+    "Seul le propriétaire du foyer peut le transmettre. Rien n’a été modifié.",
+  "settingsPage.privacy.ownership.error.not_eligible":
+    "Cette personne ne peut pas prendre le relais pour le moment. Rien n’a été modifié.",
+  "settingsPage.privacy.ownership.error.not_available":
+    "La transmission n’est pas encore disponible. Rien n’a été modifié.",
+  "settingsPage.privacy.ownership.error.failed":
+    "Cela n’a pas abouti, donc rien n’a été modifié. Veuillez réessayer.",
   "settingsPage.privacy.delete.understand": "Je comprends que cela lance un compte à rebours et qu’à son terme, mes données auront disparu.",
   "settingsPage.privacy.delete.submit": "Demander la suppression de mes données",
   "settingsPage.privacy.delete.recording": "Enregistrement…",

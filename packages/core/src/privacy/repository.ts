@@ -172,9 +172,8 @@ async function readSection(
  *
  * The household's owner is refused. They own the tenant itself, and deleting
  * them would leave a home nobody administers, with children and helpers
- * still in it — ownership hands over first, which is a different action with
- * different consequences and deserves its own flow rather than being
- * smuggled in behind this one.
+ * still in it — ownership hands over first, which is its own action
+ * (`household/ownership.ts`), on the same screen.
  */
 export async function requestDeletion(
   supabase: SupabaseClient,
@@ -188,7 +187,7 @@ export async function requestDeletion(
   if (input.isHead) {
     throw new ApiError(
       "unprocessable",
-      `You are this household's owner, so deleting your data would leave the household without anyone to run it. Hand that role to another adult first, then come back.`,
+      `You are this household's owner, so deleting your data would leave the household without anyone to run it. Hand over ownership to another adult first, just above, then come back.`,
     );
   }
 

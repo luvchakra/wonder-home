@@ -35,6 +35,6 @@ Every line above is something the software does today. When one stops being true
 | Photos are private | The `avatars` bucket is private; signed links last an hour (`identity/households.ts`) |
 | Not used to train AI | `/legal`; there is no setting that changes it |
 | What reaches Google Maps | `places/google.ts`: the typed search, the household's region and language, and the home's point only for a school search |
-| Correct, download, delete | Settings; `privacy/export.ts`, `privacy/fulfill-deletion.ts` |
+| Correct, download, delete | Settings; `privacy/export.ts`, `privacy/fulfill-deletion.ts`, `privacy/member-deletion.json`; `scripts/test-member-deletion-rls.mjs` |
 
 **Not claimed:** compliance with or certification under any law or standard. That needs a legal review and, where it applies, an audit, which are a person's decisions.

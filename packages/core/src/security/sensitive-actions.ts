@@ -64,6 +64,11 @@ export const SENSITIVE_ACTIONS: readonly SensitiveAction[] = [
     recordedIn: "apps/web/app/api/v1/households/[householdId]/export/full/route.ts",
   },
   {
+    event: "household.ownership_transferred",
+    because: "The one person who can reset the home, and who can never be removed from it, changed.",
+    recordedIn: "supabase/migrations/20261224153017_member_deletion_and_ownership.sql",
+  },
+  {
     event: "household.created",
     because: "The beginning of everything else in the trail.",
     recordedIn: "supabase/migrations/20260917005443_identity_rls_and_creation.sql",
@@ -240,8 +245,8 @@ export const SENSITIVE_ACTIONS: readonly SensitiveAction[] = [
   },
   {
     event: "privacy.deletion_fulfilled",
-    because: "The moment the grace window ends and a member's data is actually scrubbed — the thing the earlier clock was counting down to.",
-    recordedIn: "packages/core/src/privacy/fulfill-deletion.ts",
+    because: "The moment the grace window ends and a member's data is actually deleted — the thing the earlier clock was counting down to.",
+    recordedIn: "supabase/migrations/20261224153017_member_deletion_and_ownership.sql",
   },
   {
     event: "privacy.request_refused",
@@ -795,6 +800,8 @@ export function describeAuditEvent(
       return { title: "Files from before the reset were removed", detail: typeof metadata.files_left === "number" && metadata.files_left > 0 ? `${metadata.files_left} could not be removed` : null };
     case "household.exported":
       return { title: "The owner downloaded all of the home's data", detail: null };
+    case "household.ownership_transferred":
+      return { title: "The home was handed over to a new owner", detail: null };
     case "member.added":
       return { title: "Somebody joined the household", detail: stringOr(metadata.role, null) };
     case "member.removed":
@@ -874,7 +881,7 @@ export function describeAuditEvent(
     case "privacy.deletion_cancelled":
       return { title: "A deletion was called off", detail: null };
     case "privacy.deletion_fulfilled":
-      return { title: "A deletion request was fulfilled", detail: "The member's personal details were removed." };
+      return { title: "A deletion request was fulfilled", detail: "What was theirs was deleted. What the household shares stayed." };
     case "privacy.request_refused":
       return { title: "A privacy request was refused", detail: null };
     case "developer_key.created":

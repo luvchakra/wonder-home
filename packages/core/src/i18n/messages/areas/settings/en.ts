@@ -413,13 +413,47 @@ export const settingsEn = {
     "Nothing is deleted the moment you ask. You get {count} day to change your mind, and you can call it off at any point in it.",
   "settingsPage.privacy.delete.grace#other":
     "Nothing is deleted the moment you ask. You get {count} days to change your mind, and you can call it off at any point in them.",
-  "settingsPage.privacy.delete.shared":
-    "What the household agreed together — the playbook, the rules, what was paid — stays, because it belongs to everyone who lives here. What is yours goes.",
+  "settingsPage.privacy.delete.goes":
+    "What goes: your name, photo and birthday, your phone and email, your health records and files, your conversations with HomeTalk, the chat messages you wrote, records about your school, activities and places, your reminders, and what you sent to HomeSend. Your sign-in goes too, unless you belong to another home.",
+  "settingsPage.privacy.delete.stays":
+    "What stays, because it belongs to everyone who lives here: the playbook and rules, shared plans and lists, and bills and what was paid, with a bill’s own document. Your name comes off all of it, but words other people wrote, such as a note or an event’s title, can still mention you. The activity log keeps that you asked for this.",
   "settingsPage.privacy.delete.dueOn": "Your data is due to be deleted on {date}.",
   "settingsPage.privacy.delete.due": "Your data is due to be deleted.",
   "settingsPage.privacy.delete.canStop": "You can stop this until then, and nothing will have been removed.",
   "settingsPage.privacy.delete.owner":
-    "You are this household’s owner. Deleting your data would leave the household without anyone to run it, so hand that role to another adult first — then this will be here.",
+    "You are this household’s owner, so hand over ownership above first. Then you can ask for this here.",
+  "settingsPage.privacy.delete.ownerAlone":
+    "Until someone can take over, Reset home is the way to clear everything the home holds. Your own profile and sign-in stay.",
+  "settingsPage.privacy.delete.resetLink":
+    "Go to Reset home",
+  "settingsPage.privacy.ownership.title":
+    "Hand over ownership",
+  "settingsPage.privacy.ownership.body":
+    "The owner always stays an Admin, and is the only one who can reset the home. The person you choose becomes the owner straight away and you stay an Admin. After that, only they can hand it back.",
+  "settingsPage.privacy.ownership.who":
+    "New owner",
+  "settingsPage.privacy.ownership.choose":
+    "Choose someone",
+  "settingsPage.privacy.ownership.submit":
+    "Make them the owner",
+  "settingsPage.privacy.ownership.submitting":
+    "Handing over…",
+  "settingsPage.privacy.ownership.none":
+    "Nobody can take over yet. It needs to be another adult in this home who signs in to WonderHome themselves and isn’t having their own data deleted.",
+  "settingsPage.privacy.ownership.invite":
+    "Invite an adult",
+  "settingsPage.privacy.ownership.done":
+    "Done. Ownership has been handed over, and you stay an Admin.",
+  "settingsPage.privacy.ownership.error.reauth":
+    "Confirm with Google first, then hand over within ten minutes. Nothing was changed.",
+  "settingsPage.privacy.ownership.error.not_owner":
+    "Only the home’s owner can hand it over. Nothing was changed.",
+  "settingsPage.privacy.ownership.error.not_eligible":
+    "That person can’t take over right now. Nothing was changed.",
+  "settingsPage.privacy.ownership.error.not_available":
+    "Handing over isn’t available yet. Nothing was changed.",
+  "settingsPage.privacy.ownership.error.failed":
+    "That didn’t go through, so nothing was changed. Please try again.",
   "settingsPage.privacy.delete.understand": "I understand this starts a countdown, and that when it runs out my data is gone.",
   "settingsPage.privacy.delete.submit": "Ask for my data to be deleted",
   "settingsPage.privacy.delete.recording": "Recording…",

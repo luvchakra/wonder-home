@@ -388,11 +388,47 @@ export const settingsZh: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.section.delete": "删除你的数据",
   "settingsPage.privacy.delete.grace#one": "提出请求时不会立即删除任何内容。你有 {count} 天时间改变主意，期间随时可以取消。",
   "settingsPage.privacy.delete.grace#other": "提出请求时不会立即删除任何内容。你有 {count} 天时间改变主意，期间随时可以取消。",
-  "settingsPage.privacy.delete.shared": "全家共同约定的内容——家庭手册、规则、已付款项——会保留，因为它属于住在这里的每个人。属于你的内容会被删除。",
+  "settingsPage.privacy.delete.goes":
+    "会删除的内容：你的姓名、照片和生日，你的电话和邮箱，你的健康记录和文件，你与 HomeTalk 的对话，你写的聊天消息，关于你的学校、活动和地点的记录，你的提醒，以及你发给 HomeSend 的内容。除非你还属于另一个家庭，否则你的登录账号也会删除。",
+  "settingsPage.privacy.delete.stays":
+    "会保留的内容，因为它们属于住在这里的每个人：家庭手册和规则、共享的计划和清单，以及账单和已付款项（包括账单本身的文件）。你的名字会从中移除，但别人写的文字，比如便条或活动标题，仍可能提到你。活动日志会保留你提出过此申请的记录。",
   "settingsPage.privacy.delete.dueOn": "你的数据计划于 {date} 删除。",
   "settingsPage.privacy.delete.due": "你的数据已计划删除。",
   "settingsPage.privacy.delete.canStop": "在此之前你都可以停止，届时不会有任何内容被删除。",
-  "settingsPage.privacy.delete.owner": "你是这个家的所有者。删除你的数据会让这个家无人管理，所以请先把这个角色交给另一位成年人——之后这里才会出现此选项。",
+  "settingsPage.privacy.delete.owner":
+    "你是这个家的所有者，请先在上方移交所有权，然后就可以在这里申请。",
+  "settingsPage.privacy.delete.ownerAlone":
+    "在有人能接手之前，可以用“重置家庭”清除这个家保存的所有内容。你自己的个人资料和登录账号会保留。",
+  "settingsPage.privacy.delete.resetLink":
+    "前往重置家庭",
+  "settingsPage.privacy.ownership.title":
+    "移交所有权",
+  "settingsPage.privacy.ownership.body":
+    "所有者始终是管理员，也是唯一能重置家庭的人。你选择的人会立即成为所有者，你仍是管理员。之后只有对方才能把所有权交还给你。",
+  "settingsPage.privacy.ownership.who":
+    "新所有者",
+  "settingsPage.privacy.ownership.choose":
+    "选择一个人",
+  "settingsPage.privacy.ownership.submit":
+    "设为所有者",
+  "settingsPage.privacy.ownership.submitting":
+    "正在移交…",
+  "settingsPage.privacy.ownership.none":
+    "目前还没有人可以接手。需要是这个家里另一位自己登录 WonderHome 的成年人，并且其数据没有正在等待删除。",
+  "settingsPage.privacy.ownership.invite":
+    "邀请一位成年人",
+  "settingsPage.privacy.ownership.done":
+    "完成。所有权已移交，你仍是管理员。",
+  "settingsPage.privacy.ownership.error.reauth":
+    "请先使用 Google 确认，然后在十分钟内移交。没有任何更改。",
+  "settingsPage.privacy.ownership.error.not_owner":
+    "只有家庭所有者才能移交。没有任何更改。",
+  "settingsPage.privacy.ownership.error.not_eligible":
+    "这个人目前无法接手。没有任何更改。",
+  "settingsPage.privacy.ownership.error.not_available":
+    "移交功能尚未开放。没有任何更改。",
+  "settingsPage.privacy.ownership.error.failed":
+    "移交未完成，因此没有任何更改。请重试。",
   "settingsPage.privacy.delete.understand": "我明白这会开始倒计时，倒计时结束后我的数据将被删除。",
   "settingsPage.privacy.delete.submit": "申请删除我的数据",
   "settingsPage.privacy.delete.recording": "正在记录…",

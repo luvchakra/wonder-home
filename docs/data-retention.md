@@ -32,7 +32,9 @@ WonderHome **already has a retention system** (story 15-007):
 - `packages/core/src/privacy/purge.ts` — `purgeExpired()` genuinely (hard-)
   deletes rows past their keeping, for the classes in `PURGE_TARGETS`.
 - `packages/core/src/privacy/fulfill-deletion.ts` — a matured deletion request
-  (a member who left) acts on its own 30-day grace window.
+  acts on its own 30-day grace window. `public.fulfill_member_deletion` removes
+  what is the person's in one transaction; what goes, what is only unassigned
+  and what stays, with the reason, is `privacy/member-deletion.json`.
 - `apps/web/app/api/v1/platform/retention/route.ts` — the nightly platform
   sweep (Vercel Cron, `Bearer $CRON_SECRET`) that runs all of the above across
   every household.

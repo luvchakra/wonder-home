@@ -163,6 +163,7 @@ export const SETTINGS_REGISTRY: RegistryEntry[] = [
   e("privacy", "profile", "settingsHome.privacy.title", "/settings/privacy", "everyone", { kw: true }),
   e("privacy-retention", "privacy", "settingsPage.privacy.section.retention", "/settings/privacy#retention", "everyone", { kw: true }),
   e("privacy-export", "privacy", "settingsPage.privacy.section.export", "/settings/privacy#export", "everyone", { kw: true }),
+  e("privacy-ownership", "privacy", "settingsPage.privacy.ownership.title", "/settings/privacy#ownership", "owner", { kw: true }),
   e("privacy-delete", "privacy", "settingsPage.privacy.section.delete", "/settings/privacy#delete", "everyone", { kw: true }),
   e("location", "privacy", "location.title", "/settings/location", "everyone", { kw: true }),
   e("location-sharing", "location", "location.turnOn", "/settings/location#sharing", "nonChild", { kw: true }),

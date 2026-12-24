@@ -402,13 +402,47 @@ export const settingsHi: AreaCatalog<typeof settingsEn> = {
     "आपके कहते ही कुछ नहीं हटाया जाता। आपको मन बदलने के लिए {count} दिन मिलता है, और आप उसके दौरान कभी भी इसे रोक सकते हैं।",
   "settingsPage.privacy.delete.grace#other":
     "आपके कहते ही कुछ नहीं हटाया जाता। आपको मन बदलने के लिए {count} दिन मिलते हैं, और आप उनके दौरान कभी भी इसे रोक सकते हैं।",
-  "settingsPage.privacy.delete.shared":
-    "घर ने मिलकर जो तय किया — प्लेबुक, नियम, जो भुगतान हुआ — वह रहता है, क्योंकि वह यहाँ रहने वाले सभी का है। जो आपका है, वह हटता है।",
+  "settingsPage.privacy.delete.goes":
+    "क्या हटता है: आपका नाम, फ़ोटो और जन्मदिन, आपका फ़ोन और ईमेल, आपके स्वास्थ्य रिकॉर्ड और फ़ाइलें, HomeTalk से आपकी बातचीत, आपके लिखे चैट संदेश, आपके स्कूल, गतिविधियों और जगहों के रिकॉर्ड, आपके रिमाइंडर, और जो आपने HomeSend को भेजा। आपका साइन-इन भी हटता है, जब तक आप किसी और घर के सदस्य न हों।",
+  "settingsPage.privacy.delete.stays":
+    "क्या रहता है, क्योंकि वह यहाँ रहने वाले सभी का है: प्लेबुक और नियम, साझा योजनाएँ और सूचियाँ, और बिल व जो भुगतान हुआ, बिल के अपने दस्तावेज़ के साथ। इन सबसे आपका नाम हट जाता है, लेकिन दूसरों के लिखे शब्दों में, जैसे किसी नोट या कार्यक्रम के नाम में, आपका ज़िक्र रह सकता है। गतिविधि लॉग में यह रहता है कि आपने यह माँगा था।",
   "settingsPage.privacy.delete.dueOn": "आपका डेटा {date} को हटाया जाना तय है।",
   "settingsPage.privacy.delete.due": "आपका डेटा हटाया जाना तय है।",
   "settingsPage.privacy.delete.canStop": "तब तक आप इसे रोक सकते हैं, और कुछ भी हटाया नहीं गया होगा।",
   "settingsPage.privacy.delete.owner":
-    "आप इस घर के मालिक हैं। अपना डेटा हटाने से घर को चलाने वाला कोई नहीं रहेगा, इसलिए पहले यह भूमिका किसी दूसरे वयस्क को सौंपें — फिर यह विकल्प यहाँ होगा।",
+    "आप इस घर के मालिक हैं, इसलिए पहले ऊपर मालिकाना हक सौंपें। फिर आप यहाँ इसके लिए कह सकते हैं।",
+  "settingsPage.privacy.delete.ownerAlone":
+    "जब तक कोई यह ज़िम्मेदारी नहीं ले सकता, घर की हर चीज़ मिटाने का तरीका घर रीसेट है। आपकी अपनी प्रोफ़ाइल और साइन-इन रहते हैं।",
+  "settingsPage.privacy.delete.resetLink":
+    "घर रीसेट पर जाएँ",
+  "settingsPage.privacy.ownership.title":
+    "मालिकाना हक सौंपें",
+  "settingsPage.privacy.ownership.body":
+    "मालिक हमेशा एडमिन रहता है, और सिर्फ़ वही घर को रीसेट कर सकता है। आप जिसे चुनेंगे वह तुरंत मालिक बन जाएगा और आप एडमिन बने रहेंगे। उसके बाद सिर्फ़ वही इसे वापस सौंप सकता है।",
+  "settingsPage.privacy.ownership.who":
+    "नया मालिक",
+  "settingsPage.privacy.ownership.choose":
+    "किसी को चुनें",
+  "settingsPage.privacy.ownership.submit":
+    "इन्हें मालिक बनाएँ",
+  "settingsPage.privacy.ownership.submitting":
+    "सौंपा जा रहा है…",
+  "settingsPage.privacy.ownership.none":
+    "अभी कोई यह ज़िम्मेदारी नहीं ले सकता। इसके लिए इस घर का कोई दूसरा वयस्क चाहिए जो खुद WonderHome में साइन इन करता हो और जिसका अपना डेटा हटाया न जा रहा हो।",
+  "settingsPage.privacy.ownership.invite":
+    "किसी वयस्क को बुलाएँ",
+  "settingsPage.privacy.ownership.done":
+    "हो गया। मालिकाना हक सौंप दिया गया है, और आप एडमिन बने रहेंगे।",
+  "settingsPage.privacy.ownership.error.reauth":
+    "पहले Google से पुष्टि करें, फिर दस मिनट के अंदर सौंपें। कुछ भी बदला नहीं गया।",
+  "settingsPage.privacy.ownership.error.not_owner":
+    "सिर्फ़ घर का मालिक इसे सौंप सकता है। कुछ भी बदला नहीं गया।",
+  "settingsPage.privacy.ownership.error.not_eligible":
+    "यह व्यक्ति अभी ज़िम्मेदारी नहीं ले सकता। कुछ भी बदला नहीं गया।",
+  "settingsPage.privacy.ownership.error.not_available":
+    "सौंपना अभी उपलब्ध नहीं है। कुछ भी बदला नहीं गया।",
+  "settingsPage.privacy.ownership.error.failed":
+    "यह नहीं हो पाया, इसलिए कुछ भी बदला नहीं गया। कृपया फिर कोशिश करें।",
   "settingsPage.privacy.delete.understand": "मैं समझता/समझती हूँ कि इससे उलटी गिनती शुरू होती है, और उसके खत्म होने पर मेरा डेटा चला जाएगा।",
   "settingsPage.privacy.delete.submit": "मेरा डेटा हटाने के लिए कहें",
   "settingsPage.privacy.delete.recording": "दर्ज हो रहा है…",

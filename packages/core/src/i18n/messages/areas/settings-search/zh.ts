@@ -99,6 +99,7 @@ export const settingsSearchZh: AreaCatalog<typeof settingsSearchEn> = {
   "settingsSearch.kw.privacy": "安全, 密码, 登录, 数据",
   "settingsSearch.kw.privacy-retention": "保留, 清理, 删除旧的, 多久",
   "settingsSearch.kw.privacy-export": "下载, 我的数据副本, 导出",
+  "settingsSearch.kw.privacy-ownership": "更换所有者, 新所有者, 转让所有权, 离开家庭",
   "settingsSearch.kw.privacy-delete": "删除账户, 清除, 删除我的数据, 注销账户",
   "settingsSearch.kw.location": "gps, 我在哪, 共享位置, 地图",
   "settingsSearch.kw.location-sharing": "共享我的位置, 停止共享, gps",

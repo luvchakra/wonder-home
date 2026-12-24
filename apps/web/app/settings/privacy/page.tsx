@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Clock, Download, ShieldCheck, Trash2 } from "lucide-react";
+import { Clock, Crown, Download, ShieldCheck, Trash2 } from "lucide-react";
 
 import { loadDataUse } from "@wonderhome/core/ai/privacy-repository";
 import { hasHealthContent } from "@wonderhome/core/household/full-export";
-import { mayDownloadOwnData } from "@wonderhome/core/household/reset-policy";
+import { ownerCandidates } from "@wonderhome/core/household/ownership";
+import { isHouseholdOwner, mayDownloadOwnData } from "@wonderhome/core/household/reset-policy";
 import { buildPersonalView } from "@wonderhome/core/identity/views";
 import { listPrivacyRequests } from "@wonderhome/core/privacy/repository";
 import { DELETION_GRACE_DAYS } from "@wonderhome/core/privacy/retention";
@@ -11,6 +12,7 @@ import { loadRetentionWindow } from "@wonderhome/core/privacy/retention-window-r
 import { latestVerification } from "@wonderhome/core/security/step-up-repository";
 import { checkStepUp } from "@wonderhome/core/security/step-up";
 import { AppShell } from "@wonderhome/core/shell/app-shell";
+import { Alert } from "@wonderhome/core/ui/alert";
 import { Card } from "@wonderhome/core/ui/card";
 import { IconTile } from "@wonderhome/core/ui/icon-tile";
 import { Badge } from "@wonderhome/core/ui/pill";
@@ -20,16 +22,18 @@ import { SectionHeader } from "@wonderhome/core/ui/section-header";
 import {
   cancelDeletionAction,
   confirmItIsYouAction,
+  handOverOwnershipAction,
   requestDeletionAction,
 } from "../../(auth)/privacy-actions";
 import {
   CancelDeletionForm,
   ConfirmItIsYouForm,
   DeletionForm,
+  OwnershipForm,
 } from "../../_components/privacy-forms";
 import { staffStepUp } from "../../_lib/platform-step-up";
-import { downloadLabels } from "../reset-home/labels";
-import { DownloadFullData } from "../reset-home/reset-forms";
+import { downloadLabels, stepUpLabels } from "../reset-home/labels";
+import { DownloadFullData, GoogleConfirm } from "../reset-home/reset-forms";
 import { RetentionWindowPicker } from "../../_components/retention-window-picker";
 import { formatDate, requireSession } from "../../_lib/session";
 import { OpenOnHash } from "../../_components/open-on-hash";
@@ -38,6 +42,7 @@ import {
   confirmItIsYouLabels,
   dataUseLines,
   deletionFormLabels,
+  ownershipFormLabels,
   retentionRows,
   retentionWindowLabels,
 } from "../../_lib/settings-labels";
@@ -57,8 +62,8 @@ export const dynamic = "force-dynamic";
  * the two irreversible actions are gated on a step-up this page checks rather
  * than assumes.
  */
-export default async function PrivacyCentrePage() {
-  const session = await requireSession("/settings/privacy");
+export default async function PrivacyCentrePage({ searchParams }: { searchParams: Promise<{ handedOver?: string }> }) {
+  const [session, { handedOver }] = await Promise.all([requireSession("/settings/privacy"), searchParams]);
   const { supabase, membership, viewer, secondary } = session;
   const householdId = membership.household.id;
   const timezone = membership.household.timezone;
@@ -67,20 +72,22 @@ export default async function PrivacyCentrePage() {
 
   // "Download my data" (owner, 2026-11-20: everyone downloads): every adult and helper, never a child.
   const downloadDecision = mayDownloadOwnData(membership, "app");
-  const [dataUse, requests, deletionProof, retentionWindow, stepUp, healthPresent] = await Promise.all([
+  const isOwner = isHouseholdOwner(membership);
+  const [dataUse, requests, deletionProof, retentionWindow, stepUp, healthPresent, candidates] = await Promise.all([
     loadDataUse(supabase, householdId),
     listPrivacyRequests(supabase, householdId).catch(() => []),
     latestVerification(supabase, membership.memberId, "deletion"),
     loadRetentionWindow(supabase, householdId),
-    downloadDecision.ok ? staffStepUp() : Promise.resolve(null),
+    staffStepUp(),
     downloadDecision.ok ? hasHealthContent(supabase, householdId).catch(() => true) : Promise.resolve(false),
+    isOwner ? ownerCandidates(supabase, householdId, membership.memberId).catch(() => []) : Promise.resolve([]),
   ]);
 
-  const mayDelete = checkStepUp(deletionProof, "deletion", now).ok;
+  const google = stepUp.method === "google";
+  const mayDelete = google ? Boolean(stepUp.freshUntil) : checkStepUp(deletionProof, "deletion", now).ok;
   const pendingDeletion = requests.find(
     (request) => request.kind === "deletion" && (request.status === "pending" || request.status === "ready"),
   );
-  const isOwner = membership.roles.includes("head");
   const manages = view.permissions.includes("household.manage");
   const windowValue = retentionWindow.days === null ? "off" : String(retentionWindow.days);
   const { t, format, preferences } = session.locale;
@@ -163,7 +170,7 @@ export default async function PrivacyCentrePage() {
               </div>
             </div>
 
-            {downloadDecision.ok && stepUp ? (
+            {downloadDecision.ok ? (
               <DownloadFullData
                 householdId={householdId}
                 stepUp={stepUp}
@@ -178,6 +185,44 @@ export default async function PrivacyCentrePage() {
           </Card>
         </section>
 
+        {isOwner || handedOver ? (
+          <section id="ownership" className="scroll-mt-20">
+            <SectionHeader title={t("settingsPage.privacy.ownership.title")} />
+            <Card className="space-y-4">
+              {isOwner ? (
+                <>
+                  <div className="flex items-start gap-3">
+                    <IconTile icon={Crown} tone="primary" />
+                    <p className="min-w-0 flex-1 text-sm text-[var(--wh-foreground-muted)]">{t("settingsPage.privacy.ownership.body")}</p>
+                  </div>
+                  {candidates.length > 0 ? (
+                    <>
+                      <GoogleConfirm stepUp={stepUp} next="/settings/privacy#ownership" labels={stepUpLabels(t)} language={preferences.language} />
+                      <OwnershipForm
+                        action={handOverOwnershipAction}
+                        householdId={householdId}
+                        candidates={candidates}
+                        askPassword={!google}
+                        blocked={google && !stepUp.freshUntil}
+                        labels={ownershipFormLabels(t)}
+                      />
+                    </>
+                  ) : (
+                    <div className="space-y-2 rounded-[var(--wh-radius-sm)] bg-[var(--wh-surface-muted)] px-3 py-2 text-sm text-[var(--wh-foreground-muted)]">
+                      <p>{t("settingsPage.privacy.ownership.none")}</p>
+                      <Link href="/family#add" className="inline-block font-medium text-[var(--wh-primary)] underline-offset-2 hover:underline">
+                        {t("settingsPage.privacy.ownership.invite")}
+                      </Link>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <Alert tone="info">{t("settingsPage.privacy.ownership.done")}</Alert>
+              )}
+            </Card>
+          </section>
+        ) : null}
+
         <section id="delete" className="scroll-mt-20">
           <SectionHeader title={t("settingsPage.privacy.section.delete")} />
           <Card className="space-y-4">
@@ -185,7 +230,8 @@ export default async function PrivacyCentrePage() {
               <IconTile icon={Trash2} tone="risk" />
               <div className="min-w-0 flex-1 space-y-1.5 text-sm text-[var(--wh-foreground-muted)]">
                 <p>{t("settingsPage.privacy.delete.grace", { count: DELETION_GRACE_DAYS })}</p>
-                <p>{t("settingsPage.privacy.delete.shared")}</p>
+                <p>{t("settingsPage.privacy.delete.goes")}</p>
+                <p>{t("settingsPage.privacy.delete.stays")}</p>
               </div>
             </div>
 
@@ -205,12 +251,22 @@ export default async function PrivacyCentrePage() {
                 />
               </div>
             ) : isOwner ? (
-              <p className="rounded-[var(--wh-radius-sm)] bg-[var(--wh-surface-muted)] px-3 py-2 text-sm text-[var(--wh-foreground-muted)]">
-                {t("settingsPage.privacy.delete.owner")}
-              </p>
+              <div className="space-y-2 rounded-[var(--wh-radius-sm)] bg-[var(--wh-surface-muted)] px-3 py-2 text-sm text-[var(--wh-foreground-muted)]">
+                <p>{t("settingsPage.privacy.delete.owner")}</p>
+                {candidates.length === 0 ? (
+                  <>
+                    <p>{t("settingsPage.privacy.delete.ownerAlone")}</p>
+                    <Link href="/settings/reset-home" className="inline-block font-medium text-[var(--wh-primary)] underline-offset-2 hover:underline">
+                      {t("settingsPage.privacy.delete.resetLink")}
+                    </Link>
+                  </>
+                ) : null}
+              </div>
             ) : (
               <>
-                {mayDelete ? null : (
+                {google ? (
+                  <GoogleConfirm stepUp={stepUp} next="/settings/privacy#delete" labels={stepUpLabels(t)} language={preferences.language} />
+                ) : mayDelete ? null : (
                   <ConfirmItIsYouForm
                     action={confirmItIsYouAction}
                     householdId={householdId}
