@@ -42,6 +42,6 @@ export async function groundWithPicker(intent: HouseholdIntent, env: GroundingEn
   const answered = answerClarification(pending, choice.label, { actorMemberId: intent.actorMemberId, channel: intent.channel });
   if (!answered) return first;
   const second = await groundIntent({ ...answered, utterance: intent.utterance, understanding: intent.understanding }, env);
-  if (second.kind !== "grounded") return first;
+  if (second.kind === "clarify") return first;
   return { ...second, intent: { ...second.intent, parameters: { ...second.intent.parameters, judgedChoice: choice.label } } };
 }

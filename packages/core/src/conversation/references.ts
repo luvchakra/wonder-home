@@ -216,6 +216,7 @@ export function focusFromResult(action: string, result: Record<string, unknown>,
     }
     case "complete_school_item":
     case "adjust_schedule":
+      if (id("eventId")) return [{ entityType: "family_event", entityId: id("eventId"), label: text("title") ?? "that", source: "action_result", at }];
       return id("schoolItemId") ? [{ entityType: "school_item", entityId: id("schoolItemId"), label: text("title") ?? "that", source: "action_result", at }] : [];
     case "raise_service_request":
       return id("serviceRequestId") ? [{ entityType: "home_asset", entityId: id("assetId"), label: text("assetName") ?? "that", source: "action_result", at }] : [];

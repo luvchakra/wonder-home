@@ -39,6 +39,7 @@
 | 33 | P0 | 04-033 | HomeTalk knows the screen and offers the next step | Done | The owner, 2026-12-23: review all AI use, make it seamless and interconnected. "This" is the record that was open; suggestions from the household's own records; one-tap Undo and next step; dish ideas and the Calendar's look-ahead asked for in HomeTalk; Help hands over what it can't answer; day words in every language. `docs/progress/2026-12-23-connected-hometalk.md`. |
 | 34 | P0 | 04-034 | HomeTalk and HomeSend read real sentences right | Done | The owner agreed, 2026-12-24, to fix wrong readings before any new feature. A live-model run (523/544) and a fix for the cause of each failure: day spans, plan times, trips, a child's whole day, what to bring, which bills, names inside instructions, school lists. `docs/progress/2026-12-24-live-model-readings.md`. |
 | 35 | P0 | 04-035 | HomeTalk finds events months away, and keeps private ones private | Done | The owner, 2026-12-24: "Check and fix this issue". A trip found by its place, all-day events said as days, "And Paati?" answered honestly, and a private event given only to those who may see it. `docs/progress/2026-12-24-far-off-events-and-private-ones.md`. |
+| 36 | P0 | 04-036 | HomeTalk keeps nothing before the yes, moves events, hands over responsibilities and keeps guests | Done | From the 2026-12-24 review of gaps. What a child or helper says about the family is kept only once a grown-up approves, and a decline leaves nothing. Moving a calendar event and changing who is responsible now really happen, with undo. Guests named in a plan stay on it, nobody invited. `docs/progress/2026-12-24-hometalk-approval-moves-guests.md`. |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 
@@ -452,6 +453,17 @@ responsibilities .
 - Suggestions name only what is on record; a finished action offers Undo where it can be undone.
 - Dish ideas and the Calendar's look-ahead can be asked for in HomeTalk; Help hands over what it cannot answer.
 - Words in all eight languages; help updated.
+
+### Story 04-036 — HomeTalk keeps nothing before the yes, moves events, hands over responsibilities and keeps guests
+**Epic:** Text Conversation
+**Priority:** P0
+**Goal:** HomeTalk does what it offers, and keeps nothing it was not yet allowed to keep.
+
+**Acceptance criteria**
+- A child's or helper's statement about the family is remembered only after a grown-up approves it; declined or expired, nothing is left. Neither is asked the welcome questions about the family.
+- "Move karate to Friday" names the event and both times, asks first, moves it, and undo puts it back. A repeating, subscribed or health-appointment event is refused at once, with where to change it.
+- "Make Arjun responsible for groceries" asks first, is an Admin's to change, keeps the old owner as backup, and can be undone.
+- Guests named in a plan go on the plan: people who live here as participants, others in its notes. Nobody is invited.
 
 ### Story 04-035 — HomeTalk finds events months away, and keeps private ones private
 **Epic:** Text Conversation

@@ -12,6 +12,7 @@ decision that shapes later work each earns a note, written before moving on.
 | Date | Note |
 |---|---|
 | 2026-12-24 | [Birthdays, repeating events and unpaid bills are reminded about again](2026-12-24-lost-reminders.md) |
+| 2026-12-24 | [HomeTalk keeps nothing before the yes, moves events, hands over responsibilities and keeps guests](2026-12-24-hometalk-approval-moves-guests.md) |
 | 2026-12-24 | ["The whole household" no longer shows health details](2026-12-24-shared-health-no-details.md) |
 | 2026-12-24 | [Household policies that count, and four smaller gaps](2026-12-24-policies-and-small-gaps.md) |
 | 2026-12-24 | [Crash alerts for the live app](2026-12-24-crash-alerts.md) |

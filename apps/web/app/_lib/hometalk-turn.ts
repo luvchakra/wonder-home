@@ -32,7 +32,7 @@ import { groundWithPicker, type ReferentPicker } from "@wonderhome/core/conversa
 import { createJudge } from "@wonderhome/core/homebrain/judge";
 import { classifyShortReply, type HouseholdIntent } from "@wonderhome/core/conversation/intent";
 import { UNDOABLE } from "@wonderhome/core/conversation/undo-offer";
-import { attributeMemory } from "@wonderhome/core/conversation/memory";
+import { approvedMemory, attributeMemory } from "@wonderhome/core/conversation/memory";
 import { localDateTime, pendingWords, roleWords } from "@wonderhome/core/conversation/moment";
 import {
   beginEditMessage,
@@ -85,7 +85,9 @@ import { hometalkCorrectionEvidence, recordCorrectionEvidence } from "@wonderhom
 import { log } from "@wonderhome/core/observability/logger";
 import { hitRateLimit, hitRateLimitFair, rateLimitMessage, retryAfterSeconds } from "@wonderhome/core/security/rate-limit";
 import { createClient } from "@wonderhome/core/db/server";
+import { listMovableEvents } from "@wonderhome/core/family/event-detail";
 import { listEvents } from "@wonderhome/core/family/repository";
+import { listDuties } from "@wonderhome/core/household/configuration-repository";
 import { listHomeSendChanges } from "@wonderhome/core/homesend/changes";
 import { getHomeSendItem, listHomeSendItems } from "@wonderhome/core/homesend/repository";
 import { answerDocumentChanges, documentReplyClasses, documentReplyText } from "@wonderhome/core/homesend/talk";
@@ -400,7 +402,8 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   // AMAF or the welcome answers leaves the rest, and fails only as it did.
   const modes = !body.editMessageId && !limits;
   const amafRead = modes && !isAmafStart(body.utterance) ? pendingAmaf(admin, sessionId) : Promise.resolve(null);
-  const welcomeRead = modes ? pendingWelcome(admin, sessionId) : Promise.resolve(null);
+  // Only a grown-up's answer to the welcome is kept (`startWelcome`).
+  const welcomeRead = modes && membership.memberType === "adult" ? pendingWelcome(admin, sessionId) : Promise.resolve(null);
   const turnReads = Promise.all([
     pendingAction(admin, sessionId),
     recentTurns(admin, sessionId, 6),
@@ -726,6 +729,8 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   let schoolRead: Promise<SchoolItemRef[]> | null = null;
   let assetRead: Promise<{ id: string; name: string }[]> | null = null;
   let billRead: Promise<{ id: string; name: string; billType: string | null }[]> | null = null;
+  let eventRead: ReturnType<typeof listMovableEvents> | null = null;
+  let dutyRead: ReturnType<typeof listDuties> | null = null;
   let householdRulesRead: Promise<HouseholdRule[]> | undefined;
   const groundingEnv = (read: () => Promise<ReferenceState>): GroundingEnv => ({
     people: peopleItems,
@@ -748,6 +753,9 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
       (billRead ??= listObligations(supabase, householdId)
         .then((items) => items.filter((entry) => !["paid", "cancelled", "waived"].includes(entry.status)).map((entry) => ({ id: entry.id, name: entry.name, billType: entry.billType ?? null })))
         .catch(() => [])),
+    // What a move could be about, and who looks after what: read only when one is asked for.
+    events: () => (eventRead ??= listMovableEvents(supabase, householdId, turnStartedAt).catch(() => [])),
+    duties: () => (dutyRead ??= listDuties(supabase, householdId).catch(() => [])),
     assets: () => (assetRead ??= listAssets(supabase, householdId).then((items) => items.filter((entry) => entry.status === "active").map((entry) => ({ id: entry.id, name: entry.name }))).catch(() => [])),
   });
 
@@ -892,9 +900,9 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
       if (turn.record) {
         focus.push(...focusFromProposal({ actionType: turn.intent.action, parameters: turn.intent.parameters, targetReference: turn.intent.target.reference ?? null, at: new Date().toISOString() }));
       }
-      if (turn.memory) await remember(admin, householdId, attributeMemory(turn.memory, people), { memberId: membership.memberId, displayName: membership.displayName });
       if (turn.proposal.kind === "executed") {
         const done = await executeIntent(turn.intent, execution);
+        if (done.ok && turn.memory) await remember(admin, householdId, attributeMemory(turn.memory, people), { memberId: membership.memberId, displayName: membership.displayName });
         text = done.ok ? done.text : failedReply(done);
         outcome = done.ok ? { status: "executed", result: done.result } : { status: "failed", result: { reason: done.reason } };
         partOutcome = done.ok ? "done" : "failed";
@@ -997,7 +1005,8 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   const understoodAt = Date.now();
   if (result.kind === "reply") carry(speaking, replyClassesFor(result.intent.action));
   // A grocery picked from "Should I use …?" is remembered for those words (14-069), after the response.
-  const picked = result.kind === "reply" && !corrected ? groceryPickLesson(clarifying, result.intent) : null;
+  // A grown-up's pick only: a child's or helper's answer changes nothing for the household on its own.
+  const picked = result.kind === "reply" && !corrected && membership.memberType === "adult" ? groceryPickLesson(clarifying, result.intent) : null;
   if (picked) {
     after(() =>
       learnFromAnswer(supabase, { householdId, memberId: membership.memberId, kind: "grocery_item", field: "item", phrase: picked.phrase, to: { text: picked.item }, source: "pick" }).then(
@@ -1357,8 +1366,8 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
       brain = { source: "none", factsSent: answered.factsSent };
     }
   } else if (result.kind === "reply" && result.proposal.kind === "executed") {
-    if (result.memory) await remember(admin, householdId, attributeMemory(result.memory, people), { memberId: membership.memberId, displayName: membership.displayName });
     const done = await executeIntent(result.intent, execution);
+    if (done.ok && result.memory) await remember(admin, householdId, attributeMemory(result.memory, people), { memberId: membership.memberId, displayName: membership.displayName });
     text = done.ok ? done.text : failedReply(done);
     // What the executor asked next — HomeTalk's question about a HomeSend item — stays open for the next turn.
     if (done.ok && isIntakeQuestion(done.result.clarify)) followUp = done.result.clarify;
@@ -1377,9 +1386,6 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     if (done.ok && source !== "alexa") navigate = screenShowing(text);
     // Unless the household chose every reply in the AI's words (phase 4): then what was done is said by the model, checked.
     if (done.ok && aiWords) reword = "confirm";
-  } else if (result.kind === "reply" && result.memory) {
-    await remember(admin, householdId, attributeMemory(result.memory, people), { memberId: membership.memberId, displayName: membership.displayName });
-    forgetHouseholdContext(householdId);
   }
 
   // Only a longer reply is said again: a short one is as clear in the rules' words and about 2 s sooner (`worthRewording`).
@@ -1637,6 +1643,8 @@ async function carryOutApproved(input: {
   people: Person[];
   source: string;
   modality: "text" | "voice";
+  /** A grown-up OKs a child's or helper's request: "undo" belongs to the conversation that asked, so it is not offered here. */
+  forSomeoneElse?: boolean;
 }): Promise<{ text: string; action: ConversationAction; focus: FocusEntity[] }> {
   const stored = await loadAction(input.admin, { householdId: input.householdId, actionId: input.action.id });
   if (!stored) return { text: "I have your go-ahead, but I could not find what it was for, so nothing was changed.", action: input.action, focus: [] };
@@ -1675,6 +1683,12 @@ async function carryOutApproved(input: {
     timezone: input.membership.household.timezone,
     admin: input.admin,
   });
+  // "Remember that …" is kept now that it has its yes, as the words of whoever said it; until then nothing was.
+  const approved = done.ok && stored.sessionId ? approvedMemory({ intent, summary: stored.preview?.summary }, { sessionId: stored.sessionId }) : null;
+  if (approved) {
+    const saidBy = input.people.find((person) => person.id === input.membership.memberId);
+    await remember(input.admin, input.householdId, attributeMemory(approved, input.people), { memberId: input.membership.memberId, displayName: saidBy?.displayName ?? input.membership.displayName });
+  }
   const status = done.ok ? "executed" : "failed";
   await markActionResult(input.admin, {
     actionId: input.action.id,
@@ -1685,7 +1699,9 @@ async function carryOutApproved(input: {
   if (done.ok) forgetHouseholdContext(input.householdId);
 
   return {
-    text: done.ok ? warmReply(done.text, { action: intent.action, proposal: "executed", ok: true }) : failedReply(done, "I have your go-ahead, and it did not go through"),
+    text: done.ok
+      ? `${warmReply(done.text, { action: intent.action, proposal: "executed", ok: true })}${!input.forSomeoneElse && UNDOABLE.has(intent.action) && !unchangedResult(done.result) ? `\n${UNDO_LINE}` : ""}`
+      : failedReply(done, "I have your go-ahead, and it did not go through"),
     action: { ...input.action, status, ...(done.ok && unchangedResult(done.result) ? { unchanged: true } : {}) },
     focus: done.ok ? focusFromResult(intent.action, done.result, new Date().toISOString()) : [],
   };
@@ -2475,7 +2491,7 @@ export async function answerReferral(input: {
   const { data: requester } = await admin.from("household_members").select("member_type").eq("id", requesterMemberId).maybeSingle();
   const people = await listPeople(input.supabase, input.householdId);
   const actingFor = { ...input.approver, memberId: requesterMemberId, memberType: (requester?.member_type as HouseholdMembership["memberType"] | undefined) ?? input.approver.memberType };
-  const done = await carryOutApproved({ admin, supabase: input.supabase, householdId: input.householdId, membership: actingFor, action: decided, people, source: "web", modality: "text" });
+  const done = await carryOutApproved({ admin, supabase: input.supabase, householdId: input.householdId, membership: actingFor, action: decided, people, source: "web", modality: "text", forSomeoneElse: true });
   await closeApproval(admin, { householdId: input.householdId, approvalId: input.approvalId, status: "approved" });
   const ran = done.action.status === "executed";
   await recordMessage(admin, {

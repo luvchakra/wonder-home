@@ -17,7 +17,7 @@ import {
 } from "./intent";
 import { isLeaveIt, LEFT_AS_IT_IS, NOTHING_TO_LEAVE } from "./leave-it";
 import { extractMemory, type Memory } from "./memory";
-import { needsRecording, proposeFromIntent, type ActionPreview, type Proposal } from "./proposal";
+import { needsRecording, neverTheirs, proposeFromIntent, type ActionPreview, type Proposal } from "./proposal";
 import type { FocusEntity } from "./references";
 import { notAThingToBuy, resolveRuleIntent, rulesAnswerItself, sameRuleReading } from "./rules";
 import { isFamilyOverviewQuestion, isRosterQuestion } from "./roster";
@@ -378,8 +378,21 @@ export async function converse(raw: TurnInput): Promise<TurnResult> {
   // the turn asks one focused question. Nothing is proposed from an intent
   // that still carries a guess.
   let focus: FocusEntity[] = [];
-  if (input.ground && needsGrounding(intent)) {
+  // Who may never do this is told so below, before anything is asked about it.
+  if (input.ground && needsGrounding(intent) && !neverTheirs(intent, input.actor)) {
     const grounding = await input.ground(intent);
+    if (grounding.kind === "settled") {
+      return {
+        kind: "reply",
+        intent: grounding.intent,
+        proposal: grounding.refused ? { kind: "refused", reason: grounding.text } : { kind: "answer", summary: grounding.text },
+        text: grounding.text,
+        record: false,
+        memory: null,
+        clarification: null,
+        focus: grounding.focus,
+      };
+    }
     if (grounding.kind === "clarify") {
       const repeated =
         input.clarifying !== null &&
@@ -436,7 +449,9 @@ export async function converse(raw: TurnInput): Promise<TurnResult> {
     proposal: settled,
     text: replyFor(settled, input.actor.memberType === "child" || input.actor.memberType === "helper"),
     record: needsRecording(intent, settled),
-    memory: extractMemory(intent, { sessionId: input.sessionId }),
+    // Kept only when it is carried out now. Anything waiting for a yes — a child's or a helper's words always,
+    // an adult's where the household asks first — is remembered when the yes comes (`approvedMemory`), or never.
+    memory: settled.kind === "executed" ? extractMemory(intent, { sessionId: input.sessionId }) : null,
     clarification:
       settled.kind === "clarify"
         ? clarificationFrom({

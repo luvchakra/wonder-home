@@ -1,3 +1,4 @@
+import { formatDate } from "../context/format";
 import { readTimeOfDay } from "./time-of-day";
 import type { HouseholdIntent, IntentTarget } from "./intent";
 import { readItemAmount } from "./quantity";
@@ -155,6 +156,12 @@ export function applyCorrection(
   const asDay = resolveTemporal(correction.to, { timezone: context.timezone, now: context.now });
   if (asDay && ("when" in subject.parameters || subject.actionType === "record_absence" || subject.actionType === "record_health_appointment")) {
     return finish(currentTarget, { ...parameters, when: correction.to });
+  }
+  // "No, make it 6pm" about a move: the time, on the day it was moved to.
+  if ("to" in subject.parameters && subject.actionType === "adjust_schedule" && !asDay && readTimeOfDay(correction.to)) {
+    const at = typeof subject.parameters.moveStartsAt === "string" ? new Date(subject.parameters.moveStartsAt) : null;
+    const day = at ? `${formatDate(at, context.timezone).split(" ").slice(1).join(" ")} ` : "";
+    return finish(currentTarget, { ...parameters, to: `${day}at ${correction.to.replace(/^at\s+/i, "")}` });
   }
   if (asDay && "to" in subject.parameters) {
     return finish(currentTarget, { ...parameters, to: correction.to });

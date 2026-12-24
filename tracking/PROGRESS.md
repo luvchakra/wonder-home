@@ -427,3 +427,4 @@ disagree again.)
 | 2026-12-24 | 21 | 21-014 | Done | unit, typecheck, lint, build, browser 360/1280 | Appointments move and cancel on the family calendar; a child's reminders go to a guardian |
 | 2026-12-24 | 25 | 25-056 | Done | unit, typecheck, lint, build, browser 360/1280 | Allergies checked before a meal is planned by hand |
 | 2026-12-24 | 27 | 27-026 | Done | unit, typecheck, lint, build, browser 360/1280 | Notices wait for quiet hours to end |
+| 2026-12-24 | 04 | 04-036 | Done | moves-and-duties/engine/memory/welcome (unit), whole core and web unit suites, offline eval 552/552 (unsafe 0/93), 39/39 live-model runs of 13 cases, typecheck, lint, build, bundle checks | HomeTalk keeps nothing before the yes, moves events, hands over responsibilities and keeps guests |
