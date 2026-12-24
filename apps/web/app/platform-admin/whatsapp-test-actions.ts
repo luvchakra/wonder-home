@@ -11,6 +11,7 @@ import { hitRateLimit, rateLimitMessage } from "@wonderhome/core/security/rate-l
 import {
   checkAccessToken,
   checkAppSubscription,
+  checkTemplate,
   checkWabaSubscription,
   checkWebhookSelfTest,
   graphVersionLine,
@@ -66,13 +67,14 @@ export async function testWhatsAppAction(): Promise<WhatsAppTestState> {
     label: settingDefinition(key)?.label ?? key,
     source: statuses.get(key)?.source ?? "unset",
   }));
-  const [token, appSubscription, waba, selfTest] = await Promise.all([
+  const [token, template, appSubscription, waba, selfTest] = await Promise.all([
     checkAccessToken({ accessToken: value("WHATSAPP_ACCESS_TOKEN"), phoneNumberId: value("WHATSAPP_PHONE_NUMBER_ID"), businessNumber: value("WHATSAPP_BUSINESS_NUMBER") }),
+    checkTemplate({ wabaId: value("WHATSAPP_BUSINESS_ACCOUNT_ID"), accessToken: value("WHATSAPP_ACCESS_TOKEN"), name: value("WHATSAPP_TEMPLATE_NAME"), language: value("WHATSAPP_TEMPLATE_LANGUAGE") }),
     checkAppSubscription({ appId: value("WHATSAPP_APP_ID"), appSecret: value("WHATSAPP_APP_SECRET"), expectedUrl: url }),
     checkWabaSubscription({ wabaId: value("WHATSAPP_BUSINESS_ACCOUNT_ID"), appId: value("WHATSAPP_APP_ID"), accessToken: value("WHATSAPP_ACCESS_TOKEN"), expectedUrl: url }),
     checkWebhookSelfTest({ webhookUrl: url, appSecret: value("WHATSAPP_APP_SECRET") }),
   ]);
-  const lines = [settingsLine(sources), token, appSubscription, waba, selfTest, graphVersionLine()];
+  const lines = [settingsLine(sources), token, template, appSubscription, waba, selfTest, graphVersionLine()];
   const summary = summaryLine(lines);
 
   await recordAuditEvent(admin, {

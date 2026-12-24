@@ -5,7 +5,7 @@ import { may } from "@wonderhome/core/billing/repository";
 import { describeCalendarHealth } from "@wonderhome/core/family/calendar-connector";
 import { familyAgenda } from "@wonderhome/core/family/repository";
 import { eventHref, isFamilyMoment } from "@wonderhome/core/family/schedule";
-import { listPets } from "@wonderhome/core/home/repository";
+import { listPetCareNeeds, listPets } from "@wonderhome/core/home/repository";
 import { platformMailConfig } from "@wonderhome/core/email/mailer";
 import { isHouseholdAdmin, listMembers } from "@wonderhome/core/identity/households";
 import { listInvitations } from "@wonderhome/core/identity/invitations";
@@ -108,7 +108,7 @@ export default async function FamilyPage() {
     .then((childIds) => (childIds.length > 0 && membership.memberType !== "child" ? loadGuardianTrivia(supabase, householdId, childIds) : new Map<string, GuardianTrivia>()))
     .catch(() => new Map<string, GuardianTrivia>());
 
-  const [members, entitlement, familyRead, integrations, pets, enrolments, emails, offices, phones, contacts, relationships, whereabouts, knownPlaces, responsibilityRows, helperReads, invitations, guardianLinks, [guardedRows, quietRows], triviaOf] = await Promise.all([
+  const [members, entitlement, familyRead, integrations, pets, petCare, enrolments, emails, offices, phones, contacts, relationships, whereabouts, knownPlaces, responsibilityRows, helperReads, invitations, guardianLinks, [guardedRows, quietRows], triviaOf] = await Promise.all([
     membersRead,
     may(supabase, householdId, "family.events"),
     // Every upcoming event and what needs a person, read once and alongside
@@ -116,6 +116,7 @@ export default async function FamilyPage() {
     familyAgenda(supabase, householdId, { now, timeZone: timezone }).catch(() => null),
     listIntegrations(supabase, householdId).catch(() => []),
     listPets(supabase, householdId).catch(() => []),
+    listPetCareNeeds(supabase, householdId).catch(() => []),
     listEnrolments(supabase, householdId).catch(() => []),
     // Sign-in emails this viewer may read: every member's for an Admin, their own otherwise.
     readMemberEmails(supabase, householdId).catch(() => new Map<string, string>()),
@@ -492,7 +493,7 @@ export default async function FamilyPage() {
                         </>
                       }
                     >
-                      <PetDetail pet={pet} timezone={timezone} editable={admin} householdId={householdId} />
+                      <PetDetail pet={pet} care={petCare.filter((need) => need.pet.id === pet.id)} timezone={timezone} editable={admin} householdId={householdId} />
                     </ExpandableRow>
                   ))}
                 </ul>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, GraduationCap, HeartHandshake, Moon, PawPrint, Send, ShoppingBasket, Users, Utensils, Wallet } from "lucide-react";
+import { Bell, GraduationCap, HeartHandshake, Moon, PawPrint, Send, ShoppingBasket, Users, Utensils, Wallet, Wrench } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import type { TunableCategory } from "@wonderhome/core/notifications/policies";
@@ -32,6 +32,7 @@ const ICON: Record<TunableCategory, { icon: typeof Bell; tone: IconTone }> = {
   school: { icon: GraduationCap, tone: "school" },
   groceries: { icon: ShoppingBasket, tone: "home" },
   bills: { icon: Wallet, tone: "money" },
+  home: { icon: Wrench, tone: "home" },
   pets: { icon: PawPrint, tone: "care" },
   family: { icon: HeartHandshake, tone: "people" },
 };

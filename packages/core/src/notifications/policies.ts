@@ -38,7 +38,7 @@ export const CATEGORY_LABELS: Record<NotificationCategory, string> = {
 };
 
 /** Categories a person can tune the timing of. Appointments keep their own per-appointment switches. */
-export const TUNABLE_CATEGORIES = ["meals", "school", "groceries", "bills", "pets", "family"] as const;
+export const TUNABLE_CATEGORIES = ["meals", "school", "groceries", "bills", "home", "pets", "family"] as const;
 export type TunableCategory = (typeof TUNABLE_CATEGORIES)[number];
 
 export type ReminderPriority = "high" | "medium" | "low";
@@ -219,6 +219,28 @@ export const REMINDER_POLICIES: Record<TunableCategory, ReminderPolicy> = {
       { key: "late_afternoon", label: "Late afternoon (5 PM)", stages: [{ key: "list_needs_attention", at: { kind: "dayOf", atMinute: hm(17) } }] },
       { key: "morning", label: "Morning (9 AM)", stages: [{ key: "list_needs_attention", at: { kind: "dayOf", atMinute: hm(9) } }] },
       { key: "evening", label: "Evening (7 PM)", stages: [{ key: "list_needs_attention", at: { kind: "dayOf", atMinute: hm(19) } }] },
+    ],
+  },
+  // An appliance's service, warranty and service contract: a week is long enough to book somebody or claim.
+  home: {
+    category: "home",
+    followUp: null,
+    defaultPreset: "week_and_due",
+    batching: false,
+    quietHours: "defer",
+    escalation: null,
+    channelEscalation: null,
+    learnsTiming: false,
+    presets: [
+      {
+        key: "week_and_due",
+        label: "A week before + due day",
+        stages: [
+          { key: "due_in_days", at: { kind: "daysBefore", days: 7, atMinute: hm(10) } },
+          { key: "due_today", at: { kind: "dayOf", atMinute: hm(10) } },
+        ],
+      },
+      { key: "due_day", label: "On the due day", stages: [{ key: "due_today", at: { kind: "dayOf", atMinute: hm(10) } }] },
     ],
   },
   pets: {
