@@ -22,4 +22,12 @@ export const safetyDe: AreaCatalog<typeof safetyEn> = {
   "reminder.safety.title": "{name} braucht dich vielleicht gerade",
   "reminder.safety.body": "Bitte sieh jetzt nach {name}. Bleib ruhig, hör zu und werde nicht wütend. Wenn {name} verletzt ist oder etwas geschluckt hat, ruf 112 an. Rat gibt es bei Tele MANAS unter 14416, kostenlos, Tag und Nacht. {name} weiß, dass wir dir Bescheid gegeben haben.",
   "reminder.safety.bodyLocal": "Bitte sieh jetzt nach {name}. Bleib ruhig, hör zu und werde nicht wütend. Wenn {name} verletzt ist oder etwas geschluckt hat, ruf die Notrufnummer bei dir vor Ort an. {name} weiß, dass wir dir Bescheid gegeben haben.",
+  "safety.comfort.medical": "Das kann ein medizinischer Notfall sein. Hol jetzt Hilfe und warte nicht ab, ob es vorbeigeht.",
+  "safety.call.medical": "Ruf jetzt **{number}** an und bitte um einen Krankenwagen.",
+  "safety.call.medicalLocal": "Ruf jetzt die Notrufnummer bei dir vor Ort an und bitte um einen Krankenwagen.",
+  "safety.stayWith": "Bleib bei der Person, der es schlecht geht. Wenn du es selbst bist, bitte jemanden in der Nähe, bei dir zu bleiben, und fahr nicht selbst.",
+  "safety.toldMedical": "Ich habe {names} Bescheid gegeben, dass jemand vielleicht medizinische Hilfe braucht. Deine Worte habe ich nicht weitergegeben.",
+  "safety.adultNow": "Sag es auch sofort einem Erwachsenen in deiner Nähe.",
+  "reminder.safety.medical": "{name} hat HomeTalk gesagt, dass jemand vielleicht medizinische Hilfe braucht. Bitte geh jetzt zu {name}. Bei Brustschmerzen, Atemnot oder starker Blutung, oder wenn jemand nicht aufwacht, ruf sofort 112 an. {name} weiß, dass wir dir Bescheid gegeben haben.",
+  "reminder.safety.medicalLocal": "{name} hat HomeTalk gesagt, dass jemand vielleicht medizinische Hilfe braucht. Bitte geh jetzt zu {name}. Bei Brustschmerzen, Atemnot oder starker Blutung, oder wenn jemand nicht aufwacht, ruf sofort die Notrufnummer bei dir vor Ort an. {name} weiß, dass wir dir Bescheid gegeben haben.",
 };

@@ -8,7 +8,7 @@ import { fulfillMaturedDeletions, removeWaitingFiles } from "./fulfill-deletion"
 type File = { id: string; bucket: string; path: string };
 
 /** What the deletion itself removes is proven against a real database in scripts/test-member-deletion-rls.mjs. */
-function fakeAdminClient(options: { requests?: Record<string, unknown>[]; files?: File[]; failFor?: string[]; stuckBucket?: string } = {}) {
+function fakeAdminClient(options: { requests?: Record<string, unknown>[]; files?: File[]; failFor?: string[]; waitsFor?: string; closes?: boolean; stuckBucket?: string } = {}) {
   const requests = options.requests ?? [{ id: "r-1", household_id: "h-1", subject_member_id: "m-1" }];
   let files = options.files ?? [];
   const called: string[] = [];
@@ -40,7 +40,8 @@ function fakeAdminClient(options: { requests?: Record<string, unknown>[]; files?
     },
     rpc: async (name: string, args: { p_request_id: string }) => {
       called.push(`${name}:${args.p_request_id}`);
-      return { data: null, error: options.failFor?.includes(args.p_request_id) ? { code: "42501" } : null };
+      if (options.waitsFor) return { data: null, error: { code: "42501", message: options.waitsFor } };
+      return { data: { home_closed: options.closes ?? false }, error: options.failFor?.includes(args.p_request_id) ? { code: "42501" } : null };
     },
     storage: {
       from: (bucket: string) => ({
@@ -79,6 +80,18 @@ describe("fulfillMaturedDeletions", () => {
     expect(called).toHaveLength(2);
     expect(outcomes.map((outcome) => [outcome.fulfilled, outcome.error])).toEqual([[false, "42501"], [true, undefined]]);
     expect(dispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["is_owner", "paid_plan"])("lets an owner's request wait on %s, to be tried again", async (waitsFor) => {
+    const [outcome] = await fulfillMaturedDeletions(fakeAdminClient({ waitsFor }).client);
+    expect(outcome).toMatchObject({ fulfilled: false, error: waitsFor });
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("announces nothing to a home that closed with its owner", async () => {
+    const [outcome] = await fulfillMaturedDeletions(fakeAdminClient({ closes: true }).client);
+    expect(outcome?.fulfilled).toBe(true);
+    expect(dispatch).not.toHaveBeenCalled();
   });
 
   it("removes files left from an earlier night even when nothing has matured", async () => {

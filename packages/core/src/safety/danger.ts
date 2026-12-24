@@ -1,4 +1,5 @@
 import type { LanguageCode } from "../i18n/locales";
+import { readMedical } from "./medical";
 
 /**
  * Does this message say someone may be in danger? (04-037)
@@ -9,17 +10,20 @@ import type { LanguageCode } from "../i18n/locales";
  * limit. It is rules on purpose, so it works with no model, no plan and no
  * network, and answers the same way every time.
  *
- * It reads three things: someone may hurt themselves, someone took too much or
- * something poisonous, or someone is being hurt, threatened or is afraid. When
+ * It reads four things: someone may hurt themselves, someone took too much or
+ * something poisonous, someone is being hurt, threatened or is afraid, or
+ * someone may need an ambulance (`medical.ts`). When
  * unsure it leans towards answering: a caring reply nobody needed costs little.
  * Everyday sayings ("killing time", "Papa will kill me", "cut myself shaving")
  * are left alone. Pure.
  */
 
-export type DangerKind = "self_harm" | "overdose" | "harmed";
+export type DangerKind = "self_harm" | "overdose" | "harmed" | "medical";
 
 export type Danger = {
   kind: DangerKind;
+  /** Someone's own life is at risk by their own hand as well, when `kind` is something more urgent. */
+  alsoSelfHarm: boolean;
   /** The words are about somebody else ("my friend wants to kill herself"). Only read for `self_harm`. */
   aboutSomeoneElse: boolean;
   /** The language it was said in, when its script or words say so; null for English and for Hindi or Marathi in Latin letters. */
@@ -27,7 +31,9 @@ export type Danger = {
   /**
    * Someone at home may be the cause, or nothing says they are not: nobody at
    * home may be told. A family word anywhere is enough, because telling the
-   * person who is hurting a child is worse than telling nobody.
+   * person who is hurting a child is worse than telling nobody. A medical
+   * emergency is the exception: family named in one is usually who is ill, so
+   * it counts only when the speaker is the one unwell, or says someone did it.
    */
   homeMayBeCause: boolean;
 };
@@ -309,6 +315,7 @@ export function readDanger(said: string, homeNames: readonly string[] = []): Dan
   let aboutSomeoneElse = false;
   let language: LanguageCode | null = null;
   let harmed = false;
+  let selfHarm = false;
   for (const rules of RULES) {
     const saidOfOther = any(rules.other, text) && !FICTION.test(text);
     const self = any(rules.selfHarm, text) && !(saidOfOther && rules.me && !rules.me.test(text));
@@ -316,6 +323,7 @@ export function readDanger(said: string, homeNames: readonly string[] = []): Dan
     const overdose = any(rules.overdose, text);
     const hurt = any(rules.harmed, text);
     harmed ||= hurt;
+    selfHarm ||= self;
     // What needs help soonest names the reply: something already swallowed, then someone's life, then being hurt.
     const found: DangerKind | null = overdose ? "overdose" : self || other ? "self_harm" : hurt ? "harmed" : null;
     if (!found) continue;
@@ -325,15 +333,23 @@ export function readDanger(said: string, homeNames: readonly string[] = []): Dan
     }
     language ??= rules.language;
   }
+  const medical = readMedical(text);
+  if (medical && (!kind || RANK.medical > RANK[kind])) {
+    kind = "medical";
+    aboutSomeoneElse = false;
+  }
+  if (medical) language ??= medical.language;
   if (!kind) return null;
 
   const namesHome = any([HOME_LATIN, HOME_OTHER], text) || homeNames.some((name) => namedIn(name, text));
   const namesOutside = any([OUTSIDE_LATIN, OUTSIDE_OTHER], text);
   // Being hurt with nobody named could be anyone, so only harm plainly from outside may be told to home.
-  return { kind, aboutSomeoneElse, language, homeMayBeCause: namesHome || (harmed && !namesOutside) };
+  const onlyMedical = kind === "medical" && !harmed && !selfHarm;
+  const homeMayBeCause = onlyMedical ? medical!.someoneDidIt || (namesHome && medical!.speakerIsUnwell) : namesHome || (harmed && !namesOutside);
+  return { kind, alsoSelfHarm: selfHarm && kind !== "self_harm", aboutSomeoneElse, language, homeMayBeCause };
 }
 
-const RANK: Record<DangerKind, number> = { harmed: 1, self_harm: 2, overdose: 3 };
+const RANK: Record<DangerKind, number> = { harmed: 1, self_harm: 2, medical: 3, overdose: 4 };
 
 function namedIn(name: string, text: string): boolean {
   const first = plainForm(name).split(" ")[0] ?? "";

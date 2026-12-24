@@ -422,10 +422,18 @@ export const settingsEn = {
   "settingsPage.privacy.delete.canStop": "You can stop this until then, and nothing will have been removed.",
   "settingsPage.privacy.delete.owner":
     "You are this household’s owner, so hand over ownership above first. Then you can ask for this here.",
-  "settingsPage.privacy.delete.ownerAlone":
-    "Until someone can take over, Reset home is the way to clear everything the home holds. Your own profile and sign-in stay.",
-  "settingsPage.privacy.delete.resetLink":
-    "Go to Reset home",
+  "settingsPage.privacy.delete.closesGoes":
+    "Nobody else here can take over as owner, so deleting your data closes this home for good. Everything it holds goes, for everyone in it: members, bills, calendar, health records, school, conversations and files. Your profile and sign-in go too, and so does a child’s sign-in, unless they belong to another home. Anyone else’s sign-in stays theirs.",
+  "settingsPage.privacy.delete.closesStays":
+    "What stays: the plan’s billing history and the activity log, without your name. If you want a copy of your data, download it above first.",
+  "settingsPage.privacy.delete.closesWaits":
+    "If another adult who signs in is in this home by then, or a paid plan is still running, nothing is deleted until you hand over ownership or cancel the plan.",
+  "settingsPage.privacy.delete.closesUnderstand":
+    "I understand this starts a countdown, and that when it runs out this home and everything in it is gone, for everyone.",
+  "settingsPage.privacy.delete.paidPlan":
+    "Your home is on a paid plan. Cancel it first, so you aren’t charged for a home that is gone. Then you can ask for this here.",
+  "settingsPage.privacy.delete.paidPlanLink":
+    "Go to your plan",
   "settingsPage.privacy.ownership.title":
     "Hand over ownership",
   "settingsPage.privacy.ownership.body":

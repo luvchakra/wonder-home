@@ -414,10 +414,18 @@ export const settingsFr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.delete.canStop": "Vous pouvez l’arrêter d’ici là, et rien n’aura été supprimé.",
   "settingsPage.privacy.delete.owner":
     "Vous êtes le propriétaire de ce foyer : transmettez d’abord la propriété ci-dessus. Vous pourrez ensuite faire cette demande ici.",
-  "settingsPage.privacy.delete.ownerAlone":
-    "Tant que personne ne peut prendre le relais, Réinitialiser le foyer permet d’effacer tout ce que le foyer contient. Votre profil et votre compte de connexion restent.",
-  "settingsPage.privacy.delete.resetLink":
-    "Aller à Réinitialiser le foyer",
+  "settingsPage.privacy.delete.closesGoes":
+    "Personne d’autre ici ne peut devenir propriétaire : supprimer vos données ferme donc ce foyer définitivement. Tout ce qu’il contient est supprimé, pour tout le monde : membres, factures, calendrier, dossiers de santé, école, conversations et fichiers. Votre profil et votre compte de connexion le sont aussi, ainsi que celui d’un enfant, sauf en cas d’appartenance à un autre foyer. Les autres gardent leur compte de connexion.",
+  "settingsPage.privacy.delete.closesStays":
+    "Ce qui reste : l’historique de facturation de la formule et le journal d’activité, sans votre nom. Si vous voulez une copie de vos données, téléchargez-la d’abord ci-dessus.",
+  "settingsPage.privacy.delete.closesWaits":
+    "Si, à ce moment-là, un autre adulte qui se connecte fait partie de ce foyer, ou si une formule payante est encore active, rien n’est supprimé tant que vous n’avez pas transmis la propriété ou résilié la formule.",
+  "settingsPage.privacy.delete.closesUnderstand":
+    "Je comprends que cela lance un compte à rebours et qu’à son terme, ce foyer et tout ce qu’il contient disparaissent pour tout le monde.",
+  "settingsPage.privacy.delete.paidPlan":
+    "Votre foyer a une formule payante. Résiliez-la d’abord, pour ne pas payer pour un foyer qui n’existe plus. Vous pourrez ensuite faire cette demande ici.",
+  "settingsPage.privacy.delete.paidPlanLink":
+    "Aller à votre formule",
   "settingsPage.privacy.ownership.title":
     "Transmettre la propriété",
   "settingsPage.privacy.ownership.body":
