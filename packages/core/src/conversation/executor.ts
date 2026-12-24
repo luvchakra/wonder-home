@@ -15,6 +15,8 @@ import { listDuties, saveResponsibility } from "../household/configuration-repos
 import { whenWords } from "./calendar-move";
 import { handOver } from "./duty";
 import { createServiceRequest } from "../home/repository";
+import { allergyPhrase, type AllergyStop } from "../meals/allergy";
+import { allergyStop } from "../meals/allergy-check";
 import { attachIngredients, createMeal, removeMeal } from "../meals/repository";
 import { completeSchoolItem, updateSchoolItem } from "../school/repository";
 import { movedSchoolWhen, schoolWhen } from "../school/times";
@@ -907,11 +909,23 @@ async function planMeal(intent: HouseholdIntent, context: ExecutionContext): Pro
   const name = raw.charAt(0).toUpperCase() + raw.slice(1);
   if (!name) return { ok: false, reason: "What should I plan?" };
   let recipeId = typeof intent.parameters.recipeId === "string" ? intent.parameters.recipeId : null;
+  const catalogSlug = !recipeId && typeof intent.parameters.catalogSlug === "string" ? intent.parameters.catalogSlug : null;
+  // The yes was for the people and ingredients it named; an allergy added since, or one never said, is asked again.
+  const said = (intent.parameters.allergy as { key?: unknown } | undefined)?.key ?? null;
+  let allergy: AllergyStop | null;
+  try {
+    allergy = await allergyStop(context.supabase, { householdId: context.householdId, name, recipeId, catalogSlug, supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", ok: said });
+  } catch {
+    return { ok: false, sayAsIs: true, reason: `I couldn't check ${name} against the family's allergies just now, so I haven't planned it. Please try again in a moment.` };
+  }
+  if (allergy) {
+    return { ok: false, sayAsIs: true, reason: `I haven't planned ${name}: it is ${allergyPhrase(allergy.hits, context.surface === "whatsapp")}. To have it anyway, plan it under ${linkTo("/meals", "Meals")}.` };
+  }
   // A dish from WonderHome's catalog (25-022) is saved as the household's own recipe first, so the meal knows what it needs.
   let fromCatalog = false;
-  if (!recipeId && typeof intent.parameters.catalogSlug === "string") {
+  if (catalogSlug) {
     const { saveCatalogRecipe } = await import("../meals/catalog-copy");
-    const saved = await saveCatalogRecipe(context.supabase, { householdId: context.householdId, slug: intent.parameters.catalogSlug, supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "" }).catch(() => null);
+    const saved = await saveCatalogRecipe(context.supabase, { householdId: context.householdId, slug: catalogSlug, supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "" }).catch(() => null);
     if (saved) {
       recipeId = saved.recipeId;
       fromCatalog = saved.created;

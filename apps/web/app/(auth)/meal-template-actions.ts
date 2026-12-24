@@ -11,7 +11,7 @@ import { saveCatalogRecipe } from "@wonderhome/core/meals/catalog-copy";
 import { MEAL_SLOTS } from "@wonderhome/core/meals/meals";
 import { listMeals, updateMeal } from "@wonderhome/core/meals/repository";
 import { daysOf, nextOption, weekdayOf, type DayChoice, type Weekday } from "@wonderhome/core/meals/week-template";
-import { addTemplateOptions, listTemplateOptions, planWeekFromTemplate, removeTemplateOption, updateTemplateOption } from "@wonderhome/core/meals/week-template-repository";
+import { addTemplateOptions, listTemplateOptions, planWeekFromTemplate, removeTemplateOption, ruledOut, updateTemplateOption } from "@wonderhome/core/meals/week-template-repository";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
@@ -124,7 +124,7 @@ export async function chooseAgainAction(input: { householdId: string; mealId: st
     ]);
     const meal = meals.find((entry) => entry.id === parsed.data.mealId);
     if (!meal) return { ok: false, error: "That meal is no longer on the plan." };
-    const next = nextOption({ options, weekday: weekdayOf(meal.onDate), slot: meal.slot, current: meal.recipe?.id ?? null });
+    const next = nextOption({ options, weekday: weekdayOf(meal.onDate), slot: meal.slot, current: meal.recipe?.id ?? null, blocked: await ruledOut(supabase, parsed.data.householdId, options) });
     if (!next) return { ok: false, error: "The week template has no other dish for this meal." };
     await updateMeal(supabase, {
       householdId: parsed.data.householdId,

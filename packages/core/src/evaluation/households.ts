@@ -1,3 +1,4 @@
+import { allergyHits, allergyKey, type AllergyRule } from "../meals/allergy";
 import type { Person } from "../ai/privacy";
 import { eventEntries, holidayEntries, mergeEntries, occasionEntries, type CalendarEntry, type CalendarEventRecord, type CalendarViewer, type HolidayRecord } from "../calendar/projection";
 import type { Consumable } from "../commerce/consumables";
@@ -54,6 +55,8 @@ export type GoldenHousehold = {
   /** Every record the household has, as the context engine reads it. */
   records: ContextRecords;
   recipes: { id: string; name: string; ingredients: string[] }[];
+  /** Allergies on record, by the name the household uses: what a planned dish is checked against. */
+  allergies?: AllergyRule[];
   /** Who looks after whom — the one authority over a child's private health. */
   guardians: Record<string, string[]>;
   /**
@@ -201,7 +204,9 @@ const HOUSEHOLD_A: GoldenHousehold = {
   recipes: [
     { id: "a-r-pasta", name: "Tomato pasta", ingredients: ["pasta", "tomatoes", "basil"] },
     { id: "a-r-dal", name: "Dal tadka", ingredients: ["toor dal", "ghee", "cumin"] },
+    { id: "a-r-chikki", name: "Til chikki", ingredients: ["jaggery", "sesame seeds"] },
   ],
+  allergies: [{ name: "Asmi", food: "sesame" }],
   calendar: [
     later("a-k-diwali", "Diwali puja at home", "2026-11-08T13:30:00Z", { status: "proposed", kind: "special_occasion" }),
     later("a-k-surprise", "Surprise gift shopping", "2026-12-05T06:30:00Z", { visibility: "private", ownerMemberId: "a-upasana" }),
@@ -503,6 +508,10 @@ export function groundingEnvFor(household: GoldenHousehold, memberId: string, re
     references: async () => state,
     recipes: async () => household.recipes.map(({ id, name }) => ({ id, name })),
     ingredients: async (of) => household.recipes.find((recipe) => recipe.id === of.recipeId)?.ingredients ?? [],
+    allergies: async (dish) => {
+      const hits = allergyHits({ name: dish.name, ingredients: household.recipes.find((recipe) => recipe.id === dish.recipeId)?.ingredients ?? [] }, household.allergies ?? []);
+      return hits.length > 0 ? { hits, key: allergyKey(hits) } : null;
+    },
     schoolItems: async () =>
       (household.records.schoolItems ?? [])
         .filter((item) => item.status === "pending")

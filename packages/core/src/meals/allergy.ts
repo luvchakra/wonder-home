@@ -74,3 +74,16 @@ export function allergyKey(hits: readonly AllergyHit[]): string {
     .join("\n")
     .slice(0, 2000);
 }
+
+/** Someone here must not eat this: nothing is planned, and only `key` said back as "yes, plan it anyway" plans it. */
+export type AllergyStop = { hits: AllergyHit[]; key: string };
+
+/**
+ * "not safe for Meera (nuts: Cashews)", as HomeTalk says it. `discreet` names
+ * no one and nothing: WhatsApp never carries a health detail.
+ */
+export function allergyPhrase(hits: readonly AllergyHit[], discreet = false): string {
+  if (discreet) return "not safe for someone at home, because of what is in it";
+  const people = hits.map((hit) => `${hit.name ?? "anyone at home"} (${hit.food}: ${hit.ingredient})`);
+  return `not safe for ${people.length > 1 ? `${people.slice(0, -1).join(", ")} and ${people.at(-1)}` : (people[0] ?? "someone at home")}`;
+}

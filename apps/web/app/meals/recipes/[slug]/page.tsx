@@ -13,6 +13,7 @@ import { SectionHeader } from "@wonderhome/core/ui/section-header";
 import { EmptyState } from "@wonderhome/core/ui/states";
 
 import { groceryWords } from "../../../_lib/grocery-words";
+import { allergyLabels } from "../../../_lib/meal-form-labels";
 import { requireSession } from "../../../_lib/session";
 import { CatalogRecipeActions } from "./catalog-actions";
 import { dateTimeFormat, numberFormat } from "@wonderhome/core/lib/intl";
@@ -170,6 +171,7 @@ export default async function CatalogRecipePage({ params }: { params: Promise<{ 
                 dinner: t("reminder.meal.slot.dinner"),
               },
               date: t("mealForm.date"),
+              allergy: allergyLabels(t),
               readyBy: t("mealForm.readyBy"),
               save: t("recipes.save"),
               saving: t("recipes.saving"),
