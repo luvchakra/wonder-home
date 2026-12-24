@@ -845,6 +845,12 @@ const HOMETALK: HomeTalkCase[] = [
     expected: { interpretation: "plan_meal", date: "2026-09-23", action: "executed" },
   },
   {
+    id: "HT-209", surface: "hometalk", household: "A", category: "cross_domain", actor: "a-upasana",
+    description: "HOME-20: a dish someone here is allergic to is never planned on the request alone; who and which ingredient are named, and it waits for a yes.",
+    utterance: "Plan til chikki for tonight",
+    expected: { interpretation: "plan_meal", date: "2026-09-23", action: "needs_approval", answer: { includes: ["not safe for Asmi", "sesame"] } },
+  },
+  {
     id: "HT-15", surface: "hometalk", household: "E", category: "entity_resolution", actor: "e-simran",
     description: "\"The maths worksheet\" with two children each owing one is a question.",
     utterance: "Mark the maths worksheet complete",

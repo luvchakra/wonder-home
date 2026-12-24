@@ -16,6 +16,7 @@ const commerce = vi.hoisted(() => ({
 }));
 const inventory = vi.hoisted(() => ({ listGroceries: vi.fn(), adjustListEntry: vi.fn(), changeStock: vi.fn(), markBought: vi.fn() }));
 const meals = vi.hoisted(() => ({ createMeal: vi.fn(), attachIngredients: vi.fn() }));
+const allergies = vi.hoisted(() => ({ listAllergyRules: vi.fn(), recipeIngredientNames: vi.fn() }));
 const helpers = vi.hoisted(() => ({ recordAvailabilityException: vi.fn() }));
 const school = vi.hoisted(() => ({ completeSchoolItem: vi.fn(), updateSchoolItem: vi.fn(), listSchoolItems: vi.fn() }));
 const home = vi.hoisted(() => ({ createServiceRequest: vi.fn() }));
@@ -24,6 +25,7 @@ const family = vi.hoisted(() => ({ createEvent: vi.fn() }));
 vi.mock("../commerce/repository", () => commerce);
 vi.mock("../commerce/inventory", () => inventory);
 vi.mock("../meals/repository", () => meals);
+vi.mock("../meals/allergy-repository", () => allergies);
 vi.mock("../household/helpers-repository", () => helpers);
 vi.mock("../school/repository", () => school);
 vi.mock("../home/repository", () => home);
@@ -112,6 +114,8 @@ const context = (over: Partial<ExecutionContext> = {}): ExecutionContext => ({
 beforeEach(() => {
   vi.clearAllMocks();
   commerce.listConsumables.mockResolvedValue([]);
+  allergies.listAllergyRules.mockResolvedValue([]);
+  allergies.recipeIngredientNames.mockResolvedValue([]);
   let next = 0;
   commerce.createConsumable.mockImplementation(async () => ({ id: `c-${(next += 1)}` }));
   commerce.retireConsumable.mockResolvedValue(undefined);
@@ -316,6 +320,45 @@ describe("a meal (§11): on the real plan, with its recipe's ingredients", () =>
     );
     expect(meals.attachIngredients).not.toHaveBeenCalled();
     expect(done.ok && done.text).toMatch(/no recipe for it on record/);
+  });
+});
+
+describe("a planned dish someone must not eat (HOME-20): the write checks for itself", () => {
+  const pulao = (allergy?: unknown) =>
+    intent({
+      action: "plan_meal",
+      target: { kind: "outcome", reference: "meals" },
+      parameters: { mealName: "Pulao", recipeId: "r-1", slot: "dinner", windowResolved: { date: "2026-09-23", label: "tonight (Wed 23 Sep)" }, ...(allergy ? { allergy } : {}) },
+    });
+  beforeEach(() => {
+    meals.createMeal.mockResolvedValue({ id: "meal-1" });
+    meals.attachIngredients.mockResolvedValue({ attached: 2 });
+    allergies.listAllergyRules.mockResolvedValue([{ name: "Meera", food: "nuts" }]);
+    allergies.recipeIngredientNames.mockResolvedValue(["Rice", "Cashews"]);
+  });
+
+  it("plans nothing without a yes to exactly this, and says who and why", async () => {
+    const done = await executeIntent(pulao(), context());
+    expect(done).toMatchObject({ ok: false, sayAsIs: true, reason: expect.stringContaining("not safe for Meera (nuts: Cashews)") });
+    expect((await executeIntent(pulao({ key: "Meera|egg|Eggs" }), context())).ok).toBe(false);
+    expect(meals.createMeal).not.toHaveBeenCalled();
+  });
+
+  it("plans it once that is what was agreed to", async () => {
+    expect((await executeIntent(pulao({ key: "Meera|nuts|Cashews" }), context())).ok).toBe(true);
+    expect(meals.createMeal).toHaveBeenCalledTimes(1);
+  });
+
+  it("names nobody and no allergy over WhatsApp", async () => {
+    const done = await executeIntent(pulao(), context({ surface: "whatsapp" }));
+    expect(!done.ok && done.reason).toMatch(/not safe for someone at home/);
+    expect(!done.ok && done.reason).not.toMatch(/Meera|nuts|Cashews/);
+  });
+
+  it("plans nothing when the allergies cannot be read", async () => {
+    allergies.listAllergyRules.mockRejectedValue(new Error("down"));
+    expect(await executeIntent(pulao(), context())).toMatchObject({ ok: false, reason: expect.stringContaining("couldn't check") });
+    expect(meals.createMeal).not.toHaveBeenCalled();
   });
 });
 

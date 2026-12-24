@@ -1,8 +1,7 @@
 "use client";
 
 import { Alert } from "@wonderhome/core/ui/alert";
-
-import type { AllergyStop } from "../(auth)/meal-actions";
+import type { AllergyStop } from "@wonderhome/core/meals/allergy";
 
 export type AllergyLabels = { notSafe: string; notSafeHousehold: string; planAnyway: string };
 

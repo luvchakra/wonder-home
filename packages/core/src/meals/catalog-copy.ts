@@ -21,12 +21,8 @@ export async function saveCatalogRecipe(
   const dish = await getCatalogRecipe(supabase, input.slug, input.supabaseUrl);
   if (!dish) throw ApiError.notFound("That recipe is not in the catalog.");
 
-  const [fromDish, sameName] = await Promise.all([
-    supabase.from("recipes").select("id, name").eq("household_id", input.householdId).eq("active", true).eq("catalog_recipe_id", dish.id).limit(1).maybeSingle(),
-    supabase.from("recipes").select("id, name").eq("household_id", input.householdId).eq("active", true).ilike("name", dish.name.replace(/[%_\\]/g, "")).limit(1).maybeSingle(),
-  ]);
-  const existing = fromDish.data ?? sameName.data;
-  if (existing) return { recipeId: existing.id as string, name: existing.name as string, created: false };
+  const existing = await householdCopyOf(supabase, input.householdId, dish);
+  if (existing) return { recipeId: existing.id, name: existing.name, created: false };
 
   const essentials: IngredientLine[] = dish.ingredients
     .filter((line) => !line.optional)
@@ -57,4 +53,13 @@ export async function saveCatalogRecipe(
     catalogRecipeId: dish.id,
   });
   return { recipeId: created.id, name: dish.name, created: true };
+}
+
+/** The household's own recipe that planning this dish would use: its copy, or one it already has by that name. */
+export async function householdCopyOf(supabase: SupabaseClient, householdId: string, dish: { id: string; name: string }): Promise<{ id: string; name: string } | null> {
+  const [fromDish, sameName] = await Promise.all([
+    supabase.from("recipes").select("id, name").eq("household_id", householdId).eq("active", true).eq("catalog_recipe_id", dish.id).limit(1).maybeSingle(),
+    supabase.from("recipes").select("id, name").eq("household_id", householdId).eq("active", true).ilike("name", dish.name.replace(/[%_\\]/g, "")).limit(1).maybeSingle(),
+  ]);
+  return (fromDish.data ?? sameName.data) as { id: string; name: string } | null;
 }

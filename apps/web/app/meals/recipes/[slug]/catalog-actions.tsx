@@ -3,7 +3,6 @@
 import { BookmarkPlus, CalendarPlus } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { useFormStatus } from "react-dom";
 
 import { Alert } from "@wonderhome/core/ui/alert";
 import { Button } from "@wonderhome/core/ui/button";
@@ -11,7 +10,9 @@ import { Field } from "@wonderhome/core/ui/field";
 import { Pill } from "@wonderhome/core/ui/pill";
 import { Sheet } from "@wonderhome/core/ui/sheet";
 
-import type { ActionState } from "../../../(auth)/actions";
+import { AllergyCheck, type AllergyLabels } from "../../../_components/allergy-check";
+import { useKeptForm } from "../../../_components/use-kept-form";
+import type { MealActionState } from "../../../(auth)/meal-actions";
 import { planCatalogRecipeAction, saveCatalogRecipeAction } from "../../../(auth)/recipe-actions";
 
 const SLOTS = ["breakfast", "lunch", "snack", "dinner"] as const;
@@ -28,6 +29,7 @@ export type CatalogActionLabels = {
   slots: Record<Slot, string>;
   date: string;
   readyBy: string;
+  allergy: AllergyLabels;
   save: string;
   saving: string;
   saved: string;
@@ -36,15 +38,6 @@ export type CatalogActionLabels = {
   /** The words in `saved` that open the household's recipes. */
   savedLink: string;
 };
-
-function Submit({ label, pendingLabel }: { label: string; pendingLabel: string }) {
-  const { pending } = useFormStatus();
-  return (
-    <Button type="submit" disabled={pending} className="w-full">
-      {pending ? pendingLabel : label}
-    </Button>
-  );
-}
 
 /**
  * A catalog dish's two things to do (25-022): plan it for a day, or keep it as
@@ -69,7 +62,8 @@ export function CatalogRecipeActions({
   labels: CatalogActionLabels;
 }) {
   const [open, setOpen] = useState(false);
-  const [state, formAction] = useActionState<ActionState, FormData>(planCatalogRecipeAction, {});
+  const [state, formAction, pending] = useActionState<MealActionState, FormData>(planCatalogRecipeAction, {});
+  const submit = useKeptForm(formAction);
   const [saving, setSaving] = useState(false);
   const [kept, setKept] = useState(saved);
   const [message, setMessage] = useState<{ tone: "info" | "risk"; text: string } | null>(null);
@@ -123,7 +117,7 @@ export function CatalogRecipeActions({
       </div>
 
       <Sheet open={open} onOpenChange={setOpen} title={labels.planTitle.replace("{name}", name)} description={labels.planDescription}>
-        <form action={formAction} className="space-y-3">
+        <form onSubmit={submit} className="space-y-3">
           {state.error ? <Alert>{state.error}</Alert> : null}
           {state.notice ? <Alert tone="info">{state.notice}</Alert> : null}
           <input type="hidden" name="householdId" value={householdId} />
@@ -149,7 +143,10 @@ export function CatalogRecipeActions({
             <Field label={labels.date} name="onDate" type="date" required defaultValue={today} />
             <Field label={labels.readyBy} name="readyByTime" type="time" required defaultValue={READY_BY[defaultSlot]} />
           </div>
-          <Submit label={labels.planSubmit} pendingLabel={labels.planning} />
+          {state.allergy ? <AllergyCheck allergy={state.allergy} labels={labels.allergy} /> : null}
+          <Button type="submit" disabled={pending} className="w-full">
+            {pending ? labels.planning : labels.planSubmit}
+          </Button>
         </form>
       </Sheet>
     </div>

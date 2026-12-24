@@ -13,6 +13,7 @@ decision that shapes later work each earns a note, written before moving on.
 |---|---|
 | 2026-12-24 | [Medical emergencies in HomeTalk, and approvals that reach an Admin](2026-12-24-medical-emergencies-and-approvals.md) |
 | 2026-12-24 | [Sign-up and password-reset emails for ordinary families](2026-12-24-sign-in-emails.md) |
+| 2026-12-24 | [Every planned meal is checked for allergies](2026-12-24-allergy-check-everywhere.md) |
 | 2026-12-24 | [HomeTalk answers someone in danger with who to call, and keeps nothing](2026-12-24-hometalk-danger.md) |
 | 2026-12-24 | [Groceries, pet care, appliances and rechecks remind; why WhatsApp refused](2026-12-24-promised-reminders.md) |
 | 2026-12-24 | [Birthdays, repeating events and unpaid bills are reminded about again](2026-12-24-lost-reminders.md) |
