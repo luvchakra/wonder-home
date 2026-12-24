@@ -69,7 +69,7 @@ jobs:
     # Runs against its own Supabase, started on this runner from
     # supabase/migrations and thrown away after (scripts/e2e-local-supabase.sh,
     # 2026-12-24). It used to run against the shared wonderhome-test project
-    # on Supabase's Free plan, whose shared CPU stalled sign-ins and saves on
+    # on Supabase's Free plan, whose small machine stalled sign-ins and saves on
     # 19, 20 and 22 December with no code change. Here nothing else uses the
     # database, every night starts from the same empty one, and no real
     # project, test or production, is reached. The step "Start the suite's own
