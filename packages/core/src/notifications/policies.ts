@@ -57,11 +57,13 @@ export function priorityFromStored(value: string): ReminderPriority {
  * - `before`: a number of minutes before an exact moment (dinner, an outing).
  * - `daysBefore`: a local wall-clock time some days before the day it is due.
  * - `dayOf`: a local wall-clock time on the day itself, never after the moment.
+ * - `daysAfter`: a local wall-clock time some days after it, for something still not done.
  */
 export type StageTime =
   | { kind: "before"; minutes: number }
   | { kind: "daysBefore"; days: number; atMinute: number }
-  | { kind: "dayOf"; atMinute: number };
+  | { kind: "dayOf"; atMinute: number }
+  | { kind: "daysAfter"; days: number; atMinute: number };
 
 export type ReminderStage = {
   /** Stable name, used to word the reminder ("due_in_days", "due_today"…). */
@@ -80,6 +82,12 @@ export type ReminderPolicy = {
   category: TunableCategory;
   defaultPreset: string;
   presets: readonly ReminderPreset[];
+  /**
+   * One more reminder after the preset's last, when the thing is still not
+   * done (an unpaid bill). It comes whichever preset is chosen, and never
+   * starts a second escalation: that belongs to the preset's own last one.
+   */
+  followUp: ReminderStage | null;
   /** Whether reminders of this kind may be grouped into one (story 23-008). */
   batching: boolean;
   /** Whether a reminder may break quiet hours when it could not wait. */
@@ -103,11 +111,11 @@ export type ReminderPolicy = {
 
 /**
  * The most reminders any one thing can produce: its preset's stages for the
- * responsible person, plus one for the backup when the policy escalates.
+ * responsible person, the policy's follow-up, plus one for the backup when the policy escalates.
  * Nothing is repeated beyond this (spec §22: "do not escalate indefinitely").
  */
 export function maxRemindersFor(category: TunableCategory, preset: string | null | undefined): number {
-  return presetFor(category, preset).stages.length + (REMINDER_POLICIES[category].escalation ? 1 : 0);
+  return presetFor(category, preset).stages.length + (REMINDER_POLICIES[category].followUp ? 1 : 0) + (REMINDER_POLICIES[category].escalation ? 1 : 0);
 }
 
 /**
@@ -124,6 +132,7 @@ const hm = (hour: number, minute = 0) => hour * 60 + minute;
 export const REMINDER_POLICIES: Record<TunableCategory, ReminderPolicy> = {
   bills: {
     category: "bills",
+    followUp: { key: "overdue", at: { kind: "daysAfter", days: 3, atMinute: hm(10) } },
     defaultPreset: "three_days_and_due",
     batching: false,
     quietHours: "defer",
@@ -161,6 +170,7 @@ export const REMINDER_POLICIES: Record<TunableCategory, ReminderPolicy> = {
   },
   school: {
     category: "school",
+    followUp: null,
     defaultPreset: "evening_and_morning",
     batching: true,
     quietHours: "defer",
@@ -182,6 +192,7 @@ export const REMINDER_POLICIES: Record<TunableCategory, ReminderPolicy> = {
   },
   meals: {
     category: "meals",
+    followUp: null,
     defaultPreset: "prep_start",
     batching: false,
     quietHours: "defer",
@@ -197,6 +208,7 @@ export const REMINDER_POLICIES: Record<TunableCategory, ReminderPolicy> = {
   },
   groceries: {
     category: "groceries",
+    followUp: null,
     defaultPreset: "late_afternoon",
     batching: true,
     quietHours: "defer",
@@ -211,6 +223,7 @@ export const REMINDER_POLICIES: Record<TunableCategory, ReminderPolicy> = {
   },
   pets: {
     category: "pets",
+    followUp: null,
     defaultPreset: "on_time",
     batching: false,
     quietHours: "defer",
@@ -231,6 +244,7 @@ export const REMINDER_POLICIES: Record<TunableCategory, ReminderPolicy> = {
   },
   family: {
     category: "family",
+    followUp: null,
     defaultPreset: "hour_before",
     batching: false,
     quietHours: "defer",
@@ -277,9 +291,10 @@ export function withLearnedTime(preset: ReminderPreset, learnedMinute: number): 
   const next = preset.stages[1];
   if (next) {
     // The shifted advance notice must still come before the next reminder.
-    const firstDay = first.at.kind === "daysBefore" ? -first.at.days : 0;
+    const dayOf = (at: Exclude<StageTime, { kind: "before" }>) => (at.kind === "daysBefore" ? -at.days : at.kind === "daysAfter" ? at.days : 0);
+    const firstDay = dayOf(first.at);
     if (next.at.kind === "before") return null;
-    const nextDay = next.at.kind === "daysBefore" ? -next.at.days : 0;
+    const nextDay = dayOf(next.at);
     if (firstDay > nextDay || (firstDay === nextDay && learnedMinute >= next.at.atMinute)) return null;
   }
   const moved: ReminderStage = { key: first.key, at: { ...first.at, atMinute: learnedMinute } };
@@ -317,6 +332,9 @@ export function planStages(preset: ReminderPreset, anchor: ReminderAnchor, timeZ
         break;
       case "daysBefore":
         idealAt = atLocal(shiftDate(anchorDay, -stage.at.days), stage.at.atMinute, timeZone);
+        break;
+      case "daysAfter":
+        idealAt = atLocal(shiftDate(anchorDay, stage.at.days), stage.at.atMinute, timeZone);
         break;
       case "dayOf": {
         const at = atLocal(anchorDay, stage.at.atMinute, timeZone);

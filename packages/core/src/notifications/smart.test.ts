@@ -550,7 +550,8 @@ describe("escalation (§20, §22, story 23-010)", () => {
   });
 
   it("every policy has a maximum: its stages, and one backup at most", () => {
-    expect(maxRemindersFor("bills", null)).toBe(3);
+    // Two before or on the day, one follow-up while it is still unpaid, and the backup's one.
+    expect(maxRemindersFor("bills", null)).toBe(4);
     expect(maxRemindersFor("meals", null)).toBe(1);
     for (const category of TUNABLE_CATEGORIES) {
       for (const preset of REMINDER_POLICIES[category].presets) expect(maxRemindersFor(category, preset.key)).toBeLessThanOrEqual(10);

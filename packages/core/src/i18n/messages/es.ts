@@ -392,6 +392,8 @@ export const es: Catalog = {
   "reminder.bill.dueTomorrow": "Vence mañana",
   "reminder.bill.dueToday": "Vence hoy",
   "reminder.bill.wasDueYesterday": "Venció ayer",
+  "reminder.bill.wasDueOn": "Venció el {date}",
+  "reminder.bill.earlierUnpaid": "{body} La del {date} también sigue pendiente.",
   "reminder.bill.body": "{when}. Paga antes del {date}.",
   "reminder.bill.bodyAmount": "{when} · {amount}. Paga antes del {date}.",
   "reminder.bill.unpaid": "{when}. Sigue apareciendo como pendiente.",
@@ -449,6 +451,8 @@ export const es: Catalog = {
   "reminder.pet.kind.exercise": "Ejercicio",
   "reminder.family.startsAt": "Empieza a las {time}.",
   "reminder.family.startsTomorrowAt": "Empieza mañana a las {time}.",
+  "reminder.occasion.birthday": "Cumpleaños de {name}",
+  "reminder.occasion.specialDay": "El día especial de {name}",
 
   "notifications.title": "Notificaciones",
   "notifications.backHome": "Volver al inicio",

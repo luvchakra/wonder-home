@@ -392,6 +392,8 @@ export const mr: Catalog = {
   "reminder.bill.dueTomorrow": "उद्या देय",
   "reminder.bill.dueToday": "आज देय",
   "reminder.bill.wasDueYesterday": "काल देय होते",
+  "reminder.bill.wasDueOn": "{date} रोजी देय होते",
+  "reminder.bill.earlierUnpaid": "{body} {date} चे बिलही अजून न भरलेले दिसत आहे.",
   "reminder.bill.body": "{when}. {date} पर्यंत भरा.",
   "reminder.bill.bodyAmount": "{when} · {amount}. {date} पर्यंत भरा.",
   "reminder.bill.unpaid": "{when}. हे अजूनही न भरलेले दिसत आहे.",
@@ -449,6 +451,8 @@ export const mr: Catalog = {
   "reminder.pet.kind.exercise": "व्यायाम",
   "reminder.family.startsAt": "{time} वाजता सुरू होईल.",
   "reminder.family.startsTomorrowAt": "उद्या {time} वाजता सुरू होईल.",
+  "reminder.occasion.birthday": "{name} यांचा वाढदिवस",
+  "reminder.occasion.specialDay": "{name} यांचा खास दिवस",
 
   "notifications.title": "सूचना",
   "notifications.backHome": "होमवर परत",

@@ -402,6 +402,8 @@ export const en = {
   "reminder.bill.dueTomorrow": "Due tomorrow",
   "reminder.bill.dueToday": "Due today",
   "reminder.bill.wasDueYesterday": "Was due yesterday",
+  "reminder.bill.wasDueOn": "Was due on {date}",
+  "reminder.bill.earlierUnpaid": "{body} The one due {date} is still marked unpaid too.",
   "reminder.bill.body": "{when}. Pay by {date}.",
   "reminder.bill.bodyAmount": "{when} · {amount}. Pay by {date}.",
   "reminder.bill.unpaid": "{when}. It still shows as unpaid.",
@@ -459,6 +461,8 @@ export const en = {
   "reminder.pet.kind.exercise": "Exercise",
   "reminder.family.startsAt": "Starts at {time}.",
   "reminder.family.startsTomorrowAt": "Starts tomorrow at {time}.",
+  "reminder.occasion.birthday": "{name}'s birthday",
+  "reminder.occasion.specialDay": "{name}'s special day",
 
   "notifications.title": "Notifications",
   "notifications.backHome": "Back home",
