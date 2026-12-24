@@ -295,8 +295,9 @@ describe("7. private health is not visible to an unauthorized member", () => {
     expect(visible(scopeFor("kunal"))).not.toContain("i-asmi");
   });
 
-  it("shows household-operational health to anyone allowed health at all, and nothing without health.manage", () => {
-    expect(visible(scopeFor("kunal"))).toContain("i-shared");
+  it("keeps the details of household-operational health from everyone else, and shows nothing without health.manage", () => {
+    expect(visible(scopeFor("kunal"))).not.toContain("i-shared");
+    expect(visible(scopeFor("upasana"))).toContain("i-shared");
     expect(visible(scopeFor("kunal", { permissions: ["finance.view"] }))).toEqual([]);
   });
 });

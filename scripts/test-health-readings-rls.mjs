@@ -82,13 +82,14 @@ test("an Admin cannot read another adult's private reading, and an outsider sees
   assert.equal(asProfile(OUTSIDER, `select count(*) from public.health_record_readings where id = '${readingId}';`, options), "0");
 });
 
-test("another adult cannot keep a reading of someone else's record, even one they can see", () => {
+test("another adult cannot keep a reading of someone else's record, or read one shared with the whole household", () => {
   const path = `${household}/partner-shared.pdf`;
   const recordId = createRecord(PARTNER, partnerMember, "household_operational", path);
   assert.ok(deniedForProfile(HEAD, readingSql(recordId, path, headMember), options), "an adult kept a reading of another adult's record");
-  // ...but a household_operational record's reading is visible to them.
+  // "The whole household" never shares what a report says.
   const readingId = asProfile(PARTNER, readingSql(recordId, path, partnerMember), options);
-  assert.equal(asProfile(HEAD, `select id from public.health_record_readings where id = '${readingId}';`, options), readingId);
+  assert.equal(asProfile(PARTNER, `select id from public.health_record_readings where id = '${readingId}';`, options), readingId);
+  assert.equal(asProfile(HEAD, `select count(*) from public.health_record_readings where id = '${readingId}';`, options), "0", "another member read what the report says");
 });
 
 test("a reading cannot be written as somebody else, or for a file the record does not carry", () => {
@@ -139,7 +140,7 @@ test("a reading is never edited, and only its writers may delete it", () => {
   );
   assert.ok(
     deniedForUpdate(HEAD, `delete from public.health_record_readings where id = '${readingId}';`, `select count(*) from public.health_record_readings where id = '${readingId}';`, "1", options),
-    "an adult who can only see the record deleted its reading",
+    "another adult deleted a reading",
   );
   asProfile(PARTNER, `delete from public.health_record_readings where id = '${readingId}';`, options);
   assert.equal(psql(`select count(*) from public.health_record_readings where id = '${readingId}';`, options), "0", "the record's person could not delete its reading");

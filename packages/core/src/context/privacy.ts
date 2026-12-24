@@ -16,9 +16,10 @@ import type { ContextScope, HouseholdContextItem, PrivacyClass } from "./types";
  *
  *  - an item from any other household is dropped, whatever its content;
  *  - money needs `finance.view`, health needs `health.manage`;
- *  - a `private` health item is only ever its subject's, or the subject's
- *    guardian's — never a household administrator's by virtue of being one
- *    (the health module's own precedent, kept here unchanged).
+ *  - a health item is only ever its subject's, or the subject's guardian's —
+ *    never a household administrator's by virtue of being one. One shared with
+ *    the whole household shares when the person is unavailable (the calendar
+ *    says that), never the item; only "People I choose" lets a reader further.
  *
  * Minimisation and pseudonymisation stay where they are, in `ai/privacy.ts`'s
  * consent gate: this file prepares candidates for it and never bypasses it.
@@ -54,7 +55,7 @@ export function filterForViewer(
         withheld.push({ id: item.id, reason: "permission" });
         continue;
       }
-      if (item.healthScope === "private" && !item.subjectMemberIds.every((subject) => subject === viewer.memberId || guarded.has(subject))) {
+      if ((item.healthScope === "private" || item.healthScope === "household_operational") && !item.subjectMemberIds.every((subject) => subject === viewer.memberId || guarded.has(subject))) {
         withheld.push({ id: item.id, reason: "health_scope" });
         continue;
       }

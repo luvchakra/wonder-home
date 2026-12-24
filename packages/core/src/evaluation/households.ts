@@ -319,7 +319,11 @@ const HOUSEHOLD_C: GoldenHousehold = {
     members: C_MEMBERS,
     schoolItems: [schoolItem("c-s-drawing", "c-anu", "homework", "Drawing homework", "Art", "2026-09-24T09:00:00Z")],
     events: [event("c-e-temple", "Temple visit", ["c-lakshmi", "c-venkat"], "2026-09-26T01:30:00Z", { kind: "outing" })],
-    healthAppointments: [appointment("c-h-venkat", C_ID, "c-venkat", "2026-09-24T04:30:00Z", { appointmentType: "specialist", privacyScope: "household_operational" })],
+    healthAppointments: [
+      // Thatha chose Ravi to see his; Pinky's is "The whole household", which shares when she is busy and never what it is.
+      appointment("c-h-venkat", C_ID, "c-venkat", "2026-09-24T04:30:00Z", { appointmentType: "specialist", privacyScope: "selected_family" }),
+      appointment("c-h-priyanka", C_ID, "c-priyanka", "2026-09-25T04:30:00Z", { appointmentType: "physiotherapy", provider: "Dr. Rao", privacyScope: "household_operational" }),
+    ],
   },
 };
 

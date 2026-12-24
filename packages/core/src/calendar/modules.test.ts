@@ -95,7 +95,6 @@ describe("health appointments", () => {
     memberId: "upasna",
     appointmentType: "dentist",
     status: "confirmed",
-    privacyScope: "selected_family",
     startsAt: new Date("2026-10-08T05:00:00Z"),
     endsAt: null,
     provider: "Dr Rao",
@@ -105,14 +104,13 @@ describe("health appointments", () => {
 
   it("someone else's appointment reads Busy, with no kind, place or link (D4)", () => {
     const [entry] = appointmentEntries([appointment], adult, range, words);
-    expect(entry).toMatchObject({ title: "Busy", detail: null, href: null, memberIds: ["upasna"], kind: "block" });
+    expect(entry).toMatchObject({ title: "Busy", detail: null, href: null, memberIds: ["upasna"], kind: "block", category: "household", visibility: "private" });
   });
 
-  it("the person themselves, a guardian and a household-wide appointment see what it is", () => {
+  it("only the person themselves and a guardian see what it is", () => {
     expect(appointmentEntries([{ ...appointment, memberId: "kunal" }], adult, range, words)[0]).toMatchObject({ title: "Dentist", detail: "Dr Rao", href: "/health" });
-    expect(seesAppointment({ memberId: "asmi", privacyScope: "private" }, adult)).toBe(true);
-    expect(seesAppointment({ memberId: "upasna", privacyScope: "household_operational" }, child)).toBe(true);
-    expect(seesAppointment({ memberId: "upasna", privacyScope: "private" }, child)).toBe(false);
+    expect(seesAppointment({ memberId: "asmi" }, adult)).toBe(true);
+    expect(seesAppointment({ memberId: "upasna" }, child)).toBe(false);
   });
 
   it("an appointment already on the calendar as a family event shows once", () => {
