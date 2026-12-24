@@ -19,11 +19,7 @@ function table(row: Row) {
       select: () => builder,
       update: (values: Row) => ((patch = values), builder),
       eq: (column: string, value: unknown) => (tests.push((candidate) => candidate[column] === value), builder),
-      or: (filter: string) => {
-        const child = /^status\.eq\.submitted,child_member_id\.neq\.(.+)$/.exec(filter)![1];
-        tests.push((candidate) => candidate.status === "submitted" || candidate.child_member_id !== child);
-        return builder;
-      },
+      neq: (column: string, value: unknown) => (tests.push((candidate) => candidate[column] !== value), builder),
       maybeSingle: async () => ({ data: settle()[0] ?? null, error: null }),
       then: (resolve: (value: unknown) => void) => resolve({ data: settle(), error: null }),
     };

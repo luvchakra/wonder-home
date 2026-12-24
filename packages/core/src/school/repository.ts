@@ -202,14 +202,16 @@ async function answerSchoolWorkImpl(supabase: SupabaseClient, input: { household
  * is theirs to change.
  */
 async function reopenSchoolItemImpl(supabase: SupabaseClient, input: { householdId: string; itemId: string; byMemberId: string }): Promise<void> {
-  const { data, error } = await supabase
-    .from("school_items")
-    .update({ status: "pending", completed_at: null, completion_source: null })
-    .eq("id", input.itemId)
-    .eq("household_id", input.householdId)
-    .eq("completion_source", "member_confirmed")
-    .or(`status.eq.submitted,child_member_id.neq.${input.byMemberId}`)
-    .select("id");
+  const reopened = () =>
+    supabase
+      .from("school_items")
+      .update({ status: "pending", completed_at: null, completion_source: null })
+      .eq("id", input.itemId)
+      .eq("household_id", input.householdId)
+      .eq("completion_source", "member_confirmed");
+  // Still waiting: anyone who may write it. Otherwise only someone other than the child it belongs to.
+  const waiting = await reopened().eq("status", "submitted").select("id");
+  const { data, error } = waiting.error || waiting.data?.length ? waiting : await reopened().neq("child_member_id", input.byMemberId).select("id");
   if (error) {
     if (error.code === "42501") throw ApiError.forbidden("This is not yours to change.");
     throw new Error(`reopenSchoolItem failed: ${error.code ?? "unknown"}`);
