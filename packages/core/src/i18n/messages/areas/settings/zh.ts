@@ -397,10 +397,18 @@ export const settingsZh: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.delete.canStop": "在此之前你都可以停止，届时不会有任何内容被删除。",
   "settingsPage.privacy.delete.owner":
     "你是这个家的所有者，请先在上方移交所有权，然后就可以在这里申请。",
-  "settingsPage.privacy.delete.ownerAlone":
-    "在有人能接手之前，可以用“重置家庭”清除这个家保存的所有内容。你自己的个人资料和登录账号会保留。",
-  "settingsPage.privacy.delete.resetLink":
-    "前往重置家庭",
+  "settingsPage.privacy.delete.closesGoes":
+    "这里没有其他人能接手成为所有者，因此删除你的数据会永久关闭这个家。家中保存的所有内容都会对所有人删除：成员、账单、日历、健康记录、学校、对话和文件。你的个人资料和登录账号也会删除，孩子的登录账号同样会删除，除非还属于另一个家庭。其他人的登录账号会保留。",
+  "settingsPage.privacy.delete.closesStays":
+    "会保留的内容：套餐的账单记录和活动日志，但不含你的名字。如果想要一份你的数据副本，请先在上方下载。",
+  "settingsPage.privacy.delete.closesWaits":
+    "如果到时这个家里有另一位会登录的成年人，或付费套餐仍在使用，那么在你移交所有权或取消套餐之前，不会删除任何内容。",
+  "settingsPage.privacy.delete.closesUnderstand":
+    "我明白这会开始倒计时，倒计时结束后，这个家和其中的所有内容都会对所有人消失。",
+  "settingsPage.privacy.delete.paidPlan":
+    "你的家正在使用付费套餐。请先取消，以免为已经不存在的家付费。然后就可以在这里申请。",
+  "settingsPage.privacy.delete.paidPlanLink":
+    "前往你的套餐",
   "settingsPage.privacy.ownership.title":
     "移交所有权",
   "settingsPage.privacy.ownership.body":

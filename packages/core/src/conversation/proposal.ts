@@ -1,5 +1,6 @@
 import { decideAutonomy, type AutonomyMode, type ProposedAction } from "../household/autonomy";
 import { can, type Permission, type PermissionContext } from "../identity/permissions";
+import { allergyPhrase, type AllergyStop } from "../meals/allergy";
 import { WHAT_I_CAN_DO, disposeIntent, isConsequential, type HouseholdIntent } from "./intent";
 import { consentTier, confirmReasonFor, decideForRequest } from "./consent";
 import { linkTo } from "./reply-format";
@@ -226,6 +227,11 @@ export function proposeFromIntent(intent: HouseholdIntent, context: ProposalCont
       : decideAutonomy(context.autonomy, action);
   const preview = buildPreview(intent, decision.reason, action.reversible);
 
+  // Asked first whoever says it and however much the household lets HomeTalk do: a dish someone must not eat.
+  if (decision.outcome === "execute" && plannedAllergy(intent)) {
+    return { kind: "needs_approval", preview: { ...preview, because: "Someone at home must not eat what is in it, so I'm checking first." } };
+  }
+
   switch (decision.outcome) {
     case "needs_approval":
       return { kind: "needs_approval", preview };
@@ -238,6 +244,12 @@ export function proposeFromIntent(intent: HouseholdIntent, context: ProposalCont
       }
       return { kind: "executed", preview };
   }
+}
+
+/** Whom grounding found a planned dish is not safe for (`meals/allergy-check.ts`). */
+function plannedAllergy(intent: HouseholdIntent): (AllergyStop & { discreet?: boolean }) | null {
+  const allergy = intent.action === "plan_meal" ? (intent.parameters.allergy as (Partial<AllergyStop> & { discreet?: boolean }) | undefined) : undefined;
+  return allergy?.key && allergy.hits && allergy.hits.length > 0 ? { hits: allergy.hits, key: allergy.key, discreet: allergy.discreet } : null;
 }
 
 export function buildPreview(
@@ -296,7 +308,10 @@ function summarize(intent: HouseholdIntent): string {
     case "raise_service_request":
       return `Log a service request${typeof intent.parameters.assetName === "string" ? ` for the ${intent.parameters.assetName.toLowerCase()}` : ""}`;
     case "plan_meal":
-      return `Plan ${String(intent.parameters.mealName ?? intent.parameters.what ?? "a meal")} for ${String(intent.parameters.slot ?? "dinner")} ${groundedWhen(intent, intent.parameters.windowResolved ? "window" : "when")}`.trim();
+      {
+        const allergy = plannedAllergy(intent);
+        return `Plan ${String(intent.parameters.mealName ?? intent.parameters.what ?? "a meal")} for ${String(intent.parameters.slot ?? "dinner")} ${groundedWhen(intent, intent.parameters.windowResolved ? "window" : "when")}`.trim() + (allergy ? `, though it is ${allergyPhrase(allergy.hits, allergy.discreet)}` : "");
+      }
     case "set_reminder":
       {
         const at = intent.parameters.remindAtResolved as { day?: string; time?: string } | undefined;

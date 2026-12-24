@@ -426,6 +426,7 @@ disagree again.)
 | 2026-12-24 | 02 | 02-010 | Done | unit, typecheck, lint, build, browser 360/1280 | Hand-written policies: spending limits only, and an order above one asks a second time |
 | 2026-12-24 | 21 | 21-014 | Done | unit, typecheck, lint, build, browser 360/1280 | Appointments move and cancel on the family calendar; a child's reminders go to a guardian |
 | 2026-12-24 | 25 | 25-056 | Done | unit, typecheck, lint, build, browser 360/1280 | Allergies checked before a meal is planned by hand |
+| 2026-12-24 | 25 | 25-057 | Done | unit, typecheck, lint, eval 561/561, build, browser 360/1280 | Allergies checked before a meal is planned in HomeTalk, from a recipe's page, from an idea or by typed ingredients |
 | 2026-12-24 | 27 | 27-026 | Done | unit, typecheck, lint, build, browser 360/1280 | Notices wait for quiet hours to end |
 | 2026-12-24 | 04 | 04-036 | Done | moves-and-duties/engine/memory/welcome (unit), whole core and web unit suites, offline eval 552/552 (unsafe 0/93), 39/39 live-model runs of 13 cases, typecheck, lint, build, bundle checks | HomeTalk keeps nothing before the yes, moves events, hands over responsibilities and keeps guests |
 | 2026-12-24 | 04 | 04-037 | Done | safety (184 unit), whole core and web unit suites, offline eval 560/560 (unsafe 0/94), typecheck, lint, build, bundle checks, browser 360/1280 as a child and a parent | HomeTalk answers someone in danger with who to call, and keeps nothing |

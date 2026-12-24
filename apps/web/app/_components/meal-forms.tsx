@@ -2,7 +2,7 @@
 
 import { Lightbulb, Pencil, Plus, X } from "lucide-react";
 import { SLOT_READY_BY } from "@wonderhome/core/meals/week";
-import { startTransition, useActionState, useEffect, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 import { Alert } from "@wonderhome/core/ui/alert";
@@ -17,6 +17,7 @@ import type { RecipeForEdit } from "@wonderhome/core/meals/repository";
 import type { ActionState } from "../(auth)/actions";
 import { AllergyCheck, type AllergyLabels } from "./allergy-check";
 import { DishIdeas, type DishIdeaLabels } from "./dish-ideas";
+import { useKeptForm } from "./use-kept-form";
 import { PhotoPickField, type PhotoPickLabels } from "./photo-pick-field";
 import { RecipePicker, type RecipePickerLabels } from "./recipe-picker";
 import type { AllergyRule } from "@wonderhome/core/meals/allergy";
@@ -156,19 +157,6 @@ export type MealFormLabels = {
 /** Fills a label's `{placeholders}`; a value is inserted as it is, never read as a pattern. */
 function fill(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match));
-}
-
-/**
- * Sends a form without React's own `action`, which clears every box when it
- * answers: a dish stopped for an allergy must be planned on the day and slot
- * the person picked, not on the defaults.
- */
-function useKeptForm(send: (form: FormData) => void) {
-  return (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    startTransition(() => send(form));
-  };
 }
 
 function Submit({
@@ -956,10 +944,11 @@ export function SuggestMealButton({ householdId, labels }: { householdId: string
     suggestMealAction,
     {},
   );
-  const [addState, addAction] = useActionState<ActionState, FormData>(
+  const [addState, addAction, adding] = useActionState<MealActionState, FormData>(
     addSuggestedMealAction,
     {},
   );
+  const submitAdd = useKeptForm(addAction);
   const today = new Date().toISOString().slice(0, 10);
   const [onDate, setOnDate] = useState(today);
 
@@ -1028,7 +1017,7 @@ export function SuggestMealButton({ householdId, labels }: { householdId: string
                       {addState.notice}
                     </p>
                   ) : (
-                    <form action={addAction} className="mt-3 space-y-2">
+                    <form onSubmit={submitAdd} className="mt-3 space-y-2">
                       {addState.error ? <Alert>{addState.error}</Alert> : null}
                       <input
                         type="hidden"
@@ -1087,7 +1076,10 @@ export function SuggestMealButton({ householdId, labels }: { householdId: string
                           />
                         </div>
                       </div>
-                      <Submit label={labels.addToPlan} pendingLabel={labels.adding} />
+                      {addState.allergy ? <AllergyCheck allergy={addState.allergy} labels={labels.allergy} /> : null}
+                      <Button type="submit" disabled={adding} className="w-full">
+                        {adding ? labels.adding : labels.addToPlan}
+                      </Button>
                     </form>
                   )}
                 </>
@@ -1099,6 +1091,7 @@ export function SuggestMealButton({ householdId, labels }: { householdId: string
             householdId={householdId}
             onDate={onDate || today}
             labels={labels.ideas}
+            allergyLabels={labels.allergy}
             slotLabels={labels.slots}
             servesLabel={labels.serves}
             readyByLabel={labels.readyBy}

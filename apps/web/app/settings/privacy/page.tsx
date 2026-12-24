@@ -2,11 +2,12 @@ import Link from "next/link";
 import { Clock, Crown, Download, ShieldCheck, Trash2 } from "lucide-react";
 
 import { loadDataUse } from "@wonderhome/core/ai/privacy-repository";
+import { loadBillingTerms } from "@wonderhome/core/billing/account";
 import { hasHealthContent } from "@wonderhome/core/household/full-export";
 import { ownerCandidates } from "@wonderhome/core/household/ownership";
 import { isHouseholdOwner, mayDownloadOwnData } from "@wonderhome/core/household/reset-policy";
 import { buildPersonalView } from "@wonderhome/core/identity/views";
-import { listPrivacyRequests } from "@wonderhome/core/privacy/repository";
+import { deletionStanding, listPrivacyRequests } from "@wonderhome/core/privacy/repository";
 import { DELETION_GRACE_DAYS } from "@wonderhome/core/privacy/retention";
 import { loadRetentionWindow } from "@wonderhome/core/privacy/retention-window-repository";
 import { latestVerification } from "@wonderhome/core/security/step-up-repository";
@@ -73,14 +74,15 @@ export default async function PrivacyCentrePage({ searchParams }: { searchParams
   // "Download my data" (owner, 2026-11-20: everyone downloads): every adult and helper, never a child.
   const downloadDecision = mayDownloadOwnData(membership, "app");
   const isOwner = isHouseholdOwner(membership);
-  const [dataUse, requests, deletionProof, retentionWindow, stepUp, healthPresent, candidates] = await Promise.all([
+  const [dataUse, requests, deletionProof, retentionWindow, stepUp, healthPresent, candidates, terms] = await Promise.all([
     loadDataUse(supabase, householdId),
     listPrivacyRequests(supabase, householdId).catch(() => []),
     latestVerification(supabase, membership.memberId, "deletion"),
     loadRetentionWindow(supabase, householdId),
     staffStepUp(),
     downloadDecision.ok ? hasHealthContent(supabase, householdId).catch(() => true) : Promise.resolve(false),
-    isOwner ? ownerCandidates(supabase, householdId, membership.memberId).catch(() => []) : Promise.resolve([]),
+    isOwner ? ownerCandidates(supabase, householdId, membership.memberId) : Promise.resolve([]),
+    isOwner ? loadBillingTerms(supabase, householdId) : Promise.resolve(null),
   ]);
 
   const google = stepUp.method === "google";
@@ -88,6 +90,9 @@ export default async function PrivacyCentrePage({ searchParams }: { searchParams
   const pendingDeletion = requests.find(
     (request) => request.kind === "deletion" && (request.status === "pending" || request.status === "ready"),
   );
+  // An owner nobody can take over from closes the home with their data.
+  const standing = deletionStanding({ isOwner, candidates: candidates.length, terms });
+  const closesHome = standing === "closes_home" || standing === "paid_plan";
   const manages = view.permissions.includes("household.manage");
   const windowValue = retentionWindow.days === null ? "off" : String(retentionWindow.days);
   const { t, format, preferences } = session.locale;
@@ -230,8 +235,8 @@ export default async function PrivacyCentrePage({ searchParams }: { searchParams
               <IconTile icon={Trash2} tone="risk" />
               <div className="min-w-0 flex-1 space-y-1.5 text-sm text-[var(--wh-foreground-muted)]">
                 <p>{t("settingsPage.privacy.delete.grace", { count: DELETION_GRACE_DAYS })}</p>
-                <p>{t("settingsPage.privacy.delete.goes")}</p>
-                <p>{t("settingsPage.privacy.delete.stays")}</p>
+                <p>{t(closesHome ? "settingsPage.privacy.delete.closesGoes" : "settingsPage.privacy.delete.goes")}</p>
+                <p>{t(closesHome ? "settingsPage.privacy.delete.closesStays" : "settingsPage.privacy.delete.stays")}</p>
               </div>
             </div>
 
@@ -243,6 +248,7 @@ export default async function PrivacyCentrePage({ searchParams }: { searchParams
                     : t("settingsPage.privacy.delete.due")}
                 </p>
                 <p className="text-sm text-[var(--wh-foreground-muted)]">{t("settingsPage.privacy.delete.canStop")}</p>
+                {isOwner ? <p className="text-sm text-[var(--wh-foreground-muted)]">{t("settingsPage.privacy.delete.closesWaits")}</p> : null}
                 <CancelDeletionForm
                   action={cancelDeletionAction}
                   householdId={householdId}
@@ -250,16 +256,13 @@ export default async function PrivacyCentrePage({ searchParams }: { searchParams
                   labels={cancelDeletionLabels(t)}
                 />
               </div>
-            ) : isOwner ? (
+            ) : standing === "hand_over_first" || standing === "paid_plan" ? (
               <div className="space-y-2 rounded-[var(--wh-radius-sm)] bg-[var(--wh-surface-muted)] px-3 py-2 text-sm text-[var(--wh-foreground-muted)]">
-                <p>{t("settingsPage.privacy.delete.owner")}</p>
-                {candidates.length === 0 ? (
-                  <>
-                    <p>{t("settingsPage.privacy.delete.ownerAlone")}</p>
-                    <Link href="/settings/reset-home" className="inline-block font-medium text-[var(--wh-primary)] underline-offset-2 hover:underline">
-                      {t("settingsPage.privacy.delete.resetLink")}
-                    </Link>
-                  </>
+                <p>{t(standing === "paid_plan" ? "settingsPage.privacy.delete.paidPlan" : "settingsPage.privacy.delete.owner")}</p>
+                {standing === "paid_plan" ? (
+                  <Link href="/settings/plan" className="inline-block font-medium text-[var(--wh-primary)] underline-offset-2 hover:underline">
+                    {t("settingsPage.privacy.delete.paidPlanLink")}
+                  </Link>
                 ) : null}
               </div>
             ) : (
@@ -278,7 +281,7 @@ export default async function PrivacyCentrePage({ searchParams }: { searchParams
                   action={requestDeletionAction}
                   householdId={householdId}
                   confirmed={mayDelete}
-                  labels={deletionFormLabels(t)}
+                  labels={deletionFormLabels(t, closesHome)}
                 />
               </>
             )}

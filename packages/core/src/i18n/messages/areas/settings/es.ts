@@ -413,10 +413,18 @@ export const settingsEs: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.delete.canStop": "Puedes detenerlo hasta entonces, y no se habrá eliminado nada.",
   "settingsPage.privacy.delete.owner":
     "Eres el propietario de este hogar, así que primero cede la propiedad más arriba. Después podrás pedirlo aquí.",
-  "settingsPage.privacy.delete.ownerAlone":
-    "Hasta que alguien pueda asumirla, Restablecer hogar es la forma de borrar todo lo que guarda el hogar. Tu propio perfil y tu inicio de sesión se quedan.",
-  "settingsPage.privacy.delete.resetLink":
-    "Ir a Restablecer hogar",
+  "settingsPage.privacy.delete.closesGoes":
+    "Nadie más aquí puede asumir la propiedad, así que borrar tus datos cierra este hogar para siempre. Se borra todo lo que guarda, para todos: miembros, facturas, calendario, registros de salud, colegio, conversaciones y archivos. También se borran tu perfil y tu inicio de sesión, y el de los niños, salvo que pertenezcan a otro hogar. Los demás conservan su inicio de sesión.",
+  "settingsPage.privacy.delete.closesStays":
+    "Lo que se queda: el historial de facturación del plan y el registro de actividad, sin tu nombre. Si quieres una copia de tus datos, descárgala antes más arriba.",
+  "settingsPage.privacy.delete.closesWaits":
+    "Si para entonces hay en este hogar otro adulto que inicia sesión, o sigue activo un plan de pago, no se borra nada hasta que cedas la propiedad o canceles el plan.",
+  "settingsPage.privacy.delete.closesUnderstand":
+    "Entiendo que esto inicia una cuenta atrás y que, cuando termine, este hogar y todo lo que contiene desaparecerá para todos.",
+  "settingsPage.privacy.delete.paidPlan":
+    "Tu hogar tiene un plan de pago. Cancélalo primero para que no se te cobre por un hogar que ya no existe. Después podrás pedirlo aquí.",
+  "settingsPage.privacy.delete.paidPlanLink":
+    "Ir a tu plan",
   "settingsPage.privacy.ownership.title":
     "Ceder la propiedad",
   "settingsPage.privacy.ownership.body":

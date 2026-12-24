@@ -6,6 +6,7 @@ import { readAcrossUnits } from "../commerce/pack-amount";
 import { bareItemOf, findGrocery, groceryCandidates } from "./grocery-actions";
 import { readItemAmount } from "./quantity";
 import type { GroceryItem } from "../commerce/inventory";
+import type { AllergyStop } from "../meals/allergy";
 import { matchCatalogRecipe } from "../meals/recipe-catalog";
 import { formatHourMinute, reminderMoment } from "./reminder-time";
 import { resolvePerson } from "../context/resolution";
@@ -74,6 +75,8 @@ export type GroundingEnv = {
   recipes?: () => Promise<readonly { id: string; name: string }[]>;
   /** WonderHome's recipe catalog (25-022): a dish the household has no recipe for yet can still be planned from it. */
   catalogRecipes?: () => Promise<readonly { slug: string; name: string }[]>;
+  /** Who a dish is not safe for, before it is offered (HOME-20). `discreet` where the answer goes over WhatsApp. */
+  allergies?: (dish: { name: string; recipeId: string | null; catalogSlug: string | null }) => Promise<(AllergyStop & { discreet?: boolean }) | null>;
   /** The ingredient names of a planned meal or a recipe, for "make sure we have everything". */
   ingredients?: (of: { mealId?: string | null; recipeId?: string | null }) => Promise<string[]>;
   /** Open school items, for "mark Asmi's worksheet done" and "move Manan's project to Friday". */
@@ -627,6 +630,14 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
       }
     }
     if (typeof grounded.parameters.slot !== "string") grounded.parameters.slot = slotFor(day.window?.from ?? null);
+    // Whom it is not safe for, worked out afresh every time: never what a model or an earlier dish left here.
+    const { allergy: _stale, ...dish } = grounded.parameters;
+    const id = (value: unknown) => (typeof value === "string" ? value : null);
+    const allergy = await env
+      .allergies?.({ name: String(dish.mealName ?? dish.what ?? ""), recipeId: id(dish.recipeId), catalogSlug: id(dish.catalogSlug) })
+      // Not read: the executor checks again, and plans nothing it cannot check.
+      .catch(() => ({ unread: true as const }));
+    grounded = { ...grounded, parameters: { ...dish, ...(allergy ? { allergy } : {}) } };
     focus.push({ entityType: "meal", entityId: null, label: what, source: "mention", at });
   }
 

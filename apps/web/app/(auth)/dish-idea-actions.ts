@@ -7,6 +7,8 @@ import { toErrorBody } from "@wonderhome/core/api/errors";
 import { publicEnv } from "@wonderhome/core/config/env";
 import { createClient } from "@wonderhome/core/db/server";
 import { requireMembership } from "@wonderhome/core/identity/households";
+import type { AllergyStop } from "@wonderhome/core/meals/allergy";
+import { allergyStop } from "@wonderhome/core/meals/allergy-check";
 import type { IngredientLine } from "@wonderhome/core/meals/ingredient-lines";
 import { linkIngredients } from "@wonderhome/core/meals/ingredient-links";
 import { nutritionPerServing } from "@wonderhome/core/meals/ingredient-nutrition";
@@ -59,7 +61,7 @@ const useSchema = z.object({
   readyByTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
 });
 
-export type ApplyDishIdeaState = ActionState & { done?: "plan" | "recipe" | "both" };
+export type ApplyDishIdeaState = ActionState & { done?: "plan" | "recipe" | "both"; allergy?: AllergyStop };
 
 /**
  * Plans an idea, saves it as a recipe, or both. The browser sends the idea as
@@ -91,6 +93,12 @@ export async function applyDishIdeaAction(_previous: ApplyDishIdeaState, formDat
   try {
     const supabase = await createClient();
     const membership = await requireMembership(supabase, householdId);
+
+    // Ideas leave out what the family avoids, but this one came back from the browser: checked again before it is planned.
+    if (planning) {
+      const allergy = await allergyStop(supabase, { householdId, name: idea.name, typed: idea.ingredients.map((ingredient) => ingredient.name), supabaseUrl: publicEnv().NEXT_PUBLIC_SUPABASE_URL, ok: formData.get("allergyOk") });
+      if (allergy) return { allergy };
+    }
 
     const typed: IngredientLine[] = idea.ingredients.map((ingredient) => ({
       name: ingredient.name,
