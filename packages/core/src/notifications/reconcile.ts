@@ -46,9 +46,13 @@ import {
   examPaperSubject,
   schoolDaySubject,
   schoolSubject,
+  groceriesRunningLow,
+  assetSubjects,
   type BillMonths,
   type BillRow,
   type FamilyEventRow,
+  type HomeAssetRow,
+  type StockedRow,
   type MealRow,
   type PetCareRow,
   type ReminderSourceType,
@@ -235,7 +239,7 @@ async function reconcile(
   const horizon = (days: number) => new Date(now.getTime() + days * 86_400_000).toISOString();
   const since = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
 
-  const [bills, school, meals, groceries, pets, events, repeatingEvents, members, roles, responsibilities, guardians, reminderPrefs, channelPrefs, householdPolicies, open, closed, checking, nothingWaits, papers] =
+  const [bills, school, meals, groceries, pets, assets, serviceRequests, events, repeatingEvents, members, roles, responsibilities, guardians, reminderPrefs, channelPrefs, householdPolicies, open, closed, checking, nothingWaits, papers] =
     await Promise.all([
       admin
         .from("obligations")
@@ -258,14 +262,30 @@ async function reconcile(
         .gte("ready_by", now.toISOString())
         .lte("ready_by", horizon(2)),
       admin
-        .from("cart_suggestions")
-        .select("needed_by, consumables(name, category)")
+        .from("consumables")
+        .select(
+          "name, category, low_level, typical_quantity, days_per_unit, evidence_basis, last_purchased_on, last_purchased_quantity, inventory_balances(quantity, updated_at), shopping_list_entries(id, state)",
+        )
         .eq("household_id", householdId)
-        .eq("status", "suggested"),
+        .eq("active", true)
+        .eq("shopping_list_entries.state", "to_buy")
+        .limit(1000),
       admin
         .from("pet_care_needs")
-        .select("id, kind, due_on, last_done_on, interval_days, responsible_member_id, pets(name, active)")
+        .select("id, kind, due_on, last_done_on, interval_days, responsible_member_id, created_at, pets(name, active)")
         .eq("household_id", householdId),
+      admin
+        .from("home_assets")
+        .select("id, name, service_interval_days, last_serviced_on, warranty_expires_on, amc_expires_on, responsible_member_id, created_at")
+        .eq("household_id", householdId)
+        .eq("status", "active")
+        .limit(500),
+      admin
+        .from("service_requests")
+        .select("asset_id")
+        .eq("household_id", householdId)
+        .in("status", ["requested", "scheduled", "in_progress", "awaiting_parts"])
+        .limit(500),
       admin
         .from("family_events")
         .select(EVENT_COLUMNS)
@@ -340,6 +360,7 @@ async function reconcile(
   if (meals.error) unread.add("meal");
   if (groceries.error) unread.add("grocery_list");
   if (pets.error) unread.add("pet_care_need");
+  if (assets.error || serviceRequests.error) unread.add("home_asset");
   if (events.error || repeatingEvents.error || members.error) unread.add("family_event");
 
   const billRows = (bills.data ?? []) as BillRow[];
@@ -399,11 +420,24 @@ async function reconcile(
     const recipe = Array.isArray(row.recipes) ? row.recipes[0] : row.recipes;
     push(subjects, mealSubject({ ...row, recipe_total_minutes: recipe?.total_minutes ?? null }, context));
   }
-  const groceryNeeds = ((groceries.data ?? []) as { needed_by: string | null; consumables: { name: string; category: string } | { name: string; category: string }[] | null }[])
-    .map((row) => ({ needed_by: row.needed_by, item: Array.isArray(row.consumables) ? row.consumables[0] : row.consumables }))
-    .filter((row): row is { needed_by: string | null; item: { name: string; category: string } } => Boolean(row.item))
-    .map((row) => ({ name: row.item.name, category: row.item.category, needed_by: row.needed_by }));
-  push(subjects, grocerySubject(groceryNeeds, context));
+  type Balance = { quantity: number | string; updated_at: string };
+  type StockRead = Omit<StockedRow, "balance" | "listed"> & { inventory_balances: Balance | Balance[] | null; shopping_list_entries: { state: string }[] | null };
+  const numeric = (value: number | string | null) => (value === null || value === undefined ? null : Number(value));
+  const stocked = ((groceries.data ?? []) as unknown as StockRead[]).map((row): StockedRow => {
+    const balance = Array.isArray(row.inventory_balances) ? row.inventory_balances[0] : row.inventory_balances;
+    return {
+      ...row,
+      low_level: numeric(row.low_level),
+      typical_quantity: numeric(row.typical_quantity),
+      days_per_unit: numeric(row.days_per_unit),
+      last_purchased_quantity: numeric(row.last_purchased_quantity),
+      balance: balance ? { quantity: Number(balance.quantity), updated_at: balance.updated_at } : null,
+      listed: (row.shopping_list_entries ?? []).some((entry) => entry.state === "to_buy"),
+    };
+  });
+  push(subjects, grocerySubject(groceriesRunningLow(stocked, context), context));
+  const serviceAsked = new Set(((serviceRequests.data ?? []) as { asset_id: string | null }[]).map((row) => row.asset_id));
+  for (const row of serviceRequests.error ? [] : ((assets.data ?? []) as HomeAssetRow[])) subjects.push(...assetSubjects(row, serviceAsked.has(row.id), context));
   for (const row of (pets.data ?? []) as (Omit<PetCareRow, "pet_name"> & { pets: { name: string; active: boolean } | { name: string; active: boolean }[] | null })[]) {
     const pet = Array.isArray(row.pets) ? row.pets[0] : row.pets;
     if (pet?.active) push(subjects, petSubject({ ...row, pet_name: pet.name }, context));

@@ -427,3 +427,4 @@ disagree again.)
 | 2026-12-24 | 21 | 21-014 | Done | unit, typecheck, lint, build, browser 360/1280 | Appointments move and cancel on the family calendar; a child's reminders go to a guardian |
 | 2026-12-24 | 25 | 25-056 | Done | unit, typecheck, lint, build, browser 360/1280 | Allergies checked before a meal is planned by hand |
 | 2026-12-24 | 27 | 27-026 | Done | unit, typecheck, lint, build, browser 360/1280 | Notices wait for quiet hours to end |
+| 2026-12-24 | 23, 27 | 23-017 | Done | promised-reminders 12, notifications/home/health/whatsapp unit, typecheck, lint, build; nine days replayed on a private local Supabase; browser at 360px | Groceries, pet care, appliances and rechecks remind; WhatsApp refusals keep Meta's reason; `docs/progress/2026-12-24-promised-reminders.md` |

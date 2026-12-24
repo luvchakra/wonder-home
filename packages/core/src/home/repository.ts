@@ -499,6 +499,33 @@ async function markPetCareDoneImpl(
   if (updateError) throw new Error(`markPetCareDone failed: ${updateError.code ?? "unknown"}`);
 }
 
+export type PetCareInput = {
+  householdId: string;
+  petId: string;
+  /** The one to change; none adds one. */
+  id?: string | null;
+  kind: PetCareKind;
+  /** Null for something that happens once. */
+  intervalDays: number | null;
+  nextOn: string;
+};
+
+/** Adds something a pet needs, or changes one already there: the source of pet care reminders. */
+async function savePetCareNeedImpl(supabase: SupabaseClient, input: PetCareInput): Promise<void> {
+  // The date somebody picked is the next one, whatever was done before it.
+  const row = { kind: input.kind, interval_days: input.intervalDays, due_on: input.nextOn, last_done_on: null };
+  const { data, error } = input.id
+    ? await supabase.from("pet_care_needs").update(row).eq("id", input.id).eq("household_id", input.householdId).eq("pet_id", input.petId).select("id")
+    : await supabase.from("pet_care_needs").insert({ ...row, household_id: input.householdId, pet_id: input.petId }).select("id");
+  if (error) throw new Error(`savePetCareNeed failed: ${error.code ?? "unknown"}`);
+  if (!data || data.length === 0) throw ApiError.notFound("That care is no longer here.");
+}
+
+async function removePetCareNeedImpl(supabase: SupabaseClient, input: { householdId: string; id: string }): Promise<void> {
+  const { error } = await supabase.from("pet_care_needs").delete().eq("id", input.id).eq("household_id", input.householdId);
+  if (error) throw new Error(`removePetCareNeed failed: ${error.code ?? "unknown"}`);
+}
+
 // Every write forgets the household's cached context once it succeeds, so
 // the next HomeTalk answer sees the change (Wave 1 §14).
 export type UpdateAssetInput = {
@@ -652,6 +679,8 @@ export const createPet = invalidatesContext(createPetImpl, (_supabase, input) =>
 export const updatePet = invalidatesContext(updatePetImpl, (_supabase, householdId) => householdId);
 export const setPetActive = invalidatesContext(setPetActiveImpl, (_supabase, householdId) => householdId);
 export const markPetCareDone = invalidatesContext(markPetCareDoneImpl, (_supabase, input) => input.householdId);
+export const savePetCareNeed = invalidatesContext(savePetCareNeedImpl, (_supabase, input) => input.householdId);
+export const removePetCareNeed = invalidatesContext(removePetCareNeedImpl, (_supabase, input) => input.householdId);
 export const updateAsset = invalidatesContext(updateAssetImpl, (_supabase, householdId) => householdId);
 export const setAssetStatus = invalidatesContext(setAssetStatusImpl, (_supabase, householdId) => householdId);
 export const recordAssetService = invalidatesContext(recordAssetServiceImpl, (_supabase, input) => input.householdId);

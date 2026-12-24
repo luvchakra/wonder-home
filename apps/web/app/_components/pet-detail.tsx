@@ -1,4 +1,6 @@
-import type { Pet } from "@wonderhome/core/home/pets";
+import { PET_CARE_KINDS, type Pet, type PetCareNeed } from "@wonderhome/core/home/pets";
+import { petCareToRemind } from "@wonderhome/core/notifications/sources";
+import { localMoment } from "@wonderhome/core/notifications/timing";
 import { completedYears, parseDateOfBirth } from "@wonderhome/core/identity/age";
 import { requestT } from "@wonderhome/core/i18n/request";
 
@@ -6,10 +8,14 @@ import { formatDate } from "../_lib/session";
 import { PET_PREFERENCE_KINDS } from "@wonderhome/core/home/pet-preferences";
 import type { TranslationKey } from "@wonderhome/core/i18n/translate";
 
+import { PetCare } from "./pet-care";
 import { PetPreferences } from "./pet-preferences";
 import { PetProfileForm } from "./pet-profile-form";
 import { RetirePetControl } from "./retire-pet-control";
 import { MemberAvatarControl, type AvatarLabels } from "./member-avatar-control";
+
+/** How often, in days, as the picker offers it; 0 is once. */
+const PET_CARE_RHYTHMS: readonly number[] = [0, 1, 7, 14, 30, 90, 182, 365];
 
 function Fact({ label, value }: { label: string; value: string | null }) {
   if (!value) return null;
@@ -28,8 +34,11 @@ export function PetDetail({
   editable,
   householdId,
   avatarLabels,
+  care = [],
 }: {
   pet: Pet;
+  /** What this pet needs, and when. */
+  care?: readonly PetCareNeed[];
   timezone: string;
   editable: boolean;
   householdId: string;
@@ -40,6 +49,21 @@ export function PetDetail({
   const dob = parseDateOfBirth(pet.dateOfBirth ?? null);
   const age = dob ? t("family.fact.yearsOld", { count: completedYears(dob) }) : null;
   const born = pet.dateOfBirth ? formatDate(timezone, new Date(pet.dateOfBirth), "long") : null;
+  const today = localMoment(new Date(), timezone).dateKey;
+  const often = (days: number | null) => {
+    const key = `family.petCare.often.${days ?? 0}`;
+    return PET_CARE_RHYTHMS.includes(days ?? 0) ? t(key as TranslationKey) : t("family.petCare.oftenDays", { count: days ?? 0 });
+  };
+  const careEntries = care.map((need) => {
+    const next = petCareToRemind({ due_on: need.dueOn, last_done_on: need.lastDoneOn, interval_days: need.intervalDays }, today);
+    return {
+      id: need.id,
+      kind: need.kind,
+      intervalDays: need.intervalDays ?? 0,
+      nextOn: next,
+      line: [often(need.intervalDays), next ? t("family.petCare.nextOn", { date: formatDate("UTC", new Date(`${next}T00:00:00Z`), "long") }) : null].filter(Boolean).join(" · "),
+    };
+  });
   const vet = pet.vetName && pet.vetContact ? `${pet.vetName} — ${pet.vetContact}` : (pet.vetName ?? pet.vetContact);
 
   return (
@@ -72,6 +96,30 @@ export function PetDetail({
         <Fact label={t("family.fact.notes")} value={pet.notes ?? null} />
         <Fact label={t("family.fact.status")} value={pet.active === false ? t("family.retired") : null} />
       </dl>
+      {pet.active === false ? null : (
+        <PetCare
+          householdId={householdId}
+          petId={pet.id}
+          today={today}
+          entries={careEntries}
+          editable={editable}
+          words={{
+            title: t("family.petCare.title"),
+            empty: t("family.petCare.empty", { name: pet.name }),
+            add: t("family.petPrefs.add"),
+            sheet: t("family.petCare.sheet", { name: pet.name }),
+            kind: t("family.petCare.kind"),
+            often: t("family.petCare.often"),
+            next: t("family.petCare.next"),
+            save: t("family.petPrefs.save"),
+            saving: t("common.saving"),
+            edit: t("family.petPrefs.edit", { name: "{name}" }),
+            remove: t("family.petPrefs.remove", { name: "{name}" }),
+            kinds: PET_CARE_KINDS.map((kind) => ({ value: kind, label: t(`reminder.pet.kind.${kind}` as TranslationKey) })),
+            rhythms: [...new Set([...PET_CARE_RHYTHMS, ...careEntries.map((entry) => entry.intervalDays)])].sort((a, b) => a - b).map((days) => ({ value: days, label: often(days) })),
+          }}
+        />
+      )}
       <PetPreferences
         householdId={householdId}
         petId={pet.id}

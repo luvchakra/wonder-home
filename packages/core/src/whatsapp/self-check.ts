@@ -175,6 +175,42 @@ export async function checkWabaSubscription(input: { wabaId: string | null; appI
 }
 
 // ---------------------------------------------------------------------------
+// Reminders: the message template they go out in.
+// ---------------------------------------------------------------------------
+
+type TemplateRow = { name?: string; language?: string; status?: string; components?: { type?: string; text?: string }[] };
+
+/**
+ * Whether Meta will accept a reminder (2026-12-24: 87 were refused and nothing
+ * here said why). A reminder goes out only in an approved template, in the
+ * language saved here, whose body has two variables: the title and the text.
+ */
+export async function checkTemplate(input: { wabaId: string | null; accessToken: string | null; name: string | null; language: string | null; fetch?: Fetch; timeoutMs?: number }): Promise<CheckLine> {
+  const id = "template";
+  const make = 'In Meta → WhatsApp Manager → Message templates, create it as a Utility template with the body "*{{1}}* {{2}} Sent by WonderHome."';
+  if (!input.name) return { id, ok: false, title: "Reminder template not checked", detail: "Save the message template name first." };
+  if (!input.accessToken) return { id, ok: false, title: "Reminder template not checked", detail: "Save the access token first." };
+  if (!input.wabaId) return { id, ok: null, title: "Reminder template not checked", detail: "Save the WhatsApp business account id (Meta → WhatsApp → API setup) to check that reminders can be sent." };
+  const answer = await graphGet<{ data?: TemplateRow[] }>(
+    input.fetch ?? fetch,
+    `${encodeURIComponent(input.wabaId)}/message_templates?name=${encodeURIComponent(input.name)}&fields=name,language,status,components`,
+    input.accessToken,
+    input.timeoutMs ?? WHATSAPP_CHECK_TIMEOUT_MS,
+  );
+  if (!answer.ok) return { id, ok: false, title: "Reminder template not checked", detail: graphTrouble(answer, "this business account id") };
+  // Meta matches the name loosely: "wonderhome_notice" also finds "wonderhome_notice_2".
+  const named = (answer.body.data ?? []).filter((row) => row.name === input.name);
+  if (named.length === 0) return { id, ok: false, title: `No template called ${input.name}`, detail: `Meta refuses every reminder until it exists and is approved. ${make}` };
+  const language = input.language ?? "en";
+  const ours = named.find((row) => row.language === language);
+  if (!ours) return { id, ok: false, title: "Reminder template is in another language", detail: `Meta has ${input.name} in ${named.map((row) => row.language ?? "?").join(", ")}, and ${language} is saved here. Save Meta's language code as the template language.` };
+  if (ours.status !== "APPROVED") return { id, ok: false, title: "Reminder template is not approved", detail: `Meta says ${String(ours.status ?? "unknown").toLowerCase()}. Reminders are refused until it says approved.` };
+  const variables = new Set((ours.components ?? []).find((part) => part.type === "BODY")?.text?.match(/\{\{\s*\w+\s*\}\}/g) ?? []).size;
+  if (variables !== 2) return { id, ok: false, title: "Reminder template has the wrong variables", detail: `Its body has ${variables}; a reminder fills exactly two, the title and the text.` };
+  return { id, ok: true, title: "Reminder template approved", detail: `${input.name} (${language}) is approved, with its two variables.` };
+}
+
+// ---------------------------------------------------------------------------
 // 4. The deployed webhook accepts a signed delivery.
 // ---------------------------------------------------------------------------
 
