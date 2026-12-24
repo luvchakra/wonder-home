@@ -451,6 +451,7 @@ export const homesendDe: AreaCatalog<typeof homesendEn> = {
   "homesend.why.duplicate": "vielleicht doppelt: {title}",
   "homesend.why.update": "könnte {title} ändern",
   "homesend.why.photo": "ein Foto oder eine Datei",
+  "homesend.why.notShared": "nicht gelesen: Teilen mit der KI ist aus",
   "homesend.why.untraced": "etwas gelesen, das nicht in der Nachricht steht",
   "homesend.why.instructions": "enthielt Anweisungen an WonderHome",
   "homesend.why.byEmail": "kam per E-Mail",
@@ -650,4 +651,6 @@ export const homesendDe: AreaCatalog<typeof homesendEn> = {
   "homesend.setAside.deleteAllTitle#other": "{count} beiseitegelegte Elemente endgültig löschen?",
   "homesend.lead.needsYou#one": "1 Sache braucht ein Wort von dir — unter „Braucht dich“ ganz oben in HomeTalk.",
   "homesend.lead.needsYou#other": "{count} Sachen brauchen ein Wort von dir — unter „Braucht dich“ ganz oben in HomeTalk.",
+  "homesend.lead.notShared#one": "1 Sache liegt ungelesen bereit, weil das Teilen mit der KI aus ist. Öffne sie, um sie auszufüllen.",
+  "homesend.lead.notShared#other": "{count} Sachen liegen ungelesen bereit, weil das Teilen mit der KI aus ist. Öffne jede, um sie auszufüllen.",
 };

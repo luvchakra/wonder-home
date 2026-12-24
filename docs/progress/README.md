@@ -11,6 +11,7 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-24 | [HomeSend: helpers and children see only what they sent; nothing goes to AI once sharing is off](2026-12-24-homesend-private.md) |
 | 2026-12-24 | [Sign-up and password-reset emails for ordinary families](2026-12-24-sign-in-emails.md) |
 | 2026-12-24 | [HomeTalk answers someone in danger with who to call, and keeps nothing](2026-12-24-hometalk-danger.md) |
 | 2026-12-24 | [Groceries, pet care, appliances and rechecks remind; why WhatsApp refused](2026-12-24-promised-reminders.md) |

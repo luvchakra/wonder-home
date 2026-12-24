@@ -217,6 +217,7 @@ async function fileWithHomeSend(intent: HouseholdIntent, context: ExecutionConte
     }
   }
   if (outcome.state === "failed") return { ok: true, text: `I kept that in ${review} under Failed safely: ${outcome.notice}`, result: { homeSendItemId: outcome.itemId } };
+  if (outcome.notShared) return { ok: true, text: `I kept that in ${review}, but I didn't read it: your household has switched off sharing it with AI. Open it there to fill in the details.`, result: { homeSendItemId: outcome.itemId } };
   const title = outcome.item.extracted?.title?.trim();
   const kind = HOMESEND_KIND_WORDS[outcome.item.classifiedKind];
   const read = title && kind ? ` I read it as ${kind}: **${title}**.` : "";

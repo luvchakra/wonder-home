@@ -24,7 +24,7 @@ import { applyMatchedUpdate, AT_ONCE_SOURCE, recordWaitingBill } from "../homese
 import { canRecordBill, matchOnRecord } from "../homebrain/intake/bill-match";
 import { settlePaymentProof } from "../homesend/payment-apply";
 import type { Judge } from "../homebrain/judge";
-import { judgeForHousehold } from "../homebrain/judge-household";
+import { judgeForIntake } from "../homebrain/judge-household";
 import { judgeHouseholdInformation } from "../homebrain/intake-api";
 import { loadHealthFilers, loadRecordFirst } from "../household/direct-add-repository";
 import { enqueueClassifyRetry, enqueueReread } from "../homesend/retry-queue";
@@ -228,7 +228,7 @@ async function candidateHouseholds(admin: SupabaseClient): Promise<string[]> {
 }
 
 const ITEM_COLUMNS =
-  "id, status, classified_kind, raw_text, file_path, source_url, failure_reason, retry_count, retry_requested_at, created_by_member_id, created_at, updated_at, title:extracted->>title, due:extracted->>dueDate, document_date:extracted->>documentDate, readable:understanding->readable, extracted, change:understanding->>change, records:understanding->document->records, payment:understanding->payment";
+  "id, status, classified_kind, raw_text, file_path, source_url, failure_reason, retry_count, retry_requested_at, created_by_member_id, created_at, updated_at, title:extracted->>title, due:extracted->>dueDate, document_date:extracted->>documentDate, readable:understanding->readable, not_shared:understanding->notShared, extracted, change:understanding->>change, records:understanding->document->records, payment:understanding->payment";
 
 /** What a domain table's entry is, for its question's words and ranking. */
 const DOMAIN_KIND: Record<string, string> = {
@@ -242,7 +242,7 @@ const DOMAIN_KIND: Record<string, string> = {
   event: "event",
 };
 
-async function endHouseholdItems(admin: SupabaseClient, householdId: string, now: Date, result: DeadlinesResult, judgeFor: (householdId: string) => Promise<Judge | null> = (id) => judgeForHousehold(admin, id)): Promise<boolean> {
+async function endHouseholdItems(admin: SupabaseClient, householdId: string, now: Date, result: DeadlinesResult, judgeFor: (householdId: string) => Promise<Judge | null> = (id) => judgeForIntake(admin, id)): Promise<boolean> {
   // Looked up once for the household, only when an item needs it.
   let judged: Promise<Judge | null> | null = null;
   const judge = () => (judged ??= judgeFor(householdId).catch(() => null));
@@ -381,6 +381,7 @@ async function endHouseholdItems(admin: SupabaseClient, householdId: string, now
       status: row.status as HomeSendStatus,
       kind: (row.classified_kind as HomeSendKind | null) ?? null,
       readable: typeof row.readable === "boolean" ? row.readable : null,
+      notShared: row.not_shared === true,
       failureReason: (row.failure_reason as HomeSendFailureReason | null) ?? null,
       rawText: (row.raw_text as string | null) ?? null,
       retryCount: Number(row.retry_count ?? 0) || 0,

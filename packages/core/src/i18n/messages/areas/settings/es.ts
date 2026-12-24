@@ -184,7 +184,7 @@ export const settingsEs: AreaCatalog<typeof settingsEn> = {
   "settingsPage.dataUseForm.allowDetail": "Si lo desactivas, no sale nada sobre tu hogar. El asistente sigue funcionando con sus propias reglas.",
   "settingsPage.dataUseForm.include": "Qué puede incluir",
   "settingsPage.dataUseForm.includeDetail":
-    "Los asuntos cotidianos del hogar (qué hay hoy, quién hace qué, las listas) siempre se incluyen cuando el asistente consulta. Estos son los que solo envía si tú lo dices.",
+    "Los asuntos cotidianos del hogar (qué hay hoy, quién hace qué, las listas) siempre se incluyen cuando el asistente consulta. Estos son los que solo envía si tú lo dices. HomeSend no puede saber qué contiene una foto o un mensaje antes de leerlo, así que solo lee con IA mientras todos estos estén activados. Si no, guarda el envío para que lo completes tú.",
   "settingsPage.dataUseForm.child": "Cualquier cosa sobre tus hijos",
   "settingsPage.dataUseForm.child.detail": "El colegio, las actividades, cómo les va.",
   "settingsPage.dataUseForm.health": "Salud",

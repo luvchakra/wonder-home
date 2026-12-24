@@ -463,6 +463,7 @@ export const homesendEn = {
   "homesend.why.duplicate": "possible duplicate of {title}",
   "homesend.why.update": "may change {title}",
   "homesend.why.photo": "a photo or file",
+  "homesend.why.notShared": "not read: AI sharing is off",
   "homesend.why.untraced": "read something that isn't in what was sent",
   "homesend.why.instructions": "had instructions aimed at WonderHome",
   "homesend.why.byEmail": "came by email",
@@ -664,4 +665,6 @@ export const homesendEn = {
   "homesend.setAside.deleteAllTitle#other": "Delete {count} set-aside items permanently?",
   "homesend.lead.needsYou#one": "1 thing needs a word — it's in Needs you at the top of HomeTalk.",
   "homesend.lead.needsYou#other": "{count} things need a word — they're in Needs you at the top of HomeTalk.",
+  "homesend.lead.notShared#one": "1 thing is kept unread, because AI sharing is off. Open it to fill it in.",
+  "homesend.lead.notShared#other": "{count} things are kept unread, because AI sharing is off. Open each to fill it in.",
 } as const;

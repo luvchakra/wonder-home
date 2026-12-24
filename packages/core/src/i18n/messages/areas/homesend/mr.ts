@@ -451,6 +451,7 @@ export const homesendMr: AreaCatalog<typeof homesendEn> = {
   "homesend.why.duplicate": "कदाचित {title} ची दुसरी प्रत",
   "homesend.why.update": "कदाचित {title} बदलेल",
   "homesend.why.photo": "एक फोटो किंवा फाइल",
+  "homesend.why.notShared": "वाचले नाही: AI सोबत शेअर करणे बंद आहे",
   "homesend.why.untraced": "पाठवलेल्या संदेशात नसलेलं काहीतरी वाचलं",
   "homesend.why.instructions": "यात WonderHome साठी सूचना होत्या",
   "homesend.why.byEmail": "ईमेलने आली",
@@ -650,4 +651,6 @@ export const homesendMr: AreaCatalog<typeof homesendEn> = {
   "homesend.setAside.deleteAllTitle#other": "बाजूला ठेवलेल्या {count} गोष्टी कायमच्या हटवायच्या?",
   "homesend.lead.needsYou#one": "1 गोष्टीसाठी तुमचा एक शब्द हवा — ती HomeTalk मध्ये सर्वात वर “तुमची गरज” मध्ये आहे.",
   "homesend.lead.needsYou#other": "{count} गोष्टींसाठी तुमचा एक शब्द हवा — त्या HomeTalk मध्ये सर्वात वर “तुमची गरज” मध्ये आहेत.",
+  "homesend.lead.notShared#one": "1 गोष्ट न वाचता ठेवली आहे, कारण AI सोबत शेअर करणे बंद आहे. भरण्यासाठी ती उघडा.",
+  "homesend.lead.notShared#other": "{count} गोष्टी न वाचता ठेवल्या आहेत, कारण AI सोबत शेअर करणे बंद आहे. भरण्यासाठी प्रत्येक उघडा.",
 };

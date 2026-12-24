@@ -252,3 +252,18 @@ describe("a private event stays private in the store (2026-12-24)", () => {
     expect(await withoutHiddenOccurrences(client({ data: null, error: { code: "x" } }), list)).toEqual([]);
   });
 });
+
+describe("what was sent to HomeSend stays with grown-ups and its sender (HOME-25)", () => {
+  const sent = { ...buildStoreItems({ members: MEMBERS, events: [{ ...birthday, visibility: "household" }] }, [], SCOPE)[0]!, id: "homesend_item:i1", entityType: "homesend_item", entityId: "i1", subjectMemberIds: ["m-kunal"], privacyClass: "general" } as HouseholdContextItem;
+  const seen = (memberId: string, tone: ContextViewer["tone"]) => {
+    const viewer: ContextViewer = { memberId, permissions: ["finance.view", "school.manage"], tone, guardianOf: [] };
+    return filterForViewer([sent], { ...SCOPE, viewer }).items.length;
+  };
+
+  it("shows it to any adult, and to a helper or a child only when they sent it", () => {
+    expect(seen("m-upasana", "adult")).toBe(1);
+    expect(seen("m-asmi", "child")).toBe(0);
+    expect(seen("m-helper", "helper")).toBe(0);
+    expect(seen("m-kunal", "helper")).toBe(1);
+  });
+});

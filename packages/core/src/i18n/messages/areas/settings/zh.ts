@@ -180,7 +180,7 @@ export const settingsZh: AreaCatalog<typeof settingsEn> = {
   "settingsPage.dataUseForm.allow": "允许助手询问模型服务商",
   "settingsPage.dataUseForm.allowDetail": "关闭后，关于你家的任何内容都不会外发。助手仍会依据自己的规则工作。",
   "settingsPage.dataUseForm.include": "可以包含的内容",
-  "settingsPage.dataUseForm.includeDetail": "日常家务——今天有什么安排、谁负责什么、各种清单——在助手询问时总会包含在内。以下这些只有在你同意时才会发送。",
+  "settingsPage.dataUseForm.includeDetail": "日常家务——今天有什么安排、谁负责什么、各种清单——在助手询问时总会包含在内。以下这些只有在你同意时才会发送。HomeSend 在读取之前无法知道照片或消息里有什么，所以只有以下各项全部开启时才会用 AI 读取。否则它会保存下来，由你填写。",
   "settingsPage.dataUseForm.child": "任何关于你孩子的内容",
   "settingsPage.dataUseForm.child.detail": "学校、活动、他们近况如何。",
   "settingsPage.dataUseForm.health": "健康",

@@ -65,8 +65,9 @@ export async function recordModelUnavailable(
  */
 export function readByRulesOnly(row: { status: string; classified_kind: string | null; understanding: unknown }): boolean {
   if (row.classified_kind !== "unknown") return false;
-  const understanding = row.understanding as { readable?: unknown; contentSummary?: unknown; facts?: unknown } | null;
-  if (!understanding || understanding.readable !== false) return false;
+  const understanding = row.understanding as { readable?: unknown; notShared?: unknown; contentSummary?: unknown; facts?: unknown } | null;
+  // Never read by the household's own choice (HOME-26): no model is missing, so none is waited for.
+  if (!understanding || understanding.readable !== false || understanding.notShared === true) return false;
   const summary = typeof understanding.contentSummary === "string" ? understanding.contentSummary.trim() : "";
   const facts = Array.isArray(understanding.facts) ? understanding.facts.length : 0;
   return summary === "" && facts === 0;

@@ -29,6 +29,8 @@ export type EndingInput = {
   kind: HomeSendKind | null;
   /** False when nothing could be read; null when not known. */
   readable: boolean | null;
+  /** Kept unread because the household doesn't share it with an AI provider (HOME-26). */
+  notShared?: boolean;
   failureReason: HomeSendFailureReason | null;
   rawText: string | null;
   /** Times it was read again (by a person or by this step). */
@@ -158,6 +160,8 @@ export function endingFor(item: EndingInput): Ending {
   if (item.status !== "received" && item.status !== "classified" && item.status !== "failed") return { action: "wait" };
   // Kept for want of a model (2026-11-21): no deadline starts and nothing is asked; the retry reads it (`model-unavailable.ts`).
   if (item.status === "failed" && (item.failureReason === "model_unavailable" || item.failureReason === "output_rejected")) return { action: "wait" };
+  // Kept unread by the household's own choice (HOME-26): it stays on the HomeSend page for a person to fill in, until the 30-day archive.
+  if (item.notShared === true && item.status !== "failed") return { action: "wait" };
   const unreadable = item.status === "failed" ? item.failureReason !== null && READ_AGAIN.has(item.failureReason) : item.readable === false;
   const unplaced = unreadable || !item.kind || item.kind === "unknown";
   if (unplaced && (typeof item.notHousehold === "boolean" ? item.notHousehold : notHouseholdInformation(item.rawText))) return { action: "set_aside", reason: "not_household" };

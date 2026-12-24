@@ -451,6 +451,7 @@ export const homesendFr: AreaCatalog<typeof homesendEn> = {
   "homesend.why.duplicate": "doublon possible de {title}",
   "homesend.why.update": "pourrait modifier {title}",
   "homesend.why.photo": "une photo ou un fichier",
+  "homesend.why.notShared": "non lu : le partage avec l’IA est désactivé",
   "homesend.why.untraced": "a lu quelque chose qui n'est pas dans l'envoi",
   "homesend.why.instructions": "contenait des instructions destinées à WonderHome",
   "homesend.why.byEmail": "arrivé par e-mail",
@@ -650,4 +651,6 @@ export const homesendFr: AreaCatalog<typeof homesendEn> = {
   "homesend.setAside.deleteAllTitle#other": "Supprimer définitivement {count} éléments mis de côté ?",
   "homesend.lead.needsYou#one": "1 chose attend un mot de vous — dans « Vous attend », en haut de HomeTalk.",
   "homesend.lead.needsYou#other": "{count} choses attendent un mot de vous — dans « Vous attend », en haut de HomeTalk.",
+  "homesend.lead.notShared#one": "1 élément est gardé sans être lu, car le partage avec l’IA est désactivé. Ouvrez-le pour le compléter.",
+  "homesend.lead.notShared#other": "{count} éléments sont gardés sans être lus, car le partage avec l’IA est désactivé. Ouvrez chacun pour le compléter.",
 };

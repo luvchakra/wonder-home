@@ -184,7 +184,7 @@ export const settingsDe: AreaCatalog<typeof settingsEn> = {
   "settingsPage.dataUseForm.allowDetail": "Wenn Sie das ausschalten, verlässt nichts über Ihr Zuhause das Haus. Der Assistent arbeitet trotzdem mit seinen eigenen Regeln.",
   "settingsPage.dataUseForm.include": "Was es enthalten darf",
   "settingsPage.dataUseForm.includeDetail":
-    "Alltägliche Haushaltsdinge – was heute ansteht, wer was macht, die Listen – sind immer enthalten, wenn der Assistent fragt. Diese hier sendet er nur, wenn Sie es sagen.",
+    "Alltägliche Haushaltsdinge – was heute ansteht, wer was macht, die Listen – sind immer enthalten, wenn der Assistent fragt. Diese hier sendet er nur, wenn Sie es sagen. HomeSend kann nicht wissen, was ein Foto oder eine Nachricht enthält, bevor es gelesen wird. Deshalb liest es nur mit KI, solange alle diese Punkte eingeschaltet sind. Sonst bewahrt es die Sache auf, damit Sie sie ausfüllen.",
   "settingsPage.dataUseForm.child": "Alles über Ihre Kinder",
   "settingsPage.dataUseForm.child.detail": "Schule, Aktivitäten, wie es ihnen geht.",
   "settingsPage.dataUseForm.health": "Gesundheit",

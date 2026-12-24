@@ -471,6 +471,7 @@ export const homesendAr: AreaCatalog<typeof homesendEn> = {
   "homesend.why.duplicate": "قد يكون نسخة من {title}",
   "homesend.why.update": "قد يغيّر {title}",
   "homesend.why.photo": "صورة أو ملف",
+  "homesend.why.notShared": "لم يُقرأ: المشاركة مع الذكاء الاصطناعي متوقفة",
   "homesend.why.untraced": "قرأ شيئًا غير موجود فيما أُرسل",
   "homesend.why.instructions": "كان فيه تعليمات موجهة إلى WonderHome",
   "homesend.why.byEmail": "وصل بالبريد",
@@ -674,4 +675,8 @@ export const homesendAr: AreaCatalog<typeof homesendEn> = {
   "homesend.lead.needsYou#two": "شيئان يحتاجان كلمة منك — في «يحتاجك» أعلى HomeTalk.",
   "homesend.lead.needsYou#few": "{count} أشياء تحتاج كلمة منك — في «يحتاجك» أعلى HomeTalk.",
   "homesend.lead.needsYou#other": "{count} شيئًا يحتاج كلمة منك — في «يحتاجك» أعلى HomeTalk.",
+  "homesend.lead.notShared#one": "شيء واحد محفوظ دون قراءة، لأن المشاركة مع الذكاء الاصطناعي متوقفة. افتحه لتعبئته.",
+  "homesend.lead.notShared#two": "شيئان محفوظان دون قراءة، لأن المشاركة مع الذكاء الاصطناعي متوقفة. افتح كلًا منهما لتعبئته.",
+  "homesend.lead.notShared#few": "{count} أشياء محفوظة دون قراءة، لأن المشاركة مع الذكاء الاصطناعي متوقفة. افتح كلًا منها لتعبئته.",
+  "homesend.lead.notShared#other": "{count} شيئًا محفوظًا دون قراءة، لأن المشاركة مع الذكاء الاصطناعي متوقفة. افتح كلًا منها لتعبئته.",
 };
