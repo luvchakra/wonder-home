@@ -21,6 +21,7 @@ import { needsRecording, neverTheirs, proposeFromIntent, type ActionPreview, typ
 import type { FocusEntity } from "./references";
 import { notAThingToBuy, resolveRuleIntent, rulesAnswerItself, sameRuleReading } from "./rules";
 import { isFamilyOverviewQuestion, isRosterQuestion } from "./roster";
+import { settleRepeat } from "./repeat-phrase";
 
 /**
  * One turn of conversation, from what was said to what WonderHome says back.
@@ -332,6 +333,8 @@ export async function converse(raw: TurnInput): Promise<TurnResult> {
     }
   }
 
+  // How often a reminder comes back is settled before its day is (HOME-19): "every day" is not a day.
+  intent = settleRepeat(intent);
   // A doctor's appointment said as a reminder is the appointment, recorded where appointments live (2026-11-20).
   if (!answered || answered.action === "set_reminder") intent = appointmentFromReminder(intent);
   intent = settleAppointment(intent);
@@ -533,7 +536,7 @@ function lower(sentence: string): string {
 /** The one thing a recording still needs before it can be written down. */
 export function missingForRecording(intent: HouseholdIntent): string {
   const has = (key: string) => typeof intent.parameters[key] === "string" && String(intent.parameters[key]).trim() !== "";
-  if ((intent.action === "set_reminder" || intent.action === "record_health_appointment" || intent.action === "record_absence") && !has("when")) return "Which day is it for — today, tomorrow, or a date?";
+  if ((intent.action === "set_reminder" || intent.action === "record_health_appointment" || intent.action === "record_absence") && !has("when") && !has("repeat")) return "Which day is it for — today, tomorrow, or a date?";
   if (intent.action === "record_health_appointment" && !has("time")) return "What time is the appointment?";
   if (intent.action === "set_reminder" && !has("what")) return "What should I remind you about?";
   if (intent.action === "plan_event") return "Which day should it go on? For example \"Saturday\" or \"2 Oct\".";

@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Formatter } from "@wonderhome/core/i18n/format";
 import type { Translate, TranslationKey } from "@wonderhome/core/i18n/translate";
+import { seriesOf } from "@wonderhome/core/notifications/repeating";
 import { priorityFromStored, type NotificationCategory } from "@wonderhome/core/notifications/policies";
 import { localMoment } from "@wonderhome/core/notifications/timing";
 
@@ -312,6 +313,7 @@ export function toReminderView(
     reason: placementReason(row, format, t) ?? found?.reason ?? null,
     complete: open ? (found?.complete ?? null) : null,
     link: found?.link ?? actionLink(row, t) ?? fallbackLink(row.source_type, t),
+    repeats: seriesOf(row.decision_factors) !== null,
     open,
     closedAs: open || !CLOSED_AS.has(row.status) ? null : t(`notifications.closed.${row.status}` as TranslationKey),
   };

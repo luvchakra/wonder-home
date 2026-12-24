@@ -13,6 +13,7 @@ decision that shapes later work each earns a note, written before moving on.
 |---|---|
 | 2026-12-25 | [An owner nobody can take over from can have their data deleted](2026-12-25-close-home-with-sole-owner.md) |
 | 2026-12-24 | [Medical emergencies in HomeTalk, and approvals that reach an Admin](2026-12-24-medical-emergencies-and-approvals.md) |
+| 2026-12-25 | [Reminders that come back, and Appointment events](2026-12-25-daily-reminders.md) |
 | 2026-12-24 | [Sign-up and password-reset emails for ordinary families](2026-12-24-sign-in-emails.md) |
 | 2026-12-24 | [Every planned meal is checked for allergies](2026-12-24-allergy-check-everywhere.md) |
 | 2026-12-24 | [HomeTalk answers someone in danger with who to call, and keeps nothing](2026-12-24-hometalk-danger.md) |

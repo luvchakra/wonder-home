@@ -13,6 +13,7 @@ import { readLikesQuestion } from "./likes";
 import { readRelationQuestion } from "./relations";
 import { isFamilyOverviewQuestion, isRosterQuestion } from "./roster";
 import { readOpenScreen } from "./screens";
+import { readRepeat, settleRepeat } from "./repeat-phrase";
 
 /**
  * Rule-based understanding of the ordinary ways people ask (module 04, and
@@ -1164,11 +1165,22 @@ export function sameRuleReading(rules: HouseholdIntent, model: HouseholdIntent):
   return rules.action === model.action && (rules.action === "find_places" || rules.parameters.scope === model.parameters.scope);
 }
 
+const MEDICINE_ROUTINE = /^(?:i (?:need|have) to )?(?:take|have|give)\b.*\b(?:pills?|tablets?|medicines?|meds|medication|vitamins?|syrup|insulin|drops|dose|capsules?|antibiotics?|inhaler)\b/i;
+
 export function resolveRuleIntent(
   utterance: string,
   context: { actorMemberId: string; channel: "text" | "voice" },
 ): HouseholdIntent {
   const text = core(utterance);
+
+  // "Remind me every day to take pills" (HOME-19): how often is read first, and the rest is the reminder it always was.
+  // "Take pills every day at 9" says no "remind me", and "take" is otherwise off the shopping list.
+  const medicine = MEDICINE_ROUTINE.test(text);
+  const repeat = medicine || /\bremind/i.test(text) ? readRepeat(text) : null;
+  if (repeat) {
+    const once = resolveRuleIntent(medicine ? `remind me to ${repeat.rest.replace(/^(?:i (?:need|have) to )/i, "")}` : repeat.rest, context);
+    if (once.action === "set_reminder") return settleRepeat({ ...once, utterance, parameters: { ...once.parameters, repeat: repeat.phrase } });
+  }
 
   for (const rule of RULES) {
     const match = text.match(rule.pattern);

@@ -564,6 +564,8 @@ export function sameOccasionAsEvent(row: SchoolItemRow, events: readonly FamilyE
 }
 
 export type FamilyEventRow = {
+  /** Set when a Health appointment stands behind it (`health_appointments.family_event_id`), or that could not be read. */
+  health_linked?: boolean;
   id: string;
   title: string;
   kind: string;
@@ -624,8 +626,9 @@ export function eventsToRemind(
 }
 
 export function familySubject(row: FamilyEventRow, context: SourceContext): ReminderSubject | null {
-  // Appointments already have their own reminders through Health.
-  if (!OPEN_EVENT.has(row.status) || row.kind === "appointment") return null;
+  // The calendar entry of a Health appointment is reminded about by Health. Any other event filed as "Appointment"
+  // (a vaccination drive, a bank visit) has nobody else to remind about it (HOME-28).
+  if (!OPEN_EVENT.has(row.status) || row.health_linked) return null;
   const startsAt = new Date(row.starts_at);
   const allDay = row.all_day === true || DAY_EVENTS.has(row.kind);
   // An all-day event keeps the day it has in its own zone.

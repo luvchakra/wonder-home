@@ -187,6 +187,8 @@ export default async function NotificationsPage({ searchParams }: { searchParams
           ? t("notifications.done.doneAll")
           : query.done === "sent"
             ? t("kids.waitingSent")
+          : query.done === "stopped"
+            ? t("notifications.done.stopped")
           : query.done === "dismissed"
             ? t("notifications.done.dismissed")
             : query.done === "snoozed" && snoozedUntil
@@ -401,6 +403,7 @@ function rowLabels(t: Translate): ReminderRowLabels {
       setting: t("notifications.snooze.setting"),
     },
     dismiss: t("notifications.dismissShort"),
+    stopRepeating: t("notifications.stopRepeating"),
     more: t("notifications.more"),
   };
 }

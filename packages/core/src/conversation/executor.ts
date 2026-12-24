@@ -29,9 +29,11 @@ import type { HouseholdIntent } from "./intent";
 import { joinWords } from "./proposal";
 import { linkTo } from "./reply-format";
 import { formatHourMinute, parseTimeOfDay, reminderMoment } from "./reminder-time";
+import { planRepeat } from "./repeat-phrase";
+import { repeatThreadKey, stopRepeatingReminder, type RepeatFactors } from "../notifications/repeating";
 import { dayHalfOf } from "./time-of-day";
 import { dayOfReminderAt } from "../health/reminders";
-import { daysOf, resolveDay } from "./temporal";
+import { dayLabel, daysOf, localClock as clockIn, resolveDay } from "./temporal";
 import { dateTimeFormat } from "../lib/intl";
 
 /**
@@ -529,7 +531,13 @@ async function undoForCorrection(
     }
     case "set_reminder": {
       if (typeof result.notificationId !== "string") return { ok: false, reason: "I could not find the reminder I set earlier, so I left it as it was." };
-      const { error } = await context.supabase.from("notifications").update({ status: "expired" }).eq("id", result.notificationId).eq("household_id", context.householdId);
+      // One that comes back is ended as a whole, whichever day has been reached since (HOME-19).
+      if (typeof result.series === "string") {
+        const stopped = await stopRepeatingReminder(context.supabase, { householdId: context.householdId, memberId: context.actorMemberId, series: result.series }, context.now);
+        return stopped ? { ok: true, text: "Cancelled the earlier reminder. It won't come back." } : { ok: false, reason: "I could not cancel the earlier reminder, so I left everything as it was." };
+      }
+      // `resolved`, not `expired`: the recipient guard lets a person end their own reminder only that way.
+      const { error } = await context.supabase.from("notifications").update({ status: "resolved", resolved_at: (context.now ?? new Date()).toISOString() }).eq("id", result.notificationId).eq("household_id", context.householdId);
       if (error) return { ok: false, reason: "I could not cancel the earlier reminder, so I left everything as it was." };
       // The dated thing recorded with it goes too (2026-11-22), through HomeSend's own Undo services.
       if (typeof result.homeSendItemId === "string") {
@@ -967,6 +975,7 @@ async function planMeal(intent: HouseholdIntent, context: ExecutionContext): Pro
 async function setReminder(intent: HouseholdIntent, context: ExecutionContext): Promise<ExecutionResult> {
   if (!context.admin) return { ok: false, reason: "I could not set a reminder just now." };
   const now = context.now ?? new Date();
+  if (typeof intent.parameters.repeat === "string") return setRepeatingReminder(intent, intent.parameters.repeat, context, now);
   const when = String(intent.parameters.when ?? "");
   const moment = reminderMoment(when, typeof intent.parameters.time === "string" ? intent.parameters.time : null, {
     timezone: context.timezone,
@@ -1022,6 +1031,44 @@ async function setReminder(intent: HouseholdIntent, context: ExecutionContext): 
     ok: true,
     text: `I will remind you ${whenText} to **${what}**. It will show under ${linkTo("/notifications", "Notifications")} then, and on your ${linkTo("/calendar", "Calendar")} that day — only you will see it.${assumed}`,
     result: { notificationId, what, remindAt: due.toISOString() },
+  };
+}
+
+/** "Remind me to take pills every day at 9am" (HOME-19): its first row; the delivery clock makes each one after (`notifications/repeating.ts`). */
+async function setRepeatingReminder(intent: HouseholdIntent, phrase: string, context: ExecutionContext, now: Date): Promise<ExecutionResult> {
+  const said = String(intent.parameters.what ?? "").trim().replace(/[.!]+$/, "");
+  const plan = planRepeat(phrase, typeof intent.parameters.time === "string" ? intent.parameters.time : null, { timezone: context.timezone, now, context: said });
+  if (!plan) return { ok: false, reason: "I could not tell how often to remind you, so nothing was saved." };
+  if (!plan.ok) return { ok: false, reason: plan.question };
+  const series = crypto.randomUUID();
+  const factors: RepeatFactors = { series, repeat: { rule: plan.rule, from: plan.date, minute: plan.minute }, continueAt: plan.at.toISOString() };
+  const { data, error } = await context.admin!
+    .from("notifications")
+    .insert({
+      household_id: context.householdId,
+      recipient_member_id: context.actorMemberId,
+      type: "action",
+      priority: "normal",
+      thread_key: repeatThreadKey(series, plan.date),
+      title: `Reminder: ${said.charAt(0).toUpperCase()}${said.slice(1)}`.slice(0, 160),
+      body: `You asked HomeTalk to remind you ${plan.words} at ${plan.time}.`.slice(0, 500),
+      action: null,
+      decision_factors: { source: "home_talk", requestedBy: context.actorMemberId, phrase, ...factors },
+      scheduled_for: plan.at.toISOString(),
+      category: "system",
+      source_type: "reminder",
+    })
+    .select("id")
+    .single();
+  if (error || !data) return { ok: false, reason: "I could not set that reminder just now, and nothing was saved." };
+
+  const first = onDay(dayLabel(plan.date, clockIn(now, context.timezone).date));
+  const assumed = plan.assumedFrom ? `\nI took "${plan.assumedFrom}" as ${plan.time} — say "${plan.otherTime}" if not.` : "";
+  const oneTime = plan.several ? "\n💡 That is one time a day. For another time, ask me again with that time." : "";
+  return {
+    ok: true,
+    text: `I will remind you ${plan.words} at ${plan.time} to **${said}**, starting ${first}. Only you will see it. To end it, choose Stop repeating on it under ${linkTo("/notifications", "Notifications")}.${assumed}${oneTime}`,
+    result: { notificationId: (data as { id: string }).id, series, what: said, remindAt: plan.at.toISOString() },
   };
 }
 
