@@ -421,13 +421,47 @@ export const settingsAr: AreaCatalog<typeof settingsEn> = {
     "لا يُحذف شيء لحظة طلبك. أمامك {count} يومًا لتغيير رأيك، ويمكنك إلغاء الأمر في أي وقت خلالها.",
   "settingsPage.privacy.delete.grace#other":
     "لا يُحذف شيء لحظة طلبك. أمامك {count} يوم لتغيير رأيك، ويمكنك إلغاء الأمر في أي وقت خلالها.",
-  "settingsPage.privacy.delete.shared":
-    "ما اتفقت عليه الأسرة معًا — الدليل، والقواعد، وما دُفع — يبقى، لأنه ملك لكل من يعيش هنا. أما ما هو لك فيُحذف.",
+  "settingsPage.privacy.delete.goes":
+    "ما يُحذف: اسمك وصورتك وتاريخ ميلادك، وهاتفك وبريدك الإلكتروني، وسجلاتك الصحية وملفاتها، ومحادثاتك مع HomeTalk، ورسائل الدردشة التي كتبتها، وسجلات مدرستك وأنشطتك وأماكنك، وتذكيراتك، وما أرسلته إلى HomeSend. ويُحذف تسجيل دخولك أيضًا، إلا إذا كنت تنتمي إلى منزل آخر.",
+  "settingsPage.privacy.delete.stays":
+    "ما يبقى، لأنه ملك لكل من يعيش هنا: الدليل والقواعد، والخطط والقوائم المشتركة، والفواتير وما دُفع مع مستند الفاتورة نفسه. يُزال اسمك من ذلك كله، لكن ما كتبه الآخرون، كملاحظة أو عنوان مناسبة، قد يظل يذكرك. ويحتفظ سجل النشاط بأنك طلبت ذلك.",
   "settingsPage.privacy.delete.dueOn": "من المقرر حذف بياناتك في {date}.",
   "settingsPage.privacy.delete.due": "من المقرر حذف بياناتك.",
   "settingsPage.privacy.delete.canStop": "يمكنك إيقاف ذلك حتى ذلك الحين، ولن يكون قد حُذف أي شيء.",
   "settingsPage.privacy.delete.owner":
-    "أنت مالك هذه الأسرة. حذف بياناتك سيترك الأسرة بلا أحد يديرها، لذا انقل هذا الدور إلى شخص بالغ آخر أولًا — وعندها سيظهر هذا الخيار هنا.",
+    "أنت مالك هذه الأسرة، لذا انقل الملكية أعلاه أولًا. بعدها يمكنك طلب ذلك هنا.",
+  "settingsPage.privacy.delete.ownerAlone":
+    "إلى أن يستطيع أحد تولي الملكية، فإن إعادة ضبط المنزل هي الطريقة لمسح كل ما يحتفظ به المنزل. يبقى ملفك الشخصي وتسجيل دخولك.",
+  "settingsPage.privacy.delete.resetLink":
+    "الانتقال إلى إعادة ضبط المنزل",
+  "settingsPage.privacy.ownership.title":
+    "نقل الملكية",
+  "settingsPage.privacy.ownership.body":
+    "يبقى المالك مشرفًا دائمًا، وهو وحده من يمكنه إعادة ضبط المنزل. يصبح الشخص الذي تختاره المالك فورًا، وتبقى أنت مشرفًا. وبعد ذلك هو وحده من يمكنه إعادتها إليك.",
+  "settingsPage.privacy.ownership.who":
+    "المالك الجديد",
+  "settingsPage.privacy.ownership.choose":
+    "اختر شخصًا",
+  "settingsPage.privacy.ownership.submit":
+    "اجعله المالك",
+  "settingsPage.privacy.ownership.submitting":
+    "جارٍ النقل…",
+  "settingsPage.privacy.ownership.none":
+    "لا يستطيع أحد تولي الملكية بعد. يلزم شخص بالغ آخر في هذا المنزل يسجّل الدخول إلى WonderHome بنفسه ولا تُحذف بياناته.",
+  "settingsPage.privacy.ownership.invite":
+    "دعوة شخص بالغ",
+  "settingsPage.privacy.ownership.done":
+    "تم. انتقلت الملكية، وتبقى أنت مشرفًا.",
+  "settingsPage.privacy.ownership.error.reauth":
+    "أكّد عبر Google أولًا، ثم انقل الملكية خلال عشر دقائق. لم يتغير شيء.",
+  "settingsPage.privacy.ownership.error.not_owner":
+    "مالك المنزل وحده يمكنه نقل الملكية. لم يتغير شيء.",
+  "settingsPage.privacy.ownership.error.not_eligible":
+    "لا يستطيع هذا الشخص تولي الملكية الآن. لم يتغير شيء.",
+  "settingsPage.privacy.ownership.error.not_available":
+    "نقل الملكية غير متاح بعد. لم يتغير شيء.",
+  "settingsPage.privacy.ownership.error.failed":
+    "لم يكتمل ذلك، لذا لم يتغير شيء. حاول مرة أخرى.",
   "settingsPage.privacy.delete.understand": "أفهم أن هذا يبدأ عدًّا تنازليًا، وأن بياناتي ستزول عند انتهائه.",
   "settingsPage.privacy.delete.submit": "طلب حذف بياناتي",
   "settingsPage.privacy.delete.recording": "جارٍ التسجيل…",

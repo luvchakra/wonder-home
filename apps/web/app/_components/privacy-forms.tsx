@@ -6,9 +6,11 @@ import { useFormStatus } from "react-dom";
 import { Alert } from "@wonderhome/core/ui/alert";
 import { Button } from "@wonderhome/core/ui/button";
 import { PasswordField } from "@wonderhome/core/ui/password-field";
+import { Select } from "@wonderhome/core/ui/select";
 import { Pill } from "@wonderhome/core/ui/pill";
 
 import type { ActionState } from "../(auth)/actions";
+import type { OwnershipErrorCode, OwnershipState } from "../_lib/ownership-state";
 
 /**
  * Confirming it is you, and the two things that unlocks (story 15-007).
@@ -29,6 +31,15 @@ export type ConfirmItIsYouLabels = {
 };
 export type ExportFormLabels = { error: string; preparing: string; download: string; confirmFirst: string };
 export type DeletionFormLabels = { understand: string; submit: string; recording: string; confirmFirst: string };
+export type OwnershipFormLabels = {
+  who: string;
+  choose: string;
+  password: string;
+  passwordHint: string;
+  submit: string;
+  submitting: string;
+  errors: Record<OwnershipErrorCode, string>;
+};
 export type CancelDeletionLabels = { callOff: string; callingOff: string };
 
 function Submit({ label, busy, variant }: { label: string; busy: string; variant?: "secondary" | "danger" }) {
@@ -188,5 +199,51 @@ function CallItOff({ labels }: { labels: CancelDeletionLabels }) {
     <Pill type="submit" tone="primary" disabled={pending}>
       {pending ? labels.callingOff : labels.callOff}
     </Pill>
+  );
+}
+
+/**
+ * Handing the home to another adult: who, and proof it is the owner asking.
+ * One submit, unlike the deletion above, because it can be undone (the new
+ * owner can hand it back) and nothing is lost by it.
+ */
+export function OwnershipForm({
+  action,
+  householdId,
+  candidates,
+  askPassword,
+  blocked,
+  labels,
+}: {
+  action: (state: OwnershipState, formData: FormData) => Promise<OwnershipState>;
+  householdId: string;
+  candidates: readonly { memberId: string; name: string }[];
+  askPassword: boolean;
+  /** True until an account without a password has confirmed with Google. */
+  blocked: boolean;
+  labels: OwnershipFormLabels;
+}) {
+  const [state, formAction] = useActionState(action, {});
+  const [chosen, setChosen] = useState("");
+
+  return (
+    <form action={formAction} className="space-y-3">
+      <input type="hidden" name="householdId" value={householdId} />
+      <Select label={labels.who} name="newOwnerMemberId" required value={chosen} onChange={(event) => setChosen(event.currentTarget.value)}>
+        <option value="">{labels.choose}</option>
+        {candidates.map((person) => (
+          <option key={person.memberId} value={person.memberId}>
+            {person.name}
+          </option>
+        ))}
+      </Select>
+      {askPassword ? (
+        <PasswordField label={labels.password} name="password" id="ownership-password" autoComplete="current-password" required hint={labels.passwordHint} />
+      ) : null}
+      {state.code ? <Alert tone="risk">{labels.errors[state.code]}</Alert> : null}
+      <fieldset disabled={!chosen || blocked}>
+        <Submit label={labels.submit} busy={labels.submitting} variant="secondary" />
+      </fieldset>
+    </form>
   );
 }

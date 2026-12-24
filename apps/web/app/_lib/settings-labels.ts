@@ -15,7 +15,7 @@ import type { VoiceScope } from "@wonderhome/core/voicelink/scopes";
 import type { AiKeyFormLabels } from "../_components/ai-key-form";
 import type { DataUseFormLabels } from "../_components/data-use-form";
 import type { ChannelPreferenceLabels } from "../_components/notification-preferences-form";
-import type { CancelDeletionLabels, ConfirmItIsYouLabels, DeletionFormLabels, ExportFormLabels } from "../_components/privacy-forms";
+import type { CancelDeletionLabels, ConfirmItIsYouLabels, DeletionFormLabels, ExportFormLabels, OwnershipFormLabels } from "../_components/privacy-forms";
 import type { ReminderSettingsLabels } from "../_components/reminder-settings-form";
 import type { VoiceFormLabels } from "../_components/voice-forms";
 import type { WhatsAppConnectLabels, WhatsAppDisconnectLabels, WhatsAppLinkedLabels } from "../_components/whatsapp-connect";
@@ -261,6 +261,28 @@ export function deletionFormLabels(t: Translate): DeletionFormLabels {
     submit: t("settingsPage.privacy.delete.submit"),
     recording: t("settingsPage.privacy.delete.recording"),
     confirmFirst: t("settingsPage.privacy.confirm.first"),
+  };
+}
+
+export function ownershipFormLabels(t: Translate): OwnershipFormLabels {
+  return {
+    who: t("settingsPage.privacy.ownership.who"),
+    choose: t("settingsPage.privacy.ownership.choose"),
+    password: t("resetHome.password.label"),
+    passwordHint: t("resetHome.password.hint"),
+    submit: t("settingsPage.privacy.ownership.submit"),
+    submitting: t("settingsPage.privacy.ownership.submitting"),
+    errors: {
+      invalid: t("resetHome.error.invalid"),
+      wrong: t("resetHome.error.wrong"),
+      limited: t("resetHome.error.limited"),
+      unavailable: t("resetHome.error.unavailable"),
+      reauth: t("settingsPage.privacy.ownership.error.reauth"),
+      not_owner: t("settingsPage.privacy.ownership.error.not_owner"),
+      not_eligible: t("settingsPage.privacy.ownership.error.not_eligible"),
+      not_available: t("settingsPage.privacy.ownership.error.not_available"),
+      failed: t("settingsPage.privacy.ownership.error.failed"),
+    },
   };
 }
 

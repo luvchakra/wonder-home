@@ -25,6 +25,7 @@ export const AUDIT_EVENTS = [
   "household.reset",
   "household.reset.files",
   "household.exported",
+  "household.ownership_transferred",
   "member.added",
   "member.removed",
   "member.role_granted",

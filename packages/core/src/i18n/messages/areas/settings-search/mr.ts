@@ -99,6 +99,7 @@ export const settingsSearchMr: AreaCatalog<typeof settingsSearchEn> = {
   "settingsSearch.kw.privacy": "सुरक्षा, पासवर्ड, साइन इन, डेटा",
   "settingsSearch.kw.privacy-retention": "ठेवणे, साफसफाई, जुने काढणे, किती काळ",
   "settingsSearch.kw.privacy-export": "डाउनलोड, माझ्या डेटाची प्रत, निर्यात",
+  "settingsSearch.kw.privacy-ownership": "मालक बदला, नवीन मालक, मालकी, घर सोडा",
   "settingsSearch.kw.privacy-delete": "खाते हटवा, पुसा, माझा डेटा हटवा, खाते बंद",
   "settingsSearch.kw.location": "जीपीएस, मी कुठे आहे, ठिकाण शेअर, नकाशा",
   "settingsSearch.kw.location-sharing": "माझे ठिकाण शेअर करा, शेअरिंग थांबवा, जीपीएस",

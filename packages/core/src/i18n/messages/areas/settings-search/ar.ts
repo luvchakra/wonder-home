@@ -99,6 +99,7 @@ export const settingsSearchAr: AreaCatalog<typeof settingsSearchEn> = {
   "settingsSearch.kw.privacy": "الأمان، كلمة المرور، تسجيل الدخول، البيانات",
   "settingsSearch.kw.privacy-retention": "الاحتفاظ، تنظيف، حذف القديم، كم المدة",
   "settingsSearch.kw.privacy-export": "تنزيل، نسخة من بياناتي، تصدير",
+  "settingsSearch.kw.privacy-ownership": "نقل الملكية، مالك جديد، تغيير المالك، مغادرة المنزل",
   "settingsSearch.kw.privacy-delete": "حذف الحساب، مسح، حذف بياناتي، إغلاق الحساب",
   "settingsSearch.kw.location": "جي بي إس، أين أنا، مشاركة الموقع، خريطة",
   "settingsSearch.kw.location-sharing": "مشاركة موقعي، إيقاف المشاركة، gps",

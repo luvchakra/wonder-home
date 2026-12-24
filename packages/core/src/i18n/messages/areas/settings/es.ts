@@ -404,13 +404,47 @@ export const settingsEs: AreaCatalog<typeof settingsEn> = {
     "No se elimina nada en el momento en que lo pides. Tienes {count} día para cambiar de opinión, y puedes anularlo en cualquier momento durante ese plazo.",
   "settingsPage.privacy.delete.grace#other":
     "No se elimina nada en el momento en que lo pides. Tienes {count} días para cambiar de opinión, y puedes anularlo en cualquier momento durante ese plazo.",
-  "settingsPage.privacy.delete.shared":
-    "Lo que el hogar acordó en común (el manual, las reglas, lo que se pagó) se queda, porque pertenece a todos los que viven aquí. Lo que es tuyo se va.",
+  "settingsPage.privacy.delete.goes":
+    "Lo que se va: tu nombre, foto y cumpleaños, tu teléfono y correo, tus registros y archivos de salud, tus conversaciones con HomeTalk, los mensajes de chat que escribiste, los registros de tu colegio, actividades y lugares, tus recordatorios y lo que enviaste a HomeSend. Tu inicio de sesión también se elimina, salvo que pertenezcas a otro hogar.",
+  "settingsPage.privacy.delete.stays":
+    "Lo que se queda, porque pertenece a todos los que viven aquí: el manual y las reglas, los planes y listas compartidos, y las facturas y lo que se pagó, con el documento de cada factura. Tu nombre se quita de todo ello, pero lo que escribieron otros, como una nota o el título de un evento, aún puede mencionarte. El registro de actividad conserva que lo pediste.",
   "settingsPage.privacy.delete.dueOn": "Está previsto eliminar tus datos el {date}.",
   "settingsPage.privacy.delete.due": "Está previsto eliminar tus datos.",
   "settingsPage.privacy.delete.canStop": "Puedes detenerlo hasta entonces, y no se habrá eliminado nada.",
   "settingsPage.privacy.delete.owner":
-    "Eres el propietario de este hogar. Eliminar tus datos dejaría el hogar sin nadie que lo gestione, así que primero pasa esa función a otro adulto; después esta opción aparecerá aquí.",
+    "Eres el propietario de este hogar, así que primero cede la propiedad más arriba. Después podrás pedirlo aquí.",
+  "settingsPage.privacy.delete.ownerAlone":
+    "Hasta que alguien pueda asumirla, Restablecer hogar es la forma de borrar todo lo que guarda el hogar. Tu propio perfil y tu inicio de sesión se quedan.",
+  "settingsPage.privacy.delete.resetLink":
+    "Ir a Restablecer hogar",
+  "settingsPage.privacy.ownership.title":
+    "Ceder la propiedad",
+  "settingsPage.privacy.ownership.body":
+    "El propietario siempre sigue siendo administrador y es el único que puede restablecer el hogar. La persona que elijas pasa a ser propietaria al momento y tú sigues como administrador. Después, solo esa persona puede devolvértela.",
+  "settingsPage.privacy.ownership.who":
+    "Nuevo propietario",
+  "settingsPage.privacy.ownership.choose":
+    "Elige a alguien",
+  "settingsPage.privacy.ownership.submit":
+    "Convertir en propietario",
+  "settingsPage.privacy.ownership.submitting":
+    "Cediendo…",
+  "settingsPage.privacy.ownership.none":
+    "Todavía nadie puede asumirla. Tiene que ser otro adulto de este hogar que inicie sesión en WonderHome por su cuenta y cuyos datos no se estén eliminando.",
+  "settingsPage.privacy.ownership.invite":
+    "Invitar a un adulto",
+  "settingsPage.privacy.ownership.done":
+    "Listo. La propiedad se ha cedido y tú sigues como administrador.",
+  "settingsPage.privacy.ownership.error.reauth":
+    "Confirma primero con Google y luego cede la propiedad en menos de diez minutos. No se cambió nada.",
+  "settingsPage.privacy.ownership.error.not_owner":
+    "Solo el propietario del hogar puede cederla. No se cambió nada.",
+  "settingsPage.privacy.ownership.error.not_eligible":
+    "Esa persona no puede asumirla ahora mismo. No se cambió nada.",
+  "settingsPage.privacy.ownership.error.not_available":
+    "Ceder la propiedad aún no está disponible. No se cambió nada.",
+  "settingsPage.privacy.ownership.error.failed":
+    "No se completó, así que no se cambió nada. Inténtalo de nuevo.",
   "settingsPage.privacy.delete.understand": "Entiendo que esto inicia una cuenta atrás y que, cuando termine, mis datos desaparecerán.",
   "settingsPage.privacy.delete.submit": "Pedir que se eliminen mis datos",
   "settingsPage.privacy.delete.recording": "Registrando…",

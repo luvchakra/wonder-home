@@ -98,6 +98,7 @@ export const settingsSearchEn = {
   "settingsSearch.kw.privacy": "security, password, sign in, login, data, step up, confirm it is me",
   "settingsSearch.kw.privacy-retention": "keep, clean up, delete old, history, how long",
   "settingsSearch.kw.privacy-export": "download, copy of my data, export, backup, take my data",
+  "settingsSearch.kw.privacy-ownership": "transfer ownership, new owner, make someone the owner, leave the home, change owner",
   "settingsSearch.kw.privacy-delete": "delete account, erase, remove my data, close account, forget me",
   "settingsSearch.kw.location": "gps, where I am, share location, map, family locator",
   "settingsSearch.kw.location-sharing": "share my location, stop sharing, gps, tracking",

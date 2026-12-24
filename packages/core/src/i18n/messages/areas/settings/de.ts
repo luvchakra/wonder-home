@@ -405,13 +405,47 @@ export const settingsDe: AreaCatalog<typeof settingsEn> = {
     "Nichts wird in dem Moment gelöscht, in dem Sie darum bitten. Sie haben {count} Tag Zeit, es sich anders zu überlegen, und können es in dieser Zeit jederzeit abbrechen.",
   "settingsPage.privacy.delete.grace#other":
     "Nichts wird in dem Moment gelöscht, in dem Sie darum bitten. Sie haben {count} Tage Zeit, es sich anders zu überlegen, und können es in dieser Zeit jederzeit abbrechen.",
-  "settingsPage.privacy.delete.shared":
-    "Was der Haushalt gemeinsam vereinbart hat – das Handbuch, die Regeln, was bezahlt wurde –, bleibt, weil es allen gehört, die hier wohnen. Was Ihnen gehört, wird gelöscht.",
+  "settingsPage.privacy.delete.goes":
+    "Was gelöscht wird: Ihr Name, Foto und Geburtstag, Ihre Telefonnummer und E-Mail, Ihre Gesundheitsdaten und Dateien, Ihre Gespräche mit HomeTalk, die von Ihnen geschriebenen Chatnachrichten, Einträge zu Ihrer Schule, Ihren Aktivitäten und Orten, Ihre Erinnerungen und was Sie an HomeSend geschickt haben. Auch Ihre Anmeldung wird gelöscht, außer Sie gehören zu einem weiteren Zuhause.",
+  "settingsPage.privacy.delete.stays":
+    "Was bleibt, weil es allen gehört, die hier wohnen: das Handbuch und die Regeln, gemeinsame Pläne und Listen sowie Rechnungen und was bezahlt wurde, samt dem Dokument einer Rechnung. Ihr Name wird überall entfernt, aber was andere geschrieben haben, etwa eine Notiz oder ein Termintitel, kann Sie noch erwähnen. Das Aktivitätsprotokoll hält fest, dass Sie dies verlangt haben.",
   "settingsPage.privacy.delete.dueOn": "Ihre Daten werden voraussichtlich am {date} gelöscht.",
   "settingsPage.privacy.delete.due": "Ihre Daten werden voraussichtlich gelöscht.",
   "settingsPage.privacy.delete.canStop": "Bis dahin können Sie das stoppen, und nichts wird entfernt worden sein.",
   "settingsPage.privacy.delete.owner":
-    "Sie sind der Eigentümer dieses Haushalts. Wenn Sie Ihre Daten löschen, hätte der Haushalt niemanden mehr, der ihn führt – übergeben Sie diese Rolle also zuerst einem anderen Erwachsenen, dann erscheint diese Option hier.",
+    "Sie sind der Eigentümer dieses Haushalts. Übergeben Sie zuerst oben die Eigentümerrolle, dann können Sie die Löschung hier beantragen.",
+  "settingsPage.privacy.delete.ownerAlone":
+    "Bis jemand übernehmen kann, löschen Sie mit „Zuhause zurücksetzen“ alles, was das Zuhause gespeichert hat. Ihr eigenes Profil und Ihre Anmeldung bleiben.",
+  "settingsPage.privacy.delete.resetLink":
+    "Zu „Zuhause zurücksetzen“",
+  "settingsPage.privacy.ownership.title":
+    "Eigentümerrolle übergeben",
+  "settingsPage.privacy.ownership.body":
+    "Der Eigentümer bleibt immer Admin und kann als Einziger das Zuhause zurücksetzen. Die gewählte Person wird sofort Eigentümer, Sie bleiben Admin. Danach kann nur sie die Rolle zurückgeben.",
+  "settingsPage.privacy.ownership.who":
+    "Neuer Eigentümer",
+  "settingsPage.privacy.ownership.choose":
+    "Person auswählen",
+  "settingsPage.privacy.ownership.submit":
+    "Zum Eigentümer machen",
+  "settingsPage.privacy.ownership.submitting":
+    "Wird übergeben…",
+  "settingsPage.privacy.ownership.none":
+    "Noch kann niemand übernehmen. Es muss ein anderer Erwachsener in diesem Zuhause sein, der sich selbst bei WonderHome anmeldet und dessen Daten nicht gerade gelöscht werden.",
+  "settingsPage.privacy.ownership.invite":
+    "Erwachsenen einladen",
+  "settingsPage.privacy.ownership.done":
+    "Fertig. Die Eigentümerrolle ist übergeben, Sie bleiben Admin.",
+  "settingsPage.privacy.ownership.error.reauth":
+    "Bestätigen Sie zuerst mit Google und übergeben Sie dann innerhalb von zehn Minuten. Es wurde nichts geändert.",
+  "settingsPage.privacy.ownership.error.not_owner":
+    "Nur der Eigentümer kann das Zuhause übergeben. Es wurde nichts geändert.",
+  "settingsPage.privacy.ownership.error.not_eligible":
+    "Diese Person kann gerade nicht übernehmen. Es wurde nichts geändert.",
+  "settingsPage.privacy.ownership.error.not_available":
+    "Die Übergabe ist noch nicht verfügbar. Es wurde nichts geändert.",
+  "settingsPage.privacy.ownership.error.failed":
+    "Das hat nicht geklappt, daher wurde nichts geändert. Bitte versuchen Sie es noch einmal.",
   "settingsPage.privacy.delete.understand": "Ich verstehe, dass damit ein Countdown beginnt und meine Daten nach dessen Ablauf weg sind.",
   "settingsPage.privacy.delete.submit": "Löschung meiner Daten beantragen",
   "settingsPage.privacy.delete.recording": "Wird erfasst…",
