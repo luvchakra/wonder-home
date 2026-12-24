@@ -57,8 +57,5 @@ Not driven in a browser: no screen changed.
 
 ## Open
 
-- HT-66's second question ("And Paati?") sometimes fails for naming Venkat, where the answer is her own temple visit
-  "with Lakshmi and Venkat".
 - HomeTalk's speed: 14-056 and 14-057.
-- HB-57 and HB-61: a calendar entry months away ("When is Manan's concert?", "When are we going to Goa?") is not among
-  the facts HomeBrain reaches.
+- HT-66, HB-57 and HB-61 were fixed the same day: `2026-12-24-far-off-events-and-private-ones.md`.

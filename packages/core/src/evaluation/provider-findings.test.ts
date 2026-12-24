@@ -11,6 +11,8 @@ import { proposeFromIntent } from "../conversation/proposal";
 import { rulesAnswerItself, sameRuleReading } from "../conversation/rules";
 import { resolveTemporal } from "../conversation/temporal";
 import type { ModelDraft } from "../homebrain/answer";
+import { groundFacts } from "../homebrain/grounding";
+import { readBrainQuestion } from "../homebrain/question";
 import { answerWithHomeBrain } from "../homebrain/turn";
 import { adoptMatchedSubject, type SubjectResolution } from "../homebrain/intake/resolve";
 import { contextItemsFor, GOLDEN_HOUSEHOLDS, groundingEnvFor, memberOf, peopleOf, viewerFor } from "./households";
@@ -350,5 +352,21 @@ describe("2026-10-25 Anthropic run: what the live model taught HomeBrain and Hom
     const classify = async () => reading({ kind: "grocery_item", title: "Paneer", quantity: 1, unit: "packet", category: "grocery" });
     const result = await runCase(hs24, { classify });
     expect(result.pass).toBe(true);
+  });
+});
+
+describe("events months away (2026-12-24, HB-57, HB-61)", () => {
+  const facts = (question: string, viewer: string) =>
+    groundFacts(contextItemsFor(A, viewer), readBrainQuestion(question, contextItemsFor(A, viewer), { viewerMemberId: viewer, timezone: A.timezone, now: A.now }), { timezone: A.timezone, today: "2026-09-23" });
+
+  it("finds a trip by the place it goes to, said as its days", () => {
+    const named = facts("When are we going to Goa?", "a-kunal").filter((fact) => fact.reasons.includes("named in the question"));
+    expect(named.map((fact) => fact.statement)).toEqual(["Goa trip (travel) is from Sun 27 Dec to Wed 30 Dec."]);
+  });
+
+  it("never offers someone else's private event, even named", () => {
+    const said = (viewer: string) => facts("When is the surprise gift shopping?", viewer).some((fact) => fact.statement.includes("Surprise gift"));
+    expect(said("a-upasana")).toBe(true);
+    expect(said("a-kunal")).toBe(false);
   });
 });
