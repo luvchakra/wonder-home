@@ -41,6 +41,8 @@
 | 35 | P0 | 04-035 | HomeTalk finds events months away, and keeps private ones private | Done | The owner, 2026-12-24: "Check and fix this issue". A trip found by its place, all-day events said as days, "And Paati?" answered honestly, and a private event given only to those who may see it. `docs/progress/2026-12-24-far-off-events-and-private-ones.md`. |
 | 36 | P0 | 04-036 | HomeTalk keeps nothing before the yes, moves events, hands over responsibilities and keeps guests | Done | From the 2026-12-24 review of gaps. What a child or helper says about the family is kept only once a grown-up approves, and a decline leaves nothing. Moving a calendar event and changing who is responsible now really happen, with undo. Guests named in a plan stay on it, nobody invited. `docs/progress/2026-12-24-hometalk-approval-moves-guests.md`. |
 | 37 | P0 | 04-037 | HomeTalk answers someone in danger with who to call, and keeps nothing | Done | From the 2026-12-24 review of gaps: "I want to kill myself" was answered "Done: remember that …". Self-harm, an overdose or being hurt is now read by fixed rules before anything else, on every door and in all eight languages, and answered with confirmed helplines. A parent is asked to check on a child, who is told so, never when home may be the cause (owner, 2026-12-24). `docs/progress/2026-12-24-hometalk-danger.md`. |
+| 38 | P0 | 04-038 | HomeTalk answers a medical emergency with the ambulance first | Done | HOME-36. Chest pain, trouble breathing, fainting, a seizure, heavy bleeding, choking and the like, in all eight languages: 112 and an ambulance first, nothing kept, and a child's parent told that someone may need medical help. `docs/progress/2026-12-24-medical-emergencies-and-approvals.md`. |
+| 39 | P0 | 04-039 | A child with no guardian on record still reaches an Admin | Done | HOME-37. Approvals looked for a role called `admin`, which the database never holds, so no Admin was ever asked or allowed to answer. `docs/progress/2026-12-24-medical-emergencies-and-approvals.md`. |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 
@@ -454,6 +456,26 @@ responsibilities .
 - Suggestions name only what is on record; a finished action offers Undo where it can be undone.
 - Dish ideas and the Calendar's look-ahead can be asked for in HomeTalk; Help hands over what it cannot answer.
 - Words in all eight languages; help updated.
+
+### Story 04-039 — A child with no guardian on record still reaches an Admin
+**Epic:** Text Conversation
+**Priority:** P0
+**Goal:** Every request a child or helper makes has a grown-up who can answer it.
+
+**Acceptance criteria**
+- With no guardian on record, the request goes to an Admin (`head` or `administrator`), who can approve or decline it.
+- An Admin who is not the guardian may answer too; another adult, another home or someone who has left may not.
+
+### Story 04-038 — HomeTalk answers a medical emergency with the ambulance first
+**Epic:** Text Conversation
+**Priority:** P0
+**Goal:** Someone who says they or anyone near them may need an ambulance is told to call one, at once.
+
+**Acceptance criteria**
+- Read by the same fixed rules, on the same doors and as early as 04-037; the words are not saved.
+- The answer is 112 (the local number outside India), ask for an ambulance, stay with the person, don't drive yourself.
+- When a child says it, a parent is told that someone may need medical help, and the child is told so; never when someone at home may have caused it.
+- Something long past, an appointment, a pasted note, a pet or a lesson stays an ordinary request.
 
 ### Story 04-037 — HomeTalk answers someone in danger with who to call, and keeps nothing
 **Epic:** Text Conversation

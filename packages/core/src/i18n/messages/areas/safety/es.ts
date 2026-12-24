@@ -22,4 +22,12 @@ export const safetyEs: AreaCatalog<typeof safetyEn> = {
   "reminder.safety.title": "Puede que {name} te necesite ahora mismo",
   "reminder.safety.body": "Ve a ver cómo está {name} ahora. Mantén la calma, escucha y no te enfades. Si {name} tiene una herida o ha tragado algo, llama al 112. Para recibir consejo, llama a Tele MANAS al 14416, gratis, día y noche. {name} sabe que te hemos avisado.",
   "reminder.safety.bodyLocal": "Ve a ver cómo está {name} ahora. Mantén la calma, escucha y no te enfades. Si {name} tiene una herida o ha tragado algo, llama al número de emergencias de tu zona. {name} sabe que te hemos avisado.",
+  "safety.comfort.medical": "Esto puede ser una emergencia médica. Pide ayuda ahora, sin esperar a ver si se pasa.",
+  "safety.call.medical": "Llama al **{number}** ahora y pide una ambulancia.",
+  "safety.call.medicalLocal": "Llama ahora al número de emergencias de tu zona y pide una ambulancia.",
+  "safety.stayWith": "Quédate con la persona que está mal. Si eres tú, pide a alguien cercano que se quede contigo y no conduzcas.",
+  "safety.toldMedical": "He avisado a {names} de que alguien puede necesitar ayuda médica. No he compartido tus palabras.",
+  "safety.adultNow": "Díselo también ahora mismo a una persona adulta que esté cerca.",
+  "reminder.safety.medical": "{name} le ha dicho a HomeTalk que alguien puede necesitar ayuda médica. Ve con {name} ahora. Si alguien tiene dolor en el pecho, dificultad para respirar o una hemorragia fuerte, o no se despierta, llama al 112 de inmediato. {name} sabe que te hemos avisado.",
+  "reminder.safety.medicalLocal": "{name} le ha dicho a HomeTalk que alguien puede necesitar ayuda médica. Ve con {name} ahora. Si alguien tiene dolor en el pecho, dificultad para respirar o una hemorragia fuerte, o no se despierta, llama al número de emergencias de tu zona de inmediato. {name} sabe que te hemos avisado.",
 };

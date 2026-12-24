@@ -11,20 +11,20 @@ import { readDanger, type Danger } from "./danger";
 import { INDIA_HELPLINES } from "./helplines";
 import { digitByDigit, safetyReply, type ToldAtHome } from "./reply";
 
-const danger = (kind: Danger["kind"], aboutSomeoneElse = false): Danger => ({ kind, aboutSomeoneElse, language: null, homeMayBeCause: false });
-const NUMBERS: Record<Danger["kind"], string[]> = { self_harm: ["112", "14416"], overdose: ["112", "1800 116 117", "14416"], harmed: ["112", "1098"] };
+const danger = (kind: Danger["kind"], aboutSomeoneElse = false): Danger => ({ kind, alsoSelfHarm: false, aboutSomeoneElse, language: null, homeMayBeCause: false });
+const NUMBERS: Record<Danger["kind"], string[]> = { self_harm: ["112", "14416"], overdose: ["112", "1800 116 117", "14416"], harmed: ["112", "1098"], medical: ["112"] };
 
 describe("the safety reply", () => {
   it.each(LANGUAGE_CODES)("is whole in %s: every number, nothing left unfilled, no question", async (language) => {
     const t = await translatorFor(language);
-    for (const kind of ["self_harm", "overdose", "harmed"] as const) {
+    for (const kind of ["self_harm", "overdose", "harmed", "medical"] as const) {
       for (const [isChild, told] of [[false, null], [true, { names: ["Priya"] }], [true, "nobody"]] as [boolean, ToldAtHome][]) {
         const reply = safetyReply({ danger: danger(kind), isChild, region: "IN", told, t });
         for (const number of NUMBERS[kind]) {
           expect(reply.text).toContain(`**${number}**`);
           expect(reply.speech).toContain(digitByDigit(number));
         }
-        if (isChild) expect(reply.text).toContain(INDIA_HELPLINES.child);
+        if (isChild && kind !== "medical") expect(reply.text).toContain(INDIA_HELPLINES.child);
         expect(reply.text).not.toMatch(/[{}?？؟]|undefined/);
         expect(reply.text.includes("Priya")).toBe(told !== null && told !== "nobody");
         expect(parseReply(reply.text).some((block) => block.kind === "list")).toBe(true);
@@ -34,12 +34,21 @@ describe("the safety reply", () => {
 
   it("names no Indian number for a home outside India", async () => {
     const t = await translatorFor("en");
-    for (const kind of ["self_harm", "overdose", "harmed"] as const) {
+    for (const kind of ["self_harm", "overdose", "harmed", "medical"] as const) {
       const { text } = safetyReply({ danger: danger(kind), isChild: true, region: "US", told: null, t });
       for (const number of Object.values(INDIA_HELPLINES)) expect(text).not.toContain(number);
       expect(text).toContain("local emergency number");
-      expect(text).toContain("findahelpline.com");
+      if (kind !== "medical") expect(text).toContain("findahelpline.com");
     }
+  });
+
+  it("asks for an ambulance in a medical emergency, with someone to talk to when it is by their own hand", async () => {
+    const t = await translatorFor("en");
+    const say = (alsoSelfHarm: boolean, region = "IN") => safetyReply({ danger: { ...danger("medical"), alsoSelfHarm }, isChild: false, region, told: null, t }).text;
+    expect(say(false)).toContain("Call **112** now and ask for an ambulance");
+    expect(say(false)).not.toContain("14416");
+    expect(say(true)).toContain("14416");
+    expect(say(true, "US")).toContain("findahelpline.com");
   });
 
   it("says whether anyone at home was told only when that is known", async () => {
@@ -57,6 +66,10 @@ describe("the safety reply", () => {
       expect(body).toContain(INDIA_HELPLINES.talk);
       expect(body.length).toBeLessThanOrEqual(500);
       expect((await translatorFor(language))("reminder.safety.bodyLocal", { name: "Asmi" })).not.toMatch(/14416|112/);
+      const medical = (await translatorFor(language))("reminder.safety.medical", { name: "Asmi" });
+      expect(medical).toContain(INDIA_HELPLINES.emergency);
+      expect(medical.length).toBeLessThanOrEqual(500);
+      expect((await translatorFor(language))("reminder.safety.medicalLocal", { name: "Asmi" })).not.toMatch(/112/);
     }
   });
 });
