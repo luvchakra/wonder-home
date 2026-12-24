@@ -150,10 +150,10 @@ All SQL against the Supabase project, including `mcp__Supabase__execute_sql`, `a
 Full account: `docs/CI.md`.
 - **Pull requests:** typecheck, ESLint on changed files, related unit tests, security and evaluation gates, DB tests when migrations change, a build.
 - **Pushes to `main`:** every unit test and the whole lint.
-- **Full Playwright suite:** nightly at 03:00 IST (`e2e-nightly.yml`, cron `30 21 * * *` UTC) against the test environment's project (`TEST_SUPABASE_*` secrets), never on a PR, never on production.
+- **Full Playwright suite:** nightly at 03:00 IST (`e2e-nightly.yml`, cron `30 21 * * *` UTC) against its own Supabase, started on the runner from the migrations and thrown away (`scripts/e2e-local-supabase.sh`, 2026-12-24), never on a PR, never on a hosted project.
 - **Before merging something risky** (sign-in, permissions, migrations, payments, a cross-feature flow), run its specs locally with `npm run test:e2e -- <spec files>`. It pins the app to a placeholder project.
 - Never skip, disable or delete a test to get green. Never re-run a failed run hoping it passes.
-- **Testing is pre-authorised on the test environment** (owner, 2026-11-25): every test, the full E2E and signed-in specs, and QA or E2E users and households go to `wonderhome-test` (`TEST_SUPABASE_*`; `docs/test-environment.md`), never the live project. It is synthetic data only and sends only to `WONDERHOME_TEST_RECIPIENTS`.
+- **Testing is pre-authorised on the test environment** (owner, 2026-11-25): every test, signed-in specs run by hand, and QA users and households go to `wonderhome-test` (the nightly full E2E uses its own throwaway database) (`TEST_SUPABASE_*`; `docs/test-environment.md`), never the live project. It is synthetic data only and sends only to `WONDERHOME_TEST_RECIPIENTS`.
 
 ## Help content changes with the feature
 The user guide is for signed-in members only.
