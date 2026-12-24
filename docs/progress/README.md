@@ -11,6 +11,7 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-24 | [HomeTalk answers someone in danger with who to call, and keeps nothing](2026-12-24-hometalk-danger.md) |
 | 2026-12-24 | [Groceries, pet care, appliances and rechecks remind; why WhatsApp refused](2026-12-24-promised-reminders.md) |
 | 2026-12-24 | [Birthdays, repeating events and unpaid bills are reminded about again](2026-12-24-lost-reminders.md) |
 | 2026-12-24 | [Schoolwork a child marks done waits for a grown-up](2026-12-24-schoolwork-approval.md) |

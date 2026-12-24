@@ -25,6 +25,7 @@ import { groceryEs } from "./areas/grocery/es";
 import { loadingEs } from "./areas/loading/es";
 import { welcomeEs } from "./areas/welcome/es";
 import { whatsappEs } from "./areas/whatsapp/es";
+import { safetyEs } from "./areas/safety/es";
 import { choicesEs } from "./areas/choices/es";
 import { startersEs } from "./areas/starters/es";
 
@@ -1202,6 +1203,7 @@ export const es: Catalog = {
   ...loadingEs,
   ...welcomeEs,
   ...whatsappEs,
+  ...safetyEs,
   ...choicesEs,
   ...startersEs,
 };

@@ -25,6 +25,7 @@ import { groceryFr } from "./areas/grocery/fr";
 import { loadingFr } from "./areas/loading/fr";
 import { welcomeFr } from "./areas/welcome/fr";
 import { whatsappFr } from "./areas/whatsapp/fr";
+import { safetyFr } from "./areas/safety/fr";
 import { choicesFr } from "./areas/choices/fr";
 import { startersFr } from "./areas/starters/fr";
 
@@ -1202,6 +1203,7 @@ export const fr: Catalog = {
   ...loadingFr,
   ...welcomeFr,
   ...whatsappFr,
+  ...safetyFr,
   ...choicesFr,
   ...startersFr,
 };

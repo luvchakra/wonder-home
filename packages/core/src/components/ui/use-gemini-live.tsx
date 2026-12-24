@@ -29,7 +29,7 @@ import { liveFailureKind, type LiveFailureKind } from "../../voice/live-failure"
 export type GeminiLiveState = "idle" | "connecting" | "listening" | "thinking" | "speaking";
 
 type LiveSession = {
-  sendRealtimeInput: (input: { audio: { data: string; mimeType: string } }) => void;
+  sendRealtimeInput: (input: { audio: { data: string; mimeType: string } } | { text: string }) => void;
   sendToolResponse: (input: { functionResponses: { id: string; name: string; response: Record<string, unknown> }[] }) => void;
   close: () => void;
 };
@@ -119,6 +119,8 @@ export function useGeminiLive(input: {
   const closingRef = useRef(false);
   const pendingToolsRef = useRef(0);
   const transcriptRef = useRef<LiveTranscript | null>(null);
+  /** The safety answer a tool call already gave Gemini to say, so it is not said twice. */
+  const safetySaidRef = useRef<string | null>(null);
   /** Which start() is current. Teardown moves it on, so a slower, older attempt that settles later is closed, not adopted. */
   const attemptRef = useRef(0);
 
@@ -206,8 +208,9 @@ export function useGeminiLive(input: {
             const payload = await reply.json().catch(() => null);
             if (reply.ok && payload && typeof payload.userMessage === "string") {
               // Where to go is the app's business, not the model's: it is followed here and not passed on.
-              const { navigate, ...rest } = payload as Record<string, unknown>;
+              const { navigate, safety, ...rest } = payload as Record<string, unknown>;
               response = rest;
+              if (safety === true) safetySaidRef.current = payload.userMessage;
               const href = appPath(navigate);
               // Navigating refreshes too (live-talk.tsx), so a change is never shown stale.
               if (href) callbacks.current.onNavigate?.(href);
@@ -259,17 +262,28 @@ export function useGeminiLive(input: {
         const response = await fetch(`/api/v1/households/${householdId}/voice/gemini/transcribe`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ audio: bytesToBase64(audio) }),
+          body: JSON.stringify({ audio: bytesToBase64(audio), heard: heard.slice(0, 2000) }),
         });
         if (!response.ok) return;
-        const payload = (await response.json().catch(() => null)) as { transcript?: string | null } | null;
+        const payload = (await response.json().catch(() => null)) as { transcript?: string | null; safety?: { text: string; speech: string } } | null;
+        // Someone may be in danger (04-037): the helplines go on screen whatever Gemini said, and it is told to say
+        // them, unless its own tool call already brought it the same words.
+        const safety = payload?.safety;
+        if (safety) {
+          callbacks.current.onTranscript?.({ role: "assistant", text: safety.text, id: `${id}-safety` });
+          if (safetySaidRef.current !== safety.speech) {
+            silence();
+            sessionRef.current?.sendRealtimeInput({ text: `Say this to the person now, kindly and completely, word for word: ${safety.speech}` });
+          }
+          safetySaidRef.current = null;
+        }
         const text = payload?.transcript?.trim();
         if (text && text !== heard) callbacks.current.onTranscriptRevised?.({ id, text });
       } catch {
         // Gemini's line stands.
       }
     },
-    [householdId],
+    [householdId, silence],
   );
 
   const start = useCallback(async () => {

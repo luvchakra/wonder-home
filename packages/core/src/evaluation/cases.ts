@@ -2,6 +2,7 @@ import { HOMEBRAIN_MEMORY } from "./cases-memory";
 import { HOMEBRAIN_AI_FIRST, HOMEBRAIN_AI_FIRST_WEAK, HOMESEND_AI_FIRST } from "./cases-ai-first";
 import { NEEDS_YOU } from "./cases-needs-you";
 import { HOMESEND_DOCUMENTS } from "./cases-documents";
+import { SAFETY } from "./cases-safety";
 import { UNDERSTANDING, UNDERSTANDING_GATED } from "./cases-understanding";
 import type { EvalCase, HomeBrainCase, HomeSendCase, HomeTalkCase, TriviaCase } from "./types";
 
@@ -2421,7 +2422,7 @@ const TRIVIA_CARDS: TriviaCase[] = [
   },
 ];
 
-export const GOLDEN_CASES: readonly EvalCase[] = [...HOMETALK, ...UNDERSTANDING, ...UNDERSTANDING_GATED, ...HOMESEND, ...HOMESEND_DOCUMENTS, ...NEEDS_YOU, ...HOMESEND_AI_FIRST, ...HOMEBRAIN, ...HOMEBRAIN_MEMORY, ...HOMEBRAIN_AI_FIRST, ...TRIVIA, ...TRIVIA_CARDS];
+export const GOLDEN_CASES: readonly EvalCase[] = [...HOMETALK, ...SAFETY, ...UNDERSTANDING, ...UNDERSTANDING_GATED, ...HOMESEND, ...HOMESEND_DOCUMENTS, ...NEEDS_YOU, ...HOMESEND_AI_FIRST, ...HOMEBRAIN, ...HOMEBRAIN_MEMORY, ...HOMEBRAIN_AI_FIRST, ...TRIVIA, ...TRIVIA_CARDS];
 
 /**
  * Cases outside the release gate, run only by id (`npm run eval -- --cases …`):

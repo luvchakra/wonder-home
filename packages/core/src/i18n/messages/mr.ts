@@ -25,6 +25,7 @@ import { groceryMr } from "./areas/grocery/mr";
 import { loadingMr } from "./areas/loading/mr";
 import { welcomeMr } from "./areas/welcome/mr";
 import { whatsappMr } from "./areas/whatsapp/mr";
+import { safetyMr } from "./areas/safety/mr";
 import { choicesMr } from "./areas/choices/mr";
 import { startersMr } from "./areas/starters/mr";
 
@@ -1202,6 +1203,7 @@ export const mr: Catalog = {
   ...loadingMr,
   ...welcomeMr,
   ...whatsappMr,
+  ...safetyMr,
   ...choicesMr,
   ...startersMr,
 };

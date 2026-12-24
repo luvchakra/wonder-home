@@ -179,6 +179,11 @@ describe("Alexa says what HomeTalk decided — and nothing it did not", () => {
     expect(long.response.outputSpeech!.text.length).toBeLessThanOrEqual(600);
   });
 
+  it("a safety answer is never cut: its numbers come at the end", () => {
+    const speech = `${"word ".repeat(180)}call 1 4 4 1 6`;
+    expect(alexaResponseFor({ requestId: "r", status: "answered", speech, displayText: "", safety: true }).response.outputSpeech!.text).toBe(speech);
+  });
+
   it("an unlinked speaker gets Alexa's account-linking card and nothing about any home", () => {
     const response = linkAccountResponse();
     expect(response.response.card).toEqual({ type: "LinkAccount" });

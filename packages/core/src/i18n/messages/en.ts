@@ -34,6 +34,7 @@ import { groceryEn } from "./areas/grocery/en";
 import { loadingEn } from "./areas/loading/en";
 import { welcomeEn } from "./areas/welcome/en";
 import { whatsappEn } from "./areas/whatsapp/en";
+import { safetyEn } from "./areas/safety/en";
 import { choicesEn } from "./areas/choices/en";
 import { startersEn } from "./areas/starters/en";
 
@@ -1212,6 +1213,7 @@ export const en = {
   ...loadingEn,
   ...welcomeEn,
   ...whatsappEn,
+  ...safetyEn,
   ...choicesEn,
   ...startersEn,
 } as const;

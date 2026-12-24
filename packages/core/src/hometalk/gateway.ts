@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { ApiError } from "../api/errors";
-import { withIdempotency, type IdempotencyStore } from "../api/idempotency";
+import { neverKept, withIdempotency, type IdempotencyStore } from "../api/idempotency";
 import { log } from "../observability/logger";
 import { toHomeTalkResponse, type HomeTalkRequest, type HomeTalkResponse, type HomeTalkStatus, type TurnReply } from "./contract";
 
@@ -73,7 +73,9 @@ export async function runHomeTalkGateway(request: HomeTalkRequest, deps: Gateway
           ran = true;
           const turn = await deps.turn(body);
           const reply = (turn as { reply?: TurnReply } | null)?.reply;
-          return { status: 200, body: reply ? toHomeTalkResponse(request.requestId, reply) : refuse("failed", FAILED_SPEECH) };
+          if (!reply) return { status: 200, body: refuse("failed", FAILED_SPEECH) };
+          const answer = toHomeTalkResponse(request.requestId, reply);
+          return { status: 200, body: answer.safety ? neverKept(answer) : answer };
         });
         replayed = !ran;
         response = recorded.body as HomeTalkResponse;

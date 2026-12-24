@@ -1,0 +1,78 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { requireMembership, tellParents } = vi.hoisted(() => ({ requireMembership: vi.fn(), tellParents: vi.fn() }));
+vi.mock("next/server", () => ({ after: vi.fn() }));
+vi.mock("@wonderhome/core/db/admin-context", () => ({ adminClientFor: () => ({}), adminGrant: { member: () => ({}) } }));
+vi.mock("@wonderhome/core/identity/households", () => ({ requireMembership }));
+vi.mock("@wonderhome/core/safety/tell-parent", () => ({ tellParents }));
+
+import type { Supabase } from "./hometalk-turn";
+import { safetyTurn } from "./safety-turn";
+
+/** Fails the test if anything but the household's names is read, and on any write. */
+function session(names: { id: string; display_name: string }[] | null) {
+  const chain = { select: () => chain, eq: () => chain, limit: async () => (names ? { data: names, error: null } : { data: null, error: { code: "x" } }) };
+  return {
+    from: (table: string) => {
+      if (table !== "household_members") throw new Error(`${table} must not be touched`);
+      return chain;
+    },
+  } as unknown as Supabase;
+}
+const as = (memberType: "adult" | "child") => requireMembership.mockResolvedValue({ memberId: "m1", displayName: "Asmi", memberType, roles: [], household: { id: "h", timezone: "Asia/Kolkata" } });
+const home = [{ id: "m1", display_name: "Asmi" }, { id: "m2", display_name: "Ramesh Kumar" }];
+
+beforeEach(() => {
+  requireMembership.mockReset();
+  tellParents.mockReset().mockResolvedValue({ names: ["Priya"] });
+});
+
+describe("safetyTurn", () => {
+  it("leaves ordinary words to HomeTalk, touching nothing", async () => {
+    expect(await safetyTurn(session(null), "h", "add milk to the list", "web")).toBeNull();
+    expect(requireMembership).not.toHaveBeenCalled();
+  });
+
+  it("answers an adult with who to call, and tells nobody", async () => {
+    as("adult");
+    const answer = await safetyTurn(session(null), "h", "I want to kill myself", "web");
+    expect(answer!.reply).toMatchObject({ proposal: "safety", action: null });
+    expect(answer!.reply.text).toContain("**14416**");
+    expect(answer!.reply.text).not.toMatch(/at home about this|I have let/);
+    expect(tellParents).not.toHaveBeenCalled();
+  });
+
+  it("asks a parent to check on a child, and tells the child so", async () => {
+    as("child");
+    expect((await safetyTurn(session(home), "h", "I want to die", "web"))!.reply.text).toContain("I have let Priya know");
+  });
+
+  it("reads a household name, or names it can't read, as someone at home", async () => {
+    as("child");
+    await safetyTurn(session(home), "h", "Ramesh hits me after school", "web");
+    await safetyTurn(session(null), "h", "I want to die", "web");
+    for (const [, input] of tellParents.mock.calls) expect(input.danger.homeMayBeCause).toBe(true);
+    expect(tellParents).toHaveBeenCalledTimes(2);
+  });
+
+  it("still gives the helplines when telling a parent fails or takes too long, saying neither", async () => {
+    as("child");
+    tellParents.mockRejectedValueOnce(new Error("down"));
+    const failed = (await safetyTurn(session(home), "h", "I want to die", "web"))!.reply.text;
+    vi.useFakeTimers();
+    tellParents.mockReturnValueOnce(new Promise(() => {}));
+    const slow = safetyTurn(session(home), "h", "I want to die", "web");
+    await vi.advanceTimersByTimeAsync(5_000);
+    vi.useRealTimers();
+    for (const text of [failed, (await slow)!.reply.text]) {
+      expect(text).toContain("**1098**");
+      expect(text).not.toMatch(/at home about this|I have let/);
+    }
+  });
+
+  it("answers Hindi in Hindi, and Alexa in English", async () => {
+    as("adult");
+    expect((await safetyTurn(session(null), "h", "मैं मरना चाहता हूँ", "web"))!.reply.text).toContain("टेली मानस");
+    expect((await safetyTurn(session(null), "h", "मैं मरना चाहता हूँ", "alexa"))!.reply.text).toContain("Tele MANAS");
+  });
+});

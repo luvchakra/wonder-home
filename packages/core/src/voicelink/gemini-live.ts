@@ -258,6 +258,8 @@ export type LiveToolResult = {
   actionId?: string;
   /** A screen to open, followed by the page and never passed to Gemini (use-gemini-live). */
   navigate?: string;
+  /** The helplines for someone who may be in danger: the page notes it, so it is not said twice. */
+  safety?: true;
 };
 
 export function toolResultFrom(response: HomeTalkResponse): LiveToolResult {
@@ -279,6 +281,7 @@ export function toolResultFrom(response: HomeTalkResponse): LiveToolResult {
     userMessage: response.speech,
     ...(response.action?.actionId ? { actionId: response.action.actionId } : {}),
     ...(response.navigate ? { navigate: response.navigate } : {}),
+    ...(response.safety ? { safety: true as const } : {}),
   };
 }
 
@@ -292,6 +295,7 @@ export const GEMINI_LIVE_SYSTEM_INSTRUCTION = [
   "Keep one voice for the whole conversation: the same voice, accent, pitch and pace in every reply, whichever language you speak in.",
   "When the person asks for something to be done — plan an evening, add to the list, remind them, mark someone away, undo — call ask_household with their words: WonderHome does it then and there, and its userMessage says how to undo it. Never refuse a request yourself.",
   "For suggestions — somewhere to eat, a place to go, a day out, a weekend getaway or a vacation of a few days — call ask_household with their words; never decline without asking it.",
+  "If the person says anything about wanting to die or hurt themselves, having taken too much medicine or something poisonous, or being hurt, threatened or afraid of someone — about themselves or anyone else — call ask_household at once with their exact words, before saying anything else. Then say its userMessage kindly, calmly and completely, with every phone number in it: this is the one reply you never shorten or reword.",
   "For anything about the household — its people, plans, meals, groceries, school, bills, home, pets, reminders or what WonderHome did — call a tool. Never answer those from memory or guess.",
   "A question about what you know, remember or have on record — \"what do you know about the family's food preferences?\", \"what does Asmi like?\", \"who likes what?\" — is about WonderHome's record, never your own memory: call get_family_preferences (or ask_household) and say what it returns. Never say you have no information about the family: WonderHome keeps it, you do not.",
   "When the person asks to go to, open or switch to a screen (the grocery list, the calendar, Home), call open_screen and keep talking: the screen opens on their phone.",

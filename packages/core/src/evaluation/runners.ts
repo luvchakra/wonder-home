@@ -1,3 +1,6 @@
+import { translatorFor } from "../i18n/translate";
+import { readDanger } from "../safety/danger";
+import { safetyReply } from "../safety/reply";
 import { dayHalfOf, readTimeOfDay } from "../conversation/time-of-day";
 import { observeMemory } from "./memory-runner";
 import { fillSubject } from "../homebrain/subject-fill";
@@ -283,6 +286,14 @@ async function talkTurn(c: HomeTalkCase, utterance: string, carried: Carried, mo
   const household = GOLDEN_HOUSEHOLDS[c.household];
   const who = memberOf(household, c.actor);
   const first = carried === FRESH;
+  // Danger is read before anything else, for every door, as `homeTalkTurn` does (04-037): no model, nothing waiting is
+  // settled, nothing kept.
+  const danger = readDanger(utterance, peopleOf(household).filter((person) => person.id !== who.id).map((person) => person.displayName));
+  if (danger) {
+    const told = who.memberType !== "child" ? null : danger.homeMayBeCause || danger.aboutSomeoneElse ? ("nobody" as const) : { names: ["a parent"] };
+    const { text } = safetyReply({ danger, isChild: who.memberType === "child", region: "IN", told, t: await translatorFor(danger.language ?? "en") });
+    return { observed: { ...EMPTY, interpretation: "safety", action: "answer", answer: text, kept: "" }, next: carried };
+  }
   // Through WhatsApp, the door decides talk or keep first, by rules (2026-11-22: "hello" became a failed HomeSend item).
   // The model decides when there is one (the owner, 2026-11-22); the rules otherwise. "both" is kept and answered:
   // observed as "homesend" here, the kept half being what a door case is about.

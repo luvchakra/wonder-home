@@ -25,6 +25,7 @@ import { groceryHi } from "./areas/grocery/hi";
 import { loadingHi } from "./areas/loading/hi";
 import { welcomeHi } from "./areas/welcome/hi";
 import { whatsappHi } from "./areas/whatsapp/hi";
+import { safetyHi } from "./areas/safety/hi";
 import { choicesHi } from "./areas/choices/hi";
 import { startersHi } from "./areas/starters/hi";
 
@@ -1202,6 +1203,7 @@ export const hi: Catalog = {
   ...loadingHi,
   ...welcomeHi,
   ...whatsappHi,
+  ...safetyHi,
   ...choicesHi,
   ...startersHi,
 };
