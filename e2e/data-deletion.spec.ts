@@ -13,6 +13,8 @@ import { streamed } from "./streaming";
  * here, not waited for) their contact details, health record and sign-in are
  * gone while the other member's are not.
  *
+ * And an owner with nobody to hand over to: the same request closes the home.
+ *
  * Needs a real Supabase project with the deletion migration, and the server's
  * service key (E2E_SERVER_SERVICE_KEY=1), and skips otherwise.
  */
@@ -110,6 +112,73 @@ test.describe("the owner hands over, then has their data deleted", () => {
     expect((await admin.auth.admin.getUserById(ids.owner)).data.user).toBeNull();
     expect((await admin.auth.admin.getUserById(ids.other)).data.user?.email).toBe(otherEmail);
     const again = await createClient(url!, anonKey!, { auth: { persistSession: false } }).auth.signInWithPassword({ email: ownerEmail, password });
+    expect(again.error).not.toBeNull();
+  });
+});
+
+test.describe("an owner with nobody to hand over to closes the home", () => {
+  test.skip(!url || !anonKey || !serviceKey || process.env.E2E_SERVER_SERVICE_KEY !== "1", "needs a real Supabase project and the server's service key");
+
+  let admin: SupabaseClient;
+  const ids = { owner: "", household: "" };
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const email = `close-home-${stamp}@${E2E_EMAIL_DOMAIN}`;
+  const password = `E2e!${Math.random().toString(36).slice(2, 12)}`;
+
+  test.beforeAll(async () => {
+    admin = createClient(url!, serviceKey!, { auth: { persistSession: false } });
+    const made = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { display_name: "E2E Solo" } });
+    if (made.error) throw made.error;
+    ids.owner = made.data.user.id;
+    const asOwner = createClient(url!, anonKey!, { auth: { persistSession: false } });
+    const signedIn = await asOwner.auth.signInWithPassword({ email, password });
+    if (signedIn.error) throw signedIn.error;
+    const home = await asOwner.rpc("create_household", { p_household_name: `E2E Close ${stamp.slice(-6)}`, p_display_name: "E2E Solo", p_timezone: "Asia/Kolkata" }).select().single();
+    if (home.error) throw home.error;
+    ids.household = (home.data as { household_id: string }).household_id;
+    const bill = await admin.from("obligations").insert({ household_id: ids.household, name: "E2E electricity" });
+    if (bill.error) throw bill.error;
+    const file = await admin.storage.from("home-send").upload(`${ids.household}/bill.pdf`, new Blob(["%PDF-1.4"], { type: "application/pdf" }), { contentType: "application/pdf" });
+    if (file.error) throw file.error;
+  });
+
+  test.afterAll(async () => {
+    if (ids.household) await admin.from("households").delete().eq("id", ids.household);
+    if (ids.owner) await admin.auth.admin.deleteUser(ids.owner).catch(() => undefined);
+  });
+
+  test("confirm, ask, and the home and sign-in are gone", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.goto("/settings/privacy");
+    await expect(page).toHaveURL(/\/sign-in\?next=/);
+    await streamed(page);
+    await page.locator('input[name="email"]').fill(email);
+    await page.locator('input[name="password"]').fill(password);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL((at) => at.pathname === "/settings/privacy", { timeout: SIGN_IN_TIMEOUT });
+
+    const section = page.locator("section#delete").filter({ visible: true });
+    await expect(section).toContainText("closes this home for good");
+    await section.locator('input[name="password"]').fill(password);
+    await section.getByRole("button", { name: "Confirm it is me" }).click();
+    const ask = section.getByRole("button", { name: "Ask for my data to be deleted" });
+    await expect(section.locator('input[name="password"]')).toHaveCount(0);
+    await section.getByLabel(/this home and everything in it is gone/).check();
+    await ask.click();
+    await expect(section).toContainText("nothing is deleted until you hand over ownership or cancel the plan");
+
+    const due = await admin.from("privacy_requests").update({ acts_at: new Date(Date.now() - 60_000).toISOString() }).eq("household_id", ids.household).eq("kind", "deletion").eq("status", "pending").select("id").single();
+    if (due.error) throw due.error;
+    const done = await admin.rpc("fulfill_member_deletion", { p_request_id: due.data.id });
+    expect(done.error).toBeNull();
+    expect(done.data).toMatchObject({ home_closed: true, account_deleted: true });
+
+    const home = await admin.from("households").select("name, status").eq("id", ids.household).single();
+    expect(home.data).toEqual({ name: "Closed home", status: "closed" });
+    expect((await admin.from("obligations").select("*", { count: "exact", head: true }).eq("household_id", ids.household)).count).toBe(0);
+    expect((await admin.from("privacy_file_removals").select("path").eq("household_id", ids.household)).data).toEqual([{ path: `${ids.household}/bill.pdf` }]);
+    expect((await admin.auth.admin.getUserById(ids.owner)).data.user).toBeNull();
+    const again = await createClient(url!, anonKey!, { auth: { persistSession: false } }).auth.signInWithPassword({ email, password });
     expect(again.error).not.toBeNull();
   });
 });

@@ -46,7 +46,6 @@ no earlier request left anything behind.
 
 **Open**
 
-- The migration needs the owner's yes before it goes to live. Until then a
-  matured request waits, and handing over answers "not available yet".
-- An owner with nobody to hand over to can clear the home with Reset home, but
-  their own profile and sign-in stay. Closing a whole home is not built.
+- Nothing. The migration went to live the same evening (21:31 IST), and an owner
+  with nobody to hand over to is
+  [2026-12-25-close-home-with-sole-owner.md](2026-12-25-close-home-with-sole-owner.md).

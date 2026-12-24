@@ -430,10 +430,18 @@ export const settingsAr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.delete.canStop": "يمكنك إيقاف ذلك حتى ذلك الحين، ولن يكون قد حُذف أي شيء.",
   "settingsPage.privacy.delete.owner":
     "أنت مالك هذه الأسرة، لذا انقل الملكية أعلاه أولًا. بعدها يمكنك طلب ذلك هنا.",
-  "settingsPage.privacy.delete.ownerAlone":
-    "إلى أن يستطيع أحد تولي الملكية، فإن إعادة ضبط المنزل هي الطريقة لمسح كل ما يحتفظ به المنزل. يبقى ملفك الشخصي وتسجيل دخولك.",
-  "settingsPage.privacy.delete.resetLink":
-    "الانتقال إلى إعادة ضبط المنزل",
+  "settingsPage.privacy.delete.closesGoes":
+    "لا يوجد هنا من يستطيع تولي الملكية، لذا فإن حذف بياناتك يغلق هذا المنزل نهائيًا. يُحذف كل ما يحتفظ به، لكل من فيه: الأفراد والفواتير والتقويم والسجلات الصحية والمدرسة والمحادثات والملفات. ويُحذف أيضًا ملفك الشخصي وتسجيل دخولك، وكذلك تسجيل دخول الطفل، إلا لمن ينتمي إلى منزل آخر. ويبقى تسجيل دخول أي شخص آخر له.",
+  "settingsPage.privacy.delete.closesStays":
+    "ما يبقى: سجل فواتير الخطة وسجل النشاط، دون اسمك. إذا أردت نسخة من بياناتك، فنزّلها أعلاه أولًا.",
+  "settingsPage.privacy.delete.closesWaits":
+    "إذا كان في هذا المنزل حينها شخص بالغ آخر يسجّل الدخول، أو كانت خطة مدفوعة لا تزال سارية، فلن يُحذف شيء حتى تنقل الملكية أو تلغي الخطة.",
+  "settingsPage.privacy.delete.closesUnderstand":
+    "أفهم أن هذا يبدأ عدًّا تنازليًا، وأنه عند انتهائه يزول هذا المنزل وكل ما فيه، للجميع.",
+  "settingsPage.privacy.delete.paidPlan":
+    "منزلك على خطة مدفوعة. ألغِها أولًا حتى لا تُحاسَب على منزل لم يعد موجودًا. بعدها يمكنك طلب ذلك هنا.",
+  "settingsPage.privacy.delete.paidPlanLink":
+    "الانتقال إلى خطتك",
   "settingsPage.privacy.ownership.title":
     "نقل الملكية",
   "settingsPage.privacy.ownership.body":

@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { auditChange } from "../api/audit";
 import { ApiError } from "../api/errors";
+import type { BillingTerms } from "../billing/account";
 import type { Permission } from "../identity/permissions";
 import { requireStepUp } from "../security/step-up-repository";
 import { EXPORT_SECTIONS, sectionsFor, type ExportFile, type ExportSection } from "./export";
@@ -163,6 +164,17 @@ async function readSection(
   return (data as unknown[] | null) ?? [];
 }
 
+export type DeletionStanding = "member" | "hand_over_first" | "paid_plan" | "closes_home";
+
+/** Pure: what a deletion request would mean for this person, today. */
+export function deletionStanding(input: { isOwner: boolean; candidates: number; terms: BillingTerms | null }): DeletionStanding {
+  if (!input.isOwner) return "member";
+  if (input.candidates > 0) return "hand_over_first";
+  const { terms } = input;
+  if (terms?.provider && terms.planKey !== "free" && terms.status !== "cancelled" && !terms.cancelAtPeriodEnd) return "paid_plan";
+  return "closes_home";
+}
+
 /**
  * Asks for data to be deleted.
  *
@@ -170,21 +182,25 @@ async function readSection(
  * household's chance to change its mind, and it is the difference between a
  * product that respects a decision and one that punishes a bad evening.
  *
- * The household's owner is refused. They own the tenant itself, and deleting
- * them would leave a home nobody administers, with children and helpers
- * still in it — ownership hands over first, which is its own action
- * (`household/ownership.ts`), on the same screen.
+ * An owner somebody can take over from is refused: deleting them would leave a
+ * home nobody administers, so ownership hands over first, which is its own
+ * action (`household/ownership.ts`), on the same screen. An owner with nobody
+ * to hand over to may ask, and the home closes with them when the countdown
+ * ends. That is checked again then, by the database.
  */
 export async function requestDeletion(
   supabase: SupabaseClient,
   input: {
     householdId: string;
     memberId: string;
-    isHead: boolean;
+    standing: DeletionStanding;
   },
   now: Date = new Date(),
 ): Promise<{ id: string; actsAt: Date }> {
-  if (input.isHead) {
+  if (input.standing === "paid_plan") {
+    throw new ApiError("unprocessable", "Your home is on a paid plan. Cancel it in Settings → Plan first, so you aren't charged for a home that is gone.");
+  }
+  if (input.standing === "hand_over_first") {
     throw new ApiError(
       "unprocessable",
       `You are this household's owner, so deleting your data would leave the household without anyone to run it. Hand over ownership to another adult first, just above, then come back.`,
@@ -209,7 +225,7 @@ export async function requestDeletion(
     eventType: "privacy.deletion_requested",
     targetTable: "household_members",
     targetId: input.memberId,
-    metadata: { graceDays: DELETION_GRACE_DAYS, actsAt: when.toISOString() },
+    metadata: { graceDays: DELETION_GRACE_DAYS, actsAt: when.toISOString(), closesHome: input.standing === "closes_home" },
   });
 
   return { id, actsAt: when };

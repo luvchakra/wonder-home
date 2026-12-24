@@ -11,6 +11,7 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-25 | [An owner nobody can take over from can have their data deleted](2026-12-25-close-home-with-sole-owner.md) |
 | 2026-12-24 | [Sign-up and password-reset emails for ordinary families](2026-12-24-sign-in-emails.md) |
 | 2026-12-24 | [HomeTalk answers someone in danger with who to call, and keeps nothing](2026-12-24-hometalk-danger.md) |
 | 2026-12-24 | [Groceries, pet care, appliances and rechecks remind; why WhatsApp refused](2026-12-24-promised-reminders.md) |

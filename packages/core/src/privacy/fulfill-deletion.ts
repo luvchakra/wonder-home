@@ -15,6 +15,11 @@ import { dispatchWebhookEvent } from "../webhooks/dispatch";
  * their sign-in goes when this was their only home. It either all happens or
  * none of it does, and a request that failed stays pending for the next night.
  *
+ * An owner nobody can take over from closes the home with it: everything Reset
+ * home clears goes in the same transaction. While another adult who signs in
+ * is there (`is_owner`), or a provider still charges for the plan
+ * (`paid_plan`), the request waits instead, and is tried again every night.
+ *
  * What goes, what is unassigned and what is kept, with the reason, is
  * `member-deletion.json`; `scripts/test-member-deletion-rls.mjs` fails when a
  * new table names a member and nobody has decided. Words other people wrote
@@ -57,8 +62,14 @@ export async function fulfillMaturedDeletions(
     const householdId = row.household_id as string;
     const subjectMemberId = (row.subject_member_id as string | null) ?? null;
 
-    const { error: failed } = await adminClient.rpc("fulfill_member_deletion", { p_request_id: requestId });
+    const { data: result, error: failed } = await adminClient.rpc("fulfill_member_deletion", { p_request_id: requestId });
     if (failed) {
+      const waitsFor = /\b(is_owner|paid_plan)\b/.exec(failed.message ?? "")?.[1];
+      if (waitsFor) {
+        log.info("deletion request waits", { requestId, reason: waitsFor, allow: ["requestId", "reason"] });
+        outcomes.push({ requestId, householdId, subjectMemberId, fulfilled: false, error: waitsFor });
+        continue;
+      }
       const reason = failed.code ?? "unknown";
       log.error("deletion fulfillment failed", { requestId, reason, allow: ["requestId", "reason"] });
       outcomes.push({ requestId, householdId, subjectMemberId, fulfilled: false, error: reason });
@@ -66,7 +77,9 @@ export async function fulfillMaturedDeletions(
     }
 
     outcomes.push({ requestId, householdId, subjectMemberId, fulfilled: true });
-    if (subjectMemberId) {
+    // A closed home has no endpoint left to tell.
+    const homeClosed = (result as { home_closed?: boolean } | null)?.home_closed === true;
+    if (subjectMemberId && !homeClosed) {
       // The data is gone whether or not the household's own endpoint hears of it.
       await dispatchWebhookEvent({
         householdId,
