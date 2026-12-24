@@ -69,6 +69,8 @@ export const RATE_LIMITS = {
   "trivia.topic": { max: 20, windowSeconds: 3600 },
   /** "Send a test" notification, per member: enough to check each channel, never a way to spam one (story 27-003). */
   "notification.test": { max: 8, windowSeconds: 600 },
+  /** Screens a member's browser says broke, per member: a bad evening's worth, never a way to fill the owner's inbox. */
+  "crash.report": { max: 10, windowSeconds: 3600 },
   /** Area searches for weather, per member (story 17-007): each is an outbound geocoding call. */
   "weather.search": { max: 30, windowSeconds: 600 },
   /** Platform admin's "Test WhatsApp", per staff member: each run makes four calls to Meta and one to the webhook. */
@@ -128,6 +130,7 @@ export const RATE_LIMIT_SCOPES: Record<RateLimitBucket, Scope> = {
   "voice.tool": "session",
   "voice.transcribe": "member",
   "notification.test": "member",
+  "crash.report": "member",
   "trivia.topic": "member",
   "weather.search": "member",
   "platform.whatsapp_test": "staff",

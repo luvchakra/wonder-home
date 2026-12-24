@@ -17,6 +17,7 @@ import { JOBS } from "@wonderhome/core/jobs/runner";
 import { queueModelReads } from "@wonderhome/core/homesend/model-unavailable";
 import { whatsappConfigFromEnv } from "@wonderhome/core/notifications/whatsapp";
 import { WHATSAPP_PROCESS_KIND, whatsappJobHandler } from "@wonderhome/core/whatsapp/intake";
+import { noteWatchStopped } from "@wonderhome/core/observability/crash-alerts";
 import { log } from "@wonderhome/core/observability/logger";
 
 import { homesendAfterModelRead } from "@/app/_lib/homesend-after-model-read";
@@ -87,6 +88,8 @@ async function dispatch(request: Request): Promise<Response> {
   if (allOnGitHub) {
     return Response.json({ ok: true, onGitHub: onGitHub.size, queued }, { headers: { "cache-control": "no-store" } });
   }
+  // Quiet for over an hour: the outside watch on the site has stopped with it, and the owner is told (crash alerts).
+  noteWatchStopped(heartbeats.lastOkAt.values(), now);
   // GitHub has gone quiet on some step: this tick does those itself, in the order the clock always has.
   const delivery = await runDeliveryFallback(admin, now, heartbeats);
   // The same clock keeps HomeBrain's stored household contexts whole (14-031):

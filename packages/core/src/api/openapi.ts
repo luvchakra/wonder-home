@@ -1891,6 +1891,18 @@ export function buildOpenApiDocument(): Json {
           },
         },
       },
+      "/security/crash": {
+        post: {
+          summary: "The app says a screen broke in this member's browser",
+          description:
+            "Sent by the error screen. On the live site the platform's owner is emailed (at most a few a day); the page's pattern and the error's type are kept, never its address, its data or who sent it. Ten an hour per person; the answer is the same past that.",
+          responses: {
+            "200": { description: "Received" },
+            "400": { $ref: "#/components/responses/BadRequest" },
+            "401": { $ref: "#/components/responses/Unauthenticated" },
+          },
+        },
+      },
       "/notifications/dispatch": {
         get: {
           summary: "The same tick, as Vercel Cron calls it",

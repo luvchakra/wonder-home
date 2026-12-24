@@ -1,3 +1,5 @@
+import { reportError } from "../observability/error-reporter";
+
 /**
  * The one API error shape (architecture/API-ARCHITECTURE.md):
  *
@@ -102,6 +104,9 @@ export function toErrorBody(thrown: unknown, requestId: string): { status: numbe
     const refused = ApiError.forbidden();
     return { status: statusForCode(refused.code), body: errorBody(refused.code, refused.message, requestId) };
   }
+  // A screen's action answers the person itself, so nothing further out sees the failure: it is reported here.
+  // An API route (whose id is its own reference) reports it in `route.ts`, where the path is known.
+  if (reference !== requestId) reportError({ message: "Unhandled action failure", requestId: reference, context: { area: requestId }, cause: thrown });
   return {
     status: 500,
     body: errorBody("internal", `Something went wrong (reference ${reference}). Quote it if you report this.`, reference),

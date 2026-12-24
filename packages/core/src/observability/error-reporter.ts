@@ -4,10 +4,10 @@ import { log } from "./logger";
 /**
  * Provider-neutral error reporting (story 00-009).
  *
- * No monitoring vendor is wired in yet, and inventing one would be a fake
- * integration. This is the seam: `setErrorReporter` accepts an adapter later,
- * and until one exists every report still lands in the structured log, so a
- * failure is never silently dropped while waiting for a decision.
+ * No monitoring vendor is wired in, and inventing one would be a fake
+ * integration. This is the seam: every report lands in the structured log, and
+ * on the live server the adapter set by `crash-alerts.ts` also emails the
+ * platform's owner (2026-12-24).
  */
 
 export type ErrorReport = {
@@ -21,10 +21,12 @@ export type ErrorReport = {
 
 export type ErrorReporter = (report: ErrorReport) => void;
 
-let reporter: ErrorReporter | null = null;
+/** On `globalThis`: Next builds `instrumentation.ts`, which sets it, and each route as separate module graphs. */
+const REPORTER_KEY = Symbol.for("wonderhome.error-reporter");
+const shared = globalThis as unknown as Record<symbol, ErrorReporter | null | undefined>;
 
 export function setErrorReporter(next: ErrorReporter | null): void {
-  reporter = next;
+  shared[REPORTER_KEY] = next;
 }
 
 export function reportError(report: ErrorReport): void {
@@ -40,5 +42,5 @@ export function reportError(report: ErrorReport): void {
     errorName: report.cause instanceof Error ? report.cause.name : undefined,
   });
 
-  reporter?.({ ...safe, cause: report.cause });
+  shared[REPORTER_KEY]?.({ ...safe, cause: report.cause });
 }

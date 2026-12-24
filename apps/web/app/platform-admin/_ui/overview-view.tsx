@@ -55,6 +55,7 @@ import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 
 const NEED_ICON: Record<NeedKind, ComponentType<{ className?: string }>> = {
+  crashes: AlertTriangle,
   "jobs-failing": Workflow,
   "ai-key": KeyRound,
   "hometalk-failing": MessageCircle,

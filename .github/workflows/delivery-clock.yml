@@ -11,6 +11,8 @@
 #   clock     the batch steps (background-jobs.yml's clock) and the calendar feeds, in their own concurrency group
 #             so a long night's Sleep never holds a reminder back
 #
+#   watch     is the live site up, asked from outside (site-watch.yml, 2026-12-24)
+#
 # Every step writes a heartbeat (platform_job_heartbeats). Vercel's dispatch tick, still called by pg_cron every 5
 # minutes, reads them once and skips each fresh step (15 min for delivery, 30 for the clock), so it does almost
 # nothing while this is healthy and takes over by itself when it is not. Claims keep a step that runs on both from
@@ -110,3 +112,10 @@ jobs:
         run: |
           node scripts/jobs.mjs clock $DRY_RUN
           node scripts/jobs.mjs calendar-sync $DRY_RUN
+
+  watch:
+    name: Site
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/site-watch.yml

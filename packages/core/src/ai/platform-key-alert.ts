@@ -6,6 +6,7 @@ import { siteOrigin } from "../notifications/email";
 import { QUOTA_ALERT_AFTER_MS } from "../notifications/notices";
 import { keyFingerprint, type KeyAlertKind, type KeyOrigin } from "./key-alerts";
 import { platformKey } from "./model-key";
+import { platformStaffEmails } from "../platform/staff-emails";
 import { runtimeEnv, savedSettingsLoaded } from "../platform/settings/runtime-env";
 
 /**
@@ -168,15 +169,7 @@ export async function tellPlatformAdmins(admin: SupabaseClient, mailer: Mailer |
     if (!alert || !mailer) return 0;
     if (alert.notifiedAt && now.getTime() - new Date(alert.notifiedAt).getTime() < RETELL_EVERY_MS) return 0;
     if (alert.kind === "quota_exhausted" && now.getTime() - new Date(alert.firstSeenAt).getTime() < QUOTA_ALERT_AFTER_MS) return 0;
-    const { data: staff } = await admin.from("platform_admins").select("profile_id").eq("status", "active").in("role", ["owner", "operator"]).limit(20);
-    const emails = (
-      await Promise.all(
-        ((staff ?? []) as { profile_id: string }[]).map(async (row) => {
-          const { data } = await admin.auth.admin.getUserById(row.profile_id).catch(() => ({ data: null }));
-          return data?.user?.email ?? null;
-        }),
-      )
-    ).filter((email): email is string => Boolean(email));
+    const emails = await platformStaffEmails(admin);
     if (emails.length === 0) return 0;
     // Claimed first, so two servers on the same tick never both send the day's email.
     const claim = admin.from("ai_key_alerts").update({ platform_notified_at: now.toISOString() }).eq("id", alert.id);
