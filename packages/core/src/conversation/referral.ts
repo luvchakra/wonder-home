@@ -26,6 +26,9 @@ export const REFERRAL_TTL_MINUTES = REFERRAL_HOURS * 60;
 
 type Row = Record<string, unknown>;
 
+/** The role names the database holds for an Admin (`household_roles`): there is no "admin" among them. */
+const ADMIN_ROLES = ["head", "administrator"];
+
 export type Approver = { memberId: string; name: string };
 
 /** Who should OK it: the requester's guardian first, else an Admin. */
@@ -41,7 +44,7 @@ export async function approverFor(admin: SupabaseClient, householdId: string, re
       .from("household_roles")
       .select("member_id, household_members(display_name, member_type, status)")
       .eq("household_id", householdId)
-      .eq("role", "admin")
+      .in("role", ADMIN_ROLES)
       .limit(10),
   ]);
   const usable = (row: Row, idKey: string): Approver | null => {
@@ -70,7 +73,7 @@ export async function mayApproveFor(admin: SupabaseClient, input: { householdId:
     admin.from("member_guardians").select("guardian_member_id").eq("child_member_id", input.requesterMemberId).eq("guardian_member_id", input.approverMemberId).maybeSingle(),
   ]);
   if (!member || member.member_type !== "adult" || (member.status && member.status !== "active")) return false;
-  return Boolean(guardian) || ((roles ?? []) as Row[]).some((row) => row.role === "admin");
+  return Boolean(guardian) || ((roles ?? []) as Row[]).some((row) => ADMIN_ROLES.includes(row.role as string));
 }
 
 export type Referral = { approvalId: string; approver: Approver };

@@ -22,4 +22,12 @@ export const safetyZh: AreaCatalog<typeof safetyEn> = {
   "reminder.safety.title": "{name} 现在可能需要你",
   "reminder.safety.body": "请现在就去看看 {name}。保持冷静，听对方说，不要生气。如果 {name} 受伤或吞下了什么东西，请拨打 112。需要建议，请拨打 Tele MANAS：14416，免费，昼夜服务。{name} 知道我们告诉了你。",
   "reminder.safety.bodyLocal": "请现在就去看看 {name}。保持冷静，听对方说，不要生气。如果 {name} 受伤或吞下了什么东西，请拨打当地的紧急电话。{name} 知道我们告诉了你。",
+  "safety.comfort.medical": "这可能是医疗紧急情况。请马上求助，不要等着看会不会好转。",
+  "safety.call.medical": "请马上拨打 **{number}**，叫救护车。",
+  "safety.call.medicalLocal": "请马上拨打当地的紧急电话，叫救护车。",
+  "safety.stayWith": "请陪在身体不适的人身边。如果是你自己，请让附近的人陪着你，不要自己开车。",
+  "safety.toldMedical": "我已经告诉 {names}，有人可能需要医疗帮助。我没有转述你说的话。",
+  "safety.adultNow": "也请马上告诉你身边的大人。",
+  "reminder.safety.medical": "{name} 告诉 HomeTalk，有人可能需要医疗帮助。请马上去找 {name}。如果有人胸痛、呼吸困难、大量出血或叫不醒，请立即拨打 112。{name} 知道我们告诉了你。",
+  "reminder.safety.medicalLocal": "{name} 告诉 HomeTalk，有人可能需要医疗帮助。请马上去找 {name}。如果有人胸痛、呼吸困难、大量出血或叫不醒，请立即拨打 当地的紧急电话。{name} 知道我们告诉了你。",
 };

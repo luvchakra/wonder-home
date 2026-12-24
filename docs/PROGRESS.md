@@ -11,11 +11,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**482 of 533 stories done — 90.4%**
+**484 of 535 stories done — 90.5%**
 
 | Status | Stories |
 |---|---:|
-| Done | 482 |
+| Done | 484 |
 | In Progress | 15 |
 | Blocked | 1 |
 | Not Started | 31 |
@@ -29,7 +29,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 01 Identity & Family Accounts | `█████████░` | 14 | 15 | 1 in progress |
 | 02 Household Configuration & Playbook | `█████████░` | 10 | 11 | 1 not started |
 | 03 Outcome & Routine Engine | `██████████` | 8 | 8 | — |
-| 04 Conversation, Voice & Text | `█████████░` | 35 | 37 | 1 in progress, 1 not started |
+| 04 Conversation, Voice & Text | `█████████░` | 37 | 39 | 1 in progress, 1 not started |
 | 05 Household Certification & Understanding | `██████████` | 12 | 12 | — |
 | 06 Actionable Notification Engine | `██████████` | 8 | 8 | — |
 | 07 Househelper & Home Operations | `██████████` | 10 | 10 | — |
@@ -192,7 +192,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 04 — Conversation, Voice & Text
 
-35 of 37 done `█████████░`
+37 of 39 done `█████████░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -233,6 +233,8 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `04-035` HomeTalk finds events months away, and keeps private ones private | P0 | Done | The owner, 2026-12-24: "Check and fix this issue". A trip found by its place, all-day events said as days, "And Paati?" answered honestly, and a private event given only to those who may see it. `docs/progress/2026-12-24-far-off-events-and-private-ones.md`. |
 | `04-036` HomeTalk keeps nothing before the yes, moves events, hands over responsibilities and keeps guests | P0 | Done | From the 2026-12-24 review of gaps. What a child or helper says about the family is kept only once a grown-up approves, and a decline leaves nothing. Moving a calendar event and changing who is responsible now really happen, with undo. Guests named in a plan stay on it, nobody invited. `docs/progress/2026-12-24-hometalk-approval-moves-guests.md`. |
 | `04-037` HomeTalk answers someone in danger with who to call, and keeps nothing | P0 | Done | From the 2026-12-24 review of gaps: "I want to kill myself" was answered "Done: remember that …". Self-harm, an overdose or being hurt is now read by fixed rules before anything else, on every door and in all eight languages, and answered with confirmed helplines. A parent is asked to check on a child, who is told so, never when home may be the cause (owner, 2026-12-24). `docs/progress/2026-12-24-hometalk-danger.md`. |
+| `04-038` HomeTalk answers a medical emergency with the ambulance first | P0 | Done | HOME-36. Chest pain, trouble breathing, fainting, a seizure, heavy bleeding, choking and the like, in all eight languages: 112 and an ambulance first, nothing kept, and a child's parent told that someone may need medical help. `docs/progress/2026-12-24-medical-emergencies-and-approvals.md`. |
+| `04-039` A child with no guardian on record still reaches an Admin | P0 | Done | HOME-37. Approvals looked for a role called `admin`, which the database never holds, so no Admin was ever asked or allowed to answer. `docs/progress/2026-12-24-medical-emergencies-and-approvals.md`. |
 
 ### 05 — Household Certification & Understanding
 

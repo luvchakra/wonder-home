@@ -24,4 +24,12 @@ export const safetyEn = {
   "reminder.safety.title": "{name} may need you right now",
   "reminder.safety.body": "Please go and check on {name} now. Stay calm, listen, and don't be angry. If {name} is hurt or has swallowed something, call 112. For advice, call Tele MANAS on 14416, free, day and night. {name} knows we told you.",
   "reminder.safety.bodyLocal": "Please go and check on {name} now. Stay calm, listen, and don't be angry. If {name} is hurt or has swallowed something, call your local emergency number. {name} knows we told you.",
+  "safety.comfort.medical": "This could be a medical emergency. Please get help now, and don't wait to see if it passes.",
+  "safety.call.medical": "Call **{number}** now and ask for an ambulance.",
+  "safety.call.medicalLocal": "Call your local emergency number now and ask for an ambulance.",
+  "safety.stayWith": "Stay with the person who is unwell. If it is you, ask someone nearby to stay with you, and don't drive yourself.",
+  "safety.toldMedical": "I have let {names} know that someone may need medical help. I did not share your words.",
+  "safety.adultNow": "Tell a grown-up near you right now, too.",
+  "reminder.safety.medical": "{name} told HomeTalk that someone may need medical help. Please go to {name} now. If anyone has chest pain, trouble breathing or heavy bleeding, or can't be woken, call 112 at once. {name} knows we told you.",
+  "reminder.safety.medicalLocal": "{name} told HomeTalk that someone may need medical help. Please go to {name} now. If anyone has chest pain, trouble breathing or heavy bleeding, or can't be woken, call your local emergency number at once. {name} knows we told you.",
 } as const;

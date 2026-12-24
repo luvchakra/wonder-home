@@ -52,6 +52,15 @@ describe("telling a parent", () => {
     expect(JSON.stringify(sent)).not.toMatch(/kill|die|suicid|self/i);
   });
 
+  it("says someone may need medical help, without the words, when that is what the child said", async () => {
+    const { admin } = database({ guardians: [priya] });
+    expect(await tell(admin, "Dadi has fainted and won't wake up")).toEqual({ names: ["Priya"] });
+    const sent = createNotification.mock.calls[0]![1];
+    expect(sent.body).toContain("someone may need medical help");
+    expect(sent.decision.threadKey ?? "check-in:asmi:medical").toContain("medical");
+    expect(JSON.stringify(sent)).not.toMatch(/dadi|faint/i);
+  });
+
   it("tells the household's Admins when no guardian is on record, asking by the roles the database uses", async () => {
     const { admin, queries } = database({ admins: [{ member_id: "kunal", household_members: adult("Kunal") }] });
     expect(await tell(admin, "I took too many tablets")).toEqual({ names: ["Kunal"] });
