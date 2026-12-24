@@ -85,6 +85,18 @@ export async function signIn(_previous: ActionState, formData: FormData): Promis
   redirect(safeNext(formData.get("next")));
 }
 
+/** Our mail failed, not their address: "try a different email" would send them in circles. */
+const CONFIRMATION_NOT_SENT = "We could not send the confirmation email just now. Please try again in a little while.";
+
+function confirmationNotSent(error: { code?: string; status?: number }): boolean {
+  return (
+    error.code === "over_email_send_rate_limit" ||
+    error.code === "email_address_not_authorized" ||
+    // Supabase's answer when the mail server refuses or cannot be reached.
+    (error.code === "unexpected_failure" && error.status === 500)
+  );
+}
+
 export async function signUp(_previous: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = signUpSchema.safeParse({
     email: formData.get("email"),
@@ -100,11 +112,16 @@ export async function signUp(_previous: ActionState, formData: FormData): Promis
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
-    options: { data: { display_name: parsed.data.displayName } },
+    options: {
+      data: { display_name: parsed.data.displayName },
+      // Without this the emailed link lands on the front page, which exchanges nothing.
+      emailRedirectTo: `${await siteOrigin()}/auth/callback?next=%2Fwelcome`,
+    },
   });
 
   if (error) {
     log.warn("sign-up rejected", { reason: error.code ?? "unknown" });
+    if (confirmationNotSent(error)) return { error: CONFIRMATION_NOT_SENT };
     return { error: "We could not create that account. Try a different email address." };
   }
 
