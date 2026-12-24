@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, ChevronDown, Clock, GraduationCap, HeartHandshake, HeartPulse, MoreHorizontal, PawPrint, ShoppingBasket, Utensils, Wallet, Wrench, X } from "lucide-react";
+import { Bell, BellOff, ChevronDown, Clock, GraduationCap, HeartHandshake, HeartPulse, MoreHorizontal, PawPrint, ShoppingBasket, Utensils, Wallet, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useId } from "react";
 import { useFormStatus } from "react-dom";
@@ -11,7 +11,7 @@ import { IconTile, type IconTone } from "@wonderhome/core/ui/icon-tile";
 import { Badge } from "@wonderhome/core/ui/pill";
 import { Button, ButtonLink } from "@wonderhome/core/ui/button";
 
-import { completeReminderSourceAction, dismissReminderAction, snoozeReminderAction } from "../(auth)/notification-actions";
+import { completeReminderSourceAction, dismissReminderAction, snoozeReminderAction, stopRepeatingReminderAction } from "../(auth)/notification-actions";
 import type { ActionState } from "../(auth)/actions";
 import type { ReminderRowView } from "../_lib/reminder-groups";
 import { PRESET_KEYS, type SnoozePreset } from "../_lib/snooze-presets";
@@ -51,6 +51,8 @@ export type ReminderView = {
   reason: string | null;
   complete: { label: string } | null;
   link: { href: string; label: string } | null;
+  /** Comes back on its own ("take pills every day"), so it can be ended for good. */
+  repeats: boolean;
   /** Still open, so it can be acted on, snoozed or dismissed. */
   open: boolean;
   /** How it ended, for the history ("Done", "Resolved"). */
@@ -87,6 +89,8 @@ export type ReminderRowLabels = {
     setting: string;
   };
   dismiss: string;
+  /** Ends a reminder that comes back. */
+  stopRepeating: string;
   /** The ⋯ menu's name for a screen reader. */
   more: string;
 };
@@ -178,7 +182,7 @@ export function ReminderRow({
                 </ButtonLink>
               ) : null}
             </div>
-            <MoreMenu ids={row.ids} householdId={householdId} days={snoozeDays} labels={labels} />
+            <MoreMenu ids={row.ids} repeats={row.repeats} householdId={householdId} days={snoozeDays} labels={labels} />
           </div>
         ) : null}
       </div>
@@ -187,7 +191,7 @@ export function ReminderRow({
 }
 
 /** The row's ⋯: putting it off and saying it is not needed, kept out of the way until asked for. */
-function MoreMenu({ ids, householdId, days, labels }: { ids: readonly string[]; householdId: string; days: readonly { value: string; label: string }[]; labels: ReminderRowLabels }) {
+function MoreMenu({ ids, repeats, householdId, days, labels }: { ids: readonly string[]; repeats: boolean; householdId: string; days: readonly { value: string; label: string }[]; labels: ReminderRowLabels }) {
   return (
     <details className="group/more shrink-0">
       <summary
@@ -199,6 +203,7 @@ function MoreMenu({ ids, householdId, days, labels }: { ids: readonly string[]; 
       <div className="absolute inset-x-3 z-10 mt-1 space-y-1 rounded-[var(--wh-radius)] border border-[var(--wh-border)] bg-[var(--wh-surface)] p-2 shadow-[var(--wh-shadow-card)] sm:left-auto sm:w-80">
         <SnoozeForm ids={ids} householdId={householdId} days={days} labels={labels.snooze} />
         <DismissForm ids={ids} householdId={householdId} label={labels.dismiss} />
+        {repeats ? <StopRepeatingForm ids={ids} householdId={householdId} label={labels.stopRepeating} /> : null}
       </div>
     </details>
   );
@@ -326,17 +331,29 @@ function DismissForm({ ids, householdId, label }: { ids: readonly string[]; hous
   return (
     <form action={action}>
       <Ids ids={ids} householdId={householdId} />
-      <DismissButton label={label} />
+      <MenuButton icon={X} label={label} />
       <Feedback state={state} />
     </form>
   );
 }
 
-function DismissButton({ label }: { label: string }) {
+/** Ends a reminder that comes back, where "Not needed" clears only the day it is on. */
+function StopRepeatingForm({ ids, householdId, label }: { ids: readonly string[]; householdId: string; label: string }) {
+  const [state, action] = useActionState(stopRepeatingReminderAction, {});
+  return (
+    <form action={action}>
+      <Ids ids={ids} householdId={householdId} />
+      <MenuButton icon={BellOff} label={label} />
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+function MenuButton({ icon: Icon, label }: { icon: typeof X; label: string }) {
   const { pending } = useFormStatus();
   return (
     <Button type="submit" variant="quiet" disabled={pending} className="min-h-10 w-full justify-start rounded-[var(--wh-radius-pill)] px-2 text-[var(--wh-foreground-muted)]">
-      <X aria-hidden className="size-4" />
+      <Icon aria-hidden className="size-4" />
       {label}
     </Button>
   );

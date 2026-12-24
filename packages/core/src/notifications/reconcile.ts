@@ -365,12 +365,15 @@ async function reconcile(
 
   const billRows = (bills.data ?? []) as BillRow[];
   const repeatingRows = (repeatingEvents.data ?? []) as FamilyEventRow[];
-  const [billMonths, exceptions] = await Promise.all([
+  const appointmentEvents = [...((events.data ?? []) as FamilyEventRow[]), ...repeatingRows].filter((row) => row.kind === "appointment");
+  const [billMonths, exceptions, healthLinked] = await Promise.all([
     monthsOnRecord(admin, householdId, billRows, localMoment(now, timeZone).dateKey),
     eventExceptions(admin, householdId, repeatingRows.map((row) => row.id)),
+    healthLinkedEvents(admin, householdId, appointmentEvents.map((row) => row.id)),
   ]);
+  for (const row of appointmentEvents) row.health_linked = healthLinked === null || healthLinked.has(row.id);
   if (billMonths === null) unread.add("obligation");
-  if (exceptions === null) unread.add("family_event");
+  if (exceptions === null || healthLinked === null) unread.add("family_event");
 
   // 1. What the records say deserves a reminder.
   const memberRows = (members.data ?? []) as {
@@ -686,6 +689,13 @@ async function monthsOnRecord(admin: SupabaseClient, householdId: string, rows: 
   for (const row of (skipped.data ?? []) as Pick<Month, "obligation_id" | "period_label">[]) of(row.obligation_id).closed.add(row.period_label);
   for (const row of (given.data ?? []) as Month[]) of(row.obligation_id).given.set(row.period_label, { amountMinor: Number(row.amount_minor), currency: row.currency });
   return months;
+}
+
+/** Which of these calendar events a Health appointment stands behind, or null when that could not be read. */
+async function healthLinkedEvents(admin: SupabaseClient, householdId: string, eventIds: readonly string[]): Promise<Set<string> | null> {
+  if (eventIds.length === 0) return new Set();
+  const { data, error } = await admin.from("health_appointments").select("family_event_id").eq("household_id", householdId).in("family_event_id", [...eventIds]);
+  return error ? null : new Set(((data ?? []) as { family_event_id: string }[]).map((row) => row.family_event_id));
 }
 
 /** One date's own changes to a repeating event, by event. Null when they can't be read: a date called off must never remind. */

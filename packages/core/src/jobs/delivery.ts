@@ -11,6 +11,7 @@ import { expireUnansweredSenders } from "../homesend/sender-trust";
 import { sendDueDigests } from "../notifications/digest";
 import { householdsWithNoticeChanges, sweepNotices } from "../notifications/notices-sweep";
 import { advanceDueStages, deliverDueNotifications } from "../notifications/reconcile";
+import { continueRepeatingReminders } from "../notifications/repeating";
 import { sweepMomentPassedProposals, sweepStaleNotifications } from "../notifications/stale";
 import { log } from "../observability/logger";
 import { runtimeEnvForAi } from "../platform/settings/runtime-env";
@@ -67,7 +68,13 @@ export function noticesSince(now: Date, lastOkAt: Date | null | undefined): Date
 type Run = (admin: SupabaseClient, now: Date, context: DeliveryContext) => Promise<StepSummary>;
 
 export const DELIVERY_STEPS: Record<DeliveryStep, Run> = {
-  "delivery.stages": async (admin, now) => ({ households: (await advanceDueStages(admin, now)).households }),
+  // With the next day of each repeating reminder a person set (HOME-19): both make what is due, before it is sent.
+  "delivery.stages": async (admin, now) => {
+    const [stages, repeats] = await Promise.allSettled([advanceDueStages(admin, now), continueRepeatingReminders(admin, now)]);
+    if (stages.status === "rejected") throw stages.reason;
+    if (repeats.status === "rejected") throw repeats.reason;
+    return { households: stages.value.households, repeated: repeats.value.continued };
+  },
   "delivery.health": async (admin, now) => {
     const [appointments, routines, checkups] = await Promise.all([runHealthReminderSweep(admin, now), runMeasurementRoutineSweep(admin, now), runCheckupReminderSweep(admin, now)]);
     return { sent: appointments.sent + routines.sent + checkups.sent };

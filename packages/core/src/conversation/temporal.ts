@@ -188,7 +188,7 @@ function soonFrom(text: string, options: { timezone: string; now: Date }): Tempo
     const clock = localClock(options.now, options.timezone);
     const window = PARTS_OF_DAY[part]!;
     if (clock.minute < minutesOf(window.from)) {
-      return { phrase: text, precision: "part_of_day", date: clock.date, endDate: clock.date, window: { from: window.from, to: window.to }, label: `this ${window.words} (${short(clock.date)})`.replace("this night", "tonight") };
+      return { phrase: text, precision: "part_of_day", date: clock.date, endDate: clock.date, window: { from: window.from, to: window.to }, label: `this ${window.words} (${shortDay(clock.date)})`.replace("this night", "tonight") };
     }
     return momentOf(laterToday(options.now), text, options);
   }
@@ -200,7 +200,7 @@ function soonFrom(text: string, options: { timezone: string; now: Date }): Tempo
     const evening = PARTS_OF_DAY.evening!;
     // Still ahead, or under way: this evening's window. Past it: soon.
     if (clock.minute < minutesOf(evening.to)) {
-      return { phrase: text, precision: "part_of_day", date: clock.date, endDate: clock.date, window: { from: evening.from, to: evening.to }, label: `this evening (${short(clock.date)})` };
+      return { phrase: text, precision: "part_of_day", date: clock.date, endDate: clock.date, window: { from: evening.from, to: evening.to }, label: `this evening (${shortDay(clock.date)})` };
     }
     return momentOf(roundUpToQuarter(new Date(options.now.getTime() + 15 * 60_000)), text, options);
   }
@@ -209,7 +209,7 @@ function soonFrom(text: string, options: { timezone: string; now: Date }): Tempo
 
 /** "today (Thu 24 Sep)", "tomorrow (Fri 25 Sep)", or just "Sat 26 Sep". */
 export function dayLabel(date: string, today: string): string {
-  return date === today ? `today (${short(date)})` : date === addDays(today, 1) ? `tomorrow (${short(date)})` : short(date);
+  return date === today ? `today (${shortDay(date)})` : date === addDays(today, 1) ? `tomorrow (${shortDay(date)})` : shortDay(date);
 }
 
 function momentOf(at: Date, text: string, options: { timezone: string; now: Date }): TemporalResolution {
@@ -268,20 +268,20 @@ function dayFrom(text: string, today: string, smallHours = false): Day | null {
     // "Wednesday to Friday", said on a Thursday, ends the week after it starts.
     const last = to.date < from.date && weekdayIndex(span[2]!.replace(/^(?:this|coming) /, "")) !== null ? addDays(to.date, 7) : to.date;
     if (last < from.date || last > addDays(from.date, LONGEST_SPAN_DAYS - 1)) return null;
-    return last === from.date ? from : { precision: "range", date: from.date, endDate: last, window: null, label: `${short(from.date)} to ${short(last)}` };
+    return last === from.date ? from : { precision: "range", date: from.date, endDate: last, window: null, label: `${shortDay(from.date)} to ${shortDay(last)}` };
   }
   // No day named ("after school" alone, "tonight"): today.
-  if (text === "" || text === "today" || text === "now") return single(today, `today (${short(today)})`);
-  if (text === "tonight") return { ...single(today, `tonight (${short(today)})`), precision: "part_of_day", window: { ...pick("night") } };
+  if (text === "" || text === "today" || text === "now") return single(today, `today (${shortDay(today)})`);
+  if (text === "tonight") return { ...single(today, `tonight (${shortDay(today)})`), precision: "part_of_day", window: { ...pick("night") } };
   if (/^this (morning|afternoon|evening)$/.test(text)) {
     const part = text.replace("this ", "");
-    return { ...single(today, `this ${part} (${short(today)})`), precision: "part_of_day", window: pick(part) };
+    return { ...single(today, `this ${part} (${shortDay(today)})`), precision: "part_of_day", window: pick(part) };
   }
   // Past midnight but before the night is over, "tomorrow" is the day they will wake up to — already today by the calendar.
   const tomorrow = smallHours ? today : addDays(today, 1);
-  if (text === "tomorrow" || text === "tmrw" || text === "tmr") return single(tomorrow, `tomorrow (${short(tomorrow)})`);
-  if (text === "day after tomorrow" || text === "the day after tomorrow") return single(addDays(tomorrow, 1), short(addDays(tomorrow, 1)));
-  if (text === "yesterday") return single(addDays(today, -1), `yesterday (${short(addDays(today, -1))})`);
+  if (text === "tomorrow" || text === "tmrw" || text === "tmr") return single(tomorrow, `tomorrow (${shortDay(tomorrow)})`);
+  if (text === "day after tomorrow" || text === "the day after tomorrow") return single(addDays(tomorrow, 1), shortDay(addDays(tomorrow, 1)));
+  if (text === "yesterday") return single(addDays(today, -1), `yesterday (${shortDay(addDays(today, -1))})`);
 
   const weekdayOfToday = weekdayOf(today);
   const mondayThisWeek = addDays(today, -((weekdayOfToday + 6) % 7));
@@ -305,17 +305,17 @@ function dayFrom(text: string, today: string, smallHours = false): Day | null {
       if (weekday[1] === "next") {
         const offsetFromMonday = (index + 6) % 7;
         const date = addDays(mondayThisWeek, 7 + offsetFromMonday);
-        return single(date, short(date));
+        return single(date, shortDay(date));
       }
       const ahead = (index - weekdayOfToday + 7) % 7;
       const date = addDays(today, ahead);
-      return single(date, ahead === 0 ? `today (${short(date)})` : ahead === 1 ? `tomorrow (${short(date)})` : short(date));
+      return single(date, ahead === 0 ? `today (${shortDay(date)})` : ahead === 1 ? `tomorrow (${shortDay(date)})` : shortDay(date));
     }
   }
 
   // An explicit date: "2026-10-02", "2 oct", "october 2", "2nd october".
   const explicit = explicitDate(text, today);
-  if (explicit) return single(explicit, short(explicit));
+  if (explicit) return single(explicit, shortDay(explicit));
 
   // A day of the month alone, "25th", "the 2nd": the next one to come (2026-11-20).
   const ordinal = /^(\d{1,2})(st|nd|rd|th)$/.exec(text);
@@ -325,7 +325,7 @@ function dayFrom(text: string, today: string, smallHours = false): Day | null {
     let month = Number(today.slice(5, 7)) - 1;
     for (let tries = 0; tries < 13; tries += 1) {
       const candidate = validIso(isoOf(year, month, dayOfMonth));
-      if (candidate && candidate >= today) return single(candidate, short(candidate));
+      if (candidate && candidate >= today) return single(candidate, shortDay(candidate));
       month += 1;
       if (month > 11) {
         month = 0;
@@ -417,7 +417,7 @@ function single(date: string, label: string): Day {
 }
 
 function range(from: string, to: string, words: string): Day {
-  return { precision: "range", date: from, endDate: to, window: null, label: `${words} (${short(from)} – ${short(to)})` };
+  return { precision: "range", date: from, endDate: to, window: null, label: `${words} (${shortDay(from)} – ${shortDay(to)})` };
 }
 
 function weekdayOf(isoDate: string): number {
@@ -440,7 +440,8 @@ function validIso(value: string): string | null {
 }
 
 /** "Fri 2 Oct" — the date itself, never relative, so a reply is checkable. */
-function short(isoDate: string): string {
+/** "Thu 24 Sep" */
+export function shortDay(isoDate: string): string {
   const parts = dateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).formatToParts(new Date(`${isoDate}T12:00:00Z`));
   const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? "";
   return `${part("weekday")} ${part("day")} ${part("month")}`;
@@ -494,11 +495,11 @@ export function resolveCalendarSpan(phrase: string, options: { timezone: string;
   if (count !== null) {
     const months = Math.min(Math.max(count, 1), 12);
     const to = addMonthsTo(today, months);
-    return { from: today, to, label: `the next ${months === 1 ? "month" : `${months} months`} (${short(today)} – ${short(to)})` };
+    return { from: today, to, label: `the next ${months === 1 ? "month" : `${months} months`} (${shortDay(today)} – ${shortDay(to)})` };
   }
   if (text === "weeks ahead") {
     const to = addDays(today, 27);
-    return { from: today, to, label: `the next 4 weeks (${short(today)} – ${short(to)})` };
+    return { from: today, to, label: `the next 4 weeks (${shortDay(today)} – ${shortDay(to)})` };
   }
   if (/^rest of (?:the|this) year$/.test(text)) return { from: today, to: isoOf(year, 11, 31), label: `the rest of ${year}` };
   return null;

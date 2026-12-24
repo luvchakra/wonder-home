@@ -35,7 +35,8 @@ const SAID_TIME = new RegExp(`\\b(?:at|@|by)\\s+(${TIME_PHRASE})(?![\\w:])`, "i"
 const BARE_TIME = new RegExp(`\\b(\\d{1,2}(?:[:.]\\d{2})?\\s*(?:o'?\\s?clock|a\\.?m\\.?|p\\.?m\\.?)|noon)(?![\\w:])`, "i");
 
 export function appointmentFromReminder(intent: HouseholdIntent): HouseholdIntent {
-  if (intent.action !== "set_reminder") return intent;
+  // Said to come back ("every month"), it is the reminder asked for: an appointment is one day.
+  if (intent.action !== "set_reminder" || typeof intent.parameters.repeat === "string") return intent;
   const what = typeof intent.parameters.what === "string" ? intent.parameters.what : "";
   const said = intent.utterance ?? "";
   const subject = what || said;

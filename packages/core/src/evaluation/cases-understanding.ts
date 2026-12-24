@@ -258,6 +258,12 @@ const WIDE: Wide[] = [
   ["HU-102", "remind me to call mum at 6", { ...R("2026-09-23", "18:00"), kept: { excludes: ["recordsThing"] } }],
   ["HU-103", "reminder kal Asmi ka music exam", { ...R("2026-09-24", "09:00"), kept: { includes: ['"recordsThing":true'] } }],
   ["HU-104", "set reminder for Asmi's PTM tomorrow", { ...R("2026-09-24", "09:00"), kept: { includes: ['"recordsThing":true'] } }],
+  // Reminders that come back (HOME-19): how often is kept as said, the first day and time are grounded, and a time nobody said is asked for.
+  ["HU-105", "remind me to take pills every day at 9pm", { ...R("2026-09-23", "21:00"), kept: { includes: ['"repeat":"every day"'] } }],
+  ["HU-106", "remind me every monday and thursday at 7 am to put the bins out", { ...R("2026-09-24", "07:00"), kept: { includes: ['"repeat":"every monday and thursday"'] } }],
+  ["HU-107", "remind me to take pills every day", { interpretation: "set_reminder", action: "clarify" }, { followUps: [{ utterance: "9 pm", expected: { ...R("2026-09-23", "21:00"), kept: { includes: ['"repeat":"every day"'] } } }] }],
+  ["HU-108", "take antibiotics every day at 9pm for 5 days", { ...R("2026-09-23", "21:00"), kept: { includes: ["for 5 days"] } }],
+  ["HU-109", "remind me to buy daily bread tomorrow at 9 am", { ...R("2026-09-24", "09:00"), kept: { excludes: ["repeat"] } }],
 ];
 
 /**

@@ -252,6 +252,7 @@ reminders about real records, never lines of text fired and forgotten.
   rendered from that same message. `/notifications` and delivery beyond the
   app render it in the recipient's language and formats. A name or item is
   never translated, and an unreadable message shows the stored English.
+- **A person's own repeating reminder** (story 23-018, `notifications/repeating.ts`): one row per day sharing `decision_factors.series`, one waiting ahead (`continueAt`). Dismissing clears a day; only `stopRepeatingReminder` ends it. Never catch up on missed days.
 - **New kinds.** A new kind of reminder is a new source plus a policy
   entry, with its wording as `reminder.*` keys in every catalog, never a
   new writer of `notifications`.

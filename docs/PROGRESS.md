@@ -11,11 +11,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**484 of 535 stories done — 90.5%**
+**486 of 537 stories done — 90.5%**
 
 | Status | Stories |
 |---|---:|
-| Done | 484 |
+| Done | 486 |
 | In Progress | 15 |
 | Blocked | 1 |
 | Not Started | 31 |
@@ -48,7 +48,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 20 Subscriptions, Entitlements & Usage | `██████████` | 11 | 11 | — |
 | 21 Health and Fitness | `█████████░` | 12 | 13 | 1 not started |
 | 22 Internationalization and Localization | `████████░░` | 7 | 8 | 1 deferred |
-| 23 Smart Notifications | `██████████` | 15 | 15 | — |
+| 23 Smart Notifications | `██████████` | 17 | 17 | — |
 | 24 HomePlaces | `██████████` | 15 | 15 | — |
 | 25 HomeFood | `████████░░` | 44 | 55 | 11 not started |
 | 26 HomeEvents | `███████░░░` | 20 | 26 | 2 in progress, 4 not started |
@@ -673,7 +673,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 23 — Smart Notifications
 
-15 of 15 done `██████████`
+17 of 17 done `██████████`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -692,6 +692,8 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `23-013` Push notifications that arrive in time and only when they matter | P0 | Done | The owner, 2026-10-18 (PR #237): Web Push with VAPID (`notifications/web-push.ts`), a device per row in `push_subscriptions` (own rows only), `public/sw.js` to show it and open the right screen, and "Push on this phone" in Settings → Notifications (turn on, send a test, turn off). A push goes only to the recipient's devices, in their language, when `pushWorthSending` says it earns the interruption: critical always, high and timed reminders within a daily ceiling, low never; quiet hours hold except for critical; a newer word on the same thread replaces the older on the phone. pg_cron calls `/api/v1/notifications/dispatch` every five minutes (`deliverDueNotifications`), so a reminder lands at its time. Migration `20261018280000` live. Checked locally with a QA key pair: Chromium subscribed through Google's push service, the test push and a normal bill reminder were sent, a low one stayed in the app. Production waits on the owner: the VAPID keys on Vercel and `cron_secret` in Vault |
 | `23-016` Birthdays, repeating events and unpaid bills are reminded about again | P0 | Done | Gaps review, 2026-12-24 (PR #688). Birthday reminders were cancelled at midnight, a repeating event was reminded about on its first date only, and an unpaid monthly bill silenced every month after it. Each date now has its own reminder, an unpaid bill gets one follow-up three days after it was due, and no reminder is made for a bill more than 7 days late. `docs/progress/2026-12-24-lost-reminders.md` |
 | `23-017` Groceries, pet care, appliances and rechecks remind | P0 | Done | Gaps review, 2026-12-24 (PR #691). Each was promised and nothing made it. Groceries come from what has just run low (`groceriesRunningLow`), pet care from Care reminders on a pet in Family, appliances from their service, warranty and service-contract dates (`assetSubjects`, new kind "Home & Upkeep"), rechecks from `health/checkup-reminders.ts`. Nothing long past is brought back. Migration `20261224160000`. `docs/progress/2026-12-24-promised-reminders.md` |
+| `23-018` A reminder set in HomeTalk comes back every day | P0 | Done | HOME-19, 2026-12-25 (PR #699). "Take pills every day at 9" was one reminder. How often is read into the calendar's own rule (`conversation/repeat-phrase.ts`); each day is its own row, the next made when one falls due (`notifications/repeating.ts`), missed days skipped. Stop repeating, Remove on the Calendar and Undo end it. Open: ending one by saying so in HomeTalk. `docs/progress/2026-12-25-daily-reminders.md` |
+| `23-019` Events filed as Appointment remind | P1 | Done | HOME-28, 2026-12-25 (PR #699). Only an event a Health appointment stands behind is left to Health; any other is reminded about like the rest of the calendar. |
 
 ### 24 — HomePlaces
 

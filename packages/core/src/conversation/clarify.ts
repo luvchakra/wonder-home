@@ -7,6 +7,7 @@ import type { HouseholdIntent, IntentTarget } from "./intent";
 import { isLeaveIt } from "./leave-it";
 import { readItemAmount } from "./quantity";
 import { chooseCandidate, readFocus } from "./references";
+import { readRepeat } from "./repeat-phrase";
 
 /**
  * Answering the question WonderHome just asked (story 04-011).
@@ -462,6 +463,9 @@ function answerGroundingQuestion(
   // An answer names someone, a day or one of the choices. A whole new request
   // ("Sunita is away next Friday") is somebody moving on, and must be read
   // as that request — never swallowed as the answer to the last question.
+  // "When?" answered with "every Monday and Thursday at 8": longer than a day, and still its answer (HOME-19).
+  const often = pending.action === "set_reminder" && pending.parameters.awaiting === "day" && !NEW_REQUEST.test(answer) ? readRepeat(answer) : null;
+  if (often) return { actorMemberId: context.actorMemberId, channel: context.channel, utterance, action: pending.action, confidence: 0.9, target: pending.target, parameters: { ...withoutGroundingState(pending.parameters), repeat: often.phrase } };
   if (!answer || answer.split(/\s+/).length > (awaitingWordLimit[String(pending.parameters.awaiting)] ?? 4) || NEW_REQUEST.test(answer)) return null;
   const { awaiting, candidates } = pending.parameters;
   const rest = withoutGroundingState(pending.parameters);

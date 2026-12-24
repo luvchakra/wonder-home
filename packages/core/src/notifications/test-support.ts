@@ -36,7 +36,7 @@ export function memoryDatabase(seed: Record<string, Row[]>, missing: readonly st
       gt: (column: string, value: string) => (filters.push((row) => String(row[column] ?? "") > value), builder),
       in: (column: string, values: unknown[]) => (filters.push((row) => values.includes(valueOf(row, column))), builder),
       gte: (column: string, value: string) => (filters.push((row) => String(row[column] ?? "") >= value), builder),
-      lte: (column: string, value: string) => (filters.push((row) => String(row[column] ?? "") <= value), builder),
+      lte: (column: string, value: string) => (filters.push((row) => String(valueOf(row, column) ?? (column.includes("->>") ? "\uffff" : "")) <= value), builder),
       lt: (column: string, value: string) => (filters.push((row) => String(row[column] ?? "") < value), builder),
       limit: () => builder,
       order: () => builder,

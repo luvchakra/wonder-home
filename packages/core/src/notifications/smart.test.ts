@@ -208,9 +208,9 @@ describe("smart timing by type (§39)", () => {
     expect(planReminder(subject, owner, open, 0, TZ, at("2026-09-24T10:00"))!.scheduledFor).toEqual(at("2026-09-24T19:00"));
   });
 
-  it("appointments are left to Health's own reminders — never reminded twice", () => {
+  it("a Health appointment's calendar entry is left to Health's own reminders — never reminded twice", () => {
     expect(
-      familySubject({ id: "e2", title: "Dentist", kind: "appointment", starts_at: at("2026-09-24T20:00").toISOString(), status: "planned", owner_member_id: "kunal" }, ctx("2026-09-24T10:00")),
+      familySubject({ id: "e2", title: "Dentist", kind: "appointment", health_linked: true, starts_at: at("2026-09-24T20:00").toISOString(), status: "planned", owner_member_id: "kunal" }, ctx("2026-09-24T10:00")),
     ).toBeNull();
   });
 });

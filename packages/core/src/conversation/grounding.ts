@@ -21,6 +21,7 @@ import { isAdultOnly } from "../household/configuration";
 import { linkTo } from "./reply-format";
 import { daysOf, namesBothDays, resolveTemporal, splitTrailingWhen, TEMPORAL_PHRASE } from "./temporal";
 import { dayHalfOf, readTimeOfDay, TIME_PHRASE } from "./time-of-day";
+import { planRepeat } from "./repeat-phrase";
 
 /**
  * Grounding (Wave 4 §6–§8): what the household *meant*, given this
@@ -139,7 +140,8 @@ const SAID_DAY = new RegExp(`\\b(${TEMPORAL_PHRASE})\\b`, "i");
  */
 function recoverSaidDay(intent: HouseholdIntent): HouseholdIntent {
   const key = DAY_KEY[intent.action];
-  if (!key || DATE_KEYS.some((dateKey) => typeof intent.parameters[dateKey] === "string" && String(intent.parameters[dateKey]).trim())) return intent;
+  // "Every monday" names no one day: how often is worked out on its own (`planRepeat`).
+  if (!key || typeof intent.parameters.repeat === "string" || DATE_KEYS.some((dateKey) => typeof intent.parameters[dateKey] === "string" && String(intent.parameters[dateKey]).trim())) return intent;
   const said = SAID_DAY.exec(intent.utterance ?? "");
   if (!said?.[1]) return intent;
   return { ...intent, parameters: { ...intent.parameters, [key]: said[1].trim().toLowerCase() } };
@@ -684,7 +686,23 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
       const hasWhen = typeof grounded.parameters.when === "string" && grounded.parameters.when.trim() !== "";
       if (split) grounded.parameters = { ...grounded.parameters, what: split.what, ...(hasWhen ? {} : { when: split.when }) };
     }
-    if (typeof grounded.parameters.when !== "string" || !grounded.parameters.when.trim()) {
+    // "Every day" (HOME-19): its first time and the rule it keeps after, worked out once, as below for a single one.
+    const repeats =
+      typeof grounded.parameters.repeat === "string"
+        ? planRepeat(grounded.parameters.repeat, typeof grounded.parameters.time === "string" ? grounded.parameters.time : null, {
+            timezone: env.timezone,
+            now: env.now,
+            context: typeof grounded.parameters.what === "string" ? grounded.parameters.what : undefined,
+          })
+        : null;
+    if (repeats && !repeats.ok) return clarify(grounded, repeats.slot, repeats.question, []);
+    if (repeats) {
+      grounded.parameters = {
+        ...grounded.parameters,
+        when: repeats.date,
+        remindAtResolved: { date: repeats.date, day: repeats.words, time: repeats.time, at: repeats.at.toISOString(), ...(repeats.assumedFrom ? { assumedFrom: repeats.assumedFrom } : {}) },
+      };
+    } else if (typeof grounded.parameters.when !== "string" || !grounded.parameters.when.trim()) {
       // A time with no day is the next one to come: today, or tomorrow once it has gone (2026-11-20).
       if (typeof grounded.parameters.time === "string" && grounded.parameters.time.trim()) {
         const today = reminderMoment("today", String(grounded.parameters.time), { timezone: env.timezone, now: env.now, context: typeof grounded.parameters.what === "string" ? grounded.parameters.what : undefined });
@@ -696,17 +714,19 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
     // The moment it will actually go off, decided here once: a time already
     // gone is one question, never a reminder quietly written for "now" and
     // described as 9am (live, 24 Sep: "today" said at 8:35 pm).
-    const moment = reminderMoment(String(grounded.parameters.when), typeof grounded.parameters.time === "string" ? grounded.parameters.time : null, {
-      timezone: env.timezone,
-      now: env.now,
-      context: typeof grounded.parameters.what === "string" ? grounded.parameters.what : undefined,
-    });
-    // The question's slot is what it asks for: a time it could not read is asked as a time, with time answers (2026-11-20).
-    if (!moment.ok) return clarify(grounded, moment.slot, moment.question, []);
-    grounded.parameters = {
-      ...grounded.parameters,
-      remindAtResolved: { date: moment.date, day: moment.day, time: moment.time, at: moment.at.toISOString(), ...(moment.assumedFrom ? { assumedFrom: moment.assumedFrom } : {}) },
-    };
+    if (!repeats) {
+      const moment = reminderMoment(String(grounded.parameters.when), typeof grounded.parameters.time === "string" ? grounded.parameters.time : null, {
+        timezone: env.timezone,
+        now: env.now,
+        context: typeof grounded.parameters.what === "string" ? grounded.parameters.what : undefined,
+      });
+      // The question's slot is what it asks for: a time it could not read is asked as a time, with time answers (2026-11-20).
+      if (!moment.ok) return clarify(grounded, moment.slot, moment.question, []);
+      grounded.parameters = {
+        ...grounded.parameters,
+        remindAtResolved: { date: moment.date, day: moment.day, time: moment.time, at: moment.at.toISOString(), ...(moment.assumedFrom ? { assumedFrom: moment.assumedFrom } : {}) },
+      };
+    }
     const what = typeof grounded.parameters.what === "string" ? grounded.parameters.what : "";
     const pointer = /\b(them|those|these|it|that|this)\b/i.exec(what);
     if (pointer) {

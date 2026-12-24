@@ -22,6 +22,6 @@ All 87 sends were refused by Meta with an error in the 400 range that was not ab
 - Nine days replayed on a private local Supabase with the migration applied; the pet's Care reminders used in a browser at 360 px.
 
 ## Open
-- The live migration waits for the owner's yes.
+- The live migration ran on 2026-12-24, after the owner's yes.
 - WhatsApp going live (27-011) needs the owner at Meta.
-- "Take pills every day" said to HomeTalk still makes one reminder.
+- "Take pills every day" said to HomeTalk made one reminder: fixed in `2026-12-25-daily-reminders.md`.
