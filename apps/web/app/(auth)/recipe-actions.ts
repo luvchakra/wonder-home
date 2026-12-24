@@ -7,12 +7,13 @@ import { toErrorBody } from "@wonderhome/core/api/errors";
 import { publicEnv } from "@wonderhome/core/config/env";
 import { createClient } from "@wonderhome/core/db/server";
 import { requireMembership } from "@wonderhome/core/identity/households";
+import { allergyStop } from "@wonderhome/core/meals/allergy-check";
 import { saveCatalogRecipe } from "@wonderhome/core/meals/catalog-copy";
 import { MEAL_SLOTS } from "@wonderhome/core/meals/meals";
 import { attachIngredients, createMeal } from "@wonderhome/core/meals/repository";
 import { atLocal } from "@wonderhome/core/notifications/timing";
 
-import type { ActionState } from "./actions";
+import type { MealActionState } from "./meal-actions";
 
 /**
  * WonderHome's recipe catalog (25-022): "Save my version" copies a dish into
@@ -44,7 +45,7 @@ const planSchema = z.object({
   readyByTime: z.string().regex(/^\d{2}:\d{2}$/, { error: "Choose a time." }),
 });
 
-export async function planCatalogRecipeAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
+export async function planCatalogRecipeAction(_previous: MealActionState, formData: FormData): Promise<MealActionState> {
   const parsed = planSchema.safeParse({
     householdId: formData.get("householdId"),
     slug: formData.get("slug"),
@@ -56,6 +57,9 @@ export async function planCatalogRecipeAction(_previous: ActionState, formData: 
   try {
     const supabase = await createClient();
     const membership = await requireMembership(supabase, parsed.data.householdId);
+    // Before the copy is saved: a dish nobody goes on to plan leaves nothing behind.
+    const allergy = await allergyStop(supabase, { householdId: parsed.data.householdId, name: "", catalogSlug: parsed.data.slug, supabaseUrl: publicEnv().NEXT_PUBLIC_SUPABASE_URL, ok: formData.get("allergyOk") });
+    if (allergy) return { allergy };
     const saved = await saveCatalogRecipe(supabase, { householdId: parsed.data.householdId, slug: parsed.data.slug, supabaseUrl: publicEnv().NEXT_PUBLIC_SUPABASE_URL });
     const [hours, minutes] = parsed.data.readyByTime.split(":").map(Number);
     const meal = await createMeal(supabase, {

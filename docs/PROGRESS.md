@@ -11,14 +11,14 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**486 of 537 stories done — 90.5%**
+**487 of 537 stories done — 90.7%**
 
 | Status | Stories |
 |---|---:|
-| Done | 486 |
+| Done | 487 |
 | In Progress | 15 |
 | Blocked | 1 |
-| Not Started | 31 |
+| Not Started | 30 |
 | Deferred | 4 |
 
 ## By module
@@ -50,7 +50,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 22 Internationalization and Localization | `████████░░` | 7 | 8 | 1 deferred |
 | 23 Smart Notifications | `██████████` | 15 | 15 | — |
 | 24 HomePlaces | `██████████` | 15 | 15 | — |
-| 25 HomeFood | `████████░░` | 44 | 55 | 11 not started |
+| 25 HomeFood | `████████░░` | 45 | 55 | 10 not started |
 | 26 HomeEvents | `███████░░░` | 20 | 26 | 2 in progress, 4 not started |
 | 27 Notification Channels and Events | `█████████░` | 25 | 26 | 1 blocked |
 
@@ -101,7 +101,6 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `25-049` HomeTalk's meal context and the agenda reason read live To Buy state, in the reader's language | 25 HomeFood | P2 | Not Started |
 | `25-053` Instamart: an optional delivery-partner tip | 25 HomeFood | P2 | Not Started |
 | `25-054` Follow an Instamart cart finished in the Swiggy app | 25 HomeFood | P1 | Not Started |
-| `25-057` The same allergy check on a meal planned in HomeTalk or by typed ingredients | 25 HomeFood | P1 | Not Started |
 | `26-003` HomeTalk plans with the calendar | 26 HomeEvents | P1 | In Progress |
 | `26-004` Calendar reminders and holiday region | 26 HomeEvents | P1 | Not Started |
 | `26-005` Calendar notices over WhatsApp | 26 HomeEvents | P2 | Not Started |
@@ -719,7 +718,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 25 — HomeFood
 
-44 of 55 done `████████░░`
+45 of 55 done `████████░░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -777,7 +776,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `25-054` Follow an Instamart cart finished in the Swiggy app | P1 | Not Started | Left open by 25-052. After Finish in the Swiggy app, WonderHome does not know the order exists: read the person's recent Instamart orders from Swiggy (when its MCP offers a list), match the handed-off cart, and add it to Your Instamart orders so Check status and Put into stock work. If Swiggy publishes a deep link to the Instamart cart, use it in place of the Instamart page. |
 | `25-055` A long grocery list keeps your place | P1 | Done | Found in the review of the 2026-12-23 speed work: the list draws its first 24 rows with the page, so coming back to it from an item could land higher up. Coming back inside the app now draws the whole list at once, and the page holds the undrawn rows' room (`ui/use-grown.tsx`). Tests: `use-grown.test.tsx`, `e2e/speed-regressions.spec.ts`. |
 | `25-056` Allergies checked when a meal is planned by hand | P0 | Done | Planning a dish, changing a meal or adding a recipe to one names who it is not safe for and which ingredient, and plans nothing until "Plan it anyway" is ticked; the picker says it beside the dish; Copy last week leaves it out. Matching: `meals/allergy.ts`. `docs/progress/2026-12-24-policies-and-small-gaps.md` |
-| `25-057` The same allergy check on a meal planned in HomeTalk or by typed ingredients | P1 | Not Started | Left open by 25-056: `plan_meal` in HomeTalk and ingredients typed into a planned meal's Ingredients sheet are not checked yet. |
+| `25-057` The same allergy check on every other way to plan a meal | P1 | Done | HOME-20. One check, `meals/allergy-check.ts`, now stands before every write: HomeTalk (names who and which ingredient and waits for a yes, whatever the autonomy; names neither on WhatsApp), a WonderHome recipe's own page, ideas, suggestions, ingredients typed in later, the meals API, and Choose again and the week template (which also go by the dish's name and plan nothing they could not check). `allergy-check.test.ts` fails when a new way to plan a meal skips it. `docs/progress/2026-12-24-allergy-check-everywhere.md` |
 
 ### 26 — HomeEvents
 

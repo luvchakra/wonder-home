@@ -11,6 +11,8 @@ import { IconTile } from "@wonderhome/core/ui/icon-tile";
 import { Badge } from "@wonderhome/core/ui/pill";
 import type { DishIdea } from "@wonderhome/core/meals/dish-ideas";
 
+import { AllergyCheck, type AllergyLabels } from "./allergy-check";
+import { useKeptForm } from "./use-kept-form";
 import { applyDishIdeaAction, suggestDishIdeasAction, type ApplyDishIdeaState } from "../(auth)/dish-idea-actions";
 
 export type DishIdeaLabels = {
@@ -52,6 +54,7 @@ export function DishIdeas({
   householdId,
   onDate,
   labels,
+  allergyLabels,
   slotLabels,
   servesLabel,
   readyByLabel,
@@ -59,6 +62,7 @@ export function DishIdeas({
   householdId: string;
   onDate: string;
   labels: DishIdeaLabels;
+  allergyLabels: AllergyLabels;
   slotLabels: Record<Slot, string>;
   servesLabel: string;
   readyByLabel: string;
@@ -131,7 +135,7 @@ export function DishIdeas({
       {ideas && ideas.length > 0 ? (
         <ul className="divide-y divide-[var(--wh-border)]" aria-live="polite">
           {ideas.map((idea) => (
-            <IdeaRow key={idea.name} idea={idea} householdId={householdId} onDate={onDate} slot={slot} labels={labels} readyByLabel={readyByLabel} />
+            <IdeaRow key={idea.name} idea={idea} householdId={householdId} onDate={onDate} slot={slot} labels={labels} allergyLabels={allergyLabels} readyByLabel={readyByLabel} />
           ))}
         </ul>
       ) : null}
@@ -145,6 +149,7 @@ function IdeaRow({
   onDate,
   slot,
   labels,
+  allergyLabels,
   readyByLabel,
 }: {
   idea: DishIdea;
@@ -152,9 +157,11 @@ function IdeaRow({
   onDate: string;
   slot: Slot;
   labels: DishIdeaLabels;
+  allergyLabels: AllergyLabels;
   readyByLabel: string;
 }) {
-  const [state, action] = useActionState<ApplyDishIdeaState, FormData>(applyDishIdeaAction, {});
+  const [state, action, pending] = useActionState<ApplyDishIdeaState, FormData>(applyDishIdeaAction, {});
+  const submit = useKeptForm(action);
   const [alsoSave, setAlsoSave] = useState(false);
   const payload = JSON.stringify({
     name: idea.name,
@@ -205,7 +212,7 @@ function IdeaRow({
         ) : (
           <>
             {state.error ? <Alert>{state.error}</Alert> : null}
-            <form action={action} className="space-y-2">
+            <form onSubmit={submit} className="space-y-2">
               <input type="hidden" name="householdId" value={householdId} />
               <input type="hidden" name="idea" value={payload} />
               <input type="hidden" name="onDate" value={onDate} />
@@ -221,7 +228,10 @@ function IdeaRow({
                 <input type="checkbox" checked={alsoSave} onChange={(event) => setAlsoSave(event.target.checked)} className="size-4 accent-[var(--wh-primary)]" />
                 {labels.alsoSave}
               </label>
-              <SubmitButton label={labels.planIt} />
+              {state.allergy ? <AllergyCheck allergy={state.allergy} labels={allergyLabels} /> : null}
+              <Button type="submit" disabled={pending} className="w-full">
+                {labels.planIt}
+              </Button>
             </form>
             {alsoSave ? null : (
               <form action={action}>

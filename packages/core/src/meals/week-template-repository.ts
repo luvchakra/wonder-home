@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ApiError } from "../api/errors";
 import { invalidatesContext } from "../context/invalidation";
 import { atLocal } from "../notifications/timing";
+import { allergyHits } from "./allergy";
+import { listAllergyRules } from "./allergy-repository";
 import { checkPreferences, type MealSlot, type Preference } from "./meals";
 import { attachIngredients, createMeal, listMeals } from "./repository";
 import { shiftDay, SLOT_READY_BY, weekDays, weekStartOf } from "./week";
@@ -99,12 +101,17 @@ function templateError(code: string | undefined, where: string): Error {
 }
 
 /** Recipes the household's own rules rule out (an allergy, a diet, an ethical rule) — a dislike only steers, never blocks. */
-async function ruledOut(supabase: SupabaseClient, householdId: string, recipeIds: string[]): Promise<Set<string>> {
-  if (recipeIds.length === 0) return new Set();
-  const [preferences, ingredients] = await Promise.all([
+export async function ruledOut(supabase: SupabaseClient, householdId: string, options: readonly { recipeId: string; name: string }[]): Promise<Set<string>> {
+  if (options.length === 0) return new Set();
+  const dishes = new Map(options.map((option) => [option.recipeId, option.name]));
+  const recipeIds = [...dishes.keys()];
+  const [allergies, preferences, ingredients] = await Promise.all([
+    listAllergyRules(supabase, householdId),
     supabase.from("food_preferences").select("member_id, kind, subject, source").eq("household_id", householdId).limit(500),
     supabase.from("recipe_ingredients").select("recipe_id, name").eq("household_id", householdId).in("recipe_id", recipeIds).limit(5000),
   ]);
+  // Unread is not "nothing to avoid": the caller plans no dish it could not check.
+  if (preferences.error || ingredients.error) throw new Error(`ruledOut failed: ${preferences.error?.code ?? ingredients.error?.code ?? "unknown"}`);
   const rules: Preference[] = ((preferences.data as Row[] | null) ?? []).map((row) => ({
     memberId: (row.member_id as string | null) ?? null,
     kind: row.kind as Preference["kind"],
@@ -117,7 +124,9 @@ async function ruledOut(supabase: SupabaseClient, householdId: string, recipeIds
   for (const recipeId of recipeIds) {
     const names = ((ingredients.data as Row[] | null) ?? []).filter((row) => row.recipe_id === recipeId).map((row) => ({ name: row.name as string }));
     const verdict = checkPreferences(names, rules, eating);
-    if (!verdict.allowed && verdict.severity !== "disliked") blocked.add(recipeId);
+    // The dish's own name counts for an allergy: "Peanut chikki" with nothing written under it.
+    const unsafe = allergyHits({ name: dishes.get(recipeId) ?? "", ingredients: names.map((entry) => entry.name) }, allergies).length > 0;
+    if (unsafe || (!verdict.allowed && verdict.severity !== "disliked")) blocked.add(recipeId);
   }
   return blocked;
 }
@@ -153,7 +162,11 @@ export async function planWeekFromTemplate(
   const [current, previous, blocked] = await Promise.all([
     listMeals(supabase, input.householdId, { from: days[0], to: days[6] }),
     listMeals(supabase, input.householdId, { from: shiftDay(weekStart, -7), to: shiftDay(weekStart, -1) }),
-    ruledOut(supabase, input.householdId, [...new Set(options.map((option) => option.recipeId))]),
+    ruledOut(supabase, input.householdId, options).catch((thrown) => {
+      if (!input.once) throw thrown;
+      // Opening the plan fills nothing it could not check; "Plan this week from the template" tries again.
+      return new Set(options.map((option) => option.recipeId));
+    }),
   ]);
   const picks = proposeWeek({
     weekStart,

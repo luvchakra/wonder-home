@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import type { GroceryItem } from "@wonderhome/core/commerce/inventory";
+import type { AllergyStop } from "@wonderhome/core/meals/allergy";
 import type { IngredientNeed } from "@wonderhome/core/meals/meals";
 import { ingredientRowsOf } from "@wonderhome/core/meals/ingredient-lines";
 import { ingredientNames, mealIngredientState, servingScale, type ShortfallLine } from "@wonderhome/core/meals/shortfall";
@@ -17,7 +18,8 @@ import { Select } from "@wonderhome/core/ui/select";
 import { Sheet } from "@wonderhome/core/ui/sheet";
 
 import { AllergyCheck, type AllergyLabels } from "../_components/allergy-check";
-import { addMealIngredientsAction, addMealShortfallsAction, attachRecipeToMealAction, searchIngredientChoicesAction, type AllergyStop } from "../(auth)/meal-actions";
+import { useKeptForm } from "../_components/use-kept-form";
+import { addMealIngredientsAction, addMealShortfallsAction, attachRecipeToMealAction, searchIngredientChoicesAction } from "../(auth)/meal-actions";
 import type { GroceryWords } from "../_lib/grocery-words";
 import { fill, newKey, pluralOf, sayAmount } from "../groceries/_components/amounts";
 
@@ -217,14 +219,19 @@ function NoIngredientsYet({
   const [error, setError] = useState<string | null>(null);
   const [allergy, setAllergy] = useState<AllergyStop | null>(null);
   const [allergyOk, setAllergyOk] = useState<string | null>(null);
+  const [typedAllergy, setTypedAllergy] = useState<AllergyStop | null>(null);
   const [pending, startTransition] = useTransition();
 
   const saveLines = (form: FormData) =>
     startTransition(async () => {
-      const done = await addMealIngredientsAction({ householdId, mealId, rows: ingredientRowsOf(form, "ingredient") });
+      const done = await addMealIngredientsAction({ householdId, mealId, rows: ingredientRowsOf(form, "ingredient"), allergyOk: form.get("allergyOk")?.toString() ?? null });
+      setTypedAllergy(done.allergy ?? null);
+      if (done.allergy) return;
       if (done.error) setError(done.error);
       else router.refresh();
     });
+  // Kept as written while the allergy is asked about.
+  const submitLines = useKeptForm(saveLines);
   const useRecipe = () =>
     startTransition(async () => {
       const form = new FormData();
@@ -244,7 +251,7 @@ function NoIngredientsYet({
     <div className="space-y-3">
       <p className="text-sm text-[var(--wh-foreground-muted)]">{labels.lede}</p>
       {error ? <Alert>{error}</Alert> : null}
-      <form action={saveLines} className="space-y-3">
+      <form onSubmit={submitLines} className="space-y-3">
         <IngredientRows
           prefix="ingredient"
           labels={{ ...labels.rows, legend: labels.write }}
@@ -252,6 +259,7 @@ function NoIngredientsYet({
           search={(query) => searchIngredientChoicesAction(householdId, query)}
           searchLabels={labels.rows.search}
         />
+        {typedAllergy ? <AllergyCheck allergy={typedAllergy} labels={labels.allergy} /> : null}
         <Button type="submit" className="w-full" disabled={pending}>
           {pending ? labels.saving : labels.save}
         </Button>

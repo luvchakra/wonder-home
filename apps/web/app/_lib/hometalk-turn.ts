@@ -91,6 +91,7 @@ import { listDuties } from "@wonderhome/core/household/configuration-repository"
 import { listHomeSendChanges } from "@wonderhome/core/homesend/changes";
 import { getHomeSendItem, listHomeSendItems } from "@wonderhome/core/homesend/repository";
 import { answerDocumentChanges, documentReplyClasses, documentReplyText } from "@wonderhome/core/homesend/talk";
+import { mealAllergy } from "@wonderhome/core/meals/allergy-check";
 import { listCatalogRecipes } from "@wonderhome/core/meals/recipe-catalog";
 import { listObligations } from "@wonderhome/core/finance/repository";
 import { ingredientNames, listRecipeNames } from "@wonderhome/core/meals/repository";
@@ -317,7 +318,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     const sessionId = await openSession(admin, { householdId, memberId: membership.memberId, channel: "text" });
     const people = await listPeople(supabase, householdId);
     speaking.people = people;
-    carry(speaking, replyClassesFor(action.actionType));
+    carry(speaking, replyClassesFor(action.actionType, { allergy: true }));
     const settled = action.refused
       ? { text: approvalRefusal(action.refused), action }
       : body.decision === "approved"
@@ -746,6 +747,10 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     references: read,
     recipes: () => (recipeRead ??= listRecipeNames(supabase, householdId).catch(() => [])),
     catalogRecipes: () => listCatalogRecipes(supabase, publicEnv().NEXT_PUBLIC_SUPABASE_URL).catch(() => []),
+    allergies: async (dish) => {
+      const found = await mealAllergy(supabase, { householdId, ...dish, supabaseUrl: publicEnv().NEXT_PUBLIC_SUPABASE_URL });
+      return found && { ...found, discreet: source === "whatsapp" };
+    },
     ingredients: (of) => ingredientNames(supabase, householdId, of).catch(() => []),
     groceries: () => listGroceries(supabase, householdId).catch(() => []),
     // The household's learned rules (14-069): what its words for a grocery mean.
@@ -828,7 +833,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
         }
         const decided = await decideAction(admin, { householdId, actionId: entry.id, memberId: membership.memberId, decision: approve ? "approved" : "rejected" });
         if (!decided) continue;
-        carry(speaking, replyClassesFor(decided.actionType));
+        carry(speaking, replyClassesFor(decided.actionType, { allergy: true }));
         const settled = decided.refused
           ? { text: approvalRefusal(decided.refused), action: decided, focus: [] as FocusEntity[] }
           : approve ? await carryOutApproved({ admin, supabase, householdId, membership, action: decided, people, source, modality: body.channel }) : { text: `Left alone: ${entry.summary.charAt(0).toLowerCase()}${entry.summary.slice(1)}.`, action: decided, focus: [] as FocusEntity[] };
@@ -894,7 +899,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
         continue;
       }
 
-      carry(speaking, replyClassesFor(turn.intent.action));
+      carry(speaking, replyClassesFor(turn.intent.action, turn.intent.parameters));
       let text = turn.text;
       // "Open the grocery list and add milk": the screen opens, and the add is its own part.
       const opened = turn.intent.action === "open_screen" ? screenReply(turn.intent, view, source) : null;
@@ -1009,7 +1014,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     alreadyOnRecord: pointed !== null,
   });
   const understoodAt = Date.now();
-  if (result.kind === "reply") carry(speaking, replyClassesFor(result.intent.action));
+  if (result.kind === "reply") carry(speaking, replyClassesFor(result.intent.action, result.intent.parameters));
   // A grocery picked from "Should I use …?" is remembered for those words (14-069), after the response.
   // A grown-up's pick only: a child's or helper's answer changes nothing for the household on its own.
   const picked = result.kind === "reply" && !corrected && membership.memberType === "adult" ? groceryPickLesson(clarifying, result.intent) : null;
@@ -1553,7 +1558,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
       memberId: membership.memberId,
       decision: result.kind === "approve" ? "approved" : "rejected",
     });
-    if (action) carry(speaking, replyClassesFor(action.actionType));
+    if (action) carry(speaking, replyClassesFor(action.actionType, { allergy: true }));
     if (action?.refused) {
       text = approvalRefusal(action.refused);
       await admin.from("conversation_messages").update({ content: text }).eq("id", replyId);
@@ -1688,6 +1693,7 @@ async function carryOutApproved(input: {
     members: input.people,
     timezone: input.membership.household.timezone,
     admin: input.admin,
+    surface: surfaceForChannel(input.source),
   });
   // "Remember that …" is kept now that it has its yes, as the words of whoever said it; until then nothing was.
   const approved = done.ok && stored.sessionId ? approvedMemory({ intent, summary: stored.preview?.summary }, { sessionId: stored.sessionId }) : null;
