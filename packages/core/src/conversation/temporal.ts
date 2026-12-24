@@ -239,9 +239,37 @@ export function splitTrailingWhen(what: string): { what: string; when: string } 
   return null;
 }
 
+/** Two days with "to" between them, after `normalise` has dropped a leading "from". */
+const SAID_SPAN = /^(.+?) (?:to|till|until|through) (.+)$/;
+/** The longest run of days read from two days said; anything longer is asked about. */
+export const LONGEST_SPAN_DAYS = 31;
+
+/** Whether a phrase names its own first and last day ("friday to sunday"), rather than a loose week. */
+export function namesBothDays(phrase: string): boolean {
+  return SAID_SPAN.test(normalise(phrase));
+}
+
+/** The days of a resolved span, first to last. */
+export function daysOf(span: { date: string; endDate: string }): string[] {
+  const days = [span.date];
+  while (days[days.length - 1]! < span.endDate && days.length < LONGEST_SPAN_DAYS) days.push(addDays(days[days.length - 1]!, 1));
+  return days;
+}
+
 type Day = { precision: TemporalPrecision; date: string; endDate: string; window: { from: string; to: string } | null; label: string };
 
 function dayFrom(text: string, today: string, smallHours = false): Day | null {
+  // "Friday to Sunday", "from 2 oct till 5 oct": every day from the first to the last, both included.
+  const span = SAID_SPAN.exec(text);
+  if (span) {
+    const from = dayFrom(span[1]!, today, smallHours);
+    const to = dayFrom(span[2]!, today, smallHours);
+    if (!from || !to || from.precision !== "day" || to.precision !== "day") return null;
+    // "Wednesday to Friday", said on a Thursday, ends the week after it starts.
+    const last = to.date < from.date && weekdayIndex(span[2]!.replace(/^(?:this|coming) /, "")) !== null ? addDays(to.date, 7) : to.date;
+    if (last < from.date || last > addDays(from.date, LONGEST_SPAN_DAYS - 1)) return null;
+    return last === from.date ? from : { precision: "range", date: from.date, endDate: last, window: null, label: `${short(from.date)} to ${short(last)}` };
+  }
   // No day named ("after school" alone, "tonight"): today.
   if (text === "" || text === "today" || text === "now") return single(today, `today (${short(today)})`);
   if (text === "tonight") return { ...single(today, `tonight (${short(today)})`), precision: "part_of_day", window: { ...pick("night") } };

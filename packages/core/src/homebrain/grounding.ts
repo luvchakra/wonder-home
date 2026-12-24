@@ -128,7 +128,9 @@ export function groundFacts(items: readonly HouseholdContextItem[], reading: Bra
   // unmistakably about, what those connect to, and the calendar.
   // A domain the question only reached through a common word ("week") is
   // not one of them when something else is plainly what it asks about.
-  const inScope = new Set<ContextDomain>([...(reading.focus.size > 0 ? reading.focus : reading.domains), ...reading.connected]);
+  // A model reader names its domains on purpose, so all of them are.
+  const readByModel = reading.readBy === "model";
+  const inScope = new Set<ContextDomain>([...(reading.focus.size > 0 && !readByModel ? reading.focus : reading.domains), ...reading.connected]);
   const asked = new Set(meaningfulWords(reading.retrievalText));
 
   const drafts: Omit<GroundedFact, "contextId">[] = [];
@@ -165,6 +167,14 @@ export function groundFacts(items: readonly HouseholdContextItem[], reading: Bra
     if (usable && item.tier <= 2 && reading.connected.has(item.domain) && score < 0.6) {
       score = 0.6;
       reasons.push("connected to what the question is about");
+    }
+
+    // The model reader understood which part of the home this is, though no
+    // word of the question says so: "what do the children need to bring on
+    // Saturday?" is school (live eval 2026-12-24, HT-39 and HT-140).
+    if (readByModel && usable && item.tier <= 2 && reading.domains.has(item.domain) && score < 0.6) {
+      score = 0.6;
+      reasons.push("in the part of the home the question was understood to be about");
     }
 
     if (score > 0 && reading.focus.size > 0 && item.tier !== 1 && !inScope.has(item.domain) && !entry.reasons.includes("named in the question")) {

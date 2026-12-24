@@ -112,6 +112,12 @@ describe("HomeSend reconciliation (Wave 3 §10)", () => {
       expect(found?.proposal).toEqual({ type: "update", changes: [{ field: "date", from: "2026-09-28", to: "2026-09-29" }], clear: true });
     });
 
+    it("the same work titled with whose it is is the same name; another child's name never is", () => {
+      const titled = (title: string) => run({ schoolItems: [exhibition] }, { kind: "school_item", title, date: "2026-09-29", subjectMemberId: "asmi", change: "update" })?.proposal;
+      expect(titled("Asmi's Science Exhibition")).toMatchObject({ type: "update", clear: true });
+      expect(titled("Zoya's Science Exhibition")).not.toMatchObject({ clear: true });
+    });
+
     it("a new amount is never clear: money is offered, not changed", () => {
       const found = run({ obligations: [bill("b-elec", "Electricity bill")] }, { kind: "bill", title: "Electricity bill", payee: "City Power", date: "2026-10-12", amount: 1310, change: "update" });
       expect(found?.proposal).toMatchObject({ type: "update" });

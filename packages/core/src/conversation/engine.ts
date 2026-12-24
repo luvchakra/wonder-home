@@ -285,6 +285,10 @@ export async function converse(raw: TurnInput): Promise<TurnResult> {
       // groceries"). A lone thing with a question mark is a question, not a request: the rules' reading
       // (what is on record about it, and one question) stands over any change the model would make.
       intent = rules;
+    } else if (intent.action === "file_with_homesend" && rules.action === "set_reminder") {
+      // "Add a reminder for Asmi's music exam on 24th" asks for a reminder. A real model sometimes files the exam and
+      // drops the reminder (live run, 2026-12-24, HU-101); set as a reminder, the exam is recorded with it (`withDatedThing`).
+      intent = rules;
     } else if (rulesAnswerItself(rules) && !sameRuleReading(rules, intent) && intent.confidence < CLARIFY_BELOW_CONFIDENCE) {
       // A question the rules answer from the whole record — who is in the
       // family, how they are related, who likes what, where to go. The model
@@ -305,11 +309,19 @@ export async function converse(raw: TurnInput): Promise<TurnResult> {
       // "move it to Friday" below the clarify line while the rules read each
       // plainly, and the turn asked "which bill?". The higher of the two
       // stands; a consequential act still waits for a person's yes.
-      intent = { ...intent, parameters: filled, confidence: Math.max(intent.confidence, rules.confidence) };
+      // What it is about, too: "move it to Friday" came back with no target at all, and the turn asked what should
+      // move with the science project just discussed (live run, 2026-12-24, HT-06). The rules' "it" is then grounded.
+      const target = intent.target.kind === "unspecified" && !intent.target.reference ? rules.target : intent.target;
+      intent = { ...intent, target, parameters: filled, confidence: Math.max(intent.confidence, rules.confidence) };
     }
     // "What does Asmi like?" read by the model names her as the target; the likes answer reads her as the subject.
     if (intent.action === "ask_status" && intent.parameters.scope === "likes" && typeof intent.parameters.subject !== "string" && intent.target.kind === "member" && intent.target.reference) {
       intent = { ...intent, parameters: { ...intent.parameters, subject: intent.target.reference } };
+    }
+    // "Who is Asmi's class teacher?" asks about someone outside the family: read as how the family is related (live
+    // run, 2026-12-24, HT-141) it listed everyone but the teacher.
+    if (intent.action === "ask_status" && intent.parameters.scope === "relations" && rules.parameters.scope !== "relations" && /\b(?:teacher|tutor|coach|principal|doctor|dentist)\b/i.test(input.utterance)) {
+      intent = { ...intent, parameters: { ...intent.parameters, scope: "home" } };
     }
     // "What do you know about Asmi?" is about her, not who the household is: a real model (live run,
     // 2026-12-12, HT-117) read it as the "people" scope and the turn listed the whole family. A "people" reading
@@ -509,6 +521,7 @@ export function missingForRecording(intent: HouseholdIntent): string {
   if ((intent.action === "set_reminder" || intent.action === "record_health_appointment" || intent.action === "record_absence") && !has("when")) return "Which day is it for — today, tomorrow, or a date?";
   if (intent.action === "record_health_appointment" && !has("time")) return "What time is the appointment?";
   if (intent.action === "set_reminder" && !has("what")) return "What should I remind you about?";
+  if (intent.action === "plan_event") return "Which day should it go on? For example \"Saturday\" or \"2 Oct\".";
   return "I couldn't write that down as I read it. Could you say it once more, with what it is and when?";
 }
 

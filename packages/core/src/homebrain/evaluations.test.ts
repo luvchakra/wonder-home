@@ -1151,6 +1151,13 @@ describe("HomeBrain reads a question with the model first", () => {
     expect(answer.reading.connected.has("absences")).toBe(true);
   });
 
+  // Live, 2026-12-24: the domains only the model named were dropped, so a child's own day came back "nothing on record".
+  it("looks in every part of the home the model named, though no word of the question does", async () => {
+    const time = { label: "tomorrow", from: "2026-09-24", to: "2026-09-24" };
+    const school = groundFacts(itemsFor({ memberId: "kunal" }), { ...readBrainQuestion("Anything to bring tomorrow?", itemsFor({ memberId: "kunal" }), { viewerMemberId: "kunal", timezone: TZ, now: NOW }), readBy: "model", domains: new Set(["calendar", "school"]), focus: new Set(["calendar"]), connected: new Set(), time });
+    expect(school.some((fact) => fact.domain === "school" && fact.date === "2026-09-24" && fact.relevant && fact.score >= 0.5)).toBe(true);
+  });
+
   it("refuses a person the question never mentioned", async () => {
     const answer = await turn("What's on the calendar this week?", null, { readQuestion: async () => reading({ people: ["Child A"] }) });
     expect(answer.reading.people).toEqual([]);

@@ -11,6 +11,7 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-24 | [Wrong readings in HomeTalk and HomeSend, from a live-model run](2026-12-24-live-model-readings.md) |
 | 2026-12-24 | [Old data is deleted automatically](2026-12-24-old-data-deleted.md) |
 | 2026-12-23 | [Send feedback](2026-12-23-send-feedback.md) |
 | 2026-12-23 | [Performance across every module](2026-12-23-performance-everywhere.md) |

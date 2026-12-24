@@ -51,7 +51,7 @@ export type { CompletenessReading } from "./intake/completeness";
 export { recoverWhen } from "./intake/when";
 export { dayFromDateText } from "../ai/classify-intake";
 export { gateTranscript, recordsWhatWasHeard, uncertainTranscriptPrompt } from "./intake/audio";
-export { detectInstructionInjection } from "./intake/injection";
+export { detectInstructionInjection, withoutInstructedPeople } from "./intake/injection";
 export type { InjectionScan } from "./intake/injection";
 export { matchPaymentToBill, paymentTitle, readPaymentProof } from "./intake/payment-proof";
 export type { OpenBill, PaymentProof } from "./intake/payment-proof";

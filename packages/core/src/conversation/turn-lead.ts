@@ -111,15 +111,36 @@ function scopeOf(intent: HouseholdIntent | null | undefined): string | null {
  */
 const ASKS_WHAT_TO_EAT = /\bwhat(?:'s|\s+is|\s+are\s+we(?:\s+(?:having|eating|cooking))?|\s+did\s+we\s+plan)?\s+(?:(?:planned|cooking)\s+)?(?:for|on\s+the\s+menu)\b.*\b(?:breakfast|lunch|dinner|snacks?|menu)\b|\bwhat(?:'s|\s+is)\s+(?:cooking|on\s+the\s+menu)\b/i;
 
+/**
+ * More that a model scopes to the calendar and only HomeBrain answers (live run, 2026-12-24): the long weekends
+ * public holidays make, which a list of the span's events never says (HT-120), and one child not named, which is
+ * "which one?" where there are several rather than the whole family's day (HT-68).
+ */
+const ASKS_LONG_WEEKENDS = /\blong\s*-?\s*weekends?\b/i;
+/** "What does Asmi have tomorrow?" is her school work too, which the calendar's own list never shows (HT-65). */
+const WHAT_ONE_PERSON_HAS = /\bwhat\s+(?:all\s+)?(?:does|has)\s+(?!(?:the|our)\s+family\b)\S+(?:\s+\S+)?\s+(?:have|got|due)\b/i;
+/** "Which bills are due this month?" names a month but asks about bills: never a list of its events (HT-32). */
+const WHICH_BILLS = /\b(?:which|what)\s+(?:\S+\s+)?bills?\b/i;
+const ONE_CHILD_UNNAMED = /\b(?:the|my|our)\s+(?:kid|child|son|daughter|boy|girl)(?:'s)?\b/i;
+
+function onlyHomeBrainAnswers(utterance: string): boolean {
+  return ASKS_WHAT_TO_EAT.test(utterance) || ASKS_LONG_WEEKENDS.test(utterance) || ONE_CHILD_UNNAMED.test(utterance) || WHAT_ONE_PERSON_HAS.test(utterance) || WHICH_BILLS.test(utterance);
+}
+
+/** "Whats the plan" and nothing more: what is on, whichever general scope a model gave it (live run, 2026-12-24, HT-313). */
+const BARE_PLAN_QUESTION = /^(?:so\s+)?what(?:'?s|\s+is|\s+are|’s)\s+(?:the|our)\s+plans?\s*\??$/i;
+
 /** "What's on tomorrow?", "anything this weekend?": a list of what is on over a day or a span. */
 export function asksAgenda(intent: HouseholdIntent | null | undefined, utterance: string): boolean {
-  if (ASKS_WHAT_TO_EAT.test(utterance)) return false;
-  return readByModel(intent) ? scopeOf(intent) === "agenda" : asksWhatIsOn(utterance);
+  if (!readByModel(intent)) return !ASKS_WHAT_TO_EAT.test(utterance) && asksWhatIsOn(utterance);
+  if (onlyHomeBrainAnswers(utterance)) return false;
+  return scopeOf(intent) === "agenda" || (BARE_PLAN_QUESTION.test(utterance.trim()) && (scopeOf(intent) === "schedule" || scopeOf(intent) === "home"));
 }
 
 /** "Any events in December?": a question about the calendar itself, not one part of the home over a month. */
 export function asksCalendar(intent: HouseholdIntent | null | undefined, utterance: string): boolean {
   if (!readByModel(intent)) return asksTheCalendar(utterance);
+  if (onlyHomeBrainAnswers(utterance)) return false;
   const scope = scopeOf(intent);
   return scope === "agenda" || scope === "schedule";
 }
@@ -127,7 +148,7 @@ export function asksCalendar(intent: HouseholdIntent | null | undefined, utteran
 /** "What's the next event?", "any birthdays coming up?": what comes next on the calendar. */
 export function lookAheadOf(intent: HouseholdIntent | null | undefined, utterance: string): LookAhead | null {
   if (!readByModel(intent)) return readLookAhead(utterance);
-  if (scopeOf(intent) !== "agenda" || ASKS_WHAT_TO_EAT.test(utterance)) return null;
+  if (scopeOf(intent) !== "agenda" || onlyHomeBrainAnswers(utterance)) return null;
   // Which kind it names (birthdays, holidays) is read from the words, as the rules read it.
   return readLookAhead(utterance) ?? { only: calendarKindIn(utterance) };
 }

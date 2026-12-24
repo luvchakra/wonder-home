@@ -37,6 +37,7 @@
 | 31 | P0 | 04-031 | Ask me about family saves what is said about someone else, and every note | Done | The owner, 2026-10-22: "Upasana birthday is 24 June 1986", said while Manan's school hours were asked, got "I couldn't save that just now". Causes: the sentence was read only against the waiting question, so on its second try it became a note on Manan's school hours; and that note was refused because `amafMemoryKey` put the member's full uuid in the key, which `memories.key` (`^[a-z][a-z0-9_.]{1,60}$`) cannot hold, so no note about a person had ever been kept. Now facts carry a `cue` (birthday, anniversary, phone, school hours): a sentence naming another household member is read against those for that person, saved for them, and the waiting question asked again; a sentence naming someone else is never saved to the question's subject ("Manan's birthday is…" while Upasana's was asked), nor kept as a note on it; the note key keeps 12 hex characters of the member id, and a test holds every fact's key to the constraint; "put it back" re-applies what the last undo took back, through the same service, within the hour and only if nothing was saved since. Help ¶17 in eight languages |
 | 32 | P0 | 04-032 | HomeTalk takes what was said, and asks only what it must | Done | The owner, 2026-11-20: "add a reminder for tomorrow doctor appointment at 1 o'clock" asked "What time should I remind you?" with day chips. PR #583 fixed that sentence (time reader, slot-matched chips, appointment said as a reminder); the follow-up PR adds a 100-sentence understanding set (`npm run eval -- --set understanding`), rules path 45 → 91/100 understood in one go, 48 → 10 needless questions. Note `docs/progress/2026-11-20-hometalk-understanding.md`. Open: the nine sentences in `evaluation/cases-understanding.ts` `STILL_WEAK`; a provider run of the set. |
 | 33 | P0 | 04-033 | HomeTalk knows the screen and offers the next step | Done | The owner, 2026-12-23: review all AI use, make it seamless and interconnected. "This" is the record that was open; suggestions from the household's own records; one-tap Undo and next step; dish ideas and the Calendar's look-ahead asked for in HomeTalk; Help hands over what it can't answer; day words in every language. `docs/progress/2026-12-23-connected-hometalk.md`. |
+| 34 | P0 | 04-034 | HomeTalk and HomeSend read real sentences right | Done | The owner agreed, 2026-12-24, to fix wrong readings before any new feature. A live-model run (523/544) and a fix for the cause of each failure: day spans, plan times, trips, a child's whole day, what to bring, which bills, names inside instructions, school lists. `docs/progress/2026-12-24-live-model-readings.md`. |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 
@@ -450,6 +451,17 @@ responsibilities .
 - Suggestions name only what is on record; a finished action offers Undo where it can be undone.
 - Dish ideas and the Calendar's look-ahead can be asked for in HomeTalk; Help hands over what it cannot answer.
 - Words in all eight languages; help updated.
+
+### Story 04-034 — HomeTalk and HomeSend read real sentences right
+**Epic:** Text Conversation
+**Priority:** P0
+**Goal:** What a person says or sends is understood as they meant it when the real model reads it, not only in the recorded readings.
+
+**Acceptance criteria**
+- "Friday to Sunday" is every one of those days, "Saturday at 8" keeps its time, and a trip over a weekend is both days.
+- A question about one child's day, or what the children must bring, looks in every part of the home the model named.
+- A name inside an instruction in a sent item never decides who the item is for.
+- Each failure of the live run is fixed in the product, or listed as open in the progress note.
 
 ### Story 04-021 — Wait to speak until HomeTalk can hear
 **Epic:** Voice Channels
