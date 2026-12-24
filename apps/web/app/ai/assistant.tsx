@@ -37,6 +37,7 @@ import { safeHref, useLiveTalk } from "@wonderhome/core/ui/live-talk";
 import { TalkComposer, type TalkComposerState } from "@wonderhome/core/ui/talk-composer";
 
 import type { AssistantLabels } from "./hometalk-labels";
+import { readReply, REPLY_STREAM_TYPE } from "./reply-stream-client";
 import { Pill } from "@wonderhome/core/ui/pill";
 import { ReplyText } from "@wonderhome/core/ui/reply-text";
 
@@ -332,13 +333,16 @@ export function Assistant({
       try {
         const response = await fetch(`/api/v1/households/${householdId}/conversation`, {
           method: "POST",
-          headers: { "content-type": "application/json", "idempotency-key": idempotencyKey },
+          headers: { "content-type": "application/json", accept: REPLY_STREAM_TYPE, "idempotency-key": idempotencyKey },
           body: JSON.stringify({ utterance, channel, transcriptConfidence, editMessageId, ...(screen ? { screen } : {}) }),
           signal: flight.controller.signal,
         });
-        const payload = await response.json();
+        // The reply appears as it is written, sentence by checked sentence, then the settled one takes its place.
+        const { ok, payload } = await readReply(response, (text) =>
+          setMessages((current) => current.map((message) => (message.id === `${optimisticId}-pending` ? { ...message, text } : message))),
+        );
 
-        if (!response.ok) {
+        if (!ok) {
           throw new Error(payload?.error?.message ?? errorWords.answer);
         }
 
@@ -632,6 +636,8 @@ export function Assistant({
           onScroll={onScroll}
           className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain [scrollbar-width:thin]"
           aria-live="polite"
+          // Read out once the reply is whole, not again at every sentence of it.
+          aria-busy={busy}
         >
           <div className="space-y-2.5 pt-2 pb-1">
           {messages.map((message, index) => {
@@ -664,7 +670,8 @@ export function Assistant({
               name={memberName}
               avatarUrl={memberAvatarUrl}
               speaker={message.speaker}
-              pending={message.pending}
+              // The dots until the first checked sentence is here, then the words as they come.
+              pending={message.pending && !message.text}
               sentAt={sentAt}
               timeTail={message.role === "assistant" && !withPlaces}
               timeLead={info}

@@ -13,7 +13,7 @@ import { DEFAULT_DATA_USE, minimiseContext, pseudonymiseText, reidentifyIntent, 
 import type { AnswerComposer } from "../ai/model-client";
 import { decideChannelMessage, fileFromTalk, type ChannelDecider } from "../homebrain/intake/channel-decide";
 import { calendarKindIn, calendarSpanReply, lookAheadReply, lookAheadSpan, memberNamedIn, scheduleReply, scheduleSpanOf } from "../calendar/answer";
-import { asksAgenda, asksCalendar, lookAheadOf, turnShape } from "../conversation/turn-lead";
+import { asksAgenda, asksCalendar, lookAheadOf, looksLikeQuestion, turnShape } from "../conversation/turn-lead";
 import type { PendingClarification } from "../conversation/clarify";
 import { applyCorrection, describeCorrection, readCorrection, type CorrectableAction } from "../conversation/corrections";
 import { readPlainCorrection } from "../conversation/plain-corrections";
@@ -555,12 +555,6 @@ function brainAnswer(c: { household: HomeTalkCase["household"]; actor: string },
     factBudget: 12,
     heldForAdults: heldForAdultsFor(household, who.id),
   });
-}
-
-/** Whether an utterance is asking something — the route's own test, kept in step with it. */
-function looksLikeQuestion(utterance: string): boolean {
-  const text = utterance.trim().toLowerCase();
-  return text.endsWith("?") || /^(?:what|which|who|whom|whose|when|where|why|how|is|are|am|was|were|do|does|did|can|could|will|would|should|have|has|any|anything)\b/.test(text);
 }
 
 // --- HomeSend -----------------------------------------------------------------

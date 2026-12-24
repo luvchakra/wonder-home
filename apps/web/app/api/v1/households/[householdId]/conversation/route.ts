@@ -13,6 +13,7 @@ import { toHomeTalkResponse, type TurnReply } from "@wonderhome/core/hometalk/co
 import { requireMembership } from "@wonderhome/core/identity/households";
 
 import { bodySchema, homeTalkTurn } from "@/app/_lib/hometalk-turn";
+import { asReplyStream, wantsReplyStream } from "@/app/_lib/reply-stream";
 
 /**
  * The conversation route: the web and PWA door into HomeTalk. The turn
@@ -48,6 +49,13 @@ export async function GET(request: Request, { params }: Params) {
 export async function POST(request: Request, { params }: Params) {
   const { householdId } = await params;
 
+  // The screen asks for the reply as it is written (14-057); every other caller gets the one JSON answer. The turn is
+  // the same either way, refusals and replayed retries included: the stream's last line is that JSON answer.
+  if (wantsReplyStream(request)) return asReplyStream((onWords) => turnRoute(householdId, onWords)(request));
+  return turnRoute(householdId)(request);
+}
+
+function turnRoute(householdId: string, onWords?: (text: string) => void) {
   return defineRoute({
     input: bodySchema,
     authenticate: requireUser,
@@ -59,7 +67,7 @@ export async function POST(request: Request, { params }: Params) {
   }, async ({ body }) => {
     const startedAt = Date.now();
     try {
-      const result = await homeTalkTurn({ supabase: await createClient(), householdId, body });
+      const result = await homeTalkTurn({ supabase: await createClient(), householdId, body, onWords });
       // The web and PWA are channels too (voice phase 6 observability): one
       // closed-word row per turn, read through the same contract every other
       // channel's answer is. Never what was said.
@@ -74,7 +82,7 @@ export async function POST(request: Request, { params }: Params) {
       if (theirs && "utterance" in body) void recordChannelEvent(createAdminClient(), { channel: "web", householdId, outcome: "failed", latencyMs: Date.now() - startedAt });
       throw thrown;
     }
-  })(request);
+  });
 }
 
 export const dynamic = "force-dynamic";

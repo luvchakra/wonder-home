@@ -11,6 +11,7 @@ import type { ReplyTranslator } from "../conversation/reply-language";
 import type { ModelDraft } from "../homebrain/answer";
 import { QUESTION_READER_SYSTEM_PROMPT, QuestionReadingSchema, questionReaderMessage, type QuestionReader } from "../homebrain/question-model";
 import type { ModelProvider } from "./model-key";
+import { factIds, partialDraft, tidyAnswer, type PartialDraft } from "./partial-draft";
 import { runtimeEnv, whenSettingsChange, type Env } from "../platform/settings/runtime-env";
 import { anthropicClient, geminiClient, openaiClient } from "./provider-clients";
 
@@ -730,6 +731,11 @@ export type AnswerInput = {
   purpose?: "reword" | "confirm";
   /** Called once, when the model's first token arrives (a provider that streams). Timing only — never the text. */
   onFirstToken?: () => void;
+  /**
+   * The draft so far, each time more of it arrives (Anthropic): unvalidated, so
+   * only `homebrain/turn.ts` may listen, and only what it has checked goes on.
+   */
+  onDraft?: (draft: PartialDraft) => void;
   /** What the call cost, in tokens, cached and not (Anthropic). Counts only. */
   onUsage?: (usage: AnswerUsage) => void;
 };
@@ -747,26 +753,33 @@ const GOAL_WORDS: Record<NonNullable<AnswerInput["goal"]>, string> = {
 
 export type AnswerComposer = (input: AnswerInput) => Promise<ModelDraft | null>;
 
+/**
+ * What an answer rests on comes before its words (14-057): the reply is shown
+ * as it is written, and each sentence can only be checked against facts
+ * already named. A model writes the fields in this order. The words are not
+ * the last field: written last, a real model (Anthropic, live run 2026-12-24)
+ * did not know where to stop and trailed off into repeated links in 3 of 18.
+ */
 const AnswerOutputSchema = z.object({
-  /** The reply, in plain prose — or the one question to ask, when mode is "clarify". */
-  answer: z.string().trim().min(1).max(1200),
-  /** answer: the facts answer it. clarify: one thing must be asked first. unknown: the facts do not cover it. */
-  mode: z.enum(["answer", "clarify", "unknown"]),
-  /** Whether the facts actually covered the question. */
-  grounded: z.boolean(),
   /** The ids of the facts the answer rests on, e.g. ["F2", "F5"]. */
   usedFacts: z.array(z.string()).max(40),
+  /** answer: the facts answer it. clarify: one thing must be asked first. unknown: the facts do not cover it. */
+  mode: z.enum(["answer", "clarify", "unknown"]),
+  /** The reply, in plain prose — or the one question to ask, when mode is "clarify". */
+  answer: z.string().trim().min(1).max(1200),
+  /** Whether the facts actually covered the question. */
+  grounded: z.boolean(),
 });
 
 const ANSWER_JSON_SCHEMA = {
   type: "object",
   properties: {
-    answer: { type: "string" },
-    mode: { type: "string", enum: ["answer", "clarify", "unknown"] },
-    grounded: { type: "boolean" },
     usedFacts: { type: "array", items: { type: "string" } },
+    mode: { type: "string", enum: ["answer", "clarify", "unknown"] },
+    answer: { type: "string" },
+    grounded: { type: "boolean" },
   },
-  required: ["answer", "mode", "grounded", "usedFacts"],
+  required: ["usedFacts", "mode", "answer", "grounded"],
 } as const;
 
 /**
@@ -859,9 +872,9 @@ export function anthropicAnswerMessages(input: AnswerInput): Anthropic.MessagePa
 /** Pure mapping from what a model returned to a draft for validation. */
 export function answerFromModelOutput(parsed: z.infer<typeof AnswerOutputSchema> | null): ModelDraft | null {
   if (!parsed) return null;
-  const text = parsed.answer.replace(/\s+\n/g, "\n").trim();
+  const text = tidyAnswer(parsed.answer);
   if (!text) return null;
-  const usedFacts = [...new Set(parsed.usedFacts.map((id) => id.trim().replace(/^\[|\]$/g, "").toUpperCase()).filter((id) => /^F\d+$/.test(id)))];
+  const usedFacts = factIds(parsed.usedFacts);
   return { text, mode: parsed.mode, grounded: parsed.grounded && parsed.mode === "answer", usedFacts };
 }
 
@@ -890,6 +903,13 @@ export function createAnswerComposer(provider: ModelProvider, apiKey: string, op
           });
           const onFirstToken = input.onFirstToken;
           if (onFirstToken) stream.once("text", () => onFirstToken());
+          const onDraft = input.onDraft;
+          if (onDraft) {
+            stream.on("text", (_delta, written) => {
+              const draft = partialDraft(written);
+              if (draft) onDraft(draft);
+            });
+          }
           const response = await stream.finalMessage();
           input.onUsage?.({
             input: response.usage.input_tokens,

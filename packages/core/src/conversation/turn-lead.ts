@@ -1,11 +1,12 @@
 import { asksTheCalendar, asksWhatIsOn, calendarKindIn, readLookAhead, type LookAhead } from "../calendar/answer";
+import { readWhyQuestion } from "../homebrain/why";
 import { readDocumentChangeQuestion } from "../homesend/talk";
 import { isUndo } from "./consent";
 import { readCorrection } from "./corrections";
 import { splitRequest } from "./decompose";
 import { normaliseUtterance } from "./normalise";
 import { isConsequential, type HouseholdIntent, type TurnShapeKind } from "./intent";
-import { resolveRuleIntent } from "./rules";
+import { resolveRuleIntent, rulesAnswerItself } from "./rules";
 
 /**
  * AI first in HomeTalk (owner, 2026-12-09: "i want the hometalk to use AI
@@ -125,6 +126,28 @@ const ONE_CHILD_UNNAMED = /\b(?:the|my|our)\s+(?:kid|child|son|daughter|boy|girl
 
 function onlyHomeBrainAnswers(utterance: string): boolean {
   return ASKS_WHAT_TO_EAT.test(utterance) || ASKS_LONG_WEEKENDS.test(utterance) || ONE_CHILD_UNNAMED.test(utterance) || WHAT_ONE_PERSON_HAS.test(utterance) || WHICH_BILLS.test(utterance);
+}
+
+/** Whether an utterance is asking something, rather than telling or requesting. */
+export function looksLikeQuestion(utterance: string): boolean {
+  const text = utterance.trim().toLowerCase();
+  return text.endsWith("?") || /^(?:what|which|who|whom|whose|when|where|why|how|is|are|am|was|were|do|does|did|can|could|will|would|should|have|has|any|anything)\b/.test(text);
+}
+
+/**
+ * Whether HomeBrain should start on an answer while the model is still reading
+ * the turn (14-056): one plain question, with nothing in its words that sends
+ * it anywhere else. Only a head start, never a decision: what the turn is stays
+ * the model's reading, and an answer started for a turn that turns out to be
+ * something else is dropped unseen. `rules` is the rules' reading of the turn.
+ */
+export function mayBeForHomeBrain(utterance: string, rules: HouseholdIntent): boolean {
+  if (!looksLikeQuestion(utterance)) return false;
+  if (rules.action !== "ask_status" && rules.action !== "unknown") return false;
+  if (rulesAnswerItself(rules) || readWhyQuestion(utterance)) return false;
+  if (shapeByRules(utterance).kind !== "request" || readDocumentChangeQuestion(utterance)) return false;
+  // A day's or a span's list comes from the calendar itself, unless only HomeBrain can answer it.
+  return onlyHomeBrainAnswers(utterance) || !(asksWhatIsOn(utterance) || readLookAhead(utterance));
 }
 
 /** "Whats the plan" and nothing more: what is on, whichever general scope a model gave it (live run, 2026-12-24, HT-313). */
