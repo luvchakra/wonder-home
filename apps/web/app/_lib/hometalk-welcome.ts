@@ -83,12 +83,15 @@ export async function startWelcome(supabase: SupabaseClient, membership: Househo
 
   const language = languageOf(membership);
   const [household, t, english] = await Promise.all([householdFor(supabase, membership), translatorFor(language), translatorFor("en")]);
-  const shown = welcomeOpening(t, language, household);
-  const record = welcomeOpening(english, "en", household);
+  // The questions are for the household's grown-ups, whose answers are kept as its own words. A child or a helper is
+  // welcomed and told how to talk; what they say about the family waits for a grown-up like anything else (2026-12-24).
+  const asks = membership.memberType === "adult";
+  const shown = welcomeOpening(t, language, household, { asks });
+  const record = welcomeOpening(english, "en", household, { asks });
   const sessionId = await openSession(admin, { householdId, memberId: membership.memberId, channel: "text" });
   for (const [index, text] of shown.entries()) {
     const last = index === shown.length - 1;
-    await say(admin, { householdId, sessionId, english: record[index]!, shown: text, language, topic: last ? WELCOME_TOPICS[0] : null });
+    await say(admin, { householdId, sessionId, english: record[index]!, shown: text, language, topic: last && asks ? WELCOME_TOPICS[0] : null });
   }
   return shown;
 }

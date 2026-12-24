@@ -6,7 +6,7 @@ import { readWhyQuestion } from "../homebrain/why";
 import { extractItems } from "./clarify";
 import type { HouseholdIntent, IntentAction } from "./intent";
 import { parsePreference } from "./memory";
-import { CALENDAR_SPAN_PHRASE, splitTrailingWhen, SPOKEN_DAY_PHRASE } from "./temporal";
+import { CALENDAR_SPAN_PHRASE, splitTrailingWhen, SPOKEN_DAY_PHRASE, TEMPORAL_PHRASE } from "./temporal";
 import { TIME_PHRASE } from "./time-of-day";
 import { isPlaceQuestion } from "../homeplaces/request";
 import { readLikesQuestion } from "./likes";
@@ -1078,6 +1078,18 @@ export function readPlan(text: string): { what: string; window: string | null; g
     if (part) window = withPartOfDay(window, part);
   }
   return { what, window, guests };
+}
+
+/**
+ * The people a sentence says are coming: "…and invite the Sharmas", "dinner
+ * with Riya and Dev". Only ever words that are in the sentence, with any day
+ * or time after them left off.
+ */
+export function guestsSaid(utterance: string): string[] {
+  const when = new RegExp(`\\s+(?:(?:on|at|for|this|next)\\s+)?(?:${TEMPORAL_PHRASE}|at\\s+${TIME_PHRASE})\\b.*$`, "i");
+  return readPlan(utterance)
+    .guests.map((name) => name.replace(when, "").replace(/^(?:the|our|my)\s+/i, "").trim())
+    .filter((name) => name.length > 0 && name.length <= 60 && !/^(?:us|me|them|him|her|you|everyone|it)$/i.test(name));
 }
 
 /** The time of day an event's own name says ("movie night", "dinner party", "picnic"), or null. */

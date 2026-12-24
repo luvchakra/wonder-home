@@ -12,8 +12,13 @@ import { resolvePerson } from "../context/resolution";
 import type { HouseholdContextItem } from "../context/types";
 import { isConsequential, type HouseholdIntent } from "./intent";
 import { anaphorOf, resolveAnaphor, whichOf, type FocusEntity, type ReferenceState } from "./references";
-import { partOfDayFor, preferenceKey, withPartOfDay } from "./rules";
+import { guestsSaid, partOfDayFor, preferenceKey, withPartOfDay } from "./rules";
 import { dayWordInEnglish } from "./day-words";
+import { dayAndTimeSaid, eventLabel, eventsNamed, moveBlockedBy, newTimeFor, type MovableEvent } from "./calendar-move";
+import { dutiesNamed, type DutyRef } from "./duty";
+import { localMoment } from "../calendar/dates";
+import { isAdultOnly } from "../household/configuration";
+import { linkTo } from "./reply-format";
 import { daysOf, namesBothDays, resolveTemporal, splitTrailingWhen, TEMPORAL_PHRASE } from "./temporal";
 import { dayHalfOf, readTimeOfDay, TIME_PHRASE } from "./time-of-day";
 
@@ -37,6 +42,11 @@ import { dayHalfOf, readTimeOfDay, TIME_PHRASE } from "./time-of-day";
 
 export type Grounding =
   | { kind: "grounded"; intent: HouseholdIntent; focus: FocusEntity[] }
+  /**
+   * Understood, and nothing to propose: it is already so, or it cannot be done from here (2026-12-24). Said now,
+   * never offered first and refused after the yes.
+   */
+  | { kind: "settled"; intent: HouseholdIntent; refused: boolean; text: string; focus: FocusEntity[] }
   | {
       kind: "clarify";
       /** The intent so far, carrying what it waits for, for the next turn to complete. */
@@ -67,6 +77,10 @@ export type GroundingEnv = {
   ingredients?: (of: { mealId?: string | null; recipeId?: string | null }) => Promise<string[]>;
   /** Open school items, for "mark Asmi's worksheet done" and "move Manan's project to Friday". */
   schoolItems?: () => Promise<readonly SchoolItemRef[]>;
+  /** What is ahead on the family calendar, through the speaker's own session, for "move karate to Friday at 5". */
+  events?: () => Promise<readonly MovableEvent[]>;
+  /** Who looks after what, for "make Upasana responsible for groceries". */
+  duties?: () => Promise<readonly DutyRef[]>;
   /** The household's appliances and fixtures, for "the washing machine is making that noise". */
   assets?: () => Promise<readonly { id: string; name: string }[]>;
   /** What the household keeps on its Groceries list, for "tomatoes or cherry tomatoes?". */
@@ -193,6 +207,9 @@ export function confidenceLead(intent: HouseholdIntent): string | null {
   return `I think you mean ${intent.parameters.memberName}${from ? ` (you said "${from}")` : ""} — if not, say who.`;
 }
 
+/** Set by grounding a calendar move, never read from a model or an earlier turn. */
+const MOVE_FIELDS = ["moveStartsAt", "moveEndsAt", "moveAllDay", "movedFromStartsAt", "movedFrom", "movedTo", "ownEvent", "toResolved", "toTime"] as const;
+
 /** Pronouns that point at a person rather than a thing. */
 const PERSON_ANAPHOR = /^(?:him|her|he|she|them|they|the other one|the other child|the other kid|the other)$/i;
 
@@ -212,6 +229,8 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
   }
   const focus: FocusEntity[] = [];
   const at = env.now.toISOString();
+  // What a move would write is worked out below, every time: nothing carried in stands for it.
+  if (grounded.action === "adjust_schedule") for (const key of MOVE_FIELDS) delete grounded.parameters[key];
 
   const planTime = grounded.action === "plan_event" ? takePlanTime(grounded) : null;
   if (planTime) grounded = planTime.intent;
@@ -444,13 +463,50 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
   }
 
   // --- School items (§21): "mark Asmi's worksheet done", "move Manan's science project to Friday"
-  if (grounded.action === "complete_school_item" || (grounded.action === "adjust_schedule" && typeof grounded.parameters.what === "string" && env.schoolItems)) {
+  let moving = grounded.action === "adjust_schedule";
+  if (moving && typeof grounded.parameters.what !== "string" && grounded.target.reference) {
+    grounded.parameters.what = grounded.target.reference.replace(/[._-]+/g, " ");
+  }
+  // "Move it to Friday" is whichever was talked about last, school work or an event: one look at both.
+  if (moving && env.events && anaphorOf(String(grounded.parameters.what ?? "")) === "singular" && typeof grounded.parameters.eventId !== "string" && typeof grounded.parameters.schoolItemId !== "string") {
+    const resolved = resolveAnaphor("singular", await env.references(), { kinds: ["school_item", ...EVENT_KINDS], now: env.now });
+    if (resolved.kind === "ambiguous") return clarify(grounded, "referent", resolved.question, resolved.candidates);
+    const meant = resolved.kind === "resolved" ? resolved.entities[0]! : null;
+    if (meant?.entityId && EVENT_KINDS.includes(meant.entityType)) grounded.parameters.eventId = meant.entityId;
+  }
+  if (grounded.action === "complete_school_item" || (grounded.action === "adjust_schedule" && typeof grounded.parameters.what === "string" && typeof grounded.parameters.eventId !== "string" && env.schoolItems)) {
     const school = await schoolItemFor(grounded, env);
     if (school.kind === "clarify") return clarify(grounded, school.awaiting, school.question, school.candidates);
     if (school.kind === "found") {
+      if (moving) {
+        // "Friday at 5" is a day and a time: the work moves to that day, at that time. A time alone keeps its day.
+        const said = dayAndTimeSaid(String(grounded.parameters.to ?? ""), { now: env.now, timezone: env.timezone });
+        const name = `**${school.item.title}**`;
+        const due = school.item.dueAt ? localMoment(new Date(school.item.dueAt), school.item.dueTimeKnown === false ? "UTC" : env.timezone).dateKey : null;
+        const day = said.day ?? (said.clock && due && !said.unread ? resolveTemporal(due, { timezone: env.timezone, now: env.now }) : null);
+        if (!day || day.precision === "range") return clarify({ ...grounded, parameters: { ...grounded.parameters, schoolItemId: school.item.id } }, "day", `Which day should ${name} move to?`, []);
+        const label = day.label.replace(/ (?:morning|afternoon|evening|night|after school|before dinner)$/, "");
+        const time = said.clock ? `${String(said.clock.hour).padStart(2, "0")}:${String(said.clock.minute).padStart(2, "0")}` : null;
+        grounded.parameters.toResolved = { date: day.date, endDate: day.date, window: null, precision: "day", label: time ? `${label} at ${formatHourMinute(said.clock!.hour, said.clock!.minute)}` : label };
+        if (time) grounded.parameters.toTime = time;
+      }
+      moving = false;
       grounded = { ...grounded, parameters: { ...grounded.parameters, schoolItemId: school.item.id, title: school.item.title, childName: school.childName, ...(school.item.dueAt ? { dueAt: school.item.dueAt, dueTimeKnown: school.item.dueTimeKnown ?? true, endsAt: school.item.endsAt ?? null } : {}) } };
       focus.push({ entityType: "school_item", entityId: school.item.id, label: school.item.title, source: "mention", at });
     }
+  }
+  if (moving && env.events) {
+    const move = await groundMove(grounded, env);
+    if (move.kind !== "grounded") return move;
+    grounded = move.intent;
+    focus.push(...move.focus);
+  }
+
+  // --- Who looks after what: "make Upasana responsible for groceries" -------
+  if (grounded.action === "assign_responsibility" && env.duties) {
+    const duty = await groundDuty(grounded, env, focus);
+    if (duty.kind !== "grounded") return duty;
+    grounded = duty.intent;
   }
 
   // --- A repair (§21): "the washing machine is making that noise again" ------
@@ -472,6 +528,12 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
     }
     grounded.parameters = { ...grounded.parameters, assetName: asset.name, ...(asset.id ? { assetId: asset.id } : {}) };
     if (asset.id) focus.push({ entityType: "home_asset", entityId: asset.id, label: asset.name, source: "mention", at });
+  }
+
+  // --- Who is coming: read from the person's own words where the reading left them out (a model has no field for them).
+  if (grounded.action === "plan_event" && !Array.isArray(grounded.parameters.guests)) {
+    const guests = guestsSaid(grounded.utterance ?? "");
+    if (guests.length > 0) grounded.parameters.guests = guests;
   }
 
   // --- "Put it on the calendar" (integration test IT-CORE-25) ----------------
@@ -885,6 +947,97 @@ async function schoolItemFor(intent: HouseholdIntent, env: GroundingEnv): Promis
         : `I cannot find anything called "${title}" still open${whose ? ` for ${whose}` : ""}.`,
     candidates: open,
   };
+}
+
+/** How a calendar event is named in what the conversation was about: by an answer, a screen, or a write. */
+const EVENT_KINDS: readonly string[] = ["event", "family_event"];
+
+/**
+ * A move on the family calendar: the one event meant and its exact new time,
+ * so the yes is to what will be written. Several fit → one question; none, or
+ * no time → asked; one that cannot be moved from here is said now.
+ */
+async function groundMove(intent: HouseholdIntent, env: GroundingEnv): Promise<Grounding> {
+  const at = env.now.toISOString();
+  const events = (await env.events?.()) ?? [];
+  const nameOf = (id: string) => (env.people.find((person) => person.entityType === "member" && person.entityId === id)?.attributes.displayName as string | undefined) ?? null;
+  const said = String(intent.parameters.what ?? "").trim();
+  const given = typeof intent.parameters.eventId === "string" ? events.find((event) => event.id === intent.parameters.eventId) : undefined;
+  const bare: HouseholdIntent = { ...intent, parameters: { ...intent.parameters } };
+  delete bare.parameters.eventId;
+  const pointer = !said || anaphorOf(said) !== null;
+  const matches = given ? [given] : pointer ? [] : eventsNamed(said, events, { now: env.now, timezone: env.timezone, nameOf });
+  if (matches.length === 0) {
+    const question = pointer ? "What should move? Say what it is called on the calendar." : `I can't find "${said}" on the calendar or in school work. What is it called there?`;
+    return clarify(bare, "item", question, []);
+  }
+  if (matches.length > 1) {
+    const shown = matches.slice(0, 4);
+    const candidates = shown.map((event) => ({ entityType: "event", entityId: event.id, label: eventLabel(event, shown, env.timezone), source: "clarification" as const, at }));
+    return clarify(bare, "referent", `Which one should move — ${joinOr(candidates.map((candidate) => candidate.label))}?`, candidates);
+  }
+
+  const event = matches[0]!;
+  const focus: FocusEntity[] = [{ entityType: "event", entityId: event.id, label: event.title, source: "mention", at }];
+  const time = typeof intent.parameters.time === "string" ? intent.parameters.time.trim() : "";
+  const to = String(intent.parameters.to ?? intent.parameters.when ?? "").trim();
+  const words = time && !to.toLowerCase().includes(time.toLowerCase()) ? `${to} at ${time}`.trim() : to;
+  const named: HouseholdIntent = { ...bare, parameters: { ...bare.parameters, eventId: event.id, title: event.title, ...(pointer ? { what: event.title } : {}) } };
+  const blocked = moveBlockedBy(event, `${words} ${intent.utterance ?? ""}`);
+  if (blocked) return { kind: "settled", intent: named, refused: true, text: blocked, focus };
+  const when = newTimeFor(event, words, { now: env.now, timezone: env.timezone });
+  if (when.kind === "ask") return clarify(named, "day", when.question, []);
+  if (when.kind === "same") return { kind: "settled", intent: named, refused: false, text: `**${event.title}** is already on ${when.at}, so there was nothing to move.`, focus };
+  const movedDay = localMoment(new Date(when.startsAt), env.timezone).dateKey;
+  return {
+    kind: "grounded",
+    intent: {
+      ...named,
+      parameters: {
+        ...named.parameters,
+        toResolved: { date: movedDay, endDate: movedDay, window: null, precision: "day", label: when.to },
+        moveStartsAt: when.startsAt,
+        moveEndsAt: when.endsAt,
+        moveAllDay: when.allDay,
+        movedFromStartsAt: event.startsAt,
+        movedFrom: when.from,
+        movedTo: when.to,
+        // Whoever put it there, or anyone for one nobody owns, may move it — as on the event's own page (RLS decides).
+        ...(event.ownerMemberId === null || event.ownerMemberId === env.viewerMemberId ? { ownEvent: true } : {}),
+      },
+    },
+    focus,
+  };
+}
+
+/** The one responsibility meant, and whether handing it over changes anything. */
+async function groundDuty(intent: HouseholdIntent, env: GroundingEnv, focus: FocusEntity[]): Promise<Grounding> {
+  const at = env.now.toISOString();
+  const duties = (await env.duties?.()) ?? [];
+  const said = String(intent.parameters.outcomeKey ?? "").trim();
+  const spoken = said.replace(/[._-]+/g, " ").trim();
+  const screen = linkTo("/household/responsibilities", "Responsibilities");
+  const matches = dutiesNamed(said, duties);
+  if (matches.length === 0) {
+    return clarify(intent, "item", spoken ? `I can't find "${spoken}" under ${screen}. What is it called there?` : `What should ${String(intent.parameters.memberName ?? "they")} look after? Say its name as ${screen} shows it.`, []);
+  }
+  if (matches.length > 1) {
+    const candidates = matches.slice(0, 4).map((duty) => ({ entityType: "responsibility", entityId: duty.outcomeKey, label: duty.name, source: "clarification" as const, at }));
+    return clarify(intent, "referent", `Which one do you mean — ${joinOr(candidates.map((candidate) => candidate.label))}?`, candidates);
+  }
+  const duty = matches[0]!;
+  const member = env.people.find((person) => person.entityType === "member" && person.entityId === intent.parameters.memberId);
+  const name = String(intent.parameters.memberName ?? "They");
+  const named: HouseholdIntent = { ...intent, parameters: { ...intent.parameters, outcomeKey: duty.outcomeKey, dutyName: duty.name } };
+  if (duty.primaryMemberId === intent.parameters.memberId) return { kind: "settled", intent: named, refused: false, text: `**${name}** already looks after **${duty.name}**, so nothing changed.`, focus };
+  if (member?.attributes.memberType === "child" && isAdultOnly(duty.outcomeKey)) {
+    return { kind: "settled", intent: named, refused: true, text: `**${duty.name}** is for a grown-up to look after, so I haven't given it to ${name}.`, focus };
+  }
+  const ownerName = duty.primaryMemberId ? env.people.find((person) => person.entityType === "member" && person.entityId === duty.primaryMemberId)?.attributes.displayName : null;
+  const parameters: Record<string, unknown> = { ...named.parameters, ownerMemberId: duty.primaryMemberId };
+  if (typeof ownerName === "string") parameters.ownerName = ownerName;
+  else delete parameters.ownerName;
+  return { kind: "grounded", intent: { ...named, parameters }, focus };
 }
 
 function normalWords(text: string): string[] {

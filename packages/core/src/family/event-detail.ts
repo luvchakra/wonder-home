@@ -6,6 +6,7 @@ import { generateInvitationToken } from "../identity/invitations";
 import type { EventCategory, EventVisibility } from "../calendar/projection";
 import { parseRecurrence, type RecurrenceRule } from "../calendar/recurrence";
 import { cleanInviteMessage, templateFor, type InviteTemplate } from "./invite-templates";
+import type { MovableEvent } from "../conversation/calendar-move";
 import type { EventKind, FamilyEvent } from "./schedule";
 
 /**
@@ -179,6 +180,74 @@ async function updateEventImpl(supabase: SupabaseClient, input: { householdId: s
   if (!data || data.length === 0) throw ApiError.forbidden("Only the event's owner or an Admin can change it.");
 }
 
+export type EventTimes = { title: string; startsAt: string; endsAt: string; allDay: boolean; cancelled: boolean };
+
+/** An event's own times as they stand, through the reader's session; null when it is gone or not theirs to see. */
+export async function readEventTimes(supabase: SupabaseClient, input: { householdId: string; eventId: string }): Promise<EventTimes | null> {
+  const { data, error } = await supabase
+    .from("family_events")
+    .select("title, starts_at, ends_at, all_day, status")
+    .eq("household_id", input.householdId)
+    .eq("id", input.eventId)
+    .is("soft_deleted_at", null)
+    .maybeSingle();
+  if (error) throw new Error(`readEventTimes failed: ${error.code ?? "unknown"}`);
+  if (!data) return null;
+  const row = data as Row;
+  return { title: row.title as string, startsAt: new Date(row.starts_at as string).toISOString(), endsAt: new Date(row.ends_at as string).toISOString(), allDay: row.all_day === true, cancelled: row.status === "cancelled" };
+}
+
+/**
+ * Moves an event to a new time and changes nothing else about it. Only while it
+ * still starts when the person was told it did: one changed since is left alone
+ * (false). Whose event it may be is RLS's word, as for any other change.
+ */
+async function moveEventImpl(supabase: SupabaseClient, input: { householdId: string; eventId: string; from: string; to: { startsAt: string; endsAt: string; allDay: boolean } }): Promise<boolean> {
+  if (Date.parse(input.to.endsAt) <= Date.parse(input.to.startsAt)) throw ApiError.badRequest("An event has to end after it starts.");
+  const { data, error } = await supabase
+    .from("family_events")
+    .update({ starts_at: input.to.startsAt, ends_at: input.to.endsAt, all_day: input.to.allDay })
+    .eq("household_id", input.householdId)
+    .eq("id", input.eventId)
+    .eq("starts_at", input.from)
+    .select("id");
+  if (error) throw new Error(`moveEvent failed: ${error.code ?? "unknown"}`);
+  if (data && data.length > 0) return true;
+  const now = await readEventTimes(supabase, input);
+  if (now && Date.parse(now.startsAt) === Date.parse(input.from)) throw ApiError.forbidden("Only the event's owner or an Admin can move it.");
+  return false;
+}
+
+/**
+ * What is ahead on the family calendar that somebody might ask to move, with
+ * what decides whether it can be (HomeTalk, 2026-12-24). Read through the
+ * speaker's own session, so a private event of someone else's is not here.
+ */
+export async function listMovableEvents(supabase: SupabaseClient, householdId: string, now: Date): Promise<MovableEvent[]> {
+  const read = () =>
+    supabase
+      .from("family_events")
+      .select("id, title, starts_at, ends_at, all_day, owner_member_id, recurrence, source_subscription_id, event_participants(member_id), health_appointments(id)")
+      .eq("household_id", householdId)
+      .is("soft_deleted_at", null)
+      .neq("status", "cancelled")
+      .order("starts_at", { ascending: true });
+  const [once, repeating] = await Promise.all([read().is("recurrence", null).gte("ends_at", now.toISOString()).limit(300), read().not("recurrence", "is", null).limit(100)]);
+  if (once.error || repeating.error) throw new Error(`listMovableEvents failed: ${(once.error ?? repeating.error)!.code ?? "unknown"}`);
+  return ([...(once.data ?? []), ...(repeating.data ?? [])] as Row[]).map((row) => ({
+    id: row.id as string,
+    title: row.title as string,
+    startsAt: new Date(row.starts_at as string).toISOString(),
+    endsAt: new Date(row.ends_at as string).toISOString(),
+    allDay: row.all_day === true,
+    ownerMemberId: (row.owner_member_id as string | null) ?? null,
+    participantMemberIds: ((row.event_participants as Row[] | null) ?? []).map((participant) => participant.member_id as string),
+    repeats: row.recurrence !== null,
+    imported: row.source_subscription_id !== null,
+    healthAppointment: ((row.health_appointments as Row[] | null) ?? []).length > 0,
+  }));
+}
+
 /** Cancel an event, or bring a cancelled one back: kept, never deleted, so its replies stay on record. */
 async function setEventCancelledImpl(supabase: SupabaseClient, input: { householdId: string; eventId: string; cancelled: boolean }): Promise<void> {
   const { data, error } = await supabase
@@ -261,6 +330,7 @@ async function removeGuestImpl(supabase: SupabaseClient, input: { householdId: s
 }
 
 export const updateEvent = invalidatesContext(updateEventImpl, (_s, input) => input.householdId);
+export const moveEvent = invalidatesContext(moveEventImpl, (_s, input) => input.householdId);
 export const setEventCancelled = invalidatesContext(setEventCancelledImpl, (_s, input) => input.householdId);
 export const setEventInvitees = invalidatesContext(setEventInviteesImpl, (_s, input) => input.householdId);
 export const answerEvent = invalidatesContext(answerEventImpl, (_s, input) => input.householdId);
