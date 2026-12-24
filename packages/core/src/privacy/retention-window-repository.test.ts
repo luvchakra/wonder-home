@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   DEFAULT_RETENTION_WINDOW_DAYS,
+  RETENTION_DEFAULT_SETTING,
+  RETENTION_WINDOW_CHOICES,
+  defaultRetentionWindow,
   loadRetentionWindow,
   loadRetentionWindows,
   parseRetentionWindow,
@@ -11,14 +14,17 @@ import {
 vi.mock("../household/configuration-repository", () => ({
   savePolicy: vi.fn(async () => ({ id: "policy-1", downstream: [] })),
 }));
+import { settingDefinition, validateSetting } from "../platform/settings/registry";
 import { savePolicy } from "../household/configuration-repository";
 
-/** A chainable stub whose terminal `.limit()` resolves to a canned answer. */
+/** A chainable stub whose terminal `.limit()` or `.range()` resolves to a canned answer. */
 function policies(answer: { data: unknown; error: unknown }) {
   const chain: Record<string, unknown> = {
     select: () => chain,
     eq: () => chain,
+    order: () => chain,
     limit: async () => answer,
+    range: async () => answer,
   };
   return { from: () => chain } as never;
 }
@@ -40,8 +46,30 @@ describe("parseRetentionWindow", () => {
   });
 });
 
+describe("defaultRetentionWindow (Platform admin → Configuration → Old data)", () => {
+  const env = (value?: string) => ({ [RETENTION_DEFAULT_SETTING]: value });
+  it("is two months until staff save another", () => {
+    expect(defaultRetentionWindow(env(), "loaded")).toEqual({ days: 60, ok: true });
+    expect(defaultRetentionWindow(env("180"), "loaded")).toEqual({ days: 180, ok: true });
+    expect(defaultRetentionWindow(env("off"), "loaded")).toEqual({ days: null, ok: true });
+  });
+  it("keeps everything for a value it doesn't understand", () => {
+    expect(defaultRetentionWindow(env("soon"), "loaded").days).toBeNull();
+    expect(defaultRetentionWindow(env("1"), "loaded").days).toBeNull();
+  });
+  it("is not to be relied on while the saved settings could not be read", () => {
+    expect(defaultRetentionWindow(env(), "not_loaded").ok).toBe(false);
+  });
+  it("offers staff the same choices a household has, and starts at the same default", () => {
+    const setting = settingDefinition(RETENTION_DEFAULT_SETTING)!;
+    expect(setting.input.type === "choice" && setting.input.options.map((option) => option.value)).toEqual([...RETENTION_WINDOW_CHOICES.map(String), "off"]);
+    expect(setting.defaultValue).toBe(String(DEFAULT_RETENTION_WINDOW_DAYS));
+    expect(validateSetting(setting, "7").ok).toBe(false);
+  });
+});
+
 describe("loadRetentionWindow", () => {
-  it("defaults to 90 days when no row is stored", async () => {
+  it("uses the default when no row is stored", async () => {
     expect(await loadRetentionWindow(policies({ data: [], error: null }), "h1")).toEqual({
       days: DEFAULT_RETENTION_WINDOW_DAYS,
       ok: true,
