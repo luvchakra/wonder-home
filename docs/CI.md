@@ -81,6 +81,9 @@ Details, budgets and how to add to them: `docs/performance-budgets.md`.
    - one retry;
    - traces kept for every failure;
    - the budget passed as `--global-timeout`. When it runs out, Playwright stops starting tests and still writes its reports. Nothing is hard-killed.
+   While it runs, `scripts/e2e-db-health.mjs` samples the test project every 15 seconds. The run's summary shows a table of how long one small read took and what the database's processor was doing. **CPU held back (steal)** is processor time the host did not give the database: no test, query or index can win it back.
+
+   Against a real project the tests wait longer than usual (`playwright.config.ts`, `e2e/sign-in-timeout.ts`): they check that the right thing happens, not how fast the small test database is. Every spec deletes what it made through `e2e/clean-up.ts`, which tries again when the database cancels a slow delete and warns when it still could not.
 4. **Summarize** (`scripts/e2e-report.mjs`). Each part's summary lists **passed / failed / flaky / skipped / not run**:
    - A test that passed only on retry is **flaky**. It is named in the summary and as a warning annotation, because it needs a root cause.
    - A test the budget never reached is **not run**, and fails the part.
