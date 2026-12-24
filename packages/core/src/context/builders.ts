@@ -783,7 +783,7 @@ export function buildContextItems(records: ContextRecords, options: BuildOptions
         entityId: item.id,
         summary: open
           ? `${name(item.childMemberId) ?? "A child"} has ${words(item.kind)}: ${item.title}${item.subject ? ` (${item.subject})` : ""}${item.dueAt ? `, due ${dateOf(item.dueAt)}` : ""}, ${words(item.status)}${item.estimatedMinutes ? `, about ${item.estimatedMinutes} minutes` : ""}.`
-          : `${name(item.childMemberId) ?? "A child"}'s ${words(item.kind)} ${item.title} is ${words(item.status)}.`,
+          : `${name(item.childMemberId) ?? "A child"}'s ${words(item.kind)} ${item.title} is ${item.status === "submitted" ? "marked done by the child, waiting for a grown-up to confirm" : words(item.status)}.`,
         need: "what school work is open",
         privacyClass: "child",
         subjectMemberIds: [item.childMemberId],

@@ -916,7 +916,7 @@ export const householdEn = {
   "kids.earn.goal.once#one": "{count} star when it's done",
   "kids.earn.goal.once#other": "{count} stars when it's done",
   "kids.earn.school": "Finish school work",
-  "kids.earn.schoolHow": "1 star for each homework, worksheet or project you mark done",
+  "kids.earn.schoolHow": "1 star for each homework, worksheet or project, once a grown-up says it's done",
   "kids.earn.noGoals": "Ask a grown-up to set a goal with you",
   "kids.earn.noGoalsHow": "Goals like reading or practising bring stars every day",
   "kids.earn.level": "Every {count} stars, you go up a level",

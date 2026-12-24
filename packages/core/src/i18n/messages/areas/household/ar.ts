@@ -965,7 +965,7 @@ export const householdAr: AreaCatalog<typeof householdEn> = {
   "kids.earn.goal.once#one": "{count} نجمة عند الإنجاز",
   "kids.earn.goal.once#other": "{count} نجوم عند الإنجاز",
   "kids.earn.school": "أنجز واجبات المدرسة",
-  "kids.earn.schoolHow": "نجمة واحدة لكل واجب أو ورقة عمل أو مشروع تضع عليه علامة «تم»",
+  "kids.earn.schoolHow": "نجمة واحدة لكل واجب أو ورقة عمل أو مشروع، بعد أن يوافق شخص كبير",
   "kids.earn.noGoals": "اطلب من أحد الكبار أن يضع معك هدفًا",
   "kids.earn.noGoalsHow": "أهداف مثل القراءة أو التمرين تمنحك نجومًا كل يوم",
   "kids.earn.level": "مع كل {count} نجمة تصعد مستوى",

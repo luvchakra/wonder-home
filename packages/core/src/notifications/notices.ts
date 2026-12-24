@@ -620,6 +620,11 @@ export function weatherNotices(
 
 export type CheckInRow = { id: string; goal_id: string; child_member_id: string; on_day: string; verified_at: string | null };
 
+/** Who checks what a child says is done: their guardian, else an Admin when none is reachable. */
+function checkerOf(directory: Directory, childMemberId: string) {
+  return (directory.guardians.get(childMemberId) ?? []).find((id) => reachable(directory, id)) ?? adminOf(directory);
+}
+
 /**
  * One notice per check-in a child made that nobody has verified yet, to the
  * child's guardian (an Admin when the child has none reachable). It names the
@@ -638,8 +643,7 @@ export function goalCheckInNotices(
     if (row.verified_at !== null) continue;
     const goal = goalTitles.get(row.goal_id);
     if (!goal) continue;
-    const guardian = (directory.guardians.get(row.child_member_id) ?? []).find((id) => reachable(directory, id));
-    const recipient = guardian ?? adminOf(directory);
+    const recipient = checkerOf(directory, row.child_member_id);
     if (!recipient) continue;
     notices.push({
       sourceType: "goal_checkin",
@@ -652,6 +656,37 @@ export function goalCheckInNotices(
       body: msg("reminder.goalCheck.body"),
       action: { action: "open", target: `/school?tab=goals&child=${row.child_member_id}#waiting` },
       expiresAt: new Date(new Date(`${row.on_day}T00:00:00Z`).getTime() + 8 * DAY_MS),
+    });
+  }
+  return notices;
+}
+
+export type SchoolWorkRow = { id: string; child_member_id: string; title: string; status: string; completed_at: string | null };
+
+/**
+ * The same for school work a child marked done: one notice per piece still
+ * waiting, opening the Homework tab where it is answered. It shares the goal
+ * tick's source and words, because to the reader it is the same question.
+ */
+export function schoolWorkNotices(rows: readonly SchoolWorkRow[], directory: Directory, names: ReadonlyMap<string, string>, now: Date): Notice[] {
+  const notices: Notice[] = [];
+  for (const row of rows) {
+    if (row.status !== "submitted" || !row.completed_at) continue;
+    const recipient = checkerOf(directory, row.child_member_id);
+    if (!recipient) continue;
+    const expiresAt = new Date(new Date(row.completed_at).getTime() + 8 * DAY_MS);
+    if (expiresAt <= now) continue;
+    notices.push({
+      sourceType: "goal_checkin",
+      sourceId: row.id,
+      threadKey: `school-work:${row.id}`,
+      recipientMemberId: recipient,
+      category: "school",
+      priority: "normal",
+      title: msg("reminder.goalCheck.title", { name: names.get(row.child_member_id) ?? "", goal: row.title }),
+      body: msg("reminder.goalCheck.body"),
+      action: { action: "open", target: `/school?tab=homework&child=${row.child_member_id}#waiting` },
+      expiresAt,
     });
   }
   return notices;

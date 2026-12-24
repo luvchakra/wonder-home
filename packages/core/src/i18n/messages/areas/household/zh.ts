@@ -917,7 +917,7 @@ export const householdZh: AreaCatalog<typeof householdEn> = {
   "kids.earn.goal.once#one": "完成后得 {count} 颗星",
   "kids.earn.goal.once#other": "完成后得 {count} 颗星",
   "kids.earn.school": "完成学校作业",
-  "kids.earn.schoolHow": "每完成并标记一项作业、练习单或项目，得 1 颗星",
+  "kids.earn.schoolHow": "每项作业、练习单或项目得 1 颗星，大人确认完成后计入",
   "kids.earn.noGoals": "请一位大人和你一起定个目标",
   "kids.earn.noGoalsHow": "像阅读或练习这样的目标，每天都能得星星",
   "kids.earn.level": "每攒 {count} 颗星，就升一级",

@@ -28,6 +28,7 @@ export type SchoolItemKind = (typeof SCHOOL_ITEM_KINDS)[number];
 export const SCHOOL_ITEM_STATUSES = [
   "pending",
   "in_progress",
+  /** The child says it is finished and a grown-up has not answered yet: off everyone's to-do list, but no star. */
   "submitted",
   "done",
   "missed",

@@ -185,6 +185,8 @@ export default async function NotificationsPage({ searchParams }: { searchParams
         ? t("notifications.done.done")
         : query.done === "done_all"
           ? t("notifications.done.doneAll")
+          : query.done === "sent"
+            ? t("kids.waitingSent")
           : query.done === "dismissed"
             ? t("notifications.done.dismissed")
             : query.done === "snoozed" && snoozedUntil
