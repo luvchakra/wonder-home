@@ -3,7 +3,6 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 import { streamed } from "./streaming";
 import { SIGN_IN_TIMEOUT } from "./sign-in-timeout";
-import { cleanUp } from "./clean-up";
 
 /**
  * HomeTalk's composer stays at the bottom of the screen on desktop (owner, 2026-11-20:
@@ -84,8 +83,9 @@ test.describe("HomeTalk's composer stays put", () => {
   });
 
   test.afterAll(async () => {
-    test.setTimeout(180_000);
-    if (admin) await cleanUp(admin, { homes: [householdId], users: [userId] });
+    test.setTimeout(90_000);
+    if (householdId) await admin.from("households").delete().eq("id", householdId);
+    if (userId) await admin.auth.admin.deleteUser(userId);
   });
 
   async function openHomeTalk(page: Page) {

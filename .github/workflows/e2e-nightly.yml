@@ -157,9 +157,6 @@ jobs:
           PLAYWRIGHT_HTML_OPEN: never
         run: |
           set +e
-          mkdir -p e2e-results
-          node scripts/e2e-db-health.mjs watch e2e-results/db-health.jsonl &
-          watcher=$!
           npx playwright test $SPECS \
             --retries=1 \
             --workers=2 \
@@ -167,13 +164,6 @@ jobs:
             --global-timeout=$((BUDGET_MINUTES * 60 * 1000)) \
             --reporter=github,html,json
           echo "Playwright exited with $?; the summary below decides the result."
-          kill "$watcher" 2>/dev/null
-
-      # Before the summary, which fails the job when a test did: a slow night
-      # says here whether the database's processor was being held back.
-      - name: Test database during the run
-        if: always()
-        run: node scripts/e2e-db-health.mjs report e2e-results/db-health.jsonl
 
       - name: Summary
         run: node scripts/e2e-report.mjs summary e2e-results/results.json "E2E ${{ matrix.part.name }}"

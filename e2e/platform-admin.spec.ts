@@ -5,7 +5,6 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { streamed } from "./streaming";
 import { SIGN_IN_TIMEOUT } from "./sign-in-timeout";
-import { cleanUp } from "./clean-up";
 
 /**
  * The platform admin portal (16-010).
@@ -68,7 +67,7 @@ test.describe("signed in as an operator", () => {
     if (!hadSaved && userId) await admin.rpc("platform_config_clear", { p_key: KEY, p_actor: userId });
     if (userId) await admin.from("audit_events").delete().eq("actor_profile_id", userId).eq("event_type", "platform.config_changed");
     if (userId) await admin.from("platform_admins").delete().eq("profile_id", userId);
-    if (admin) await cleanUp(admin, { users: [userId] });
+    if (userId) await admin.auth.admin.deleteUser(userId);
   });
 
   async function signIn(page: Page) {

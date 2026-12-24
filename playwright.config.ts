@@ -103,12 +103,8 @@ export default defineConfig({
   workers: process.env.CI ? 4 : undefined,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : [["list"]],
   // Against a real project these check that something happens, not how fast its
-  // small database is. On a slow night (19 to 23 December 2026) one ordinary
-  // query took seconds, so a test and its set-up get longer than the usual
-  // 30 s, and a save longer than 5 s. A wrong answer still fails; it is only
-  // waited for. How fast the app is, is measured elsewhere (docs/CI.md).
-  timeout: isTestProject ? 120_000 : 30_000,
-  expect: { timeout: isTestProject ? 30_000 : 5_000 },
+  // small database is: a save there has taken longer than the usual 5 s.
+  expect: { timeout: isTestProject ? 15_000 : 5_000 },
   use: {
     baseURL,
     trace: "on-first-retry",
