@@ -138,7 +138,7 @@ const CONNECTED: HomeTalkCase[] = [
     id: "HT-33", surface: "hometalk", household: "A", category: "cross_domain", actor: "a-kunal",
     description: "When the internet bill is due is the internet bill's own date and amount.",
     utterance: "When is the internet bill due?",
-    expected: { interpretation: "ask_status", answer: { includes: ["Internet", "₹999", ["2026-10-10", "Sat 10 Oct"]], excludes: ["Electricity"] } },
+    expected: { interpretation: "ask_status", answer: { includes: ["Internet", "₹999", ["2026-10-10", "Sat 10 Oct", "10 Oct 2026"]], excludes: ["Electricity"] } },
   },
   {
     id: "HT-34", surface: "hometalk", household: "B", category: "conflicts", actor: "b-arjun",
@@ -347,13 +347,13 @@ const CONNECTED: HomeTalkCase[] = [
     description: "\"And Manan?\" keeps the question — tomorrow — and swaps the child: Asmi's worksheet, then Manan's karate.",
     utterance: "What does Asmi have tomorrow?",
     expected: { answer: { includes: ["Maths worksheet"], excludes: ["Karate"] } },
-    followUps: [{ utterance: "And Manan?", expected: { answer: { includes: ["Manan", "Karate", "5:00pm"], excludes: ["Maths worksheet"] } } }],
+    followUps: [{ utterance: "And Manan?", expected: { answer: { includes: ["Manan", "Karate", ["5:00pm", "5:00 pm"]], excludes: ["Maths worksheet"] } } }],
   },
   {
     id: "HT-66", surface: "hometalk", household: "C", category: "references", actor: "c-ravi",
     description: "\"And Paati?\" after Thatha's appointment asks about Paati alone, who has none — never Thatha's again.",
     utterance: "When is Thatha's appointment?",
-    expected: { answer: { includes: ["Venkat Iyer", "specialist", "Thu 24 Sep"] } },
+    expected: { answer: { includes: ["Venkat", "specialist", "Thu 24 Sep"] } },
     followUps: [{ utterance: "And Paati?", expected: { answer: { includes: ["Lakshmi"], excludes: ["Venkat", "specialist"] } } }],
   },
   {

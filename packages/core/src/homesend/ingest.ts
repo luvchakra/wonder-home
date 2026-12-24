@@ -1,4 +1,4 @@
-import { applyLearnedRule, buildUnderstanding, dayFromDateText, decideItem, decisionFromModel, decisionFromReading, defaultClassify, defaultTranscribe, detectInstructionInjection, examplesText, fillFromEvidence, gateTranscript, learnedRuleFor, learnedRuleLine, listHouseholdRules, logTranscriptionFailure, newKindSentence, openExams, paymentTitle, readPaymentProof, recordsWhatWasHeard, recoverWhen, rememberDecision, senderKey, similarDecisions, strongerClassify, suspectedScam, uncertainTranscriptPrompt, unreadableUnderstanding, type ClassifyResult, type Embedder, type InjectionScan, type IntakeUnderstanding, type PaymentProof, type TranscribeResult, type UnderstandingMeta } from "../homebrain/intake-api";
+import { applyLearnedRule, buildUnderstanding, dayFromDateText, decideItem, decisionFromModel, decisionFromReading, defaultClassify, defaultTranscribe, detectInstructionInjection, withoutInstructedPeople, examplesText, fillFromEvidence, gateTranscript, learnedRuleFor, learnedRuleLine, listHouseholdRules, logTranscriptionFailure, newKindSentence, openExams, paymentTitle, readPaymentProof, recordsWhatWasHeard, recoverWhen, rememberDecision, senderKey, similarDecisions, strongerClassify, suspectedScam, uncertainTranscriptPrompt, unreadableUnderstanding, type ClassifyResult, type Embedder, type InjectionScan, type IntakeUnderstanding, type PaymentProof, type TranscribeResult, type UnderstandingMeta } from "../homebrain/intake-api";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { listEnrolments, type Enrolment } from "../school/enrolments";
 import { listExams } from "../school/exams";
@@ -300,7 +300,8 @@ export async function understand(
   }
 
   // A detail the text sent states and the reading lost ("Add 2 litres of oil") is taken from it before anything is asked (`completeness.ts`).
-  const reading = fillFromEvidence(result.kind, result, sentText);
+  // A person named only by words that try to instruct WonderHome is never who it is for.
+  const reading = withoutInstructedPeople(fillFromEvidence(result.kind, result, sentText), input.context?.subject, sentText);
   // A bank, card or UPI message saying it was paid (decision 2): read from what was sent, or what the reading quoted off a
   // screenshot. Never from content that tried to instruct WonderHome, and never from one asking for a payment.
   // Asks for a PIN or OTP, or demands payment through a link under a threat: never a bill (owner, 2026-11-22).

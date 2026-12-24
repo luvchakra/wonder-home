@@ -52,6 +52,16 @@ describe("temporal grounding (Wave 4 §7) — the phrase is the model's, the dat
     expect(at("this week")).toMatchObject({ date: "2026-09-23", endDate: "2026-09-27" });
   });
 
+  it("two days said with \"to\" are every day between them, never a guess past a month", () => {
+    expect(at("friday to sunday")).toMatchObject({ precision: "range", date: "2026-09-25", endDate: "2026-09-27", label: "Fri 25 Sep to Sun 27 Sep" });
+    expect(at("from 2 oct till 5 oct")).toMatchObject({ date: "2026-10-02", endDate: "2026-10-05" });
+    expect(at("sunday to tuesday")).toMatchObject({ date: "2026-09-27", endDate: "2026-09-29" });
+    // Said on a Wednesday: from Monday to this coming Friday can only end the Friday after.
+    expect(at("monday to friday")).toMatchObject({ date: "2026-09-28", endDate: "2026-10-02" });
+    expect(at("5 oct to 2 oct")).toBeNull();
+    expect(at("friday to nowhere")).toBeNull();
+  });
+
   it("this weekend, said on a Sunday, is today", () => {
     const sunday = { timezone: "Asia/Kolkata", now: new Date("2026-09-27T05:00:00Z") };
     expect(at("this weekend", sunday)).toMatchObject({ date: "2026-09-27", endDate: "2026-09-27" });

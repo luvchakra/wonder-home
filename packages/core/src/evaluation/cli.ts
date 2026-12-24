@@ -64,7 +64,9 @@ function valueOf(args: readonly string[], flag: string): string | null {
 
 /** Only the named cases, each run `runs` times: every failing stage printed, no gates. */
 async function focusedRun(target: RunTarget, ids: readonly string[], runs: number): Promise<number> {
-  const pool = [...GOLDEN_CASES, ...MEASURED_ONLY];
+  const golden = new Set([...GOLDEN_CASES, ...MEASURED_ONLY].map((c) => c.id));
+  // The understanding set's sentences not in the gate yet can be repeated on their own too.
+  const pool = [...GOLDEN_CASES, ...MEASURED_ONLY, ...UNDERSTANDING_SET.filter((c) => !golden.has(c.id))];
   const unknown = ids.filter((id) => !pool.some((c) => c.id === id));
   if (unknown.length > 0) throw new Error(`No golden case ${unknown.join(", ")}.`);
   const cases = pool.filter((c) => ids.includes(c.id));

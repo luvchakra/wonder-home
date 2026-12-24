@@ -1095,18 +1095,23 @@ function withWhen(parameters: Record<string, unknown>, when: string | undefined,
   return { ...parameters, [key]: when.trim().toLowerCase().replace(/^on /, "") };
 }
 
+/** The key a stated fact is kept under: its meal, a bedtime, or its own first words. */
+export function preferenceKey(statement: string): string {
+  const text = statement.trim().replace(/[.!]+$/, "");
+  const meal = text.match(/\b(breakfast|lunch|dinner|supper|snack|tea)\b/i)?.[1]?.toLowerCase();
+  return meal ? `meals.${meal === "supper" ? "dinner" : meal}` : /\bbedtime\b/i.test(text) ? "kids.bedtime" : `household.${slug(text).split(".").slice(0, 3).join(".") || "preference"}`;
+}
+
 /** A stated preference becomes memory under a key the household could find again. */
 function preference(statement: string, corrects: boolean): ReturnType<Rule["read"]> {
   const text = statement.trim().replace(/[.!]+$/, "");
-  const meal = text.match(/\b(breakfast|lunch|dinner|supper|snack|tea)\b/i)?.[1]?.toLowerCase();
   const time = text.match(/\b(?:at|by|around)\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\b/i)?.[1];
-  const key = meal ? `meals.${meal === "supper" ? "dinner" : meal}` : /\bbedtime\b/i.test(text) ? "kids.bedtime" : `household.${slug(text).split(".").slice(0, 3).join(".") || "preference"}`;
 
   const parameters: Record<string, unknown> = { statement: text };
   if (time) parameters.time = normaliseTime(time);
   if (corrects) parameters.corrects = true;
 
-  return { action: "set_preference", target: { kind: "outcome", reference: key }, parameters, confidence: 0.9 };
+  return { action: "set_preference", target: { kind: "outcome", reference: preferenceKey(text) }, parameters, confidence: 0.9 };
 }
 
 /** "8", "8pm", "7:30 pm" → "20:00", "19:30". A bare hour ≤ 11 with no am/pm is read as evening for meals — the usual household reading of "dinner at 8". */

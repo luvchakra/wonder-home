@@ -25,7 +25,7 @@ import { linkTo } from "./reply-format";
 import { formatHourMinute, parseTimeOfDay, reminderMoment } from "./reminder-time";
 import { dayHalfOf } from "./time-of-day";
 import { dayOfReminderAt } from "../health/reminders";
-import { resolveDay } from "./temporal";
+import { daysOf, resolveDay } from "./temporal";
 import { dateTimeFormat } from "../lib/intl";
 
 /**
@@ -118,7 +118,8 @@ export function canExecute(intent: HouseholdIntent): boolean {
     case "plan_event": {
       const window = (intent.parameters.windowResolved ?? intent.parameters.whenResolved) as { precision?: string; window?: unknown } | undefined;
       // Record first (2026-11-14): a plan with a day but no time goes on the calendar as an all-day entry, never left waiting.
-      return Boolean(window && (window.window || window.precision === "day"));
+      // A trip away for a weekend or named days is those whole days (2026-12-24); any other plan for a weekend still needs its day.
+      return Boolean(window && (window.window || window.precision === "day" || (window.precision === "range" && intent.parameters.wholeSpan === true)));
     }
     case "record_absence":
       return intent.target.kind === "member" && Boolean(intent.target.reference);
@@ -541,8 +542,11 @@ async function undoForCorrection(
       if (typeof result.memberId !== "string" || typeof result.onDate !== "string") {
         return { ok: false, reason: "I could not find the absence I noted earlier, so I left it as it was." };
       }
-      await recordAvailabilityException(context.supabase, { householdId: context.householdId, memberId: result.memberId, onDate: result.onDate, available: true, reason: null });
-      return { ok: true, text: `**${String(result.memberName ?? "They")}** is no longer marked away on ${describeDate(result.onDate, "", context.timezone)}.` };
+      const memberId = result.memberId;
+      const days = Array.isArray(result.onDates) ? result.onDates.filter((day): day is string => typeof day === "string") : [result.onDate];
+      await Promise.all(days.map((onDate) => recordAvailabilityException(context.supabase, { householdId: context.householdId, memberId, onDate, available: true, reason: null })));
+      const until = days.length > 1 ? ` to ${describeDate(days[days.length - 1]!, "", context.timezone).replace(/^on /, "")}` : "";
+      return { ok: true, text: `**${String(result.memberName ?? "They")}** is no longer marked away ${describeDate(result.onDate, "", context.timezone)}${until}.` };
     }
     case "plan_event": {
       if (typeof result.eventId !== "string") return { ok: false, reason: "I could not find the plan I put on the calendar, so I left it as it was." };
@@ -670,19 +674,22 @@ async function raiseServiceRequest(intent: HouseholdIntent, context: ExecutionCo
  * asked (protected time always has an owner).
  */
 async function putOnCalendar(intent: HouseholdIntent, context: ExecutionContext): Promise<ExecutionResult> {
-  const resolved = (intent.parameters.windowResolved ?? intent.parameters.whenResolved) as { date?: string; window?: { from: string; to: string } | null; label?: string; precision?: string } | undefined;
+  const resolved = (intent.parameters.windowResolved ?? intent.parameters.whenResolved) as { date?: string; endDate?: string; window?: { from: string; to: string } | null; label?: string; precision?: string } | undefined;
   if (!resolved?.date) return { ok: false, reason: "Which day is it for?" };
+  const lastDay = resolved.precision === "range" && intent.parameters.wholeSpan === true && resolved.endDate ? resolved.endDate : resolved.date;
   const protectedTime = intent.parameters.protected === true;
   const span = resolved.window ?? (protectedTime ? { from: "09:00", to: "21:00" } : null);
   // A day with no time (record first, 2026-11-14): written down as an all-day entry; the time can be added on the calendar.
   const allDay = !span;
-  if (allDay && resolved.precision && resolved.precision !== "day") return { ok: false, reason: notYetDoable("plan_event") };
+  if (allDay && resolved.precision && resolved.precision !== "day" && intent.parameters.wholeSpan !== true) return { ok: false, reason: notYetDoable("plan_event") };
   const clock = (value: string) => ({ hour: Number(value.slice(0, 2)), minute: Number(value.slice(3, 5)) });
   const from = clock(span?.from ?? "00:00");
-  const to = clock(span?.to ?? "23:59");
+  // Only a start was said ("Saturday at 8"): an hour is held for it, and the reply names the start alone.
+  const startOnly = span !== null && span.from === span.to;
+  const to = startOnly ? (from.hour < 23 ? { hour: from.hour + 1, minute: from.minute } : { hour: 23, minute: 59 }) : clock(span?.to ?? "23:59");
   const what = String(intent.parameters.what ?? "Family time").trim();
   const title = what.charAt(0).toUpperCase() + what.slice(1);
-  const label = (resolved.label ?? resolved.date).replace(/\s*\(.*\)$/, "");
+  const label = (resolved.label ?? resolved.date).replace(/\s*\(.*\)$/, "").replace(/ at [\d:]+[ap]m$/, "");
   // Through HomeEvents' one door: already on the calendar that day, under this
   // or another name — a family event or a school entry — is said back, never
   // added a second time.
@@ -693,7 +700,7 @@ async function putOnCalendar(intent: HouseholdIntent, context: ExecutionContext)
       title,
       kind: /family|together/i.test(what) ? "family_time" : "outing",
       startsAt: zonedTimeToUtcIso(resolved.date, from.hour, from.minute, context.timezone),
-      endsAt: zonedTimeToUtcIso(resolved.date, to.hour, to.minute, context.timezone),
+      endsAt: zonedTimeToUtcIso(lastDay, to.hour, to.minute, context.timezone),
       protected: protectedTime,
       ownerMemberId: context.actorMemberId,
       ...(allDay ? { allDay: true } : {}),
@@ -709,7 +716,7 @@ async function putOnCalendar(intent: HouseholdIntent, context: ExecutionContext)
     };
   }
   const id = added.id;
-  const hours = `${formatHourMinute(from.hour, from.minute)}–${formatHourMinute(to.hour, to.minute)}`;
+  const hours = startOnly ? `from ${formatHourMinute(from.hour, from.minute)}` : `${formatHourMinute(from.hour, from.minute)}–${formatHourMinute(to.hour, to.minute)}`;
   if (allDay) {
     return {
       ok: true,
@@ -946,16 +953,21 @@ async function recordAbsence(intent: HouseholdIntent, context: ExecutionContext)
   }
 
   const when = typeof intent.parameters.when === "string" ? intent.parameters.when : "today";
-  const onDate = resolveWhen(when, context.now ?? new Date(), context.timezone);
+  const span = intent.parameters.whenResolved as { date: string; endDate: string; precision: string } | undefined;
+  const dates = span?.precision === "range" ? daysOf(span) : null;
+  const onDate = dates?.[0] ?? resolveWhen(when, context.now ?? new Date(), context.timezone);
   if (!onDate) return { ok: false, reason: `Which day is ${member.displayName} away? Say “today”, “tomorrow” or a day of the week.` };
 
-  await recordAvailabilityException(context.supabase, {
-    householdId: context.householdId,
-    memberId: member.id,
-    onDate,
-    available: false,
-    reason: null,
-  });
+  const away = member;
+  await Promise.all((dates ?? [onDate]).map((day) => recordAvailabilityException(context.supabase, { householdId: context.householdId, memberId: away.id, onDate: day, available: false, reason: null })));
+  if (dates && dates.length > 1) {
+    const last = dates[dates.length - 1]!;
+    return {
+      ok: true,
+      text: `Noted — **${member.displayName}** is away ${describeDate(onDate, "", context.timezone)} to ${describeDate(last, "", context.timezone).replace(/^on /, "")}. I will re-check what they usually handle on those days; see ${linkTo("/family", "Family")}.`,
+      result: { memberId: member.id, memberName: member.displayName, onDate, onDates: dates },
+    };
+  }
 
   return {
     ok: true,

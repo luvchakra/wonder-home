@@ -278,7 +278,6 @@ export const UNDERSTANDING_SET: HomeTalkCase[] = WIDE.map(([id, utterance, expec
  * the release gate until fixed; fixing one means removing it from here.
  */
 export const STILL_WEAK: Readonly<Record<string, string>> = {
-  "HU-026": "a whole-weekend plan can't go on the calendar as read, so it asks for the day (never \"prepared\" any more)",
   "HU-050": "an amount in words (\"twelve hundred\") is not read by the bill rules",
   "HU-055": "absences are one day at a time; \"till monday\" goes to HomeSend to be read",
   "HU-066": "\"AC not cooling in the bedroom\" is not read by the repair rules",

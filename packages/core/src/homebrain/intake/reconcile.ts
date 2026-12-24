@@ -327,11 +327,21 @@ export function reconcileAgainstRecords(
   return null;
 }
 
+/**
+ * "Manan's science project", for Manan, is the "Science project" on his record: whose it is, is compared on its own.
+ * A real model titles it with the name, and the move was then offered instead of made (live run, 2026-12-24, HS-53).
+ */
+function withoutOwner(candidate: HomeSendCandidate, memberNames?: ReadonlyMap<string, string>): string {
+  const owner = candidate.subjectMemberId ? memberNames?.get(candidate.subjectMemberId)?.trim().split(/\s+/)[0]?.toLowerCase() : undefined;
+  const said = /^(\S+?)['’]s\s+(\S.*)$/.exec(candidate.title.trim());
+  return owner && said && said[1]!.toLowerCase() === owner ? said[2]! : candidate.title;
+}
+
 function matchesFor(
   records: ContextRecords,
   householdId: string,
   candidate: HomeSendCandidate,
-  options: { timezone: string; now?: Date },
+  options: { timezone: string; now?: Date; memberNames?: ReadonlyMap<string, string> },
 ): { matches: MatchResult[]; incoming: IncomingFact; items: HouseholdContextItem[] } {
   const now = options.now ?? new Date();
   const built = applyFreshness(buildContextItems(records, { householdId, householdName: "", timezone: options.timezone, now, viewerMemberId: "" }), now);
@@ -340,7 +350,7 @@ function matchesFor(
   const items = candidate.kind === "activity_item" ? built.filter((item) => item.source?.type === "child_activity_notes") : built;
   const incoming: IncomingFact = {
     domain: DOMAIN_FOR_KIND[candidate.kind],
-    title: candidate.title,
+    title: withoutOwner(candidate, options.memberNames),
     subjectMemberId: candidate.subjectMemberId ?? null,
     date: candidate.date ?? null,
     amountMinor: candidate.amount != null ? Math.round(candidate.amount * 100) : null,

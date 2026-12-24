@@ -7,14 +7,15 @@ import { bareItemOf, findGrocery, groceryCandidates } from "./grocery-actions";
 import { readItemAmount } from "./quantity";
 import type { GroceryItem } from "../commerce/inventory";
 import { matchCatalogRecipe } from "../meals/recipe-catalog";
-import { reminderMoment } from "./reminder-time";
+import { formatHourMinute, reminderMoment } from "./reminder-time";
 import { resolvePerson } from "../context/resolution";
 import type { HouseholdContextItem } from "../context/types";
 import { isConsequential, type HouseholdIntent } from "./intent";
 import { anaphorOf, resolveAnaphor, whichOf, type FocusEntity, type ReferenceState } from "./references";
-import { partOfDayFor, withPartOfDay } from "./rules";
+import { partOfDayFor, preferenceKey, withPartOfDay } from "./rules";
 import { dayWordInEnglish } from "./day-words";
-import { resolveTemporal, splitTrailingWhen, TEMPORAL_PHRASE } from "./temporal";
+import { daysOf, namesBothDays, resolveTemporal, splitTrailingWhen, TEMPORAL_PHRASE } from "./temporal";
+import { dayHalfOf, readTimeOfDay, TIME_PHRASE } from "./time-of-day";
 
 /**
  * Grounding (Wave 4 §6–§8): what the household *meant*, given this
@@ -130,6 +131,38 @@ function recoverSaidDay(intent: HouseholdIntent): HouseholdIntent {
   return { ...intent, parameters: { ...intent.parameters, [key]: said[1].trim().toLowerCase() } };
 }
 
+/** Going away, rather than doing something on one of the days. */
+const TRIP = /\b(?:trip|getaway|vacation|holiday(?:ing)?|travel(?:l?ing)?|staycation|(?:we(?:'re| are)|i(?:'m| am)) (?:going|off|heading|driving|flying) to(?! (?:the|a|an|have|do|be|see|get|make|plan|try|eat|watch|buy|meet)\b))\b/i;
+/** A longer "trip" than this is asked about rather than written across the calendar. */
+const LONGEST_TRIP_DAYS = 14;
+
+/** Two days said with "to" between them: "from Friday to Sunday". */
+const SAID_DAYS = new RegExp(`\\b(${TEMPORAL_PHRASE}\\s+(?:to|till|until|through)\\s+${TEMPORAL_PHRASE})\\b`, "i");
+/** A clock time said for a plan: "at 8", "@ 7:30 pm". */
+const PLAN_TIME = new RegExp(`(?:^|[\\s,])(?:at|@)\\s*(${TIME_PHRASE})(?![\\w:])`, "i");
+
+/**
+ * The clock time a plan was given, taken off the day it was said with: "Saturday at 8" is Saturday, at 8. A real
+ * model passes the two on together, which no day reading knew (live run, 2026-12-24, HU-021), and the rules kept
+ * only "Saturday night". The half of the day follows the words ("dinner ... at 8" is 8pm), as for a reminder.
+ */
+function takePlanTime(intent: HouseholdIntent): { intent: HouseholdIntent; time: { hour: number; minute: number } } | null {
+  const parameters: Record<string, unknown> = { ...intent.parameters };
+  let said = typeof parameters.time === "string" && parameters.time.trim() ? parameters.time : null;
+  for (const key of ["window", "when"] as const) {
+    const phrase = parameters[key];
+    const match = typeof phrase === "string" ? PLAN_TIME.exec(phrase) : null;
+    if (!match) continue;
+    said ??= match[1]!;
+    parameters[key] = (phrase as string).replace(match[0], " ").replace(/\s+/g, " ").trim() || "today";
+  }
+  said ??= PLAN_TIME.exec(intent.utterance ?? "")?.[1] ?? null;
+  if (!said) return null;
+  const hint = dayHalfOf([parameters.window, parameters.when, parameters.what, intent.utterance].filter((words) => typeof words === "string").join(" "));
+  const time = readTimeOfDay(said, { hint });
+  return time ? { intent: { ...intent, parameters }, time } : null;
+}
+
 /** The meals a plan can be for, and the words that say so. */
 const SLOT_WORDS: Record<string, "breakfast" | "lunch" | "snack" | "dinner"> = {
   breakfast: "breakfast",
@@ -172,8 +205,25 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
   // 23 Sep 2026: "remind me to call the plumber tomorrow at 9am").
   const implicit = IMPLICIT_TARGET[grounded.action];
   if (implicit && grounded.target.kind === "unspecified") grounded = { ...grounded, target: { ...implicit } };
+  // A fact stated with nothing it belongs under is kept under its own words, as the rules key it
+  // ("the wifi password is on the fridge"; live run, 2026-12-24, HU-080: a real model names no key).
+  if (grounded.action === "set_preference" && (grounded.target.kind === "unspecified" || !grounded.target.reference)) {
+    grounded = { ...grounded, target: { kind: "outcome", reference: grounded.target.reference ?? preferenceKey(String(grounded.parameters.statement ?? grounded.utterance)) } };
+  }
   const focus: FocusEntity[] = [];
   const at = env.now.toISOString();
+
+  const planTime = grounded.action === "plan_event" ? takePlanTime(grounded) : null;
+  if (planTime) grounded = planTime.intent;
+  // "I'm travelling to Delhi" is the speaker, whom a model may leave unnamed (live run, 2026-12-24, HU-056).
+  if (grounded.action === "record_absence" && !grounded.target.reference && /^(?:i|i'm|i’m|i'll|i’ll|i've|i’ve)\b/i.test((grounded.utterance ?? "").trim())) {
+    grounded = { ...grounded, target: { kind: "member", reference: "self" } };
+  }
+  // Away "from Friday to Sunday" is every one of those days, even where only the first was read.
+  if (grounded.action === "record_absence") {
+    const span = SAID_DAYS.exec(grounded.utterance ?? "");
+    if (span && resolveTemporal(span[1]!, { timezone: env.timezone, now: env.now })) grounded.parameters.when = span[1]!.trim().toLowerCase();
+  }
 
   // A plan named for a time of day ("movie night", "dinner party") on a bare
   // day is that time of that day, as `readPlan` reads it from the words. A
@@ -205,8 +255,19 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
     } else if (key === "when" && NEEDS_ONE_DAY.has(grounded.action)) {
       return clarify(grounded, "day", `Which day do you mean by "${(phrase as string).trim()}"? For example "tomorrow", "next Friday" or "2 Oct".`, []);
     }
-    if (key === "when" && NEEDS_ONE_DAY.has(grounded.action) && resolved?.precision === "range") {
+    if (key === "when" && NEEDS_ONE_DAY.has(grounded.action) && resolved?.precision === "range" && !(grounded.action === "record_absence" && namesBothDays(phrase as string))) {
       return clarify(grounded, "day", `Which day ${resolved.label.replace(/\s*\(.*\)$/, "")} do you mean? Give me one day and I will note it.`, []);
+    }
+  }
+
+  // The time said for a plan ("Saturday at 8") is when it starts, on the day just resolved.
+  if (planTime) {
+    for (const key of ["windowResolved", "whenResolved"] as const) {
+      const day = grounded.parameters[key] as { date: string; precision: string; label: string } | undefined;
+      if (!day || day.precision === "range") continue;
+      const label = `${day.label.replace(/ (?:morning|afternoon|evening|night|after school|before dinner)$/, "")} at ${formatHourMinute(planTime.time.hour, planTime.time.minute)}`;
+      const clock = `${String(planTime.time.hour).padStart(2, "0")}:${String(planTime.time.minute).padStart(2, "0")}`;
+      grounded.parameters[key] = { ...day, precision: "part_of_day", window: { from: clock, to: clock }, label };
     }
   }
 
@@ -427,6 +488,15 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
       } else {
         return clarify(grounded, "item", "What should I put on the calendar, and when?", []);
       }
+    }
+  }
+
+  // --- A trip away (2026-12-24, HU-026): "we're going to Lonavala this weekend" is away both days. Any other plan for
+  // a loose span ("a picnic this weekend") is on one day of it, which is asked.
+  if (grounded.action === "plan_event" && grounded.parameters.protected !== true) {
+    const span = (grounded.parameters.windowResolved ?? grounded.parameters.whenResolved) as { precision?: string; date: string; endDate: string } | undefined;
+    if (span?.precision === "range" && daysOf(span).length <= LONGEST_TRIP_DAYS && TRIP.test(`${String(grounded.parameters.what ?? "")} ${grounded.utterance ?? ""}`)) {
+      grounded.parameters.wholeSpan = true;
     }
   }
 

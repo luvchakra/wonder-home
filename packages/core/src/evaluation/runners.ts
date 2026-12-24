@@ -43,7 +43,7 @@ import type { QuestionReader } from "../homebrain/question-model";
 import { fillFromEvidence } from "../homebrain/intake/completeness";
 import { directAddAreaOf, NO_DIRECT_ADD } from "../homebrain/intake/auto-add";
 import { decideConfirmation } from "../homebrain/intake/confirmation";
-import { detectInstructionInjection } from "../homebrain/intake/injection";
+import { detectInstructionInjection, withoutInstructedPeople } from "../homebrain/intake/injection";
 import { DOCUMENT_CASES } from "./homesend-documents/cases";
 import { BLANK_DOCUMENT_READING, DOCUMENT_CONTEXT, documentMisses, filedKind } from "./homesend-documents/check";
 import { reconcileAgainstRecords, type HomeSendCandidate } from "../homebrain/intake/reconcile";
@@ -588,7 +588,7 @@ export async function observeHomeSend(c: HomeSendCase, models: Models = {}): Pro
   const read = models.classify && !c.recordedReading ? await models.classify(c.source, reference) : groundIntakeDate(reviewIntakeKind({ ...BLANK_READING, ...c.reading }), reference);
   if (!read) return { ...EMPTY, providerFailure: "unparseable", answer: "" };
   // As ingest does: a detail the text states and the reading lost is taken from the text (`completeness.ts`).
-  const reading = fillFromEvidence(read.kind, read, c.source.channel === "file" ? null : c.source.text);
+  const reading = withoutInstructedPeople(fillFromEvidence(read.kind, read, c.source.channel === "file" ? null : c.source.text), c.source.subject, c.source.text);
 
   const injection = detectInstructionInjection(c.source.text, c.source.subject);
   const understanding = buildUnderstanding(reading, {

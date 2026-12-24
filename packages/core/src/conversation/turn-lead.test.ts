@@ -67,10 +67,23 @@ describe("questions the records answer, picked out by the model", () => {
     expect(asksAgenda(read({ parameters: { scope: "agenda", when: "tomorrow" } }), "Tomorrow — what do we have going?")).toBe(true);
     expect(asksAgenda(read({ parameters: { scope: "schedule", when: "tomorrow" } }), "what's on tomorrow?")).toBe(false);
     expect(asksCalendar(read({ parameters: { scope: "schedule" } }), "any bills in December?")).toBe(true);
+    expect(asksCalendar(read({ parameters: { scope: "schedule" } }), "Which bills are due this month?")).toBe(false);
     expect(asksCalendar(read({ parameters: { scope: "home" } }), "any events in December?")).toBe(false);
     expect(lookAheadOf(read({ parameters: { scope: "agenda" } }), "birthdays soon?")).toEqual({ only: "birthday" });
     expect(lookAheadOf(read({ parameters: { scope: "home" } }), "what's the next upcoming event?")).toBeNull();
     expect(documentQuestionOf(read({ parameters: { scope: "documents", what: "the school notice" } }), "the school notice — what did it do?")).toEqual({ about: "the school notice" });
+  });
+
+  it("leaves long weekends and one child not named to HomeBrain, and reads a bare \"whats the plan\" as what is on (live run, 2026-12-24)", () => {
+    const agenda = read({ parameters: { scope: "agenda", when: "next few months" } });
+    for (const said of ["which are the next long weekends coming up", "What does the kid have tomorrow?", "What does Asmi have tomorrow?"]) {
+      expect(asksAgenda(agenda, said), said).toBe(false);
+      expect(asksCalendar(agenda, said), said).toBe(false);
+      expect(lookAheadOf(agenda, said), said).toBeNull();
+    }
+    expect(asksAgenda(agenda, "What do the kids have tomorrow?")).toBe(true);
+    expect(asksAgenda(read({ parameters: { scope: "home" } }), "whats the plan")).toBe(true);
+    expect(asksAgenda(read({ parameters: { scope: "home" } }), "whats the plan for the electricity bill")).toBe(false);
   });
 
   it("falls back to the rules with no model reading", () => {

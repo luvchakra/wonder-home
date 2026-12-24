@@ -115,7 +115,7 @@ export const DOCUMENT_CASES: DocumentCase[] = [
   {
     id: "HD-04",
     description: "A PDF class timetable with sections (Class 5-A / 5-B): only the child's own section; a dash is no exam",
-    source: { channel: "upload_pdf", text: "Unit Test 1 — Class 5-A and 5-B — 12/01/2027 to 14/01/2027" },
+    source: { channel: "upload_pdf", text: "Lakeside School — Unit Test 1 — 12/01/2027 to 14/01/2027\nDate | Class 5-A | Class 5-B\n12/01/2027 Tuesday | English | Hindi\n13/01/2027 Wednesday | Maths | English\n14/01/2027 Thursday | — | Maths" },
     reading: { kind: "school_item", schoolKind: "exam", title: "Unit Test 1", schedule: classTimetable },
     children: [{ memberId: "m-tara", name: "Tara", grade: "5A", school: "Lakeside School" }],
     expected: { readable: true, kind: "school_item", exams: { Tara: { column: "Class 5-A", papers: [{ onDate: "2027-01-12", subject: "English" }, { onDate: "2027-01-13", subject: "Maths" }] } } },
@@ -153,7 +153,7 @@ export const DOCUMENT_CASES: DocumentCase[] = [
   {
     id: "HD-08",
     description: "A holiday list (Hindi/English mixed) with more than twelve dates: cut to the limit, never thrown away",
-    source: { channel: "whatsapp_media", text: "Holiday list 2027: 26 January 2027 Republic Day, 14 March 2027 Holi, …" },
+    source: { channel: "whatsapp_media", text: "Holiday list 2027 / छुट्टियों की सूची — Lakeside School\n1 January 2027 New Year\n14 January 2027 मकर संक्रांति\n26 January 2027 Republic Day / गणतंत्र दिवस\n6 March 2027 Maha Shivratri\n22 March 2027 होली\n26 March 2027 Good Friday\n14 April 2027 Ambedkar Jayanti\n1 May 2027 Maharashtra Day\n15 August 2027 स्वतंत्रता दिवस\n4 September 2027 Ganesh Chaturthi\n2 October 2027 Gandhi Jayanti\n9 October 2027 दशहरा\n29 October 2027 Diwali\n14 November 2027 Children's Day\n25 December 2027 Christmas\n31 December 2027 Year end" },
     reading: {
       kind: "school_item", title: "Holiday list 2027",
       records: Array.from({ length: 16 }, (_, index) => record("school_item", `Holiday ${index + 1}`, `${index + 1} February 2027`)),

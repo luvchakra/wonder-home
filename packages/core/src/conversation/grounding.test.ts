@@ -42,6 +42,47 @@ const intent = (overrides: Partial<HouseholdIntent>): HouseholdIntent => ({
 
 const minutesAgo = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
 
+describe("what a real model leaves for grounding (live run, 2026-12-24)", () => {
+  const plan = (overrides: Partial<HouseholdIntent>) => intent({ action: "plan_event", target: { kind: "event" }, ...overrides });
+  const parametersOf = async (read: HouseholdIntent) => {
+    const grounded = await groundIntent(read, env());
+    return grounded.kind === "grounded" ? grounded.intent : null;
+  };
+
+  it("away from Friday to Sunday is all three days, for the speaker, even where only Friday was read", async () => {
+    for (const when of ["friday to sunday", "friday"]) {
+      const read = await parametersOf(intent({ target: { kind: "member" }, parameters: { when }, utterance: "I'm travelling to Delhi from friday to sunday" }));
+      expect(read?.parameters).toMatchObject({ memberId: "m-priya", whenResolved: { date: "2026-09-25", endDate: "2026-09-27", precision: "range" } });
+    }
+  });
+
+  it("a loose week away is still asked about, and somebody else is never taken for the speaker", async () => {
+    expect((await groundIntent(intent({ parameters: { when: "next week" }, utterance: "Sunita is away next week" }), env())).kind).toBe("clarify");
+    expect((await groundIntent(intent({ target: { kind: "member" }, utterance: "someone is away tomorrow" }), env())).kind).toBe("clarify");
+  });
+
+  it("the time said for a plan is when it starts, its half of the day from the words", async () => {
+    const dinner = await parametersOf(plan({ parameters: { what: "dinner with the Sharmas", window: "Saturday at 8" }, utterance: "Plan dinner with the Sharmas on Saturday at 8" }));
+    expect(dinner?.parameters.windowResolved).toMatchObject({ date: "2026-09-26", window: { from: "20:00", to: "20:00" }, label: "Sat 26 Sep at 8pm" });
+    const untimed = await parametersOf(plan({ parameters: { what: "movie night", window: "friday" }, utterance: "plan movie night on friday" }));
+    expect(untimed?.parameters.windowResolved).toMatchObject({ window: { from: "18:00", to: "23:00" } });
+  });
+
+  it("a trip is the whole weekend; a picnic is one day of it", async () => {
+    const trip = await parametersOf(plan({ parameters: { what: "Lonavala", window: "this weekend" }, utterance: "We're going to Lonavala this weekend" }));
+    expect(trip?.parameters.wholeSpan).toBe(true);
+    for (const utterance of ["plan a picnic this weekend", "We're going to the park this weekend", "We're going to have a picnic this weekend"]) {
+      const picnic = await parametersOf(plan({ parameters: { what: "picnic", window: "this weekend" }, utterance }));
+      expect(picnic?.parameters.wholeSpan, utterance).toBeUndefined();
+    }
+  });
+
+  it("a fact with nothing it belongs under is kept under its own words", async () => {
+    const read = await parametersOf(intent({ action: "set_preference", target: { kind: "unspecified" }, parameters: { statement: "the spare key is with the neighbour" }, utterance: "the spare key is with the neighbour" }));
+    expect(read?.target).toMatchObject({ kind: "outcome", reference: expect.stringMatching(/^household\./) });
+  });
+});
+
 describe("entity grounding (Wave 4 §6): a mention becomes a member, or one question", () => {
   it("resolves a name to the member's id before anything is proposed", async () => {
     const grounded = await groundIntent(intent({}), env());

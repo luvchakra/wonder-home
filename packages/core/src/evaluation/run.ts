@@ -46,7 +46,7 @@ export function modelsFor(target: RunTarget): { models: Models; model: string } 
           target.provider,
           target.key,
           liveSource(source),
-          { channel: source.channel, subject: source.subject ?? null, filename: source.attachment ?? null, now: reference.now, timezone: reference.timezone },
+          { channel: source.channel, subject: source.subject ?? null, from: source.from ?? null, filename: source.attachment ?? null, now: reference.now, timezone: reference.timezone },
         ),
       compose: createAnswerComposer(target.provider, target.key),
       readQuestion: createQuestionReader(target.provider, target.key),

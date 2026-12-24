@@ -476,6 +476,33 @@ describe("the §21 domain actions — each through its own domain service", () =
     expect(done.ok && done.text).toMatch(/^Saturday evening, 5pm–9pm, is now kept free for \*\*family time\*\* on the family calendar/);
   });
 
+  it("a plan with only a start holds an hour from it, and the reply names the start alone", async () => {
+    family.createEvent.mockResolvedValue({ id: "ev-2" });
+    const done = await executeIntent(intent({ action: "plan_event", target: { kind: "event" }, parameters: { what: "dinner", windowResolved: { date: "2026-09-26", endDate: "2026-09-26", label: "Sat 26 Sep at 8pm", window: { from: "20:00", to: "20:00" }, precision: "part_of_day" } } }), context());
+    expect(family.createEvent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ startsAt: "2026-09-26T14:30:00.000Z", endsAt: "2026-09-26T15:30:00.000Z" }));
+    expect(done.ok && done.text).toMatch(/^Put \*\*dinner\*\* on the family calendar on Sat 26 Sep, from 8pm\./);
+  });
+
+  it("a trip over a weekend goes on the calendar as both whole days", async () => {
+    family.createEvent.mockResolvedValue({ id: "ev-3" });
+    const trip = intent({ action: "plan_event", target: { kind: "event" }, parameters: { what: "Lonavala", wholeSpan: true, windowResolved: { date: "2026-09-26", endDate: "2026-09-27", label: "this weekend (Sat 26 Sep – Sun 27 Sep)", precision: "range", window: null } } });
+    expect(canExecute(trip)).toBe(true);
+    const done = await executeIntent(trip, context());
+    expect(family.createEvent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ allDay: true, startsAt: "2026-09-25T18:30:00.000Z", endsAt: "2026-09-27T18:29:00.000Z" }));
+    expect(done.ok && done.text).toMatch(/^Put \*\*Lonavala\*\* on the family calendar this weekend, all day/);
+  });
+
+  it("days away are each noted, and undone together", async () => {
+    helpers.recordAvailabilityException.mockReset().mockResolvedValue(undefined);
+    const whenResolved = { date: "2026-09-25", endDate: "2026-09-27", precision: "range", window: null, label: "Fri 25 Sep to Sun 27 Sep" };
+    const done = await executeIntent(intent({ action: "record_absence", target: { kind: "member", reference: "sunita" }, parameters: { memberId: "m-sunita", when: "friday to sunday", whenResolved } }), context());
+    expect(helpers.recordAvailabilityException.mock.calls.map((call) => call[1].onDate)).toEqual(["2026-09-25", "2026-09-26", "2026-09-27"]);
+    expect(done.ok && done.result).toMatchObject({ onDate: "2026-09-25", onDates: ["2026-09-25", "2026-09-26", "2026-09-27"] });
+    helpers.recordAvailabilityException.mockClear();
+    await executeIntent(intent({ action: "record_absence", target: { kind: "member", reference: "sunita" }, parameters: { memberId: "m-sunita", when: "tomorrow", corrects: { actionId: "a-3", actionType: "record_absence", result: done.ok ? done.result : {} } } }), context());
+    expect(helpers.recordAvailabilityException.mock.calls.filter((call) => call[1].available === true).map((call) => call[1].onDate)).toEqual(["2026-09-25", "2026-09-26", "2026-09-27"]);
+  });
+
   it("\"sometime this weekend\" is not a time, so nothing goes on the calendar", () => {
     expect(canExecute(intent({ action: "plan_event", target: { kind: "event" }, parameters: { what: "a picnic", windowResolved: { date: "2026-09-26", endDate: "2026-09-27", precision: "range", window: null } } }))).toBe(false);
   });
