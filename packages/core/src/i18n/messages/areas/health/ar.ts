@@ -105,7 +105,7 @@ export const healthAr: AreaCatalog<typeof healthEn> = {
   "healthForm.privacy.label": "من يمكنه رؤية بياناتك الصحية",
   "healthForm.privacy.hint.private": "لا أحد غيرك في المنزل يمكنه رؤيتها.",
   "healthForm.privacy.hint.selected_family": "فقط الأشخاص الذين تشاركها معهم تحديدًا، أدناه.",
-  "healthForm.privacy.hint.household_operational": "أي فرد في المنزل — لأمور مثل «غير متاح من 5 إلى 6 مساءً»، لا التفاصيل.",
+  "healthForm.privacy.hint.household_operational": "يرى كل من في المنزل فقط متى تكون غير متاح بسبب موعد، مثل «غير متاح من 5 إلى 6 مساءً»، ولا يرون أبدًا ما هو. ولا يظهر لهم أي شيء آخر تشاركه بهذه الطريقة. لإظهار التفاصيل لشخص ما، اختر «أشخاص أختارهم».",
   "healthForm.ai.title": "السماح لـ HomeBrain باستخدام هذا",
   "healthForm.ai.body": "عند التفعيل، يمكن لـ WonderHome أن يأخذ بياناتك الصحية — المواعيد والتذكيرات — في الاعتبار وهو يفكّر في شؤون المنزل. ولا تُعرض أبدًا على أي شخص يستثنيه إعداد الخصوصية أعلاه.",
   "healthForm.ai.switch": "السماح لـ HomeBrain باستخدام البيانات الصحية لهذا العضو",

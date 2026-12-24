@@ -172,3 +172,15 @@ describe("one run at a time (Wave 5 §17)", () => {
     expect(state.toolCalls).toEqual([]);
   });
 });
+
+describe("what a run keeps, which every member may read", () => {
+  it("never keeps whose checkup a health step was about, or what it is called", async () => {
+    const { planForRecord } = await import("./run");
+    const kept = planForRecord([
+      { toolName: "health.notify_overdue", rationale: "Priya — Cardiac screening, was due 1 Dec.", arguments: { checkupId: "c-1" } },
+      { toolName: "groceries.add", rationale: "Milk is low.", arguments: { name: "milk" } },
+    ]);
+    expect(JSON.stringify(kept[0])).not.toMatch(/Priya|Cardiac|c-1/);
+    expect(kept[1]).toEqual({ toolName: "groceries.add", rationale: "Milk is low.", arguments: { name: "milk" } });
+  });
+});

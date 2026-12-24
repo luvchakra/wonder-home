@@ -1106,7 +1106,7 @@ export function buildOpenApiDocument(): Json {
         get: {
           summary: "A member's health-domain settings",
           description:
-            "`memberId` query parameter names whose settings to read — the caller's own by default. RLS (`wh.may_see_health`), not this route, decides whether the caller may see it: the subject, everyone once the row is `household_operational`, a guardian for their child, or a member explicitly granted `selected_family` access.",
+            "`memberId` query parameter names whose settings to read — the caller's own by default. RLS, not this route, decides whether the caller may see it: the subject, everyone once the row is `household_operational`, a guardian for their child, or a member explicitly granted `selected_family` access.",
           parameters: [
             { name: "memberId", in: "query", required: false, schema: { type: "string", format: "uuid" } },
           ],
