@@ -69,6 +69,9 @@ describe("questions the records answer, picked out by the model", () => {
     expect(asksAgenda(read({ parameters: { scope: "schedule", when: "tomorrow" } }), "what's on tomorrow?")).toBe(false);
     expect(asksCalendar(read({ parameters: { scope: "schedule" } }), "any bills in December?")).toBe(true);
     expect(asksCalendar(read({ parameters: { scope: "schedule" } }), "Which bills are due this month?")).toBe(false);
+    // "And Tara?" is her homework too; "and Saturday?" is still the day's list.
+    expect(asksAgenda(read({ target: { kind: "member", reference: "Tara" }, parameters: { scope: "agenda" } }), "And Tara?")).toBe(false);
+    expect(asksAgenda(read({ parameters: { scope: "agenda" } }), "And Saturday?")).toBe(true);
     expect(asksCalendar(read({ parameters: { scope: "home" } }), "any events in December?")).toBe(false);
     expect(lookAheadOf(read({ parameters: { scope: "agenda" } }), "birthdays soon?")).toEqual({ only: "birthday" });
     expect(lookAheadOf(read({ parameters: { scope: "home" } }), "what's the next upcoming event?")).toBeNull();

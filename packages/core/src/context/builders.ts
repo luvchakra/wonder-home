@@ -550,11 +550,18 @@ export function buildContextItems(records: ContextRecords, options: BuildOptions
     }
   }
   if (records.events) {
+    // An all-day event runs local midnight to midnight: said as its days, never as "at 12:00am".
+    const whenOf = (event: FamilyEvent) => {
+      if (!event.allDay) return `on ${dateOf(event.startsAt)} at ${timeOf(event.startsAt)}`;
+      const last = new Date(Math.max(event.startsAt.getTime(), event.endsAt.getTime() - 1));
+      return isoDateIn(last, options.timezone) === isoDateIn(event.startsAt, options.timezone) ? `on ${dateOf(event.startsAt)}, all day` : `from ${dateOf(event.startsAt)} to ${dateOf(last)}`;
+    };
     const upcoming = records.events.filter((event) => event.status !== "cancelled" && event.endsAt.getTime() >= options.now.getTime() - DAY_MS);
     for (const event of records.events) {
       const current = upcoming.includes(event);
       const who = event.participants.map((participant) => name(participant.memberId)).filter(Boolean);
       const participants = event.participants.map((participant) => participant.memberId);
+      const lastDay = isoDateIn(new Date(Math.max(event.startsAt.getTime(), event.endsAt.getTime() - 1)), options.timezone);
       // Who outside the household replied to the invite link, with their
       // answer — "a few people are coming" is answered from this.
       const guests = (records.eventGuests ?? []).filter((guest) => guest.eventId === event.id);
@@ -565,7 +572,7 @@ export function buildContextItems(records: ContextRecords, options: BuildOptions
         entityType: "event",
         entityId: event.id,
         summary: current
-          ? `${event.title} (${words(event.kind)}) is on ${dateOf(event.startsAt)} at ${timeOf(event.startsAt)}${who.length > 0 ? `, with ${who.join(", ")}` : ""}${event.protected ? ", protected family time" : ""}${event.status === "proposed" ? ", not yet confirmed" : ""}${event.actionState && event.actionState !== "ready" ? `; ${words(event.actionState)}` : ""}.${guests.length > 0 ? ` Guests: ${guestWords.join("; ")} — ${coming} coming so far.` : ""}`
+          ? `${event.title} (${words(event.kind)}) is ${whenOf(event)}${who.length > 0 ? `, with ${who.join(", ")}` : ""}${event.protected ? ", protected family time" : ""}${event.status === "proposed" ? ", not yet confirmed" : ""}${event.actionState && event.actionState !== "ready" ? `; ${words(event.actionState)}` : ""}.${guests.length > 0 ? ` Guests: ${guestWords.join("; ")} — ${coming} coming so far.` : ""}`
           : `${event.title} on ${dateOf(event.startsAt)} ${event.status === "cancelled" ? "was cancelled" : "has passed"}.`,
         need: "what is on the calendar",
         privacyClass: event.participants.some((participant) => isChild(participant.memberId)) ? "child" : "general",
@@ -578,6 +585,10 @@ export function buildContextItems(records: ContextRecords, options: BuildOptions
           endsAt: event.endsAt.toISOString(),
           status: event.status,
           protected: event.protected,
+          // Who may see it, for `filterForViewer`: the store is read without RLS.
+          visibility: event.visibility ?? "household",
+          ownerMemberId: event.ownerMemberId,
+          ...(event.allDay ? { allDay: true, lastDate: lastDay } : {}),
           ...(guests.length > 0 ? { guests: guests.map((guest) => ({ name: guest.name, response: guest.response, partySize: guest.partySize })), coming } : {}),
         },
         source: { type: "family_events" },

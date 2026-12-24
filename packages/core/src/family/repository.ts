@@ -59,7 +59,7 @@ export async function listEvents(
   let query = supabase
     .from("family_events")
     .select(
-      "id, title, kind, starts_at, ends_at, protected, owner_member_id, status, action_state, action_due_at, all_day, location, source_subscription_id, event_participants(member_id, response, required)",
+      "id, title, kind, starts_at, ends_at, protected, owner_member_id, status, action_state, action_due_at, all_day, location, visibility, source_subscription_id, event_participants(member_id, response, required)",
     )
     .eq("household_id", householdId)
     .is("soft_deleted_at", null)
@@ -90,6 +90,8 @@ export async function listEvents(
     })),
     allDay: row.all_day === true,
     location: (row.location as string | null) ?? null,
+    // Unread is never "everyone": the narrowest, so a copy read without RLS fails closed.
+    visibility: (row.visibility as FamilyEvent["visibility"]) ?? "private",
     sourceSubscriptionId: (row.source_subscription_id as string | null) ?? null,
   }));
 }

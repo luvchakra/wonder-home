@@ -365,7 +365,7 @@ async function talkTurn(c: HomeTalkCase, utterance: string, carried: Carried, mo
   }
   const intent = result.intent;
   const placed = result.intent.action === "find_places" ? await goldenPlacesAnswer(c, utterance, carried.placeRequest ?? null, result.intent) : null;
-  const composed = placed ?? (await composedAnswer(c, utterance, result, carried.previousQuestion, models));
+  const composed = placed ?? (await composedAnswer(c, utterance, result, carried.previousQuestion, models, carried.history));
   const answer = composed?.text ?? result.text;
   // What this turn was about, exactly as the route persists it for the next turn.
   const at = household.now.toISOString();
@@ -435,6 +435,7 @@ async function composedAnswer(
   result: Extract<Awaited<ReturnType<typeof converse>>, { kind: "reply" }>,
   previousQuestion: string | null,
   models: Models,
+  history: readonly ConversationTurn[],
 ): Promise<{ text: string; brain?: HomeBrainAnswer } | null> {
   const household = GOLDEN_HOUSEHOLDS[c.household];
   const who = memberOf(household, c.actor);
@@ -494,7 +495,7 @@ async function composedAnswer(
     if (day) return { text: day };
     const ahead = lookAhead(household, who.id, intent, utterance);
     if (ahead) return { text: ahead };
-    const answered = await brainAnswer(c, utterance, previousQuestion, models);
+    const answered = await brainAnswer(c, utterance, previousQuestion, models, history);
     // With no sentence of its own, the route shows the agenda summary; the facts stand in for it here.
     return { text: answered.text ?? answered.facts.map((fact) => fact.statement).join("\n"), brain: answered };
   }
@@ -503,7 +504,7 @@ async function composedAnswer(
     if (day) return { text: day };
     const ahead = lookAhead(household, who.id, intent, utterance);
     if (ahead) return { text: ahead };
-    const answered = await brainAnswer(c, utterance, previousQuestion, models);
+    const answered = await brainAnswer(c, utterance, previousQuestion, models, history);
     const usable =
       answered.text &&
       (((answered.source === "model" || answered.source === "model_regenerated") && answered.mode === "answer") || answered.reading.followUp || looksLikeQuestion(utterance));
@@ -536,14 +537,15 @@ function lookAhead(household: (typeof GOLDEN_HOUSEHOLDS)[HomeTalkCase["household
   return lookAheadReply({ lookAhead: asked, entries: calendarFor(household, memberId, span), failedSources: [], now: household.now, timeZone: household.timezone });
 }
 
-function brainAnswer(c: { household: HomeTalkCase["household"]; actor: string }, question: string, previousQuestion: string | null, models: Models) {
+function brainAnswer(c: { household: HomeTalkCase["household"]; actor: string }, question: string, previousQuestion: string | null, models: Models, history: readonly ConversationTurn[] = []) {
   const household = GOLDEN_HOUSEHOLDS[c.household];
   const who = memberOf(household, c.actor);
   return answerWithHomeBrain({
     question,
     sentQuestion: question,
     previousQuestion,
-    sentHistory: [],
+    // What was said before goes with the question, as the route sends it.
+    sentHistory: history,
     items: contextItemsFor(household, c.actor),
     viewer: { memberId: who.id, roleLabel: who.memberType === "child" ? "Child" : who.memberType === "helper" ? "Househelper" : "Adult", guardianOf: viewerFor(household, who.id).guardianOf },
     timezone: household.timezone,

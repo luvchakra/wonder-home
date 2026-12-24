@@ -50,6 +50,8 @@ export type FamilyEvent = {
   /** Runs local midnight to midnight; said as "All day", never as a time. Unset where a reader did not ask for it. */
   allDay?: boolean;
   location?: string | null;
+  /** Who may see it, as the database decides (`wh.may_see_event`). Carried so a copy read without RLS (the context store) is held to it. */
+  visibility?: "household" | "participants" | "private";
   /** Set when the event was imported from a calendar subscription (story 26-022); such events never lead as a family moment. */
   sourceSubscriptionId?: string | null;
   /** Where it opens when it is not a `family_events` row (an exam paper opens its exam in Kids & School). */

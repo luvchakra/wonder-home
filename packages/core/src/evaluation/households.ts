@@ -58,7 +58,7 @@ export type GoldenHousehold = {
   /**
    * Events further out than the week the context engine reads, with the
    * visibility the calendar enforces (HomeEvents). The Calendar reads these
-   * alongside `records.events`; HomeBrain's facts never reach them.
+   * alongside `records.events`, and HomeBrain through the context store, which reaches more than a year ahead.
    */
   calendar?: CalendarEventRecord[];
   /** What is on the shopping list now, by consumable, in the item's own unit. */
@@ -448,6 +448,15 @@ export function heldForAdultsFor(household: GoldenHousehold, memberId: string): 
   ).length;
 }
 
+/** A later calendar event as the store reads it, with who may see it. */
+function storedEvent(event: CalendarEventRecord): FamilyEvent {
+  return {
+    id: event.id, title: event.title, kind: event.kind as FamilyEvent["kind"], startsAt: event.startsAt, endsAt: event.endsAt, protected: event.protected, ownerMemberId: event.ownerMemberId,
+    status: event.status as FamilyEvent["status"], actionState: null, actionDueAt: null, allDay: event.allDay, location: event.location, visibility: event.visibility,
+    participants: event.participantMemberIds.map((memberId) => ({ memberId, response: "yes" as const, required: true })),
+  };
+}
+
 /**
  * Every fact a member may see, as the viewer-filtered context snapshot
  * production builds — whole lists, as the Household Context Store keeps
@@ -456,7 +465,7 @@ export function heldForAdultsFor(household: GoldenHousehold, memberId: string): 
 export function contextItemsFor(household: GoldenHousehold, memberId: string): HouseholdContextItem[] {
   const scope: ContextScope = { householdId: household.id, householdName: household.name, timezone: household.timezone, now: household.now, viewer: viewerFor(household, memberId) };
   const built = applyFreshness(
-    buildContextItems(household.records, { householdId: household.id, householdName: household.name, timezone: household.timezone, now: household.now, viewerMemberId: memberId, limitLists: false }),
+    buildContextItems({ ...household.records, events: [...(household.records.events ?? []), ...(household.calendar ?? []).map(storedEvent)] }, { householdId: household.id, householdName: household.name, timezone: household.timezone, now: household.now, viewerMemberId: memberId, limitLists: false }),
     household.now,
   );
   return filterForViewer(built, scope).items;

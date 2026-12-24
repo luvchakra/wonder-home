@@ -24,7 +24,7 @@ import type { ContextScope, HouseholdContextItem, PrivacyClass } from "./types";
  * consent gate: this file prepares candidates for it and never bypasses it.
  */
 
-export type WithheldItem = { id: string; reason: "other_household" | "permission" | "health_scope" };
+export type WithheldItem = { id: string; reason: "other_household" | "permission" | "health_scope" | "event_visibility" };
 
 export function filterForViewer(
   items: readonly HouseholdContextItem[],
@@ -45,6 +45,10 @@ export function filterForViewer(
       withheld.push({ id: item.id, reason: "permission" });
       continue;
     }
+    if (item.entityType === "event" && !maySeeEvent(item, viewer.memberId)) {
+      withheld.push({ id: item.id, reason: "event_visibility" });
+      continue;
+    }
     if (item.privacyClass === "health") {
       if (!may("health.manage")) {
         withheld.push({ id: item.id, reason: "permission" });
@@ -59,6 +63,18 @@ export function filterForViewer(
   }
 
   return { items: kept, withheld };
+}
+
+/**
+ * Who an event is for, as `wh.may_see_event` decides it in the database: everyone, its owner, or those taking part.
+ * An Admin sees no more. A live read is already held to it by RLS; the context store is read without RLS, so here is
+ * where a private event is kept from everyone else (found 2026-12-24).
+ */
+export function maySeeEvent(item: Pick<HouseholdContextItem, "attributes" | "subjectMemberIds">, memberId: string): boolean {
+  const { visibility, ownerMemberId } = item.attributes;
+  if (visibility === undefined || visibility === "household") return true;
+  if (typeof ownerMemberId === "string" && ownerMemberId === memberId) return true;
+  return visibility === "participants" && item.subjectMemberIds.includes(memberId);
 }
 
 /** The consent gate's class for a privacy class. `private` is somebody's own business: the strictest non-credential class. */

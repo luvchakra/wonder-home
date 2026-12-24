@@ -124,7 +124,11 @@ const WHAT_ONE_PERSON_HAS = /\bwhat\s+(?:all\s+)?(?:does|has)\s+(?!(?:the|our)\s
 const WHICH_BILLS = /\b(?:which|what)\s+(?:\S+\s+)?bills?\b/i;
 const ONE_CHILD_UNNAMED = /\b(?:the|my|our)\s+(?:kid|child|son|daughter|boy|girl)(?:'s)?\b/i;
 
-function onlyHomeBrainAnswers(utterance: string): boolean {
+/** "And Tara?": the question before, for one person, so her school work as much as her calendar (HT-67). */
+const AND_THIS_PERSON = /^(?:and|what about|how about)\s+(?:for\s+)?\S+(?:\s+\S+)?\s*\??$/i;
+
+function onlyHomeBrainAnswers(utterance: string, intent?: HouseholdIntent | null): boolean {
+  if (intent?.target.kind === "member" && AND_THIS_PERSON.test(utterance.trim())) return true;
   return ASKS_WHAT_TO_EAT.test(utterance) || ASKS_LONG_WEEKENDS.test(utterance) || ONE_CHILD_UNNAMED.test(utterance) || WHAT_ONE_PERSON_HAS.test(utterance) || WHICH_BILLS.test(utterance);
 }
 
@@ -156,14 +160,14 @@ const BARE_PLAN_QUESTION = /^(?:so\s+)?what(?:'?s|\s+is|\s+are|’s)\s+(?:the|ou
 /** "What's on tomorrow?", "anything this weekend?": a list of what is on over a day or a span. */
 export function asksAgenda(intent: HouseholdIntent | null | undefined, utterance: string): boolean {
   if (!readByModel(intent)) return !ASKS_WHAT_TO_EAT.test(utterance) && asksWhatIsOn(utterance);
-  if (onlyHomeBrainAnswers(utterance)) return false;
+  if (onlyHomeBrainAnswers(utterance, intent)) return false;
   return scopeOf(intent) === "agenda" || (BARE_PLAN_QUESTION.test(utterance.trim()) && (scopeOf(intent) === "schedule" || scopeOf(intent) === "home"));
 }
 
 /** "Any events in December?": a question about the calendar itself, not one part of the home over a month. */
 export function asksCalendar(intent: HouseholdIntent | null | undefined, utterance: string): boolean {
   if (!readByModel(intent)) return asksTheCalendar(utterance);
-  if (onlyHomeBrainAnswers(utterance)) return false;
+  if (onlyHomeBrainAnswers(utterance, intent)) return false;
   const scope = scopeOf(intent);
   return scope === "agenda" || scope === "schedule";
 }
@@ -171,7 +175,7 @@ export function asksCalendar(intent: HouseholdIntent | null | undefined, utteran
 /** "What's the next event?", "any birthdays coming up?": what comes next on the calendar. */
 export function lookAheadOf(intent: HouseholdIntent | null | undefined, utterance: string): LookAhead | null {
   if (!readByModel(intent)) return readLookAhead(utterance);
-  if (scopeOf(intent) !== "agenda" || onlyHomeBrainAnswers(utterance)) return null;
+  if (scopeOf(intent) !== "agenda" || onlyHomeBrainAnswers(utterance, intent)) return null;
   // Which kind it names (birthdays, holidays) is read from the words, as the rules read it.
   return readLookAhead(utterance) ?? { only: calendarKindIn(utterance) };
 }

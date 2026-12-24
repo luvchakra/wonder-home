@@ -12,6 +12,7 @@ decision that shapes later work each earns a note, written before moving on.
 | Date | Note |
 |---|---|
 | 2026-12-24 | [HomeTalk answers sooner: the answer starts early and appears as it is written](2026-12-24-hometalk-speed.md) |
+| 2026-12-24 | [Events months away, "And Paati?", and private events in HomeTalk](2026-12-24-far-off-events-and-private-ones.md) |
 | 2026-12-24 | [Wrong readings in HomeTalk and HomeSend, from a live-model run](2026-12-24-live-model-readings.md) |
 | 2026-12-24 | [Old data is deleted automatically](2026-12-24-old-data-deleted.md) |
 | 2026-12-23 | [Send feedback](2026-12-23-send-feedback.md) |

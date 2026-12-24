@@ -38,6 +38,7 @@
 | 32 | P0 | 04-032 | HomeTalk takes what was said, and asks only what it must | Done | The owner, 2026-11-20: "add a reminder for tomorrow doctor appointment at 1 o'clock" asked "What time should I remind you?" with day chips. PR #583 fixed that sentence (time reader, slot-matched chips, appointment said as a reminder); the follow-up PR adds a 100-sentence understanding set (`npm run eval -- --set understanding`), rules path 45 → 91/100 understood in one go, 48 → 10 needless questions. Note `docs/progress/2026-11-20-hometalk-understanding.md`. Open: the nine sentences in `evaluation/cases-understanding.ts` `STILL_WEAK`; a provider run of the set. |
 | 33 | P0 | 04-033 | HomeTalk knows the screen and offers the next step | Done | The owner, 2026-12-23: review all AI use, make it seamless and interconnected. "This" is the record that was open; suggestions from the household's own records; one-tap Undo and next step; dish ideas and the Calendar's look-ahead asked for in HomeTalk; Help hands over what it can't answer; day words in every language. `docs/progress/2026-12-23-connected-hometalk.md`. |
 | 34 | P0 | 04-034 | HomeTalk and HomeSend read real sentences right | Done | The owner agreed, 2026-12-24, to fix wrong readings before any new feature. A live-model run (523/544) and a fix for the cause of each failure: day spans, plan times, trips, a child's whole day, what to bring, which bills, names inside instructions, school lists. `docs/progress/2026-12-24-live-model-readings.md`. |
+| 35 | P0 | 04-035 | HomeTalk finds events months away, and keeps private ones private | Done | The owner, 2026-12-24: "Check and fix this issue". A trip found by its place, all-day events said as days, "And Paati?" answered honestly, and a private event given only to those who may see it. `docs/progress/2026-12-24-far-off-events-and-private-ones.md`. |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 
@@ -451,6 +452,16 @@ responsibilities .
 - Suggestions name only what is on record; a finished action offers Undo where it can be undone.
 - Dish ideas and the Calendar's look-ahead can be asked for in HomeTalk; Help hands over what it cannot answer.
 - Words in all eight languages; help updated.
+
+### Story 04-035 — HomeTalk finds events months away, and keeps private ones private
+**Epic:** Text Conversation
+**Priority:** P0
+**Goal:** A question about any event the person may see is answered from it, however far off, and no answer uses an event they may not see.
+
+**Acceptance criteria**
+- "When are we going to Goa?" finds the Goa trip and says its days.
+- A private event reaches only its owner, and a participants-only one those taking part; an Admin sees no more.
+- "And Paati?" after someone else's appointment says when none is on record.
 
 ### Story 04-034 — HomeTalk and HomeSend read real sentences right
 **Epic:** Text Conversation

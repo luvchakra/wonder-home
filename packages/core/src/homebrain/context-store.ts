@@ -104,6 +104,11 @@ export async function readStoredContext(admin: SupabaseClient, householdId: stri
   };
 }
 
+/** Whether every stored event says who may see it (since 2026-12-24). */
+export function saysWhoMaySeeEvents(items: readonly HouseholdContextItem[]): boolean {
+  return items.every((item) => item.entityType !== "event" || typeof item.attributes.visibility === "string");
+}
+
 /** Whether a stored context can be read as it is: no write since its build began, not too old, and built on the household's own day. */
 export function storeIsCurrent(stored: Pick<StoredContext, "staleSince" | "builtAt">, now: Date, timezone: string): boolean {
   if (stored.staleSince && stored.staleSince.getTime() >= stored.builtAt.getTime()) return false;
@@ -411,6 +416,8 @@ let afterResponse: Schedule | null = null;
 async function currentStoredContext(admin: SupabaseClient, scope: BuildScope): Promise<StoredContext | null> {
   const stored = await readStoredContext(admin, scope.householdId);
   if (stored === "unavailable") return null;
+  // A row from before events carried who may see them is rebuilt, never read: it cannot say which are private.
+  if (stored && !saysWhoMaySeeEvents(stored.items)) return runRebuild(scope.householdId, () => rebuildStoredContext(admin, scope));
   if (stored && storeIsCurrent(stored, scope.now, scope.timezone)) return stored;
   if (stored && afterResponse && storeIsOnlyAged(stored, scope.now, scope.timezone)) {
     try {
@@ -442,6 +449,19 @@ export function storedItemsForViewer(items: readonly HouseholdContextItem[], vie
 }
 
 /**
+ * A changed day of a repeating event names the event, so it is kept only where the viewer may see that event. The
+ * viewer's own client asks (RLS decides); when it cannot say, none are kept.
+ */
+export async function withoutHiddenOccurrences(supabase: SupabaseClient, items: HouseholdContextItem[]): Promise<HouseholdContextItem[]> {
+  const eventOf = (item: HouseholdContextItem) => (item.source.type === "event_exceptions" && typeof item.attributes.eventId === "string" ? item.attributes.eventId : null);
+  const ids = [...new Set(items.map(eventOf).filter((id): id is string => id !== null))];
+  if (ids.length === 0) return items;
+  const { data, error } = await supabase.from("family_events").select("id").in("id", ids);
+  const visible = new Set(error ? [] : ((data ?? []) as { id: string }[]).map((row) => row.id));
+  return items.filter((item) => item.source.type !== "event_exceptions" || visible.has(eventOf(item) ?? ""));
+}
+
+/**
  * `loadHouseholdContext` through the store: one row for the household's
  * records, live reads for the viewer's own, the same filters as before.
  * Null means "no store today" (no service role, no table yet), and the
@@ -465,7 +485,7 @@ export async function readContextThroughStore(supabase: SupabaseClient, scope: C
   const liveDomains = LIVE_DOMAINS.filter((domain) => domain !== "people" && (!wanted || wanted.has(domain)));
   const live = await gatherHouseholdContext(supabase, scope, { agenda: options.agenda, domains: liveDomains });
 
-  const fromStore = storedItemsForViewer(withFacts(stored.items, facts), live.scope.viewer, wanted);
+  const fromStore = await withoutHiddenOccurrences(supabase, storedItemsForViewer(withFacts(stored.items, facts), live.scope.viewer, wanted));
   const liveIds = new Set(live.items.map((item) => item.id));
   const merged = [...live.items, ...fromStore.filter((item) => !liveIds.has(item.id))];
   const fresh = applyFreshness(merged, scope.now);

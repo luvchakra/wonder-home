@@ -150,6 +150,15 @@ function founding(fact: GroundedFact, reading: { focus: ReadonlySet<string>; con
   return fact.domain === "insight" || fact.domain === "profile" || (fact.domain !== "conflict" && (reading.focus.has(fact.domain) || reading.connected.has(fact.domain)));
 }
 
+/**
+ * Whether a fact is about what the question asks, not merely connected to it. Beside another part of the home the
+ * calendar only says that the thing has a date: an appointment is health, whatever else is on the calendar.
+ */
+function onThePoint(fact: GroundedFact, reading: { focus: ReadonlySet<string> }): boolean {
+  if (fact.domain === "insight" || fact.domain === "conflict" || fact.reasons.includes("named in the question")) return true;
+  return reading.focus.has(fact.domain) && !(fact.domain === "calendar" && reading.focus.size > 1);
+}
+
 /** What the household's model makes of the question, sent as the answer will be: minimised, names as placeholders. */
 function readWithModel(turn: HomeBrainTurn, reader: QuestionReader): Promise<QuestionModelReading | null> {
   const pseudonyms = placeholdersFor(turn.people);
@@ -196,6 +205,7 @@ async function answerOnce(turn: HomeBrainTurn, read: { model: QuestionModelReadi
   const timings: NonNullable<HomeBrainAnswer["timings"]> = { retrieveMs: Math.round(performance.now() - groundingStarted), firstTokenAt: null };
   const validation = { attempts: 0, rejected: [] as ViolationKind[] };
   let factsSent = 0;
+  let saidUnknown = false;
 
   if (turn.compose) {
     const minimised = minimiseContext(gateCandidates(factsForModel(facts, reading)), { policy: { ...turn.policy, maxItems: Math.max(turn.policy.maxItems, turn.factBudget) }, people: turn.people });
@@ -293,6 +303,7 @@ async function answerOnce(turn: HomeBrainTurn, read: { model: QuestionModelReadi
       // may not see, wrote "**School fees** — nothing recorded" with links to
       // Bills: the question's own words, dressed as a record, pointing at a
       // screen she cannot open. A model's "unknown" is never shown as written.
+      saidUnknown = outcome.status === "accepted" && outcome.draft.mode === "unknown";
       if (outcome.status === "accepted" && !unfounded && outcome.draft.mode !== "unknown") {
         return {
           reading,
@@ -310,7 +321,11 @@ async function answerOnce(turn: HomeBrainTurn, read: { model: QuestionModelReadi
   }
 
   // No model, or none whose answer could be stood behind: the facts themselves.
-  const deterministic = composeFromFacts(facts, reading);
+  // Where the model found nothing and all there is only touches what was asked, "nothing on record" is the truth:
+  // "And Paati?" after Thatha's appointment was answered with her temple visit (live eval 2026-12-24, HT-66). A question
+  // about a day keeps what falls on it.
+  const besideThePoint = saidUnknown && reading.focus.size > 0 && reading.time === null && !answeringFacts(facts, reading).some((fact) => onThePoint(fact, reading));
+  const deterministic = besideThePoint ? null : composeFromFacts(facts, reading);
   if (deterministic) return { reading, questionRead, facts, factsSent, validation, timings, text: deterministic, mode: "answer", source: "deterministic" };
   if (reading.broad) return { reading, questionRead, facts, factsSent, validation, timings, text: null, mode: "answer", source: "none" };
   return { reading, questionRead, facts, factsSent, validation, timings, text: unknownAnswer(reading), mode: "unknown", source: "not_on_record" };
