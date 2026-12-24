@@ -69,6 +69,22 @@ export function extractMemory(
   };
 }
 
+/**
+ * What an approved "remember that …" keeps (2026-12-24). A statement that
+ * needed a yes is kept only once the yes is given, so it is read again here
+ * from the stored proposal: its own words, or the summary that was approved
+ * where the reading named no statement. A declined, lapsed or replaced
+ * proposal never gets here, so it leaves nothing behind.
+ */
+export function approvedMemory(
+  approved: { intent: HouseholdIntent; summary?: string | null },
+  context: { sessionId: string },
+): Memory | null {
+  const { intent } = approved;
+  const said = typeof intent.parameters.statement === "string" ? intent.parameters.statement : (approved.summary ?? "").replace(/^remember that\s+/i, "").trim();
+  return extractMemory(said ? { ...intent, parameters: { ...intent.parameters, statement: said } } : intent, context);
+}
+
 export type MemoryUpdate =
   | { kind: "create"; memory: Memory }
   | { kind: "supersede"; previous: Memory; memory: Memory }

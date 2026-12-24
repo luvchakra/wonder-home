@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { resolveFixtureIntent } from "./fixtures";
-import { attributeMemory, claimFor, extractMemory, isCorrection, isReviewable, parsePreference, reconcileMemory, reviewPlacementFor, type Memory } from "./memory";
+import { approvedMemory, attributeMemory, claimFor, extractMemory, isCorrection, isReviewable, parsePreference, reconcileMemory, reviewPlacementFor, type Memory } from "./memory";
 
 const intentFor = (utterance: string) =>
   resolveFixtureIntent(utterance, { actorMemberId: "m-1", channel: "text" });
@@ -201,3 +201,20 @@ describe("attributeMemory: a member already resolved", () => {
   });
 });
 
+
+describe("what an approved statement keeps (2026-12-24)", () => {
+  const said = { action: "set_preference" as const, actorMemberId: "asmi", target: { kind: "outcome" as const, reference: "pref.asmi.mushrooms" }, confidence: 1, channel: "text" as const, utterance: "Remember that Asmi doesn't like mushrooms" };
+
+  it("is the statement as it was said, once it has its yes", () => {
+    const memory = approvedMemory({ intent: { ...said, parameters: { statement: "Asmi doesn't like mushrooms" } } }, { sessionId: "s-1" });
+    expect(memory).toMatchObject({ key: "pref.asmi.mushroom", status: "confirmed", sourceId: "s-1", value: { subject: "Asmi", stance: "dislikes" } });
+  });
+
+  it("falls back to the summary that was approved", () => {
+    expect(approvedMemory({ intent: { ...said, parameters: {} }, summary: "Remember that dinner is at 8" }, { sessionId: "s-1" })?.value).toEqual({ statement: "dinner is at 8" });
+  });
+
+  it("is nothing for any other request", () => {
+    expect(approvedMemory({ intent: { ...said, action: "add_to_list", parameters: { item: "milk" } } }, { sessionId: "s-1" })).toBeNull();
+  });
+});

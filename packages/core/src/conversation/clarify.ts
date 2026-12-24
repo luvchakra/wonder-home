@@ -473,15 +473,30 @@ function answerGroundingQuestion(
     return { ...base, target: { kind: "member", reference: reference.toLowerCase() }, parameters: { ...rest, ...(choice?.entityId ? { memberId: choice.entityId } : {}) } };
   }
   if (awaiting === "day") {
+    // For a move, the day asked for is the one it moves to.
+    if (pending.action === "adjust_schedule") return { ...base, target: pending.target, parameters: { ...rest, to: answer } };
     return { ...base, target: pending.target, parameters: { ...rest, when: answer } };
   }
   // "What time?" answered: the time, with the day already said kept (2026-11-20).
   if (awaiting === "time") {
     return { ...base, target: pending.target, parameters: { ...rest, time: answer.replace(/^(?:at|around)\s+/i, "") } };
   }
+  // "What is it called there?" answered with its name: looked up again, never taken as found.
+  if (awaiting === "item" && pending.action === "adjust_schedule") {
+    return { ...base, target: { kind: "event", reference: answer.toLowerCase() }, parameters: { ...rest, what: answer } };
+  }
+  if (awaiting === "item" && pending.action === "assign_responsibility") {
+    return { ...base, target: pending.target, parameters: { ...rest, outcomeKey: answer } };
+  }
   // A choice between named candidates.
   const choice = chooseCandidate(answer, readFocus(candidates));
   if (!choice) return null;
+  if (pending.action === "assign_responsibility") {
+    return { ...base, target: pending.target, parameters: { ...rest, outcomeKey: choice.entityId ?? choice.label } };
+  }
+  if (pending.action === "adjust_schedule" && choice.entityId && choice.entityType !== "school_item") {
+    return { ...base, target: pending.target, parameters: { ...rest, title: choice.label, eventId: choice.entityId } };
+  }
   if (pending.action === "make_payment" || pending.action === "record_bill_payment" || pending.action === "set_bill_amount") {
     return { ...base, target: { kind: "bill", reference: choice.label }, parameters: { ...rest, billLabel: choice.label, ...(choice.entityId ? { billId: choice.entityId } : {}) } };
   }

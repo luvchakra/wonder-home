@@ -9,11 +9,15 @@ import { createFitnessGoal, FITNESS_ACTIVITY_LABEL, type FitnessActivityType, ty
 import { createIssue, listIssues, setIssueStatus } from "../health/issues";
 import { addFamilyEvent } from "../calendar/add-event";
 import { waitingWords, wasAdded, type AddedOnItsOwn, type WaitingInHomeSend } from "../homebrain/intake/auto-add";
-import { setEventCancelled } from "../family/event-detail";
+import { moveEvent, readEventTimes, setEventCancelled } from "../family/event-detail";
+import type { ConfigMember } from "../household/configuration";
+import { listDuties, saveResponsibility } from "../household/configuration-repository";
+import { whenWords } from "./calendar-move";
+import { handOver } from "./duty";
 import { createServiceRequest } from "../home/repository";
 import { attachIngredients, createMeal, removeMeal } from "../meals/repository";
 import { completeSchoolItem, updateSchoolItem } from "../school/repository";
-import { movedSchoolWhen } from "../school/times";
+import { movedSchoolWhen, schoolWhen } from "../school/times";
 import type { MealSlot } from "../meals/meals";
 import { createVital, type VitalType } from "../health/vitals";
 import { recordAvailabilityException } from "../household/helpers-repository";
@@ -108,9 +112,10 @@ export function canExecute(intent: HouseholdIntent): boolean {
       return typeof intent.parameters.schoolItemId === "string";
     case "raise_service_request":
       return typeof intent.parameters.assetName === "string";
-    // Moving something is done only where there is a real record to move:
-    // a school item, to one grounded day. A calendar move is not yet.
+    // Moving something is done only where there is a real record to move: a
+    // school item to one grounded day, or a calendar event to an exact time.
     case "adjust_schedule":
+      if (typeof intent.parameters.eventId === "string") return typeof intent.parameters.moveStartsAt === "string" && typeof intent.parameters.moveEndsAt === "string" && typeof intent.parameters.movedFromStartsAt === "string";
       return typeof intent.parameters.schoolItemId === "string" && (intent.parameters.toResolved as { precision?: string } | undefined)?.precision === "day";
     // A plan goes on the calendar only with a real time to put it at: a part
     // of a day ("Saturday evening"), or a whole day kept free. "Sometime this
@@ -121,6 +126,9 @@ export function canExecute(intent: HouseholdIntent): boolean {
       // A trip away for a weekend or named days is those whole days (2026-12-24); any other plan for a weekend still needs its day.
       return Boolean(window && (window.window || window.precision === "day" || (window.precision === "range" && intent.parameters.wholeSpan === true)));
     }
+    // One known responsibility, to one known person.
+    case "assign_responsibility":
+      return typeof intent.parameters.memberId === "string" && typeof intent.parameters.outcomeKey === "string" && typeof intent.parameters.dutyName === "string";
     case "record_absence":
       return intent.target.kind === "member" && Boolean(intent.target.reference);
     // Bills (11-010): a new one needs only its name; paying or pricing one needs the grounded bill.
@@ -365,9 +373,9 @@ export function notYetDoable(action: HouseholdIntent["action"]): string {
     case "order_items":
       return `Approved — and placing the order myself needs a shop connected, which is not live yet. The list is ready under ${linkTo("/groceries", "Groceries")} whenever you order.`;
     case "assign_responsibility":
-      return `Approved. Changing who owns an outcome is done under ${linkTo("/household/responsibilities", "Responsibilities")}, so it is exactly what you intend — I have not changed it on my own.`;
+      return `Approved. I could not tell which responsibility that is, so nothing has changed. You can change it under ${linkTo("/household/responsibilities", "Responsibilities")}.`;
     case "adjust_schedule":
-      return `Approved. Moving it on the family calendar is done under ${linkTo("/family", "Family")} for now — I have not moved anything myself.`;
+      return `Approved. I could not tell exactly what moves and to when, so nothing has moved. You can move it on ${linkTo("/calendar", "Calendar")}.`;
     case "plan_event":
       return `Approved. I have not put anything on the calendar myself yet — add it under ${linkTo("/family", "Family")} and I will keep an eye on it.`;
     default:
@@ -423,7 +431,9 @@ async function runIntent(intent: HouseholdIntent, context: ExecutionContext): Pr
       case "raise_service_request":
         return await raiseServiceRequest(intent, context);
       case "adjust_schedule":
-        return await moveSchoolItem(intent, context);
+        return typeof intent.parameters.eventId === "string" ? await moveCalendarEvent(intent, context) : await moveSchoolItem(intent, context);
+      case "assign_responsibility":
+        return await assignResponsibility(intent, context);
       case "file_with_homesend":
         return await fileWithHomeSend(intent, context);
       case "complete_homesend_item":
@@ -554,6 +564,42 @@ async function undoForCorrection(
       await setEventCancelled(context.supabase, { householdId: context.householdId, eventId: result.eventId, cancelled: true });
       return { ok: true, text: `Took **${String(result.title ?? "that plan")}** off the ${linkTo("/calendar", "calendar")}.` };
     }
+    case "adjust_schedule": {
+      const previous = result.previous as Record<string, unknown> | undefined;
+      const title = String(result.title ?? "it");
+      if (!previous) return { ok: false, reason: "I could not find where it was before, so I left it as it is." };
+      if (typeof result.eventId === "string") {
+        const back = { startsAt: String(previous.startsAt), endsAt: String(previous.endsAt), allDay: previous.allDay === true };
+        const moved = await moveEvent(context.supabase, { householdId: context.householdId, eventId: result.eventId, from: String(result.movedTo), to: back });
+        return moved
+          ? { ok: true, text: `Put **${title}** back to ${whenWords(new Date(back.startsAt), back.allDay, context.timezone)}.` }
+          : { ok: false, reason: `${title} was changed again since, so I left it as it is now.` };
+      }
+      if (typeof result.schoolItemId !== "string") return { ok: false, reason: "I could not find what I moved, so I left it as it is." };
+      await updateSchoolItem(context.supabase, context.householdId, result.schoolItemId, {
+        dueAt: typeof previous.dueAt === "string" ? previous.dueAt : null,
+        dueTimeKnown: previous.dueTimeKnown !== false,
+        endsAt: typeof previous.endsAt === "string" ? previous.endsAt : null,
+      });
+      return { ok: true, text: `Put **${title}** back to the day it had.` };
+    }
+    case "assign_responsibility": {
+      if (result.alreadyTracked === true) return { ok: true, text: "" };
+      const previous = result.previous as { primaryMemberId?: unknown; backupMemberId?: unknown } | undefined;
+      const duty = previous ? (await listDuties(context.supabase, context.householdId)).find((entry) => entry.outcomeKey === result.outcomeKey) : undefined;
+      if (!previous || !duty) return { ok: false, reason: "I could not find who looked after it before, so I left it as it is." };
+      if (duty.primaryMemberId !== result.memberId) return { ok: false, reason: `Somebody has changed who looks after ${duty.name} since, so I left it as it is now.` };
+      const primaryMemberId = typeof previous.primaryMemberId === "string" ? previous.primaryMemberId : null;
+      const { name: dutyName, ...row } = duty;
+      await saveResponsibility(context.supabase, {
+        householdId: context.householdId,
+        actorMemberId: context.actorMemberId,
+        members: configMembers(context),
+        responsibility: { ...row, primaryMemberId, backupMemberId: typeof previous.backupMemberId === "string" ? previous.backupMemberId : null },
+      });
+      const who = primaryMemberId ? context.members.find((member) => member.id === primaryMemberId)?.displayName : null;
+      return { ok: true, text: who ? `**${who}** looks after **${dutyName}** again.` : `Nobody is down for **${dutyName}** again, as before.` };
+    }
     case "plan_meal": {
       if (typeof result.mealId !== "string") return { ok: false, reason: "I could not find the meal I planned, so I left it as it was." };
       await removeMeal(context.supabase, { householdId: context.householdId, mealId: result.mealId });
@@ -643,13 +689,72 @@ async function moveSchoolItem(intent: HouseholdIntent, context: ExecutionContext
   const dueAt = typeof intent.parameters.dueAt === "string" ? new Date(intent.parameters.dueAt) : null;
   const endsAt = typeof intent.parameters.endsAt === "string" ? new Date(intent.parameters.endsAt) : null;
   const previous = { dueAt: dueAt && !Number.isNaN(dueAt.getTime()) ? dueAt : null, dueTimeKnown: intent.parameters.dueTimeKnown !== false, endsAt };
-  await updateSchoolItem(context.supabase, context.householdId, id, movedSchoolWhen(previous, day.date, context.timezone));
+  const time = typeof intent.parameters.toTime === "string" ? intent.parameters.toTime : null;
+  await updateSchoolItem(context.supabase, context.householdId, id, time ? schoolWhen({ date: day.date, time, timezone: context.timezone }) : movedSchoolWhen(previous, day.date, context.timezone));
   const whose = typeof intent.parameters.childName === "string" ? `${intent.parameters.childName}'s ` : "";
   return {
     ok: true,
     text: `Moved ${whose}**${String(intent.parameters.title ?? "that")}** to ${(day.label ?? day.date).replace(/^on /, "")}. See ${linkTo("/school", "Kids & School")}.`,
-    result: { schoolItemId: id, dueOn: day.date },
+    result: {
+      schoolItemId: id,
+      title: intent.parameters.title ?? null,
+      dueOn: day.date,
+      previous: { dueAt: previous.dueAt?.toISOString() ?? null, dueTimeKnown: previous.dueTimeKnown, endsAt: previous.endsAt?.toISOString() ?? null },
+    },
   };
+}
+
+/**
+ * "Move karate to Friday at 5" — the event's own times change and nothing else
+ * about it, exactly as they were shown and agreed to. One that was moved or
+ * cancelled since is left alone and said so.
+ */
+async function moveCalendarEvent(intent: HouseholdIntent, context: ExecutionContext): Promise<ExecutionResult> {
+  const eventId = String(intent.parameters.eventId);
+  const now = await readEventTimes(context.supabase, { householdId: context.householdId, eventId });
+  if (!now) return { ok: false, reason: "It is no longer on the calendar, so there was nothing to move." };
+  if (now.cancelled) return { ok: false, reason: `${now.title} has been cancelled, so I left it as it was.` };
+  const corrects = readCorrects(intent.parameters.corrects);
+  // A correction of a move put the event back a moment ago, so it starts where that move found it.
+  const from = corrects?.result.eventId === eventId ? now.startsAt : String(intent.parameters.movedFromStartsAt);
+  const to = { startsAt: String(intent.parameters.moveStartsAt), endsAt: String(intent.parameters.moveEndsAt), allDay: intent.parameters.moveAllDay === true };
+  if (!(await moveEvent(context.supabase, { householdId: context.householdId, eventId, from, to }))) {
+    return { ok: false, reason: `${now.title} was changed after I asked, so I left it as it is now. Ask me again to move it from there.` };
+  }
+  return {
+    ok: true,
+    text: `Moved **${now.title}** to ${whenWords(new Date(to.startsAt), to.allDay, context.timezone)}. See ${linkTo("/calendar", "Calendar")}.`,
+    result: { eventId, title: now.title, movedTo: to.startsAt, previous: { startsAt: now.startsAt, endsAt: now.endsAt, allDay: now.allDay } },
+  };
+}
+
+/**
+ * "Make Upasana responsible for groceries" — the same row the Responsibilities
+ * screen saves, with its checks and its audit entry. Only who looks after it
+ * changes; when the backup takes over, the two swap.
+ */
+async function assignResponsibility(intent: HouseholdIntent, context: ExecutionContext): Promise<ExecutionResult> {
+  const memberId = String(intent.parameters.memberId);
+  const name = String(intent.parameters.memberName ?? "They");
+  const duty = (await listDuties(context.supabase, context.householdId)).find((entry) => entry.outcomeKey === intent.parameters.outcomeKey);
+  if (!duty) return { ok: false, reason: `I could not find ${String(intent.parameters.dutyName)} under Responsibilities any more, so nothing changed.` };
+  if (duty.primaryMemberId === memberId) return { ok: true, text: `**${name}** already looks after **${duty.name}**, so nothing changed.`, result: { alreadyTracked: true, outcomeKey: duty.outcomeKey } };
+  // A correction has just put the earlier change back, so only a first ask is held to the owner it was shown with.
+  if (!readCorrects(intent.parameters.corrects) && duty.primaryMemberId !== (intent.parameters.ownerMemberId ?? null)) {
+    return { ok: false, reason: `Somebody changed who looks after ${duty.name} after I asked, so I left it as it is now.` };
+  }
+  const next = handOver(duty, memberId);
+  await saveResponsibility(context.supabase, { householdId: context.householdId, actorMemberId: context.actorMemberId, members: configMembers(context), responsibility: next });
+  const backup = next.backupMemberId !== duty.backupMemberId && next.backupMemberId ? context.members.find((member) => member.id === next.backupMemberId)?.displayName : null;
+  return {
+    ok: true,
+    text: `**${name}** now looks after **${duty.name}**${backup ? `, with ${backup} as backup` : ""}. See ${linkTo("/household/responsibilities", "Responsibilities")}.`,
+    result: { outcomeKey: duty.outcomeKey, dutyName: duty.name, memberId, memberName: name, previous: { primaryMemberId: duty.primaryMemberId, backupMemberId: duty.backupMemberId } },
+  };
+}
+
+function configMembers(context: ExecutionContext): ConfigMember[] {
+  return context.members.map((member) => ({ id: member.id, displayName: member.displayName, memberType: member.memberType ?? "adult" }));
 }
 
 /**
@@ -701,11 +806,15 @@ async function putOnCalendar(intent: HouseholdIntent, context: ExecutionContext)
   // Through HomeEvents' one door: already on the calendar that day, under this
   // or another name — a family event or a school entry — is said back, never
   // added a second time.
+  const guests = guestsOf(intent, context);
   const added = await addFamilyEvent(
     context.supabase,
     {
       householdId: context.householdId,
       title,
+      // Who is coming is written on the plan. Nobody is asked or messaged: that is the invitation link on its page.
+      ...(guests.memberIds.length > 0 ? { participantMemberIds: guests.memberIds } : {}),
+      ...(guests.outside.length > 0 ? { notes: `Guests: ${joinWords(guests.outside)}` } : {}),
       kind: /family|together/i.test(what) ? "family_time" : "outing",
       startsAt: zonedTimeToUtcIso(resolved.date, from.hour, from.minute, context.timezone),
       endsAt: zonedTimeToUtcIso(lastDay, to.hour, to.minute, context.timezone),
@@ -728,7 +837,7 @@ async function putOnCalendar(intent: HouseholdIntent, context: ExecutionContext)
   if (allDay) {
     return {
       ok: true,
-      text: `Put **${what}** on the family calendar ${onDay(label)}, all day. Add a time on ${linkTo("/calendar", "Calendar")} if it has one.`,
+      text: `Put **${what}**${guests.words} on the family calendar ${onDay(label)}, all day. Add a time on ${linkTo("/calendar", "Calendar")} if it has one.${guests.told(id)}`,
       result: { eventId: id, title, protected: false, allDay: true },
     };
   }
@@ -736,8 +845,27 @@ async function putOnCalendar(intent: HouseholdIntent, context: ExecutionContext)
     ok: true,
     text: protectedTime
       ? `${label.charAt(0).toUpperCase()}${label.slice(1)}, ${hours}, is now kept free for **${what}** on the family calendar. See ${linkTo("/family", "Family")}.`
-      : `Put **${what}** on the family calendar ${onDay(label)}, ${hours}. See ${linkTo("/family", "Family")}.`,
+      : `Put **${what}**${guests.words} on the family calendar ${onDay(label)}, ${hours}. See ${linkTo("/family", "Family")}.${guests.told(id)}`,
     result: { eventId: id, title, protected: protectedTime },
+  };
+}
+
+/** The people a plan named: the household's own go on it as people, anyone else is written in its notes. */
+function guestsOf(intent: HouseholdIntent, context: ExecutionContext): { memberIds: string[]; outside: string[]; words: string; told: (eventId: string) => string } {
+  const named = Array.isArray(intent.parameters.guests) ? intent.parameters.guests.filter((name): name is string => typeof name === "string" && name.trim().length > 0).map((name) => name.trim()).slice(0, 20) : [];
+  const people = named.length > 0 ? personItems(context.members, { householdId: context.householdId, now: context.now ?? new Date() }) : [];
+  const memberIds: string[] = [];
+  const outside: string[] = [];
+  for (const name of named) {
+    const member = resolvePerson(name, people, { viewerMemberId: context.actorMemberId, consequential: true }).selected;
+    if (member) memberIds.push(member.memberId);
+    else outside.push(name);
+  }
+  return {
+    memberIds: [...new Set(memberIds)],
+    outside,
+    words: named.length > 0 ? ` with ${joinWords(named)}` : "",
+    told: (eventId) => (outside.length > 0 ? ` ${joinWords(outside)} ${outside.length === 1 && !/s$/i.test(outside[0]!) ? "is" : "are"} noted on it, and nobody has been invited: you can make an invitation link on ${linkTo(`/calendar/events/${eventId}`, "its page")}.` : ""),
   };
 }
 

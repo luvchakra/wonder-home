@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CONFIRM_TRANSCRIPT_BELOW, converse, pendingFrom, replyFor, type TurnInput } from "./engine";
+import { canExecute } from "./executor";
 import { groundIntent } from "./grounding";
 import { NO_REFERENCES } from "./references";
 
@@ -93,12 +94,28 @@ describe("one turn of conversation", () => {
   });
 
   it("remembers a stated preference as confirmed, for an Admin to remove later (the owner, 2026-10-19)", async () => {
-    const result = await converse(turn({ utterance: "We prefer dinner at 8." }));
+    const result = await converse(turn({ utterance: "We prefer dinner at 8.", executable: canExecute }));
 
     expect(result.kind).toBe("reply");
     if (result.kind !== "reply") return;
     expect(result.memory?.status).toBe("confirmed");
     expect(result.memory?.sourceType).toBe("conversation");
+  });
+
+  it("keeps nothing a child or a helper says about the family until a grown-up has said yes (2026-12-24)", async () => {
+    for (const memberType of ["child", "helper"] as const) {
+      const result = await converse(turn({ utterance: "We prefer dinner at 8.", executable: canExecute, actor: { memberId: memberType, roles: [memberType], memberType } }));
+      expect(result.kind).toBe("reply");
+      if (result.kind !== "reply") return;
+      expect(result.proposal.kind).toBe("needs_approval");
+      expect(result.memory).toBeNull();
+    }
+  });
+
+  it("keeps nothing of a grown-up's either while the household asks first", async () => {
+    const result = await converse(turn({ utterance: "We prefer dinner at 8.", executable: canExecute, confirmRequestedChanges: true }));
+    expect(result.kind === "reply" && result.proposal.kind).toBe("needs_approval");
+    expect(result.kind === "reply" && result.memory).toBeNull();
   });
 
   it("refuses in plain words when the plan does not cover it", async () => {

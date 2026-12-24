@@ -11,14 +11,14 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**479 of 530 stories done — 90.4%**
+**480 of 532 stories done — 90.2%**
 
 | Status | Stories |
 |---|---:|
-| Done | 479 |
+| Done | 480 |
 | In Progress | 16 |
 | Blocked | 1 |
-| Not Started | 30 |
+| Not Started | 31 |
 | Deferred | 4 |
 
 ## By module
@@ -29,7 +29,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 01 Identity & Family Accounts | `█████████░` | 14 | 15 | 1 in progress |
 | 02 Household Configuration & Playbook | `█████████░` | 10 | 11 | 1 not started |
 | 03 Outcome & Routine Engine | `██████████` | 8 | 8 | — |
-| 04 Conversation, Voice & Text | `█████████░` | 33 | 35 | 1 in progress, 1 not started |
+| 04 Conversation, Voice & Text | `█████████░` | 34 | 36 | 1 in progress, 1 not started |
 | 05 Household Certification & Understanding | `██████████` | 12 | 12 | — |
 | 06 Actionable Notification Engine | `██████████` | 8 | 8 | — |
 | 07 Househelper & Home Operations | `██████████` | 10 | 10 | — |
@@ -51,7 +51,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 23 Smart Notifications | `██████████` | 15 | 15 | — |
 | 24 HomePlaces | `██████████` | 15 | 15 | — |
 | 25 HomeFood | `████████░░` | 44 | 55 | 11 not started |
-| 26 HomeEvents | `████████░░` | 20 | 25 | 2 in progress, 3 not started |
+| 26 HomeEvents | `███████░░░` | 20 | 26 | 2 in progress, 4 not started |
 | 27 Notification Channels and Events | `█████████░` | 25 | 26 | 1 blocked |
 
 ## What is left
@@ -108,6 +108,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `26-005` Calendar notices over WhatsApp | 26 HomeEvents | P2 | Not Started |
 | `26-006` Google and Outlook calendars (phase 2 of calendar subscriptions: account sign-in / OAuth) | 26 HomeEvents | P2 | Not Started |
 | `26-022` Subscribe to any calendar by its share link (ICS/webcal) | 26 HomeEvents | P1 | In Progress |
+| `26-028` Move a repeating event from HomeTalk | 26 HomeEvents | P1 | Not Started |
 | `27-011` WhatsApp goes live | 27 Notification Channels and Events | P1 | Blocked |
 
 ## Every story
@@ -192,7 +193,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 04 — Conversation, Voice & Text
 
-33 of 35 done `█████████░`
+34 of 36 done `█████████░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -231,6 +232,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `04-033` HomeTalk knows the screen and offers the next step | P0 | Done | The owner, 2026-12-23: review all AI use, make it seamless and interconnected. "This" is the record that was open; suggestions from the household's own records; one-tap Undo and next step; dish ideas and the Calendar's look-ahead asked for in HomeTalk; Help hands over what it can't answer; day words in every language. `docs/progress/2026-12-23-connected-hometalk.md`. |
 | `04-034` HomeTalk and HomeSend read real sentences right | P0 | Done | The owner agreed, 2026-12-24, to fix wrong readings before any new feature. A live-model run (523/544) and a fix for the cause of each failure: day spans, plan times, trips, a child's whole day, what to bring, which bills, names inside instructions, school lists. `docs/progress/2026-12-24-live-model-readings.md`. |
 | `04-035` HomeTalk finds events months away, and keeps private ones private | P0 | Done | The owner, 2026-12-24: "Check and fix this issue". A trip found by its place, all-day events said as days, "And Paati?" answered honestly, and a private event given only to those who may see it. `docs/progress/2026-12-24-far-off-events-and-private-ones.md`. |
+| `04-036` HomeTalk keeps nothing before the yes, moves events, hands over responsibilities and keeps guests | P0 | Done | From the 2026-12-24 review of gaps. What a child or helper says about the family is kept only once a grown-up approves, and a decline leaves nothing. Moving a calendar event and changing who is responsible now really happen, with undo. Guests named in a plan stay on it, nobody invited. `docs/progress/2026-12-24-hometalk-approval-moves-guests.md`. |
 
 ### 05 — Household Certification & Understanding
 
@@ -775,7 +777,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 26 — HomeEvents
 
-20 of 25 done `████████░░`
+20 of 26 done `███████░░░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -804,6 +806,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `26-025` Your own reminders on the Calendar, private to you | P1 | Done | The owner, 2026-11-22, with 26-024: a plain reminder ("remind me to call mum at 6") stays a reminder and shows on its day in the Calendar to the person who set it only, as a reminder row they can remove. Design inventory already lists reminders as a calendar source, "Recipient only" (`design/FAMILY-CALENDAR-PHASE0.md` §1.2). Done 2026-11-22: a `reminder` calendar source (`calendar/projection.ts` `reminderEntries`) read in `calendarRange`'s one wave through the member's own session (RLS `notifications_select_own`, recipient named too, range-bounded, `.limit(200)`, `notifications_recipient_open_idx`), on the screen's and HomeTalk span's reads only (a moment never clashes). Only the viewer's own rows, statuses generated/delivered/seen (a done, dismissed or undone reminder leaves, as it leaves Notifications); one tied to a recorded entry (`decision_factors.about`, 26-024) is skipped, the entry already shows. Row: bell tile, "Reminder · Just you", at its time, opens Notifications; Remove (bin, `removeCalendarReminderAction`) dismisses it through `dismissNotification` after checking id, household, recipient and kind. HomeBrain parity: `CALENDAR_SOURCE_RECORDS.reminder = ["notifications"]`; the context read adds the asker's own reminders due ahead (up to 10) and says each with its day and time. HomeTalk "what's on" says "(your reminder)" with its time. Help (Calendar, 8 languages). |
 | `26-026` Voice and typed answers never hide a birthday | P0 | Done | The owner's voice conversation, 2026-11-22 (Gemini Live): "which family member's birthday is coming up?" and "for the next month?" were both answered "none" while Asmi's (9 Dec) and Kunal's (11 Dec) birthdays were on the calendar. Causes: the Gemini tool `get_upcoming_events` dropped the topic ("What is happening this week?"); "this week" said on a Sunday was that Sunday only; December was cut at a dozen entries (through 7 Dec). Fixed: the tool carries `about` (birthdays, holidays) and keeps it on follow-ups; "this week" on a Sunday is the week ahead (`conversation/temporal.ts`); a long month's answer always lists its birthdays and holidays under "Also in …", and a question naming birthdays or holidays answers only that kind (`calendar/answer.ts` `calendarKindIn`, `isBirthday` — never a public holiday called a birthday); Hinglish "aane wala", "agle", "janamdin". Gemini is told never to claim absence unless the tool said so. Eval HT-197–HT-202. One reader serves typed, WhatsApp and voice (`hometalk-turn.ts`). |
 | `26-027` Repeating events and yearly birthdays show wherever events are listed | P0 | Done | Gaps review, 2026-12-24 (PR #688). Home, Family, a child's Home and Today read only a repeating event's first date, and a birthday only in the year its row holds; `listEvents` with `exams` now gives each date in the window, less those called off and with those moved (`family/repository.ts` `repeatingEvents`). An all-day family moment says "All day", never "12:00 am – 12:00 am" |
+| `26-028` Move a repeating event from HomeTalk | P1 | Not Started | Follow-up of 04-036 (2026-12-24): HomeTalk moves one-off events; for a repeating one it says so and points to the event page. Needs a choice between this one day and every day. |
 
 ### 27 — Notification Channels and Events
 

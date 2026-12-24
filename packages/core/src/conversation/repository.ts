@@ -372,10 +372,10 @@ export async function pendingClarification(
 export async function loadAction(
   admin: SupabaseClient,
   input: { householdId: string; actionId: string },
-): Promise<{ id: string; actionType: string; outcomeKey: string | null; parameters: Record<string, unknown>; status: ConversationAction["status"]; preview: ActionPreview | null } | null> {
+): Promise<{ id: string; actionType: string; outcomeKey: string | null; parameters: Record<string, unknown>; status: ConversationAction["status"]; preview: ActionPreview | null; sessionId: string | null } | null> {
   const { data } = await admin
     .from("conversation_actions")
-    .select("id, action_type, outcome_key, payload, approval_status")
+    .select("id, session_id, action_type, outcome_key, payload, approval_status")
     .eq("id", input.actionId)
     .eq("household_id", input.householdId)
     .maybeSingle();
@@ -389,6 +389,7 @@ export async function loadAction(
     parameters: ((payload.parameters as Record<string, unknown> | undefined) ?? {}),
     status: data.approval_status as ConversationAction["status"],
     preview: (payload.preview as ActionPreview | null | undefined) ?? null,
+    sessionId: (data.session_id as string | null) ?? null,
   };
 }
 

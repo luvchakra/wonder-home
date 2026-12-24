@@ -4,6 +4,7 @@ import type { Consumable } from "../commerce/consumables";
 import type { GroceryItem } from "../commerce/inventory";
 import { unitInfo } from "../commerce/units";
 import { buildContextItems, type ContextRecords } from "../context/builders";
+import { humanKey } from "../context/format";
 import { applyFreshness } from "../context/freshness";
 import { filterForViewer } from "../context/privacy";
 import type { ContextScope, ContextViewer, HouseholdContextItem } from "../context/types";
@@ -506,6 +507,15 @@ export function groundingEnvFor(household: GoldenHousehold, memberId: string, re
       (household.records.schoolItems ?? [])
         .filter((item) => item.status === "pending")
         .map((item) => ({ id: item.id, title: item.title, childMemberId: item.childMemberId, dueAt: item.dueAt ? item.dueAt.toISOString() : null, status: item.status, dueTimeKnown: item.dueTimeKnown, endsAt: item.endsAt ? item.endsAt.toISOString() : null })),
+    // As `listMovableEvents` reads them: what this person may see, through the same rule as the calendar.
+    events: async () =>
+      [
+        ...(household.records.events ?? []).map((event) => ({ event, participants: event.participants.map((participant) => participant.memberId), visibility: "household" as string, allDay: false, repeats: false })),
+        ...(household.calendar ?? []).map((event) => ({ event, participants: event.participantMemberIds, visibility: event.visibility as string, allDay: event.allDay, repeats: event.recurrence !== null })),
+      ]
+        .filter(({ event, participants, visibility }) => event.status !== "cancelled" && (visibility === "household" || event.ownerMemberId === memberId || (visibility === "participants" && participants.includes(memberId))))
+        .map(({ event, participants, allDay, repeats }) => ({ id: event.id, title: event.title, startsAt: event.startsAt.toISOString(), endsAt: event.endsAt.toISOString(), allDay, ownerMemberId: event.ownerMemberId, participantMemberIds: participants, repeats, imported: false, healthAppointment: false })),
+    duties: async () => (household.records.responsibilities ?? []).map((row) => ({ ...row, name: humanKey(row.outcomeKey) })),
     assets: async () => (household.records.assets ?? []).filter((a) => a.status === "active").map((a) => ({ id: a.id, name: a.name })),
     bills: async () => (household.records.obligations ?? []).filter((bill) => bill.status !== "paid" && bill.status !== "cancelled").map((bill) => ({ id: bill.id, name: bill.name, billType: bill.billType ?? null })),
     groceries: async () => (household.records.consumables ?? []).map((item) => groceryOf(item, household.shoppingList)),

@@ -103,7 +103,8 @@ export function validateResponsibility(
   return { ok: problems.length === 0, problems };
 }
 
-function isAdultOnly(outcomeKey: string): boolean {
+/** Money, security and running the household: never a child's to carry. */
+export function isAdultOnly(outcomeKey: string): boolean {
   return ADULT_ONLY_PREFIXES.some((prefix) => outcomeKey.startsWith(prefix));
 }
 
