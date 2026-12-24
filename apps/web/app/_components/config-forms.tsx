@@ -58,7 +58,6 @@ export type ConfigFormLabels = {
   dependsOnHint: string;
   savePlaybook: string;
   nextVersion: string;
-  governs: string;
   /** Policy categories by their stored value. */
   categories: Record<string, string>;
   policyNamePlaceholder: string;
@@ -67,12 +66,6 @@ export type ConfigFormLabels = {
   note: string;
   notePlaceholder: string;
   narrow: string;
-  appliesTo: string;
-  everyone: string;
-  adults: string;
-  children: string;
-  helpers: string;
-  appliesToHint: string;
   saveNewVersion: string;
   savePolicy: string;
   teach: string;
@@ -83,9 +76,6 @@ export type ConfigFormLabels = {
   saved: string;
   yesDoThat: string;
 };
-
-/** The policy categories the form offers, in order, by their stored value. */
-const POLICY_CATEGORIES = ["spending", "privacy", "family_time", "notifications", "ai_autonomy", "safety"] as const;
 
 function Submit({ label, pendingLabel }: { label: string; pendingLabel: string }) {
   const { pending } = useFormStatus();
@@ -298,9 +288,9 @@ export function PlaybookForm({
 export type PolicyInitial = {
   category: string;
   name: string;
-  limitMinor: number | null;
+  /** Decimal, in the household's currency (rule 22). */
+  limit: number | null;
   note: string | null;
-  conditionMemberType: string | null;
   conditionStartHour: number | null;
   conditionEndHour: number | null;
 };
@@ -318,7 +308,7 @@ export function PolicyForm({
   initial?: PolicyInitial;
 }) {
   const [state, formAction] = useActionState(action, {});
-  const hasCondition = Boolean(initial && (initial.conditionMemberType || initial.conditionStartHour !== null));
+  const hasCondition = Boolean(initial && initial.conditionStartHour !== null);
 
   return (
     <form action={formAction} className="space-y-3">
@@ -326,7 +316,6 @@ export function PolicyForm({
       <input type="hidden" name="householdId" value={householdId} />
       {initial ? (
         <>
-          <input type="hidden" name="category" value={initial.category} />
           <input type="hidden" name="name" value={initial.name} />
           <div className="space-y-1">
             <p className="text-xs font-medium tracking-wide text-[var(--wh-foreground-subtle)] uppercase">{labels.categories[initial.category] ?? initial.category.replace(/_/g, " ")}</p>
@@ -336,41 +325,26 @@ export function PolicyForm({
         </>
       ) : (
         <>
-          <Select
-            label={labels.governs}
-            name="category"
-            defaultValue="spending"
-            options={POLICY_CATEGORIES.map((category) => ({ value: category, label: labels.categories[category] ?? category }))}
-          />
           <Field label={labels.name} name="name" required maxLength={120} placeholder={labels.policyNamePlaceholder} />
         </>
       )}
       <Field
         label={labels.limit}
-        name="limitMinor"
+        name="limit"
         type="number"
+        inputMode="decimal"
+        step="0.01"
         min={0}
-        placeholder="200000"
+        required
+        placeholder="2000"
         hint={labels.limitHint}
-        defaultValue={initial?.limitMinor ?? undefined}
+        defaultValue={initial?.limit ?? undefined}
       />
       <Field label={labels.note} name="note" maxLength={300} placeholder={labels.notePlaceholder} defaultValue={initial?.note ?? undefined} />
 
       <details open={hasCondition} className="space-y-3 rounded-[var(--wh-radius-sm)] bg-[var(--wh-surface-muted)] p-4">
         <summary className="cursor-pointer text-sm font-medium">{labels.narrow}</summary>
         <div className="mt-3 space-y-3">
-          <Select
-            label={labels.appliesTo}
-            name="conditionMemberType"
-            defaultValue={initial?.conditionMemberType ?? ""}
-            options={[
-              { value: "", label: labels.everyone },
-              { value: "adult", label: labels.adults },
-              { value: "child", label: labels.children },
-              { value: "helper", label: labels.helpers },
-            ]}
-            hint={labels.appliesToHint}
-          />
           <div className="grid grid-cols-2 gap-3">
             <Field label={labels.fromHour} name="conditionStartHour" type="number" min={0} max={23} placeholder="21" defaultValue={initial?.conditionStartHour ?? undefined} />
             <Field label={labels.toHour} name="conditionEndHour" type="number" min={0} max={23} placeholder="7" defaultValue={initial?.conditionEndHour ?? undefined} />

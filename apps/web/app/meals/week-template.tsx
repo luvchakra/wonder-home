@@ -4,6 +4,7 @@ import { CalendarDays, Pencil, Plus, Shuffle, Sparkles, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import type { AllergyRule } from "@wonderhome/core/meals/allergy";
 import type { Diet } from "@wonderhome/core/meals/diet";
 import type { MealSlot } from "@wonderhome/core/meals/meals";
 import type { PickerDish } from "@wonderhome/core/meals/recipe-picker";
@@ -24,6 +25,7 @@ import {
   removeTemplateOptionAction,
   updateTemplateOptionAction,
 } from "../(auth)/meal-template-actions";
+import type { AllergyLabels } from "../_components/allergy-check";
 import { RecipePicker, type RecipePickerLabels } from "../_components/recipe-picker";
 
 /**
@@ -70,7 +72,7 @@ const EVERYDAY: readonly MealSlot[] = ["breakfast", "lunch", "dinner"];
 const fill = (template: string, values: Record<string, string | number>) =>
   template.replace(/\{(\w+)\}/g, (whole, key: string) => (key in values ? String(values[key]) : whole));
 
-type Picker = { dishes: PickerDish[]; familyDiet: Diet | null; people: { name: string; diet: Diet }[]; pickerLabels: RecipePickerLabels };
+type Picker = { dishes: PickerDish[]; familyDiet: Diet | null; people: { name: string; diet: Diet }[]; allergies: AllergyRule[]; allergyLabels: AllergyLabels; pickerLabels: RecipePickerLabels };
 
 export function WeekTemplateEditor({
   householdId,
@@ -270,7 +272,7 @@ function OptionSheet({
     <Sheet open onOpenChange={(open) => (open ? null : onClose())} title={option ? labels.editTitle : labels.addTitle} description={labels.addLede}>
       <div className="space-y-3">
         {said ? <Alert tone={said.tone === "info" ? "info" : undefined}>{said.text}</Alert> : null}
-        <RecipePicker dishes={picker.dishes} value={dish} onChange={setDish} familyDiet={picker.familyDiet} people={picker.people} labels={picker.pickerLabels} />
+        <RecipePicker dishes={picker.dishes} value={dish} onChange={setDish} familyDiet={picker.familyDiet} people={picker.people} allergies={picker.allergies} allergyLabels={picker.allergyLabels} labels={picker.pickerLabels} />
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <label htmlFor="template-days" className="block text-sm font-medium">

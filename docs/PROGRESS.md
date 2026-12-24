@@ -11,14 +11,14 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**474 of 522 stories done — 90.8%**
+**478 of 528 stories done — 90.5%**
 
 | Status | Stories |
 |---|---:|
-| Done | 474 |
+| Done | 478 |
 | In Progress | 15 |
 | Blocked | 1 |
-| Not Started | 28 |
+| Not Started | 30 |
 | Deferred | 4 |
 
 ## By module
@@ -27,7 +27,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 |---|---|---:|---:|---|
 | 00 Project Bootstrap & Architecture | `██████████` | 16 | 16 | — |
 | 01 Identity & Family Accounts | `█████████░` | 14 | 15 | 1 in progress |
-| 02 Household Configuration & Playbook | `██████████` | 9 | 9 | — |
+| 02 Household Configuration & Playbook | `█████████░` | 10 | 11 | 1 not started |
 | 03 Outcome & Routine Engine | `██████████` | 8 | 8 | — |
 | 04 Conversation, Voice & Text | `█████████░` | 33 | 35 | 1 in progress, 1 not started |
 | 05 Household Certification & Understanding | `██████████` | 12 | 12 | — |
@@ -46,19 +46,20 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 18 API & Developer Platform | `██████████` | 8 | 8 | — |
 | 19 Testing, Observability & Production | `██████████` | 8 | 8 | — |
 | 20 Subscriptions, Entitlements & Usage | `██████████` | 11 | 11 | — |
-| 21 Health and Fitness | `█████████░` | 11 | 12 | 1 not started |
+| 21 Health and Fitness | `█████████░` | 12 | 13 | 1 not started |
 | 22 Internationalization and Localization | `████████░░` | 7 | 8 | 1 deferred |
 | 23 Smart Notifications | `██████████` | 14 | 14 | — |
 | 24 HomePlaces | `██████████` | 15 | 15 | — |
-| 25 HomeFood | `████████░░` | 43 | 53 | 10 not started |
+| 25 HomeFood | `████████░░` | 44 | 55 | 11 not started |
 | 26 HomeEvents | `████████░░` | 20 | 25 | 2 in progress, 3 not started |
-| 27 Notification Channels and Events | `█████████░` | 24 | 25 | 1 blocked |
+| 27 Notification Channels and Events | `█████████░` | 25 | 26 | 1 blocked |
 
 ## What is left
 
 | Story | Module | Priority | Status |
 |---|---|---|---|
 | `01-015` A member's contact email and phone | 01 Identity & Family Accounts | P1 | In Progress |
+| `02-011` Playbook fields that change nothing | 02 Household Configuration & Playbook | P2 | Not Started |
 | `04-017` Voice evaluation, metrics and release gates | 04 Conversation, Voice & Text | P0 | In Progress |
 | `04-025` Leaving the app floats Gemini's voice on a real phone | 04 Conversation, Voice & Text | P1 | Not Started |
 | `08-016` A child's timetable and exams in their details in Family, and the day's lessons in Calendar's day view | 08 Kids & School Intelligence | P2 | Not Started |
@@ -100,6 +101,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `25-049` HomeTalk's meal context and the agenda reason read live To Buy state, in the reader's language | 25 HomeFood | P2 | Not Started |
 | `25-053` Instamart: an optional delivery-partner tip | 25 HomeFood | P2 | Not Started |
 | `25-054` Follow an Instamart cart finished in the Swiggy app | 25 HomeFood | P1 | Not Started |
+| `25-057` The same allergy check on a meal planned in HomeTalk or by typed ingredients | 25 HomeFood | P1 | Not Started |
 | `26-003` HomeTalk plans with the calendar | 26 HomeEvents | P1 | In Progress |
 | `26-004` Calendar reminders and holiday region | 26 HomeEvents | P1 | Not Started |
 | `26-005` Calendar notices over WhatsApp | 26 HomeEvents | P2 | Not Started |
@@ -156,7 +158,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 02 — Household Configuration & Playbook
 
-9 of 9 done `██████████`
+10 of 11 done `█████████░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -169,6 +171,8 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `02-007` Conflict detection | P1 | Done | `detectConflicts` over the household's current responsibilities and active members; orphaned owner/backup, a backup who is the owner, a child now on an adult-only outcome — each names the outcome, the member(s) and one resolution |
 | `02-008` Advanced rule builder | P2 | Done | A policy can carry one condition (member type, or an hour window) narrowing it to a specific case; `selectApplicablePolicy` picks the most specific match, falling back to the household's unconditional default |
 | `02-009` Intelligent household onboarding | P0 | Done | Twelve resumable screens at `/onboarding` (welcome → counts → overview → adults → children → pets & help → suggested responsibilities → per-category review → readiness summary → one-question-at-a-time guided setup → "Your home is ready"). A deterministic template engine (`household/onboarding.ts`) suggests owners from ages, work arrangements and helper roles, never from gender or relationship; suggestions are computed, never stored, and only accepting one writes a responsibility through `saveResponsibility`; readiness is weighted arithmetic over what is really set up. `household_onboarding`/`onboarding_events` (migration `20260928090000`, applied live), stated ages and work arrangements on members, an invitation that claims an adult named during setup, a Home resume card, and every new fact in HomeBrain's context |
+| `02-010` Policies written by hand really count | P0 | Done | Kunal, 2026-12-24: "fix all issues in parallel threads". Settings → Household → Policies holds spending limits only: WonderHome's own settings ("AI data use", quiet hours) can't be edited or stood down from it, enforced on the server. An order above the limit asks a second time, checked again when it is placed; every order still needs a person's OK. `docs/progress/2026-12-24-policies-and-small-gaps.md` |
+| `02-011` Playbook fields that change nothing | P2 | Not Started | Found by 02-010: "Escalate after", "What has to happen first" and the hours on a playbook item are saved and shown but nothing reads them. Make each count or take it off the form. |
 
 ### 03 — Outcome & Routine Engine
 
@@ -628,7 +632,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 21 — Health and Fitness
 
-11 of 12 done `█████████░`
+12 of 13 done `█████████░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -644,6 +648,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `21-010` Who can see it, on every sheet | P1 | Done | The owner, 2026-10-21: an edit sheet had no "Who can see this", and picking "People I choose" offered no people. One `HealthPrivacyField` (`_components/health-privacy-field.tsx`) on every create and edit sheet: the scope, and for "People I choose" a checkbox list of the other members, pre-ticked from the subject's `health_consents`, with a line saying it is that person's own sharing list. A viewer who is neither the subject nor their guardian sees that said, never a control. Saving makes the list equal to the ticks (`(auth)/health-sharing.ts`, pure `health/sharing.ts`'s `planSharingChange`), under the actor's session so RLS decides. `privacyScope` added to the issue, appointment, checkup and routine update inputs; no migration (the update policies are row-level). Awaiting browser QA at 360px and desktop. Same PR: a reading's Unit is picked, not typed (the owner: "make the unit a drop-down, avoid free text fields as much as possible"), from `VITAL_UNITS` per measurement with Add new… (`VitalUnitField`, in Record a reading, its edit and routine readings). Browser QA at 360px: Record a reading offers kg/lb/g for Weight; choosing People I choose listed Priya QA; saving with her ticked stored the reading as `selected_family` and her `health_consents` row. |
 | `21-011` Edit an appointment | P2 | Not Started | Follow-up from 21-010: an appointment has status actions only, no edit sheet, so its details and "Who can see this" cannot be changed after booking (rule 12). `updateAppointment` already accepts `privacyScope`; it needs an action and a sheet. |
 | `21-012` Attach a report, read it, suggest next steps | P1 | Done | The owner, 2026-10-21: "give option to add the report, once added, there should be ai analysis on the report… suggestions should be actionable, which can use existing WonderHome features". Add/Edit record sheets take a PDF or photo (≤4MB), checked from its bytes and by the malware seam (`health/report-upload.ts`), uploaded to `health-records/<householdId>/<uuid>.<ext>` through the person's session; Edit replaces or removes it, the old object let go only once no record carries it. "Open the report" is `/health/records/[recordId]/report`, a 60-second signed link made through the viewer's session so the bucket policy decides. A record opens in place (`ExpandableRow`, rule 21) to its notes, report and "What the report says". "Read the report" (record's person or guardian only) runs only past the plan, the person's own AI-help-with-health switch, a configured provider, the data-use agreement and the `health` content class; the model (`health/report-model.ts`, `provider-clients.ts`' `vision` budget) only proposes findings from the PDF's own text layer (`health/report-text.ts`) or, failing that, the picture, fenced as untrusted; `health/report-reading.ts` keeps a finding only when its name and value are in that text (or, from a picture, in its own quote, marked so), a flag only with a printed flag mark, and "outside the range" only from the report's own printed range. Suggestions are rules (`health/report-suggestions.ts`): follow-up appointment, weekly home tracking for BP/weight/pulse/blood sugar, recheck checkup in 3 or 6 months — each opens the existing sheet prefilled, never saves on its own; nothing flagged is one calm line. Readings kept in `health_record_readings` (migration `20261021040000_health_report_readings.sql`, RLS via the record's `wh.may_see_health`, set-form membership, DB test `scripts/test-health-readings-rls.mjs`) — **not yet applied to the live project: waits on the owner**; until then a fresh reading shows for that request and says it couldn't be kept. Words in all eight languages; Help (Health) body 4. PR #291. Browser QA at 360px and 1280px: a PDF attached in Add a health record filed as `health-records/<household>/<uuid>.pdf`, the record opened in place, Open the report answered with a signed link, Read the report showed the plain "AI assistant isn't set up" refusal (no local AI key), no horizontal scroll. The model path is covered by 24 golden tests on the validator and the suggestions, not yet by a live reading. |
+| `21-014` Appointments stay in step with the calendar and the parent | P1 | Done | Cancelling an appointment takes off the calendar entry it made; moving it moves that entry and keeps its length. A child's appointment and measurement reminders go to a guardian, even when the child has a sign-in. `docs/progress/2026-12-24-policies-and-small-gaps.md` |
 
 ### 22 — Internationalization and Localization
 
@@ -705,7 +710,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 25 — HomeFood
 
-43 of 53 done `████████░░`
+44 of 55 done `████████░░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -762,6 +767,8 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `25-053` Instamart: an optional delivery-partner tip | P2 | Not Started | Left open by 25-052. Swiggy's Instamart MCP documents no tip field or tool (checked 2026-11-30), so the bill says "No tip". When Swiggy offers one: tip chips (none, ₹10, ₹20, ₹30), picked not typed, included in the bill's arithmetic and the reviewed cart's fingerprint. |
 | `25-054` Follow an Instamart cart finished in the Swiggy app | P1 | Not Started | Left open by 25-052. After Finish in the Swiggy app, WonderHome does not know the order exists: read the person's recent Instamart orders from Swiggy (when its MCP offers a list), match the handed-off cart, and add it to Your Instamart orders so Check status and Put into stock work. If Swiggy publishes a deep link to the Instamart cart, use it in place of the Instamart page. |
 | `25-055` A long grocery list keeps your place | P1 | Done | Found in the review of the 2026-12-23 speed work: the list draws its first 24 rows with the page, so coming back to it from an item could land higher up. Coming back inside the app now draws the whole list at once, and the page holds the undrawn rows' room (`ui/use-grown.tsx`). Tests: `use-grown.test.tsx`, `e2e/speed-regressions.spec.ts`. |
+| `25-056` Allergies checked when a meal is planned by hand | P0 | Done | Planning a dish, changing a meal or adding a recipe to one names who it is not safe for and which ingredient, and plans nothing until "Plan it anyway" is ticked; the picker says it beside the dish; Copy last week leaves it out. Matching: `meals/allergy.ts`. `docs/progress/2026-12-24-policies-and-small-gaps.md` |
+| `25-057` The same allergy check on a meal planned in HomeTalk or by typed ingredients | P1 | Not Started | Left open by 25-056: `plan_meal` in HomeTalk and ingredients typed into a planned meal's Ingredients sheet are not checked yet. |
 
 ### 26 — HomeEvents
 
@@ -797,7 +804,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 27 — Notification Channels and Events
 
-24 of 25 done `█████████░`
+25 of 26 done `█████████░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -826,5 +833,6 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `27-023` Every notification use case is tested | P0 | Done | The owner, 2026-10-22: "write test cases for each item in Excel and run them, fix if any issues found". `notifications/use-cases.test.ts`: one block per workbook row (R01–R08, H01–H03, N01–N09, D01–D05, E01–E03, X01–X02), 83 tests against the real builders, planners, gates and timings. Two bugs found and fixed: health appointment and measurement reminders were sent as ordinary alerts, so they never pushed or emailed (`health/reminders.ts`, `routine-reminders.ts` now say `reminder`; `health/reminders-delivery.test.ts`); and one held back by quiet hours was later delivered in the app only (`deliverDueNotifications` treats health's own reminders as timed, `stages.test.ts`). Where the workbook described the code wrongly (D02, N01, N08, R06, H01) the workbook was corrected |
 | `27-024` The notification center | P0 | Done | The owner, 2026-10-22: "add notification center where adult can update their notification choices". Settings → Notifications opens with one row per kind (`_components/notification-center-card.tsx`, `ExpandableRow`): the collapsed row says in words whether it comes, when and where; opened, "Get these", "When" and "Where" change it, each saving at once and only that kind (`saveReminderKindAction`), so an untouched kind keeps following the household's starting timing. It replaces the separate timing and "What goes where" cards (both removed). A kind or channel an Admin turned off for the household says so and is not offered. Words in eight languages; help ¶8 and the reminder-timing FAQ |
 | `27-025` Household notifications for Admins | P0 | Done | The owner, 2026-10-22: "notification related admin settings that can control the notification experience of all users". Manage Household → Household notifications (`/household/notifications`, Admins only): each kind on or off for everyone and its starting timing; which channels beyond the app may reach anyone; whether an unanswered reminder takes the second-channel step and the backup step; the household's quiet hours. Kept as two versioned, audited `policies` rows (`notifications/household-settings.ts`; Quiet hours keeps HomeTalk's row), written only when something changed and only real choices. Enforced on the server: `reconcile.ts` (kinds off, starting timing, both steps, quiet hours) and `deliverNotification` (a channel off holds everything but a critical alert). A person narrows these and never widens them. Help ¶15 in eight languages |
+| `27-026` Notices wait for quiet hours too | P1 | Done | A notice about something that just happened went out on push, email and WhatsApp in the person's quiet hours. It now stays in the app and the rest goes out when their own, their age's or the household's quiet hours end; anything urgent still goes at once. `docs/progress/2026-12-24-policies-and-small-gaps.md` |
 
 _Generated 2026-12-24 from 28 backlog files._

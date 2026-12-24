@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { isOverLimit, type SpendingLimit } from "../../household/spending-limit";
 import { log } from "../../observability/logger";
 import { canTransition, type OrderStatus } from "../orders";
 import { fixtureInstamart, InstamartRefusal, liveInstamart, McpError, orderStatusFrom, type InstamartCart, type InstamartPayment, type InstamartPort } from "./client";
@@ -221,18 +222,21 @@ export type PlaceResult =
   | { kind: "placed"; orderId: string; message: string | null; partial: boolean }
   | { kind: "replayed"; orderId: string }
   | { kind: "changed" }
+  | { kind: "over_limit"; limitMinor: number }
   | { kind: "refused"; swiggyMessage: string }
   | { kind: "unknown"; orderId: string };
 
 export async function placeInstamartOrder(
   admin: SupabaseClient,
   actor: Actor,
-  input: { addressId: string; payment: InstamartPayment; reviewed: string; sources: readonly LineSource[] },
+  input: { addressId: string; payment: InstamartPayment; reviewed: string; sources: readonly LineSource[]; /** The household's spending limit, unless the person has OKed going over it. */ limit?: SpendingLimit | null },
 ): Promise<PlaceResult> {
   const shop = await instamartFor(admin, actor);
   const cart = await shop.cart();
   if (cart.items.length === 0 || cartFingerprint(cart) !== input.reviewed) return { kind: "changed" };
   if (!cart.payments.includes(input.payment)) return { kind: "changed" };
+  // Above the household's own limit nothing is reserved or sent to Swiggy until the person says yes to that too.
+  if (input.limit && isOverLimit(input.limit, cart.total === null ? null : toMinor(cart.total))) return { kind: "over_limit", limitMinor: input.limit.limitMinor };
 
   // Reserve the order first: the same reviewed cart is one order, however many taps.
   const idempotencyKey = `instamart:${actor.memberId}:${input.reviewed}`;

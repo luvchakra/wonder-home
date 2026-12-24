@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { auditChange } from "../api/audit";
 import { ApiError } from "../api/errors";
 import { addFamilyEvent } from "../calendar/add-event";
+import { adminClientFor, adminGrant } from "../db/admin-context";
 import { getCheckup } from "./checkups";
 import type { PrivacyScope } from "./repository";
 
@@ -188,7 +189,7 @@ export function findLikelyDuplicate(
   );
 }
 
-async function existingWindowsFor(supabase: SupabaseClient, householdId: string, memberId: string, excludeAppointmentId?: string): Promise<TimeWindow[]> {
+async function existingWindowsFor(supabase: SupabaseClient, householdId: string, memberId: string, exclude: { appointmentId?: string; eventId?: string | null } = {}): Promise<TimeWindow[]> {
   const [events, appointments] = await Promise.all([
     supabase
       .from("family_events")
@@ -204,7 +205,7 @@ async function existingWindowsFor(supabase: SupabaseClient, householdId: string,
       .in("status", OPEN_STATUSES),
   ]);
 
-  const eventWindows: TimeWindow[] = ((events.data as Row[] | null) ?? []).map((row) => ({
+  const eventWindows: TimeWindow[] = ((events.data as Row[] | null) ?? []).filter((row) => row.id !== exclude.eventId).map((row) => ({
     kind: "event",
     id: row.id as string,
     label: row.title as string,
@@ -213,7 +214,7 @@ async function existingWindowsFor(supabase: SupabaseClient, householdId: string,
   }));
 
   const appointmentWindows: TimeWindow[] = ((appointments.data as Row[] | null) ?? [])
-    .filter((row) => row.id !== excludeAppointmentId && row.ends_at)
+    .filter((row) => row.id !== exclude.appointmentId && row.ends_at)
     .map((row) => ({
       kind: "health_appointment",
       id: row.id as string,
@@ -297,17 +298,19 @@ export async function createAppointment(
   supabase: SupabaseClient,
   actor: { householdId: string; memberId: string },
   input: CreateAppointmentInput,
+  /** The appointment this one takes over from when it is moved: never a clash with itself, and its calendar entry moves along. */
+  replaces?: Pick<HealthAppointment, "id" | "familyEventId">,
 ): Promise<CreateAppointmentResult> {
   const startsAt = input.startsAt;
   const endsAt = input.endsAt ?? null;
 
   const [existingWindows, existingAppointments] = await Promise.all([
-    existingWindowsFor(supabase, actor.householdId, input.memberId),
+    existingWindowsFor(supabase, actor.householdId, input.memberId, { appointmentId: replaces?.id, eventId: replaces?.familyEventId }),
     listAppointments(supabase, actor.householdId, { memberId: input.memberId, statuses: OPEN_STATUSES }),
   ]);
 
   const conflicts = endsAt ? findConflicts({ startsAt, endsAt }, existingWindows) : [];
-  const duplicateOf = findLikelyDuplicate({ memberId: input.memberId, appointmentType: input.appointmentType, startsAt }, existingAppointments);
+  const duplicateOf = findLikelyDuplicate({ memberId: input.memberId, appointmentType: input.appointmentType, startsAt }, existingAppointments.filter((existing) => existing.id !== replaces?.id));
 
   // A checkup id is only ever honoured when it genuinely belongs to this
   // household and this actor may see it — never trusted as-is, since it can
@@ -357,7 +360,13 @@ export async function createAppointment(
     await supabase.from("health_checkups").update({ linked_appointment_id: appointment.id }).eq("id", linkedCheckup.id).eq("household_id", actor.householdId);
   }
 
-  if (input.calendarSync && input.privacyScope === "household_operational" && endsAt) {
+  const wantsEvent = Boolean(input.calendarSync && input.privacyScope === "household_operational" && endsAt);
+  // A moved appointment moves the entry it made, so the family sees one visit at its new time.
+  const moved = replaces?.familyEventId ? await changeLinkedEvent(supabase, actor.householdId, replaces.familyEventId, wantsEvent ? { starts_at: startsAt, ends_at: endsAt } : { status: "cancelled" }) : false;
+  if (wantsEvent && moved) {
+    await supabase.from("health_appointments").update({ family_event_id: replaces!.familyEventId }).eq("id", appointment.id);
+    appointment = { ...appointment, familyEventId: replaces!.familyEventId };
+  } else if (wantsEvent && endsAt) {
     // Through HomeEvents' one door. The same appointment already on the calendar
     // that day is not added again, and is not linked either: cancelling this
     // appointment must never cancel an entry somebody else made.
@@ -390,6 +399,27 @@ export async function createAppointment(
   });
 
   return { appointment, conflicts, duplicateOf };
+}
+
+/**
+ * Changes the calendar entry this appointment made, and only that one: an
+ * entry somebody else added is never linked (see `createAppointment`). A
+ * guardian who is not an Admin may change the child's appointment but not an
+ * event in the child's name, so where the person's own session changes
+ * nothing the server does it; their right to the appointment was checked when
+ * the appointment itself was written. False when the entry is gone.
+ */
+async function changeLinkedEvent(supabase: SupabaseClient, householdId: string, eventId: string, patch: { starts_at: string; ends_at: string | null } | { status: "cancelled" }): Promise<boolean> {
+  const change = async (client: SupabaseClient) => {
+    const { data, error } = await client.from("family_events").update(patch).eq("id", eventId).eq("household_id", householdId).neq("status", "cancelled").select("id");
+    return !error && (data ?? []).length > 0;
+  };
+  if (await change(supabase)) return true;
+  try {
+    return await change(adminClientFor(adminGrant.worker("health.appointment-calendar", "keep the calendar entry an appointment made in step with it", householdId), householdId));
+  } catch {
+    return false;
+  }
 }
 
 export type UpdateAppointmentInput = Partial<
@@ -472,6 +502,8 @@ export async function setAppointmentStatus(
   }
 
   const appointment = toAppointment(data as Row);
+  // A visit that is off comes off the family's calendar too.
+  if (status === "cancelled" && appointment.familyEventId) await changeLinkedEvent(supabase, actor.householdId, appointment.familyEventId, { status: "cancelled" });
 
   await auditChange({
     householdId: actor.householdId,
@@ -483,6 +515,12 @@ export async function setAppointmentStatus(
   });
 
   return appointment;
+}
+
+/** The end that keeps an appointment's own length at a new start; none when it never had an end. */
+export function sameLength(current: Pick<HealthAppointment, "startsAt" | "endsAt">, startsAt: string): string | null {
+  if (!current.endsAt) return null;
+  return new Date(new Date(startsAt).getTime() + new Date(current.endsAt).getTime() - new Date(current.startsAt).getTime()).toISOString();
 }
 
 /**
@@ -509,7 +547,8 @@ export async function rescheduleAppointment(
     appointmentType: current.appointmentType,
     privacyScope: current.privacyScope,
     startsAt: input.startsAt,
-    endsAt: input.endsAt ?? current.endsAt,
+    // With no new end given it lasts as long as it did; the old end belongs to the old day.
+    endsAt: input.endsAt ?? sameLength(current, input.startsAt),
     provider: current.provider,
     facility: current.facility,
     location: current.location,
@@ -520,7 +559,7 @@ export async function rescheduleAppointment(
     remindDayOf: current.remindDayOf,
     calendarSync: current.calendarSync,
     checkupId: current.checkupId,
-  });
+  }, current);
 
   await supabase.from("health_appointments").update({ rescheduled_from_id: id }).eq("id", result.appointment.id);
   const { error } = await supabase.from("health_appointments").update({ status: "rescheduled" }).eq("id", id).eq("household_id", actor.householdId);
