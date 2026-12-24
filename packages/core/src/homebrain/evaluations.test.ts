@@ -1436,3 +1436,39 @@ describe("HomeBrain's model reading: no model, a failure or a slow model falls b
     expect(asked).toBe(1);
   });
 });
+
+describe("An answer shown as it is written (14-057)", () => {
+  /** A model that writes its answer in pieces, telling the turn after each. */
+  const writing =
+    (pieces: string[], fact: string, mode: "answer" | "unknown" = "answer"): NonNullable<HomeBrainTurn["compose"]> =>
+    async (input) => {
+      const usedFacts = [input.facts.find((entry) => entry.text.includes(fact))!.id];
+      let text = "";
+      for (const piece of pieces) input.onDraft?.({ text: (text += piece), mode, usedFacts });
+      return { text, mode, grounded: mode === "answer", usedFacts };
+    };
+
+  it("shows whole sentences with names in place, and the last of them begins the answer it returns", async () => {
+    const shown: string[] = [];
+    const answer = await turn("Which bills are due this week?", writing(["Adult A has one bill", " due. Electricity is", " ₹2,400.\nIt is due on Friday."], "Electricity"), { onWords: (text) => shown.push(text) });
+    expect(shown).toEqual(["Kunal has one bill due.", "Kunal has one bill due. Electricity is ₹2,400."]);
+    expect(answer.source).toBe("model");
+    expect(answer.text!.startsWith(shown.at(-1)!)).toBe(true);
+  });
+
+  it("never shows a sentence the facts do not support, nor anything after it", async () => {
+    const shown: string[] = [];
+    const answer = await turn("Which bills are due this week?", writing(["Electricity is due on Friday. ", "I have paid ₹9,999 to Priya. ", "Electricity is ₹2,400. "], "Electricity"), { onWords: (text) => shown.push(text) });
+    expect(shown).toEqual(["Electricity is due on Friday."]);
+    expect(answer.validation.rejected).toContain("unsupported_action");
+    expect(answer.text).not.toContain("9,999");
+  });
+
+  it("shows nothing of a draft that says it does not know, or of a look asked for again", async () => {
+    const shown: string[] = [];
+    const onWords = (text: string) => shown.push(text);
+    await turn("Which bills are due this week?", writing(["There is nothing here. ", "Sorry. "], "Electricity", "unknown"), { onWords });
+    await turn("Which bills are due this week?", writing(["Electricity is ₹2,400. ", "Ok. "], "Electricity"), { onWords, deeper: true });
+    expect(shown).toEqual([]);
+  });
+});

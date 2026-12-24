@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { resolveDeterministicIntent } from "./engine";
 import type { HouseholdIntent, UnderstandingTrace } from "./intent";
-import { asksAgenda, asksCalendar, checkedParts, documentQuestionOf, lookAheadOf, readByModel, shapeByRules, turnShape } from "./turn-lead";
+import { asksAgenda, asksCalendar, checkedParts, documentQuestionOf, lookAheadOf, mayBeForHomeBrain, readByModel, shapeByRules, turnShape } from "./turn-lead";
 
 // AI first in HomeTalk (owner, 2026-12-09: "i want the hometalk to use AI primarily").
 
@@ -98,5 +99,28 @@ describe("what there is to eat (2026-12-23)", () => {
   it("is the meal plan's to answer, not the calendar's", () => {
     expect(asksAgenda(read(), "What's for dinner tonight?")).toBe(false);
     expect(lookAheadOf(read(), "What's for dinner tonight?")).toBeNull();
+  });
+});
+
+describe("a head start for HomeBrain (14-056)", () => {
+  const starts = (said: string) => mayBeForHomeBrain(said, resolveDeterministicIntent(said, { actorMemberId: "priya", channel: "text" }));
+
+  it.each(["What do the children need to bring on Saturday?", "Which bills are due this month?", "What does Asmi have tomorrow?", "When is Paati's birthday?", "Who is Asmi's class teacher?"])("%s starts it", (said) => {
+    expect(starts(said)).toBe(true);
+  });
+
+  it.each([
+    "Add milk to the list",
+    "Can you add milk to the list?",
+    "Pay the electricity bill",
+    "Could you remind me to call the plumber tomorrow at 5?",
+    "What's happening tomorrow?",
+    "Who is in the family?",
+    "Why are you asking me this?",
+    "undo",
+    "No, it's on the 12th",
+    "yes",
+  ])("%s does not", (said) => {
+    expect(starts(said)).toBe(false);
   });
 });

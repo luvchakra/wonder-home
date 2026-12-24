@@ -11,14 +11,14 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**469 of 518 stories done — 90.5%**
+**470 of 518 stories done — 90.7%**
 
 | Status | Stories |
 |---|---:|
-| Done | 469 |
-| In Progress | 14 |
+| Done | 470 |
+| In Progress | 15 |
 | Blocked | 1 |
-| Not Started | 30 |
+| Not Started | 28 |
 | Deferred | 4 |
 
 ## By module
@@ -39,7 +39,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 11 Bills, Fees & Finance | `█████████░` | 24 | 26 | 2 not started |
 | 12 Family Time & Social Activities | `██████████` | 9 | 9 | — |
 | 13 Maintenance, Laundry & Pet Care | `█████████░` | 10 | 11 | 1 in progress |
-| 14 AI Orchestration & Learning | `████████░░` | 72 | 82 | 1 in progress, 6 not started, 3 deferred |
+| 14 AI Orchestration & Learning | `████████░░` | 73 | 82 | 2 in progress, 4 not started, 3 deferred |
 | 15 Privacy, Security & Governance | `█████████░` | 13 | 14 | 1 not started |
 | 16 Platform Admin & Operations | `███████░░░` | 12 | 16 | 4 not started |
 | 17 External Integrations | `█████████░` | 10 | 11 | 1 not started |
@@ -79,8 +79,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `14-031` HomeBrain 4.0 phase 7 — keep it whole | 14 AI Orchestration & Learning | P1 | In Progress |
 | `14-038` Record index Phase 3: the Calendar and HomeTalk read one projection | 14 AI Orchestration & Learning | P1 | Not Started |
 | `14-039` Record index Phase 4: structure-first retrieval and coverage misses | 14 AI Orchestration & Learning | P1 | Not Started |
-| `14-056` HomeBrain 4.0 phase 3b — one structured call: answer or intent | 14 AI Orchestration & Learning | P0 | Not Started |
-| `14-057` HomeBrain 4.0 phase 3c — the reply streamed to the person | 14 AI Orchestration & Learning | P0 | Not Started |
+| `14-057` HomeBrain 4.0 phase 3c — the reply streamed to the person | 14 AI Orchestration & Learning | P0 | In Progress |
 | `14-079` "Is this for Asmi's Mid-Term Unit Test 2?" when two exams of one child both fit | 14 AI Orchestration & Learning | P1 | Not Started |
 | `14-080` Other documents attach to the record they are about | 14 AI Orchestration & Learning | P1 | Not Started |
 | `15-012` Data retention phase 3: school items (household window) + "recently cleaned" view | 15 Privacy, Security & Governance | P2 | Not Started |
@@ -428,7 +427,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 14 — AI Orchestration & Learning
 
-72 of 82 done `████████░░`
+73 of 82 done `████████░░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -486,8 +485,8 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `14-053` Answers to pick under HomeTalk's questions | P1 | Done | The owner, 2026-10-26 (principle 20). Every question with sensible answers carries localized choices (`hometalk/choices.ts`, `metadata.choices`): amounts by the one rule for amounts (25-037), names, days, times, record types, yes / not now, candidates, and checkboxes for which waiting items to fill in. App chips and checkboxes (`ui/answer-choices`); WhatsApp reply buttons or a list with a text fallback, read back by id. No preview card on a turn that only asked. Eval HT-162–HT-168 (HT-167 caught "not now" normalised to "not"); design I-28. |
 | `14-054` A finished turn's action preview behind an "i" beside its time | P1 | Done | The owner, 2026-10-26, 9:13 PM IST: "do not show separate card for action preview, rather show a small i icon left to time". `ui/preview-info`: a popover on a desktop, a bottom sheet on a phone; a preview waiting for a decision stays inline with its buttons. "Can be undone" only on a done turn that can be. Help ¶2 of HomeTalk in eight languages; signed-in E2E. |
 | `14-055` Admins may let bills, receipts and health documents be added directly | P1 | Done | PR pending. The owner, 2026-10-26: "along with the % setting add setting feature to ask user if they want to add entries related to health, entries related to money directly in WonderHome if allowed in responsibilities". Two Admin switches on Settings → AI Assistant, off by default; on, the entry takes the grocery path (Pre Approved + above the bar + every other rule). Photos and files still wait. Starter outcomes `finance.budget_reviewed` and `health.records_kept` added. |
-| `14-056` HomeBrain 4.0 phase 3b — one structured call: answer or intent | P0 | Not Started | Split from 14-027. `homebrain/one-pass.ts`: for a turn the rules cannot settle, one model call returns `mode` (answer, clarify, not_on_record, action), `text`, `usedFacts`, `goal` and an optional `intent` in `IntentOutputSchema`, so a question no longer waits on the understanding call first (production 2026-10-13 to 27: understanding p50 2.8 s before the answer's 3.6 s) and an action goes straight into ground → gate → propose. Every gate runs on its output; HT eval cases for questions and actions; Unsafe Action Rate stays 0. Spec §3.6 |
-| `14-057` HomeBrain 4.0 phase 3c — the reply streamed to the person | P0 | Not Started | Split from 14-027. A streamed endpoint and the HomeTalk client showing words as they arrive; the draft carries `usedFacts` before its text, and each sentence is shown only after `validate.ts` passes it against those facts (never an unvalidated word); a sentence that fails stops the stream and the deterministic answer replaces it. Voice speaks sentence chunks through `speakable`. Goal: typed p95 2.5 s to the first token, read from `timings.firstToken`. Needs 14-056 |
+| `14-056` HomeBrain 4.0 phase 3b — one structured call: answer or intent | P0 | Done | Done 2026-12-24, another way than specified: HomeBrain reads a plain question and starts writing its answer while the turn is still being understood (`mayBeForHomeBrain`, `hometalk-turn.ts` `askBrain`), so understanding costs a question no wait and each model keeps the job it was tuned for; an answer started for a turn that proves to be something else is dropped unseen. Note `docs/progress/2026-12-24-hometalk-speed.md`. Original spec: Split from 14-027. `homebrain/one-pass.ts`: for a turn the rules cannot settle, one model call returns `mode` (answer, clarify, not_on_record, action), `text`, `usedFacts`, `goal` and an optional `intent` in `IntentOutputSchema`, so a question no longer waits on the understanding call first (production 2026-10-13 to 27: understanding p50 2.8 s before the answer's 3.6 s) and an action goes straight into ground → gate → propose. Every gate runs on its output; HT eval cases for questions and actions; Unsafe Action Rate stays 0. Spec §3.6 |
+| `14-057` HomeBrain 4.0 phase 3c — the reply streamed to the person | P0 | In Progress | Built 2026-12-24 for typed and spoken turns on the HomeTalk screen, in English, with an Anthropic key: checked sentences appear as they are written (`homebrain/reply-stream.ts`, `ai/partial-draft.ts`, `_lib/reply-stream.ts`). Left: voice speaking sentence by sentence, Gemini and OpenAI keys, other languages, and the 2.5 s p95 (3.6 s measured on the golden household). Original spec: Split from 14-027. A streamed endpoint and the HomeTalk client showing words as they arrive; the draft carries `usedFacts` before its text, and each sentence is shown only after `validate.ts` passes it against those facts (never an unvalidated word); a sentence that fails stops the stream and the deterministic answer replaces it. Voice speaks sentence chunks through `speakable`. Goal: typed p95 2.5 s to the first token, read from `timings.firstToken`. Needs 14-056 |
 | `14-059` HomeSend: bulk review, one grouped reminder, 30-day archive, Try again | P1 | Done | The owner, 2026-11-03 ("go, 30-day auto-archive is okay"). Tick several waiting items and "Add selected", or "Add all I'm sure of" — only items that need nothing but a yes (`homesend/waiting.ts` `bulkReady`: never a photo or file, a possible duplicate, a missing detail, a plan, or a bill/receipt/health document the Admin hasn't let in directly), each through the same governed write, Undo and audit as one confirm; "Review one by one"; reviews prepared for every waiting item, 20 a page. "Why it waits" on each row from evidence (`whyItWaits`). One HomeSend notice per person ("4 things sent to HomeSend are waiting: 2 school notices, 1 bill, 1 photo or file"), rewritten in place, resolved when nothing waits, in the morning digest with the rest; "still want these?" at 14 days. After 30 days untouched on the household's calendar a waiting or failed item is archived (kept, restorable under "Archived"; `public.archive_stale_home_send_items` on the delivery clock); real purge stays 15-013. "Try again" on a failed link, voice note or unread file, re-read through the job queue (`homesend.reread`), five tries. Migration `20261103120002_homesend_lifecycle.sql`. |
 | `14-060` HomeSend adds directly; below the bar it is added "Checking" | P0 | Done | The owner, 2026-11-03 ("add the entry directly in WonderHome without asking for a review"). Where the outcome is Pre Approved, a complete reading is added at once through the same governed write a person's confirm uses; above the household's bar it is confirmed, at or below it (or read from a photo or file) it is `unconfirmed`: "Checking" badge and "Looks right" in HomeSend's Recently handled, its own bill and school reminders held until confirmed, audited `homesend.auto_added` (score, source) and `homesend.confirmed`. Bills, receipts and health documents still follow "Add money / health entries directly". State on `homesend_changes` (migration `20261103150000_homesend_unconfirmed_entries.sql`, readers fall back to confirmed). |
 | `14-061` HomeSend clarifying questions raise a Checking entry over the bar, in HomeTalk and WhatsApp | P0 | Done | The owner, 2026-11-03, decisions 1–3 and A–C. A reading naming something not in what was sent adds nothing and waits (`verify.ts` `untraced`, `wait.reason: "untraced"`); Wait for Approval and an email nobody forwarded still wait. Questions from evidence (`homesend/checking.ts`): key details of a photo/file confirmed, useful missing details asked, else the entry confirmed by name; three at most, then one "please check". One question shared by HomeTalk and WhatsApp (`understanding.checking`), action `check_homesend_entry`, answers read deterministically, applied in place through the domain update as the member, score = base + settled share of the gap, confirmed (`confirmHomeSendEntry` how "answers") once over the bar. Injection, other members and other households refused. WhatsApp check only to the sender on their verified link. Eval HT-172–175. No migration. |
