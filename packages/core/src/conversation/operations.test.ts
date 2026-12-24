@@ -430,8 +430,14 @@ describe("the §21 domain actions — each through its own domain service", () =
 
   it("\"mark Asmi's worksheet complete\" is the School service's own done", async () => {
     const done = await executeIntent(intent({ action: "complete_school_item", target: { kind: "member", reference: "asmi" }, parameters: { schoolItemId: "s-ws", title: "Maths worksheet", childName: "Asmi" } }), context());
-    expect(school.completeSchoolItem).toHaveBeenCalledWith(expect.anything(), "s-ws");
+    expect(school.completeSchoolItem).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ itemId: "s-ws", byMemberId: context().actorMemberId }));
     expect(done.ok && done.text).toMatch(/^Marked Asmi's \*\*Maths worksheet\*\* done/);
+  });
+
+  it("a child saying their own work is done is told it waits for a grown-up, never that it is done", async () => {
+    school.completeSchoolItem.mockResolvedValueOnce("waiting");
+    const said = await executeIntent(intent({ action: "complete_school_item", target: { kind: "member", reference: "asmi" }, parameters: { schoolItemId: "s-ws", title: "Maths worksheet", childName: "Asmi" } }), context());
+    expect(said.ok && said.text).toBe("Sent **Maths worksheet** to a grown-up to check. Your star comes when they say yes.");
   });
 
   it("\"move Manan's science project to Friday\" keeps the time of day it was due", async () => {

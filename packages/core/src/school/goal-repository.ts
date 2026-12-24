@@ -86,7 +86,8 @@ export async function listCheckIns(supabase: SupabaseClient, householdId: string
 /**
  * The stars a child has, for the header of every screen they open: their
  * check-ins' stars plus one for each piece of school work marked done. Two
- * small reads in one wave; zero on any failure, never a guess.
+ * small reads in one wave; zero on any failure, never a guess. Work the child
+ * marked done that still waits for a grown-up (`submitted`) earns nothing yet.
  */
 export async function childStarCount(supabase: SupabaseClient, householdId: string, childMemberId: string): Promise<number> {
   const [checkIns, school] = await Promise.all([
@@ -99,7 +100,7 @@ export async function childStarCount(supabase: SupabaseClient, householdId: stri
       .select("id", { count: "exact", head: true })
       .eq("household_id", householdId)
       .eq("child_member_id", childMemberId)
-      .in("status", ["done", "submitted"]),
+      .eq("status", "done"),
   ]);
   if (checkIns.error || school.error) return 0;
   // A check-in still waiting for a grown-up earns nothing yet.

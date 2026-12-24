@@ -917,7 +917,7 @@ export const householdMr: AreaCatalog<typeof householdEn> = {
   "kids.earn.goal.once#one": "पूर्ण झाल्यावर {count} स्टार",
   "kids.earn.goal.once#other": "पूर्ण झाल्यावर {count} स्टार",
   "kids.earn.school": "शाळेचं काम पूर्ण कर",
-  "kids.earn.schoolHow": "पूर्ण म्हणून खूण केलेल्या प्रत्येक गृहपाठ, वर्कशीट किंवा प्रोजेक्टसाठी 1 स्टार",
+  "kids.earn.schoolHow": "प्रत्येक गृहपाठ, वर्कशीट किंवा प्रोजेक्टसाठी 1 स्टार, मोठ्यांनी हो म्हटल्यावर",
   "kids.earn.noGoals": "एखाद्या मोठ्या माणसाला तुझ्यासोबत ध्येय ठरवायला सांग",
   "kids.earn.noGoalsHow": "वाचन किंवा सरावासारखी ध्येये रोज स्टार देतात",
   "kids.earn.level": "प्रत्येक {count} स्टारनंतर तुझी लेव्हल वाढते",

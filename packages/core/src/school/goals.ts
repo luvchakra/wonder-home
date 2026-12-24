@@ -5,7 +5,7 @@ import { daysBetween, shiftDate, startOfWeek } from "../calendar/dates";
  *
  * A guardian sets a small goal with a child; the child ticks off the days it
  * was done. Everything game-like on the child's screens is counted here from
- * those check-ins and from school work the child marked done — never stored,
+ * those check-ins and from school work a grown-up agreed is done — never stored,
  * never invented (rule 9), so a parent can always say where a star came from:
  *
  * - **Stars**: each check-in earns its goal's stars; each piece of school

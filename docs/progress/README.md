@@ -13,6 +13,7 @@ decision that shapes later work each earns a note, written before moving on.
 |---|---|
 | 2026-12-24 | [Groceries, pet care, appliances and rechecks remind; why WhatsApp refused](2026-12-24-promised-reminders.md) |
 | 2026-12-24 | [Birthdays, repeating events and unpaid bills are reminded about again](2026-12-24-lost-reminders.md) |
+| 2026-12-24 | [Schoolwork a child marks done waits for a grown-up](2026-12-24-schoolwork-approval.md) |
 | 2026-12-24 | ["The whole household" no longer shows health details](2026-12-24-shared-health-no-details.md) |
 | 2026-12-24 | [Household policies that count, and four smaller gaps](2026-12-24-policies-and-small-gaps.md) |
 | 2026-12-24 | [Crash alerts for the live app](2026-12-24-crash-alerts.md) |

@@ -257,6 +257,8 @@ function actionLink(row: ReminderRowData, t: Translate): ReminderView["link"] {
   const target = typeof action?.target === "string" ? action.target : null;
   if (!target || !target.startsWith("/") || target.startsWith("//")) return null;
   if (row.source_type === "chat_thread") return { href: target, label: t("notifications.link.chat") };
+  // A child's "Done": straight to where it is answered.
+  if (row.source_type === "goal_checkin") return { href: target, label: t("notifications.link.school") };
   return null;
 }
 

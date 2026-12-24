@@ -48,7 +48,7 @@ import { ChildClasses } from "../_components/child-classes";
 import { ChildSchoolWeek } from "../_components/child-school-week";
 import { StandDownButton, TeacherSheet } from "./child-details";
 import { ChildSchoolActions, type ChildSchoolLabels } from "./child-school";
-import { GoalsTab } from "./goals-tab";
+import { GoalsTab, SchoolWorkWaiting } from "./goals-tab";
 import { formatDate, formatTime, requireSession } from "../_lib/session";
 import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
@@ -341,7 +341,7 @@ export default async function SchoolPage({ searchParams }: { searchParams: Promi
           active={active}
           segments={[
             { key: "overview", label: t("school.tab.overview"), href: `/school${selected ? `?child=${selected}` : ""}`, count: needsYou },
-            { key: "homework", label: t("school.tab.homework"), href: `/school?tab=homework${selected ? `&child=${selected}` : ""}`, count: live.length },
+            { key: "homework", label: t("school.tab.homework"), href: `/school?tab=homework${selected ? `&child=${selected}` : ""}`, count: live.length + items.filter((item) => item.status === "submitted").length },
             { key: "calendar", label: t("school.tab.calendar"), href: `/school?tab=calendar${selected ? `&child=${selected}` : ""}` },
             { key: "goals", label: t("school.tab.goals"), href: `/school?tab=goals${selected ? `&child=${selected}` : ""}` },
           ]}
@@ -472,6 +472,17 @@ export default async function SchoolPage({ searchParams }: { searchParams: Promi
               </section>
             ) : null}
           </>
+        ) : null}
+
+        {active === "homework" && canChangeSchool && selected ? (
+          <SchoolWorkWaiting
+            householdId={householdId}
+            name={nameOf(selected)}
+            items={items}
+            timezone={timezone}
+            formatDay={(day) => formatDate("UTC", new Date(`${day}T00:00:00.000Z`), "long")}
+            t={t}
+          />
         ) : null}
 
         {active === "homework" ? (

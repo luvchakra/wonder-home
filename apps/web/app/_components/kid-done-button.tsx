@@ -17,8 +17,9 @@ import { checkInGoalAction, markSchoolWorkAction } from "../(auth)/goal-actions"
  * and their streak away (the owner, 2026-10-21). The "+2 ⭐" that floats up is
  * decoration; the label already says it.
  *
- * A goal's tick waits for a grown-up (the owner, 2026-10-20: "send this to
- * adult for verification before making done"): with `review`, the tap sends
+ * A goal's tick, and school work since 2026-12-24, waits for a grown-up (the
+ * owner, 2026-10-20: "send this to adult for verification before making
+ * done"): with `review`, the tap sends
  * it ("Waiting for a grown-up", which a second tap takes back), and only once
  * a guardian or Admin says yes does it show Done — then it is theirs to
  * change, not the child's.

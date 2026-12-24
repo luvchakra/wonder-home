@@ -613,7 +613,15 @@ function itemsOf(intent: HouseholdIntent): string[] {
 /** "Mark Asmi's worksheet complete" — the School service's own done, as a person's tap on it would be. */
 async function markSchoolItemDone(intent: HouseholdIntent, context: ExecutionContext): Promise<ExecutionResult> {
   const id = String(intent.parameters.schoolItemId);
-  await completeSchoolItem(context.supabase, id);
+  const outcome = await completeSchoolItem(context.supabase, { householdId: context.householdId, itemId: id, byMemberId: context.actorMemberId });
+  // The child's own word waits for a grown-up, as their tap does.
+  if (outcome === "waiting") {
+    return {
+      ok: true,
+      text: `Sent **${String(intent.parameters.title ?? "that")}** to a grown-up to check. Your star comes when they say yes.`,
+      result: { schoolItemId: id, title: intent.parameters.title ?? null },
+    };
+  }
   const whose = typeof intent.parameters.childName === "string" ? `${intent.parameters.childName}'s ` : "";
   return {
     ok: true,

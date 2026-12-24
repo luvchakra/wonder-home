@@ -133,40 +133,82 @@ async function createSchoolItemImpl(
 }
 
 /**
- * Records that a piece of work is finished.
+ * Records that a piece of work is finished — by a person, never a connector.
  *
- * Only ever called from a person's action. The completion source is written
- * alongside so that "a child said they did it" is distinguishable forever from
- * anything a portal reported, and the database's own constraint refuses a
- * completion that does not say who said so.
+ * Whose word it is decides what is kept, the rule a goal's tick follows
+ * (08-020): the child's own "Done" is `submitted`, waiting for a guardian or an
+ * Admin, and earns nothing yet; a grown-up's is `done` at once. A grown-up
+ * marking work the child already sent is their yes, and keeps the day the child
+ * did it. The database refuses a child writing `done` themselves.
  */
 async function completeSchoolItemImpl(
   supabase: SupabaseClient,
-  itemId: string,
-  source: "member_confirmed" | "provider_confirmed" = "member_confirmed",
-): Promise<void> {
+  input: { householdId: string; itemId: string; byMemberId: string },
+): Promise<"done" | "waiting"> {
+  const { data, error } = await supabase
+    .from("school_items")
+    .select("child_member_id, status")
+    .eq("id", input.itemId)
+    .eq("household_id", input.householdId)
+    .maybeSingle();
+  if (error) throw new Error(`completeSchoolItem failed: ${error.code ?? "unknown"}`);
+  if (!data) throw ApiError.notFound("That is not part of this household.");
+
+  const row = data as { child_member_id: string; status: SchoolItemStatus };
+  if (row.status === "done") return "done";
+  const own = row.child_member_id === input.byMemberId;
+  if (row.status === "submitted") {
+    if (own) return "waiting";
+    await answerSchoolWorkImpl(supabase, { householdId: input.householdId, itemId: input.itemId, approve: true });
+    return "done";
+  }
+
+  const { error: failed } = await supabase
+    .from("school_items")
+    .update({ status: own ? "submitted" : "done", completed_at: new Date().toISOString(), completion_source: "member_confirmed" })
+    .eq("id", input.itemId)
+    .eq("household_id", input.householdId)
+    // Never over an answer that landed in between.
+    .eq("status", row.status);
+  if (failed) {
+    if (failed.code === "42501") throw ApiError.forbidden("This is not yours to mark done.");
+    throw new Error(`completeSchoolItem failed: ${failed.code ?? "unknown"}`);
+  }
+  return own ? "waiting" : "done";
+}
+
+/**
+ * A grown-up's answer to school work a child says is finished: yes makes it
+ * done, on the day the child did it; "not yet" makes it live again. Only work
+ * still waiting is touched, so a second answer changes nothing.
+ */
+async function answerSchoolWorkImpl(supabase: SupabaseClient, input: { householdId: string; itemId: string; approve: boolean }): Promise<void> {
   const { error } = await supabase
     .from("school_items")
-    .update({ status: "done", completed_at: new Date().toISOString(), completion_source: source })
-    .eq("id", itemId);
-
+    .update(input.approve ? { status: "done" } : { status: "pending", completed_at: null, completion_source: null })
+    .eq("id", input.itemId)
+    .eq("household_id", input.householdId)
+    .eq("status", "submitted");
   if (error) {
-    if (error.code === "42501") throw ApiError.forbidden("This is not yours to mark done.");
-    throw new Error(`completeSchoolItem failed: ${error.code ?? "unknown"}`);
+    if (error.code === "42501") throw ApiError.forbidden("Only this child's guardians or an Admin can say it is done.");
+    throw new Error(`answerSchoolWork failed: ${error.code ?? "unknown"}`);
   }
 }
 
 /**
  * Takes back a "done" a person marked by mistake (rule 12): the work is live
  * again, with no completion on record. Never touches what a portal reported.
+ * The child takes back only what is still waiting; once a grown-up said yes it
+ * is theirs to change.
  */
-async function reopenSchoolItemImpl(supabase: SupabaseClient, householdId: string, itemId: string): Promise<void> {
+async function reopenSchoolItemImpl(supabase: SupabaseClient, input: { householdId: string; itemId: string; byMemberId: string }): Promise<void> {
   const { data, error } = await supabase
     .from("school_items")
     .update({ status: "pending", completed_at: null, completion_source: null })
-    .eq("id", itemId)
-    .eq("household_id", householdId)
+    .eq("id", input.itemId)
+    .eq("household_id", input.householdId)
     .eq("completion_source", "member_confirmed")
+    .or(`status.eq.submitted,child_member_id.neq.${input.byMemberId}`)
     .select("id");
   if (error) {
     if (error.code === "42501") throw ApiError.forbidden("This is not yours to change.");
@@ -501,8 +543,9 @@ function schoolItemColumns(item: TranslatedSchoolItem) {
 // Every write forgets the household's cached context once it succeeds, so
 // the next HomeTalk answer sees the change (Wave 1 §14).
 export const createSchoolItem = invalidatesContext(createSchoolItemImpl, (_supabase, input) => input.householdId);
-export const completeSchoolItem = invalidatesContext(completeSchoolItemImpl, () => null);
-export const reopenSchoolItem = invalidatesContext(reopenSchoolItemImpl, (_supabase, householdId) => householdId);
+export const completeSchoolItem = invalidatesContext(completeSchoolItemImpl, (_supabase, input) => input.householdId);
+export const answerSchoolWork = invalidatesContext(answerSchoolWorkImpl, (_supabase, input) => input.householdId);
+export const reopenSchoolItem = invalidatesContext(reopenSchoolItemImpl, (_supabase, input) => input.householdId);
 export const updateSchoolItem = invalidatesContext(updateSchoolItemImpl, (_supabase, householdId) => householdId);
 export const cancelSchoolItem = invalidatesContext(cancelSchoolItemImpl, (_supabase, householdId) => householdId);
 export const restoreSchoolItem = invalidatesContext(restoreSchoolItemImpl, (_supabase, householdId) => householdId);

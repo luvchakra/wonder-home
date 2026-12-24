@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import type { CatCoat } from "@wonderhome/core/school/companion";
 
@@ -9,8 +10,9 @@ import { createClient } from "@wonderhome/core/db/server";
 import { requireMembership } from "@wonderhome/core/identity/households";
 import { answerCheckIn, checkInGoal, retireGoal, saveGoal, undoCheckIn } from "@wonderhome/core/school/goal-repository";
 import { GOAL_PERIODS } from "@wonderhome/core/school/goals";
-import { completeSchoolItem, reopenSchoolItem } from "@wonderhome/core/school/repository";
+import { answerSchoolWork, completeSchoolItem, reopenSchoolItem } from "@wonderhome/core/school/repository";
 
+import { reconcileRemindersNow } from "../_lib/reminders";
 import type { ActionState } from "./actions";
 import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
@@ -22,7 +24,7 @@ import { dateTimeFormat } from "@wonderhome/core/lib/intl";
  * never sent by the browser.
  */
 
-async function inHousehold(householdId: string, work: (supabase: Awaited<ReturnType<typeof createClient>>, actor: { memberId: string }) => Promise<unknown>): Promise<ActionState> {
+async function inHousehold(householdId: string, work: (supabase: Awaited<ReturnType<typeof createClient>>, actor: Awaited<ReturnType<typeof requireMembership>>) => Promise<unknown>): Promise<ActionState> {
   try {
     const supabase = await createClient();
     const actor = await requireMembership(supabase, householdId);
@@ -33,6 +35,11 @@ async function inHousehold(householdId: string, work: (supabase: Awaited<ReturnT
   } catch (error) {
     return { error: toErrorBody(error, "school").body.error.message };
   }
+}
+
+/** A child's "Done", or a grown-up's answer to it: the notice about it arrives, or goes, now rather than at the next pass. */
+function noticesSoon(householdId: string): void {
+  after(() => reconcileRemindersNow(householdId, { force: true }));
 }
 
 async function householdToday(supabase: Awaited<ReturnType<typeof createClient>>, householdId: string): Promise<string> {
@@ -135,18 +142,40 @@ const answerSchema = z.object({ householdId: z.uuid(), goalId: z.uuid(), onDay: 
 export async function answerCheckInAction(input: { householdId: string; goalId: string; onDay: string; approve: boolean }): Promise<ActionState> {
   const parsed = answerSchema.safeParse(input);
   if (!parsed.success) return { error: "Please try again." };
-  return inHousehold(parsed.data.householdId, (supabase, actor) => answerCheckIn(supabase, { ...parsed.data, verifiedBy: actor.memberId }));
+  return inHousehold(parsed.data.householdId, async (supabase, actor) => {
+    await answerCheckIn(supabase, { ...parsed.data, verifiedBy: actor.memberId });
+    noticesSoon(parsed.data.householdId);
+  });
 }
 
 const schoolSchema = z.object({ householdId: z.uuid(), id: z.uuid(), done: z.boolean() });
 
-/** The child's own "I did it" for a piece of school work, or taking it back. */
+/**
+ * "I did it" for a piece of school work, or taking it back. The child's own
+ * waits for a grown-up, like a goal's tick; a guardian's or an Admin's counts
+ * at once.
+ */
 export async function markSchoolWorkAction(input: { householdId: string; id: string; done: boolean }): Promise<ActionState> {
   const parsed = schoolSchema.safeParse(input);
   if (!parsed.success) return { error: "Please try again." };
-  return inHousehold(parsed.data.householdId, (supabase) =>
-    parsed.data.done ? completeSchoolItem(supabase, parsed.data.id) : reopenSchoolItem(supabase, parsed.data.householdId, parsed.data.id),
-  );
+  return inHousehold(parsed.data.householdId, async (supabase, actor) => {
+    const work = { householdId: parsed.data.householdId, itemId: parsed.data.id, byMemberId: actor.memberId };
+    await (parsed.data.done ? completeSchoolItem(supabase, work) : reopenSchoolItem(supabase, work));
+    noticesSoon(parsed.data.householdId);
+  });
+}
+
+const schoolAnswerSchema = z.object({ householdId: z.uuid(), id: z.uuid(), approve: z.boolean() });
+
+/** A guardian's or an Admin's answer to school work a child says is done: yes, or "not yet" (it is live again). */
+export async function answerSchoolWorkAction(input: { householdId: string; id: string; approve: boolean }): Promise<ActionState> {
+  const parsed = schoolAnswerSchema.safeParse(input);
+  if (!parsed.success) return { error: "Please try again." };
+  return inHousehold(parsed.data.householdId, async (supabase, actor) => {
+    if (actor.memberType === "child") throw ApiError.forbidden("Only this child's guardians or an Admin can say it is done.");
+    await answerSchoolWork(supabase, { householdId: parsed.data.householdId, itemId: parsed.data.id, approve: parsed.data.approve });
+    noticesSoon(parsed.data.householdId);
+  });
 }
 
 /** The child names their cat companion and picks its colour (story 08-018) — only ever their own, as RLS holds. */

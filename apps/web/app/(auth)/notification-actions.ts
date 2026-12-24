@@ -167,16 +167,17 @@ export async function completeReminderSourceAction(_previous: ActionState, formD
         break;
       }
       case "school_item":
-        await completeSchoolItem(supabase, row.source_id);
-        done = "done";
+        done = (await completeSchoolItem(supabase, { householdId: parsed.data.householdId, itemId: row.source_id, byMemberId: membership.memberId })) === "waiting" ? "sent" : "done";
         break;
       case "school_day": {
         // A child's day, grouped: each thing in it is marked done on its own,
         // through the same service the Kids & School screen uses.
         const items = Array.isArray(row.decision_factors?.items) ? row.decision_factors.items.filter((id): id is string => typeof id === "string" && z.uuid().safeParse(id).success) : [];
         if (items.length === 0) return { error: "There is nothing to mark done for this one." };
-        for (const id of items) await completeSchoolItem(supabase, id);
         done = "done_all";
+        for (const itemId of items) {
+          if ((await completeSchoolItem(supabase, { householdId: parsed.data.householdId, itemId, byMemberId: membership.memberId })) === "waiting") done = "sent";
+        }
         break;
       }
       case "pet_care_need":

@@ -12,7 +12,7 @@ import { Select } from "@wonderhome/core/ui/select";
 import { Sheet } from "@wonderhome/core/ui/sheet";
 
 import type { ActionState } from "../(auth)/actions";
-import { answerCheckInAction, retireGoalAction, saveGoalAction } from "../(auth)/goal-actions";
+import { answerCheckInAction, answerSchoolWorkAction, retireGoalAction, saveGoalAction } from "../(auth)/goal-actions";
 import { SubmitButton } from "../_components/submit-pill";
 
 /** Every word the goal editor needs, in the reader's language (built on the server). */
@@ -281,6 +281,9 @@ export function RetireGoalButton({ householdId, id, label }: { householdId: stri
   );
 }
 
+/** What is being answered: a day ticked for a goal, or a piece of school work. */
+export type CheckTarget = { kind: "goal"; goalId: string; onDay: string } | { kind: "school"; id: string };
+
 /**
  * A grown-up's answer to a child's "Done" (the owner, 2026-10-20): "Yes,
  * done" verifies it and the stars count; "Not yet" takes the tick back so the
@@ -288,13 +291,11 @@ export function RetireGoalButton({ householdId, id, label }: { householdId: stri
  */
 export function CheckInAnswer({
   householdId,
-  goalId,
-  onDay,
+  target,
   words,
 }: {
   householdId: string;
-  goalId: string;
-  onDay: string;
+  target: CheckTarget;
   words: { verify: string; verifyLabel: string; notYet: string; notYetLabel: string };
 }) {
   const router = useRouter();
@@ -302,7 +303,9 @@ export function CheckInAnswer({
   const [error, setError] = useState<string | null>(null);
   const answer = (approve: boolean) =>
     startTransition(async () => {
-      const result = await answerCheckInAction({ householdId, goalId, onDay, approve });
+      const result = target.kind === "goal"
+          ? await answerCheckInAction({ householdId, goalId: target.goalId, onDay: target.onDay, approve })
+          : await answerSchoolWorkAction({ householdId, id: target.id, approve });
       if (result.error) setError(result.error);
       else router.refresh();
     });
