@@ -576,7 +576,7 @@ export async function addResponsibilityAction(_previous: OnboardingActionState, 
     await savePlaybookItem(supabase, {
       householdId,
       actorMemberId: membership.memberId,
-      item: { outcomeKey: key, name: title, outcomeDefinition: `${title} — looked after, without anyone having to chase it.`, operatingWindow: null, escalateAfterHours: null },
+      item: { outcomeKey: key, name: title, outcomeDefinition: `${title} — looked after, without anyone having to chase it.` },
     });
     await saveResponsibility(supabase, {
       householdId,

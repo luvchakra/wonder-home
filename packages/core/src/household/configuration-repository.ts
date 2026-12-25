@@ -7,7 +7,6 @@ import { listMembers } from "../identity/households";
 import { asAutonomyMode, type AutonomyMode } from "./autonomy";
 import type { ResolvedChange } from "./configuration-intent";
 import {
-  canDependOn,
   detectConflicts,
   downstreamOf,
   nextPolicyVersion,
@@ -108,8 +107,6 @@ async function savePlaybookItemImpl(
     householdId: string;
     actorMemberId: string;
     item: PlaybookInput;
-    /** An outcome this one waits for, by key. */
-    dependsOnKey?: string | null;
   },
 ): Promise<SavedChange> {
   const validation = validatePlaybookItem(input.item);
@@ -126,8 +123,8 @@ async function savePlaybookItemImpl(
         outcome_key: item.outcomeKey,
         name: item.name.trim(),
         outcome_definition: item.outcomeDefinition.trim(),
-        operating_window: item.operatingWindow ?? {},
-        escalation: item.escalateAfterHours ? { afterHours: item.escalateAfterHours } : {},
+        // Left out, the saved wait stays; so do hours and dependencies saved while the form still asked for them.
+        ...(item.escalateAfterHours === undefined ? {} : { escalation: item.escalateAfterHours ? { afterHours: item.escalateAfterHours } : {} }),
       },
       { onConflict: "household_id,outcome_key" },
     )
@@ -137,21 +134,15 @@ async function savePlaybookItemImpl(
   if (error) throw writeFailure("playbook item", error);
 
   const id = (data as Row).id as string;
-  const downstream = downstreamOf({ kind: "playbook", name: item.name, window: item.operatingWindow });
+  const downstream = downstreamOf({ kind: "playbook", name: item.name, escalateAfterHours: item.escalateAfterHours });
 
-  if (input.dependsOnKey) {
-    const waitsFor = await linkDependency(supabase, {
-      householdId: input.householdId,
-      itemId: id,
-      itemKey: item.outcomeKey,
-      dependsOnKey: input.dependsOnKey,
-    });
-    downstream.push(waitsFor);
+  // An open reminder may now be overdue for its backup: the next tick looks, rather than the time worked out before.
+  if (item.escalateAfterHours !== undefined) {
+    await createAdminClient().from("notification_reconciliations").update({ next_due_at: new Date().toISOString() }).eq("household_id", input.householdId);
   }
 
   await audit(input.householdId, input.actorMemberId, "playbook.updated", "playbook_items", id, {
     outcomeKey: item.outcomeKey,
-    dependsOn: input.dependsOnKey ?? null,
   });
 
   return { id, downstream };
@@ -268,60 +259,7 @@ async function retirePolicyImpl(
   });
 }
 
-/**
- * Records that one outcome waits for another.
- *
- * The cycle check runs against the graph as it stands, because two outcomes
- * waiting for each other would both wait forever and neither would ever be
- * planned.
- */
-async function linkDependency(
-  supabase: SupabaseClient,
-  input: { householdId: string; itemId: string; itemKey: string; dependsOnKey: string },
-): Promise<string> {
-  const { data: items, error: itemsError } = await supabase
-    .from("playbook_items")
-    .select("id, outcome_key")
-    .eq("household_id", input.householdId);
-
-  if (itemsError) throw writeFailure("playbook item", itemsError);
-
-  const rows = (items as Row[] | null) ?? [];
-  const target = rows.find((row) => row.outcome_key === input.dependsOnKey);
-  if (!target) throw ApiError.badRequest("That outcome is not in this household's playbook.");
-
-  const keyById = new Map(rows.map((row) => [row.id as string, row.outcome_key as string]));
-  const { data: edges, error: edgesError } = await supabase
-    .from("playbook_dependencies")
-    .select("playbook_item_id, depends_on_item_id")
-    .eq("household_id", input.householdId);
-
-  if (edgesError) throw writeFailure("playbook item", edgesError);
-
-  const existing = ((edges as Row[] | null) ?? []).flatMap((row) => {
-    const itemKey = keyById.get(row.playbook_item_id as string);
-    const dependsOnKey = keyById.get(row.depends_on_item_id as string);
-    return itemKey && dependsOnKey ? [{ itemKey, dependsOnKey }] : [];
-  });
-
-  const check = canDependOn(input.itemKey, input.dependsOnKey, existing);
-  if (!check.ok) throw ApiError.badRequest(check.problems[0]!.message);
-
-  const { error } = await supabase.from("playbook_dependencies").upsert(
-    {
-      household_id: input.householdId,
-      playbook_item_id: input.itemId,
-      depends_on_item_id: target.id as string,
-    },
-    { onConflict: "playbook_item_id,depends_on_item_id" },
-  );
-
-  if (error) throw writeFailure("playbook item", error);
-
-  return `Nothing here is planned until "${input.dependsOnKey}" is on track first.`;
-}
-
-/** The playbook's outcomes, for a form that offers them as dependencies. */
+/** The playbook's outcomes, for a form that offers them. */
 export async function listPlaybookOutcomes(
   supabase: SupabaseClient,
   householdId: string,
@@ -590,7 +528,6 @@ async function applyConfigurationChangeImpl(
         householdId,
         actorMemberId,
         item: change.item,
-        dependsOnKey: null,
       });
   }
 }

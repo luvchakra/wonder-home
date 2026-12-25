@@ -189,7 +189,7 @@ const SECTIONS: readonly SectionShape[] = [
   {
     id: "outcomes",
     group: "Your household",
-    updated: "2026-12-24",
+    updated: "2026-12-25",
     keywords: ["outcome", "responsibility", "playbook", "routine", "policy", "owner", "who does what", "backup", "workload", "share the load", "fair", "balance"],
   },
   {

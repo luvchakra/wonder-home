@@ -24,7 +24,7 @@ import { groupByArea } from "../../_lib/responsibility-groups";
 import type { Session } from "../../_lib/session";
 import { localizeSetup, setupProgressLabels } from "../../_lib/setup-labels";
 
-type PlaybookRow = { id: string; outcome_key: string; name: string; outcome_definition: string; operating_window: { startHour?: number; endHour?: number } | null; escalation: { afterHours?: number } | null; active: boolean };
+type PlaybookRow = { id: string; outcome_key: string; name: string; outcome_definition: string; escalation: { afterHours?: number } | null; active: boolean };
 /** Each playbook area's tile: its own icon, in its domain's colour (principle 3). */
 const AREA_TILE: Record<string, { icon: LucideIcon; tone: IconTone }> = {
   pets: { icon: PawPrint, tone: "care" },
@@ -55,7 +55,7 @@ export async function ManageSection({ session }: { session: Session }) {
 
   const [{ count: memberCount }, playbook, policies, responsibilities, integrations, setupFacts, address] = await Promise.all([
     supabase.from("household_members").select("id", { count: "exact", head: true }).eq("household_id", householdId).eq("status", "active"),
-    supabase.from("playbook_items").select("id, outcome_key, name, outcome_definition, operating_window, escalation, active").eq("household_id", householdId).order("name"),
+    supabase.from("playbook_items").select("id, outcome_key, name, outcome_definition, escalation, active").eq("household_id", householdId).order("name"),
     // Only the limits people write here. Every other row is one of WonderHome's own settings, edited on its own screen (rule 23).
     supabase.from("policies").select("id, category, name, active, rule").eq("household_id", householdId).eq("category", WRITTEN_POLICY_CATEGORY).eq("active", true).order("name"),
     supabase.from("responsibilities").select("ai_mode").eq("household_id", householdId),
@@ -68,7 +68,6 @@ export async function ManageSection({ session }: { session: Session }) {
   const formLabels = configFormLabels(t, membership.locale?.household.currency ?? undefined);
 
   const items = (playbook.data as PlaybookRow[] | null) ?? [];
-  const playbookOptions = items.map((item) => ({ key: item.outcome_key, label: item.name }));
   const rules = (policies.data as PolicyRow[] | null) ?? [];
   const modes = ((responsibilities.data as ResponsibilityRow[] | null) ?? []).map((row) => asAutonomyMode(row.ai_mode));
   const modeCounts = (["prepare", "execute"] as const).map((mode) => ({ mode, count: modes.filter((m) => m === mode).length }));
@@ -163,14 +162,11 @@ export async function ManageSection({ session }: { session: Session }) {
                             <PlaybookRowControls
                               householdId={householdId}
                               active={item.active}
-                              existing={playbookOptions}
                               labels={controlLabels}
                               item={{
                                 outcomeKey: item.outcome_key,
                                 name: item.name,
                                 outcomeDefinition: item.outcome_definition,
-                                startHour: item.operating_window?.startHour ?? null,
-                                endHour: item.operating_window?.endHour ?? null,
                                 escalateAfterHours: item.escalation?.afterHours ?? null,
                               }}
                             />
@@ -183,7 +179,7 @@ export async function ManageSection({ session }: { session: Session }) {
             </div>
           )}
           <div id="add-playbook" className="mt-3 scroll-mt-20">
-            <PlaybookForm action={savePlaybookAction} householdId={householdId} existing={playbookOptions} labels={formLabels} />
+            <PlaybookForm action={savePlaybookAction} householdId={householdId} labels={formLabels} />
           </div>
         </section>
 

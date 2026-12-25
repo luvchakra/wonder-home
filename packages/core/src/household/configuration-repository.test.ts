@@ -2,10 +2,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ConfigMember } from "./configuration";
-import { setAutonomyForOutcomes } from "./configuration-repository";
+import { savePlaybookItem, setAutonomyForOutcomes } from "./configuration-repository";
 
 vi.mock("../api/audit", () => ({ recordAuditEvent: vi.fn(async () => undefined) }));
-vi.mock("../db/admin", () => ({ createAdminClient: () => ({}) }));
+const nudged = vi.hoisted(() => vi.fn());
+vi.mock("../db/admin", () => ({ createAdminClient: () => ({ from: (table: string) => ({ update: (values: Record<string, unknown>) => ({ eq: async (_: string, id: string) => (nudged(table, Object.keys(values), id), { error: null }) }) }) }) }));
 
 const MEMBERS: ConfigMember[] = [
   { id: "11111111-1111-4111-8111-111111111111", displayName: "Asha", memberType: "adult" },
@@ -97,5 +98,32 @@ describe("setAutonomyForOutcomes", () => {
 
     expect(changed).toBe(0);
     expect(upserts).toEqual([]);
+  });
+});
+
+describe("savePlaybookItem (02-011)", () => {
+  const item = { outcomeKey: "finance.bills_paid", name: "Pay bills", outcomeDefinition: "Every bill paid on time." };
+  const save = async (extra: { escalateAfterHours?: number | null }) => {
+    const { client, upserts } = fakeSupabase();
+    nudged.mockClear();
+    const saved = await savePlaybookItem(client, { householdId: HOUSEHOLD, actorMemberId: ACTOR, item: { ...item, ...extra } });
+    return { saved, row: upserts[0]! };
+  };
+
+  it("never touches hours saved before the form stopped asking, nor a wait it was not given", async () => {
+    const { row } = await save({});
+    expect(Object.keys(row).sort()).toEqual(["household_id", "name", "outcome_definition", "outcome_key"]);
+    expect(nudged).not.toHaveBeenCalled();
+  });
+
+  it("saves the backup's wait, says so, and has reminders looked at again", async () => {
+    const { row, saved } = await save({ escalateAfterHours: 2 });
+    expect(row.escalation).toEqual({ afterHours: 2 });
+    expect(saved.downstream.join(" ")).toContain("its backup is told");
+    expect(nudged).toHaveBeenCalledWith("notification_reconciliations", ["next_due_at"], HOUSEHOLD);
+  });
+
+  it("clears it when the box is emptied", async () => {
+    expect((await save({ escalateAfterHours: null })).row.escalation).toEqual({});
   });
 });
