@@ -159,3 +159,93 @@ export async function stopRepeatingReminder(supabase: SupabaseClient, input: { h
   if (open.error) return false;
   return (newest.data?.length ?? 0) + (open.data?.length ?? 0) > 0;
 }
+
+/** One of a person's own reminders, as they would name it. */
+export type OwnReminder = {
+  id: string;
+  /** "take pills": the words it was set with. */
+  what: string;
+  /** "every day at 9am", "tomorrow at 5pm": when, as it was said back. */
+  when: string | null;
+};
+
+type OwnRow = { id: string; title: string; body: string; status: string; scheduled_for: string; decision_factors: Record<string, unknown> | null };
+const OWN_COLUMNS = "id, title, body, status, scheduled_for, decision_factors";
+const whatOf = (row: Pick<OwnRow, "title">) => {
+  const what = row.title.replace(/^Reminder:\s*/i, "");
+  return what.charAt(0).toLowerCase() + what.slice(1);
+};
+/** Still open, or the newest day of a series that goes on though that day was already dealt with. */
+const goesOn = (row: OwnRow) => (OPEN as readonly string[]).includes(row.status) || (!ENDED.has(row.status) && typeof row.decision_factors?.continueAt === "string");
+
+async function ownRows(supabase: SupabaseClient, input: { householdId: string; memberId: string }): Promise<OwnRow[]> {
+  const mine = () => supabase.from("notifications").select(OWN_COLUMNS).eq("household_id", input.householdId).eq("recipient_member_id", input.memberId).eq("source_type", "reminder");
+  const [open, series] = await Promise.all([
+    mine().in("status", [...OPEN]).order("scheduled_for", { ascending: false }).limit(200),
+    mine().not("decision_factors->>continueAt", "is", null).limit(200),
+  ]);
+  if (open.error || series.error) throw new Error("own reminders read failed");
+  return [...new Map([...((series.data ?? []) as OwnRow[]), ...((open.data ?? []) as OwnRow[])].map((row) => [row.id, row])).values()].filter(goesOn);
+}
+
+/** A person's own reminders that can still be stopped, a repeating one once, soonest first. */
+export async function listOwnReminders(supabase: SupabaseClient, input: { householdId: string; memberId: string }): Promise<OwnReminder[]> {
+  const seen = new Set<string>();
+  return (await ownRows(supabase, input))
+    .sort((a, b) => Date.parse(b.scheduled_for) - Date.parse(a.scheduled_for))
+    .filter((row) => {
+      const series = seriesOf(row.decision_factors) ?? row.id;
+      return !seen.has(series) && Boolean(seen.add(series));
+    })
+    .reverse()
+    .map((row) => ({ id: row.id, what: whatOf(row), when: /^You asked HomeTalk to remind you (.+?)\.?$/.exec(row.body)?.[1] ?? null }));
+}
+
+/** What a row was before it was ended, so Undo can put it back. */
+export type EndedRow = { id: string; status: string; newest: boolean };
+
+/** Ends one of a person's own reminders, every day of a repeating one. Null when it was not theirs, or could not be ended. */
+export async function endOwnReminder(supabase: SupabaseClient, input: { householdId: string; memberId: string; id: string }, now: Date = new Date()): Promise<{ what: string; repeats: boolean; rows: EndedRow[] } | null> {
+  const rows = await ownRows(supabase, input);
+  const row = rows.find((entry) => entry.id === input.id);
+  if (!row) return null;
+  const series = seriesOf(row.decision_factors);
+  // As they are now, before anything is written.
+  const was = (series ? rows.filter((entry) => seriesOf(entry.decision_factors) === series) : [row]).map((entry) => ({ id: entry.id, status: entry.status, newest: typeof entry.decision_factors?.continueAt === "string" }));
+  if (series) {
+    if (!(await stopRepeatingReminder(supabase, { householdId: input.householdId, memberId: input.memberId, series }, now))) return null;
+  } else {
+    const { data, error } = await supabase
+      .from("notifications")
+      .update({ status: "resolved", resolved_at: now.toISOString() })
+      .eq("household_id", input.householdId)
+      .eq("recipient_member_id", input.memberId)
+      .eq("id", row.id)
+      .select("id");
+    if (error || (data ?? []).length === 0) return null;
+  }
+  return { what: whatOf(row), repeats: series !== null, rows: was };
+}
+
+/**
+ * Puts back what `endOwnReminder` ended, as it was. The server's own client:
+ * the recipient guard lets a person close a reminder, never reopen one. The
+ * clock may have let the series go meanwhile, so its newest day says again
+ * that it goes on.
+ */
+export async function restoreOwnReminder(admin: SupabaseClient, input: { householdId: string; memberId: string; ended: readonly EndedRow[] }, now: Date = new Date()): Promise<boolean> {
+  let restored = 0;
+  for (const was of input.ended) {
+    const mine = () => admin.from("notifications").select("decision_factors").eq("household_id", input.householdId).eq("recipient_member_id", input.memberId).eq("source_type", "reminder").eq("status", "resolved").eq("id", was.id);
+    const { data } = await mine().maybeSingle();
+    if (!data) continue;
+    const factors = (data as { decision_factors: Record<string, unknown> | null }).decision_factors ?? {};
+    const { error } = await admin
+      .from("notifications")
+      .update({ status: was.status, resolved_at: null, ...(was.newest && !factors.continueAt ? { decision_factors: { ...factors, continueAt: now.toISOString() } } : {}) })
+      .eq("id", was.id)
+      .eq("recipient_member_id", input.memberId);
+    if (!error) restored += 1;
+  }
+  return restored > 0;
+}

@@ -130,7 +130,7 @@ const SECTIONS: readonly SectionShape[] = [
     id: "notifications",
     group: "Everyday use",
     updated: "2026-12-25",
-    keywords: ["notification", "needs you", "bell", "alert", "reminder", "quiet hours", "push", "notify", "snooze", "remind me later", "summary", "timing", "email", "what goes where", "channel", "test", "why didn't", "unsubscribe", "stop emails", "delivery", "retry", "digest", "morning summary", "helper", "child", "weather", "order", "notification center", "household notifications", "birthday", "anniversary", "repeating event", "unpaid bill", "every day", "daily reminder", "medicine", "pills", "stop repeating", "admin", "everyone", "turn off for everyone", "default timing"],
+    keywords: ["notification", "needs you", "bell", "alert", "reminder", "quiet hours", "push", "notify", "snooze", "remind me later", "summary", "timing", "email", "what goes where", "channel", "test", "why didn't", "unsubscribe", "stop emails", "delivery", "retry", "digest", "morning summary", "helper", "child", "weather", "order", "notification center", "household notifications", "birthday", "anniversary", "repeating event", "unpaid bill", "every day", "daily reminder", "medicine", "pills", "stop repeating", "stop reminding", "cancel a reminder", "invited", "admin", "everyone", "turn off for everyone", "default timing"],
   },
   {
     id: "bills",

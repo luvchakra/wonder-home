@@ -213,3 +213,35 @@ describe("a read that fails", () => {
     expect(broken.tables.notifications).toMatchObject([{ status: "delivered" }]);
   });
 });
+
+describe("everyone invited to a family event (HOME-30)", () => {
+  const dinner = { id: "dinner", household_id: H, title: "Family dinner", kind: "family_time", status: "planned", all_day: false, visibility: "household", starts_at: ist("2026-11-21T19:00").toISOString(), ends_at: ist("2026-11-21T21:00").toISOString(), owner_member_id: "upasana" };
+  const on = (member_id: string, response = "unknown") => ({ household_id: H, event_id: "dinner", member_id, response });
+  const told = (db: Db, status = "generated") => about(db, "family_event:dinner").filter((row) => row.status === status).map((row) => row.recipient_member_id).sort();
+
+  it("reminds the owner and each person on it once, a child with an account too, but nobody who declined", async () => {
+    const db = household({ family_events: [dinner], event_participants: [on("upasana", "yes"), on("kunal", "no"), on("asmi", "maybe")] });
+    await passes(db, "2026-11-21T09:00", "2026-11-21T09:10");
+    expect(told(db)).toEqual(["asmi", "upasana"]);
+    await pass(db, "2026-11-21T18:00");
+    expect(told(db, "delivered")).toEqual(["asmi", "upasana"]);
+  });
+
+  it("follows somebody declining or being added", async () => {
+    const db = household({ family_events: [dinner], event_participants: [on("kunal")] });
+    await pass(db, "2026-11-21T09:00");
+    expect(told(db)).toEqual(["kunal", "upasana"]);
+    db.tables.event_participants = [on("kunal", "no"), on("asmi")];
+    await pass(db, "2026-11-21T09:10");
+    expect(told(db)).toEqual(["asmi", "upasana"]);
+  });
+
+  it("keeps a private event to its owner, and an event nobody owns to those invited, not the Admin", async () => {
+    const hidden = household({ family_events: [{ ...dinner, visibility: "private" }], event_participants: [on("kunal")] });
+    await pass(hidden, "2026-11-21T09:00");
+    expect(told(hidden)).toEqual(["upasana"]);
+    const unowned = household({ family_events: [{ ...dinner, owner_member_id: null }], event_participants: [on("upasana")] });
+    await pass(unowned, "2026-11-21T09:00");
+    expect(told(unowned)).toEqual(["upasana"]);
+  });
+});

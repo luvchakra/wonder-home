@@ -23,6 +23,8 @@ export const INTENT_ACTIONS = [
   "plan_meal",
   /** "Remind me to buy them tomorrow" — a real in-app reminder to the speaker, due at that time (Wave 4 §10). */
   "set_reminder",
+  /** "Stop reminding me to take pills", "cancel my reminder to call the bank" — ends the speaker's own reminder, every day of it (HOME-38). */
+  "stop_reminder",
   /** "Remove the bananas", "remove 500 g of rice" — takes it, or that much of it, off the shopping list; never touches what is at home. */
   "remove_from_list",
   /** "Actually we have 10 eggs in the fridge" — sets what is at home (Groceries Phase 2); never the list. */

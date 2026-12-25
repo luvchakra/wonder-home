@@ -202,6 +202,7 @@ export const REPLY_CLASSES: Readonly<Record<IntentAction, readonly ContentClass[
   plan_event: [],
   plan_meal: [],
   set_reminder: [],
+  stop_reminder: [],
   remove_from_list: [],
   set_stock: [],
   use_stock: [],

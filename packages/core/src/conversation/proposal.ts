@@ -86,6 +86,7 @@ const ACTION_KIND: Record<HouseholdIntent["action"], ProposedAction["kind"]> = {
   // A reminder to the speaker themself: nobody else is told anything, and it
   // can be cancelled — as harmless as a note.
   set_reminder: "draft",
+  stop_reminder: "draft",
   // Taking something off the list, ticking off homework and logging a
   // repair are the household's own low-stakes records, each undoable on its
   // screen — as harmless as adding to the list.
@@ -320,6 +321,8 @@ function summarize(intent: HouseholdIntent): string {
         if (intent.parameters.recordsThing === true) return `Add ${String(intent.parameters.what ?? "it")} to the calendar and remind you ${when}`.replace(/\s+/g, " ");
         return `Remind you ${when} to ${String(intent.parameters.what ?? "do that")}`.replace(/\s+/g, " ");
       }
+    case "stop_reminder":
+      return `Stop the reminder to ${String(intent.parameters.title ?? intent.parameters.what ?? "do that")}`;
     case "plan_event":
       if (typeof intent.parameters.what === "string" && intent.parameters.protected === true) {
         return `Keep ${intent.parameters.windowResolved ? groundedWhen(intent, "window").replace(/^on /, "") : String(intent.parameters.window ?? "that time")} free for ${intent.parameters.what}`;
@@ -390,6 +393,8 @@ function describeChanges(intent: HouseholdIntent): string[] {
       return intent.parameters.recordsThing === true
         ? ["Record it where it belongs — the Calendar or Kids & School", "Show you a reminder under Notifications at that time — only you see it"]
         : ["Show you a reminder under Notifications at that time — only you see it"];
+    case "stop_reminder":
+      return ["End it for you, on every day it would have come"];
     case "remove_from_list":
       return ["Take it off the shopping list — what is at home stays as it is"];
     case "set_stock":

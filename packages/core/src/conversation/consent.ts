@@ -56,6 +56,8 @@ const ACT: ReadonlySet<HouseholdIntent["action"]> = new Set([
   "add_to_list",
   "remove_from_list",
   "set_reminder",
+  // The speaker's own reminder, and Undo brings it back.
+  "stop_reminder",
   "set_preference",
   "plan_event",
   "plan_meal",

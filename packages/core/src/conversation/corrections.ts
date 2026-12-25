@@ -62,6 +62,7 @@ export const TARGET_KIND_FOR_ACTION: Record<string, IntentTarget["kind"]> = {
   plan_event: "event",
   plan_meal: "outcome",
   set_reminder: "outcome",
+  stop_reminder: "outcome",
   remove_from_list: "list",
   set_stock: "outcome",
   use_stock: "outcome",

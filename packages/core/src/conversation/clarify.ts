@@ -493,7 +493,7 @@ function answerGroundingQuestion(
     return { ...base, target: pending.target, parameters: { ...rest, outcomeKey: answer } };
   }
   // A choice between named candidates.
-  const choice = chooseCandidate(answer, readFocus(candidates));
+  const choice = chooseCandidate(answer, readFocus(candidates)) ?? (pending.action === "stop_reminder" ? candidateNamed(answer, readFocus(candidates)) : null);
   if (!choice) return null;
   if (pending.action === "assign_responsibility") {
     return { ...base, target: pending.target, parameters: { ...rest, outcomeKey: choice.entityId ?? choice.label } };
@@ -509,6 +509,9 @@ function answerGroundingQuestion(
   if (pending.action === "complete_school_item" || pending.action === "adjust_schedule") {
     return { ...base, target: pending.target, parameters: { ...rest, title: choice.label, ...(choice.entityId ? { schoolItemId: choice.entityId } : {}) } };
   }
+  if (pending.action === "stop_reminder") {
+    return { ...base, target: pending.target, parameters: { ...rest, what: choice.label, ...(choice.entityId ? { reminderId: choice.entityId } : {}) } };
+  }
   if (pending.action === "raise_service_request") {
     return { ...base, target: pending.target, parameters: { ...rest, asset: choice.label } };
   }
@@ -518,6 +521,14 @@ function answerGroundingQuestion(
     return { ...base, target: pending.target, parameters: { ...withoutDiet, what: choice.label, mealName: choice.label, ...(choice.entityId ? { recipeId: choice.entityId } : {}) } };
   }
   return { ...base, target: pending.target, parameters: { ...rest, item: choice.label } };
+}
+
+/** "The bins one", "the 9pm one": the only choice whose words hold every word said. */
+function candidateNamed(answer: string, candidates: ReturnType<typeof readFocus>): ReturnType<typeof readFocus>[number] | null {
+  const words = (text: string) => text.toLowerCase().split(/[^\p{L}\p{N}:]+/u).filter((word) => word && !/^(?:the|my|one|to|about|at|reminder)$/.test(word));
+  const said = words(answer);
+  const named = said.length === 0 ? [] : candidates.filter((candidate) => said.every((word) => words(candidate.label).includes(word)));
+  return named.length === 1 ? named[0]! : null;
 }
 
 /**

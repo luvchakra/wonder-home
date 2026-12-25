@@ -11,11 +11,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**489 of 539 stories done — 90.7%**
+**491 of 541 stories done — 90.8%**
 
 | Status | Stories |
 |---|---:|
-| Done | 489 |
+| Done | 491 |
 | In Progress | 15 |
 | Blocked | 1 |
 | Not Started | 30 |
@@ -48,7 +48,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 20 Subscriptions, Entitlements & Usage | `██████████` | 11 | 11 | — |
 | 21 Health and Fitness | `█████████░` | 12 | 13 | 1 not started |
 | 22 Internationalization and Localization | `████████░░` | 7 | 8 | 1 deferred |
-| 23 Smart Notifications | `██████████` | 17 | 17 | — |
+| 23 Smart Notifications | `██████████` | 19 | 19 | — |
 | 24 HomePlaces | `██████████` | 15 | 15 | — |
 | 25 HomeFood | `████████░░` | 45 | 55 | 10 not started |
 | 26 HomeEvents | `███████░░░` | 20 | 26 | 2 in progress, 4 not started |
@@ -674,7 +674,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 23 — Smart Notifications
 
-17 of 17 done `██████████`
+19 of 19 done `██████████`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -695,6 +695,8 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `23-017` Groceries, pet care, appliances and rechecks remind | P0 | Done | Gaps review, 2026-12-24 (PR #691). Each was promised and nothing made it. Groceries come from what has just run low (`groceriesRunningLow`), pet care from Care reminders on a pet in Family, appliances from their service, warranty and service-contract dates (`assetSubjects`, new kind "Home & Upkeep"), rechecks from `health/checkup-reminders.ts`. Nothing long past is brought back. Migration `20261224160000`. `docs/progress/2026-12-24-promised-reminders.md` |
 | `23-018` A reminder set in HomeTalk comes back every day | P0 | Done | HOME-19, 2026-12-25 (PR #699). "Take pills every day at 9" was one reminder. How often is read into the calendar's own rule (`conversation/repeat-phrase.ts`); each day is its own row, the next made when one falls due (`notifications/repeating.ts`), missed days skipped. Stop repeating, Remove on the Calendar and Undo end it. Open: ending one by saying so in HomeTalk. `docs/progress/2026-12-25-daily-reminders.md` |
 | `23-019` Events filed as Appointment remind | P1 | Done | HOME-28, 2026-12-25 (PR #699). Only an event a Health appointment stands behind is left to Health; any other is reminded about like the rest of the calendar. |
+| `23-020` Everyone invited to a family event is reminded | P1 | Done | HOME-30, 2026-12-25 (PR #PRNO). Only the owner, or one Admin, heard. Each member on the event who has not declined now has their own reminder, at their own timing and quiet hours (`plan.ts` `chooseReminderRecipients`). A private event stays its owner's. |
+| `23-021` HomeTalk stops a reminder when asked | P1 | Done | HOME-38, 2026-12-25 (PR #PRNO). "Stop reminding me to take pills" and "cancel my reminder to call the bank" end the speaker's own reminder (`stop_reminder`), with Undo; two that fit are asked about. |
 
 ### 24 — HomePlaces
 
@@ -789,7 +791,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `26-001` Family Calendar foundation | P0 | Done | Formerly 12-009. C1 (design/FAMILY-CALENDAR-PHASE0.md, D1–D7 approved 2026-10-18) built: migration `20261018120000` (visibility, all-day, repeat rules, exceptions, DoP&T holidays, preferences, family events on every plan), `packages/core/src/calendar/`, `/calendar` Month/Week/Day/Year, the Today tab is Calendar. Migration live 2026-10-18 (applied by the owner in the SQL editor, verified by query). Browser-checked 2026-10-18 against the live project at 360px and 1280px with QA accounts (cleaned up afterwards): Month, Week, Day and Year at both sizes with no sideways scroll; adding an event at 360px put it on its day |
 | `26-002` Calendar module adapters | P0 | Done | Formerly 12-010. Done 2026-10-19 (PR #251): `calendar/modules.ts` projects school work and exams (homework, worksheets and projects as "Due" markers while still to do; exams and school events as blocks), planned meals (a marker at ready time), bills still to pay ("Due", by name only, only with `finance.view`), appointments (someone else's reads "Busy" with no kind, place or link unless it is the viewer's, their child's or shared household-wide, D4), days a helper is away, booked service visits, open responsibilities with a due time, and grocery deliveries on their way. Each is read for the range only, through the viewer's session (so `may_see_child`, `may_see_finance` and `may_see_health` decide the rows), only when not hidden and only when the plan includes it (`may`, run alongside the read); an appointment already on the calendar as a family event shows once. Filters gained "Also show" with only the modules this person may see and the plan includes; meals and responsibilities start hidden (D6). Each entry opens its own screen; helpers, upkeep, responsibilities and deliveries link only for adults. Help: Calendar ¶9 in 8 languages. Browser-checked at 360px and 1280px against a QA family |
 | `26-003` HomeTalk plans with the calendar | P1 | In Progress | Formerly 12-011. Read half done (2026-10-18): a question over a month-sized span ("any events in December?", "the next few months") is answered by rules from `calendarRange` for the speaker (`calendar/answer.ts`, `resolveCalendarSpan`, golden HT-26/HT-27); day and week questions keep HomeBrain's answer. A month question about another part of the home ("which bills are due this month?") is HomeBrain's, not a calendar list (`asksTheCalendar`); the golden set checks each member's month against visibility (HT-56 to HT-64). "What's the next upcoming event?", "how about the public holiday?" and "any birthdays coming up?" are answered from the calendar a year ahead (`readLookAhead`, `lookAheadReply`), never "your week is clear" (HT-76 to HT-80). Still to do: C3: plan_event with participants and conflicts, find_free_time, moving and cancelling events, answers read from the projection |
-| `26-004` Calendar reminders and holiday region | P1 | Not Started | Formerly 12-012. C4: reminders to every participant, a daily digest option, holiday region in Settings → Language & Region |
+| `26-004` Calendar reminders and holiday region | P1 | Not Started | Formerly 12-012. C4: reminders to every participant (done 2026-12-25 as 23-020, PR #PRNO), a daily digest option, holiday region in Settings → Language & Region |
 | `26-005` Calendar notices over WhatsApp | P2 | Not Started | Formerly 12-013. C5: only if wanted; the official template, shared with Groceries' Send to Cook |
 | `26-006` Google and Outlook calendars (phase 2 of calendar subscriptions: account sign-in / OAuth) | P2 | Not Started | Formerly 12-014. Phase 2 of the owner's 2026-10-29 "subscribe to any calendar" request: add Google Calendar and Outlook by **account sign-in (OAuth)**, behind a separate approval, reusing phase-1's import target, read-only surfacing, UID dedup and remove-with-cleanup (`docs/calendar-subscriptions.md`). Only the acquisition changes (a URL → an OAuth grant; tokens in the `connection_secrets` service-role pattern). Two-way sync is a later decision |
 | `26-007` Home's next event says what kind it is | P1 | Done | The owner's report, 2026-10-18 (PR #232): a school trip came up on Home as a "Family moment" with a heart and "Plan together". The card now takes the next family-kind event (family time, outing, birthday, gathering, travel, special occasion), and only when there is none the next event of any kind, said as what it is: "School event" with the school tile and "Open event" to that event's page, "Appointment" likewise, "Family moment" with "Plan together" for the rest. `CalendarItem` gives school events and appointments the calendar's own tiles, and its Protected badge wraps under a short title instead of being cut. Words in eight languages. Browser-checked at 360px and 1280px: a protected school trip alone reads School event / Open event (the event page opens); with a family picnic three days later the card is the picnic, Family moment / Plan together; no horizontal scroll |

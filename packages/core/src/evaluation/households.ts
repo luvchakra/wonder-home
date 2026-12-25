@@ -524,6 +524,11 @@ export function groundingEnvFor(household: GoldenHousehold, memberId: string, re
       ]
         .filter(({ event, participants, visibility }) => event.status !== "cancelled" && (visibility === "household" || event.ownerMemberId === memberId || (visibility === "participants" && participants.includes(memberId))))
         .map(({ event, participants, allDay, repeats }) => ({ id: event.id, title: event.title, startsAt: event.startsAt.toISOString(), endsAt: event.endsAt.toISOString(), allDay, ownerMemberId: event.ownerMemberId, participantMemberIds: participants, repeats, imported: false, healthAppointment: false })),
+    reminders: async () => [
+      { id: "r-pills", what: "take pills", when: "every day at 9pm" },
+      { id: "r-bins", what: "put the bins out", when: "every Monday at 7am" },
+      { id: "r-bank", what: "call the bank", when: "tomorrow at 1pm" },
+    ],
     duties: async () => (household.records.responsibilities ?? []).map((row) => ({ ...row, name: humanKey(row.outcomeKey) })),
     assets: async () => (household.records.assets ?? []).filter((a) => a.status === "active").map((a) => ({ id: a.id, name: a.name })),
     bills: async () => (household.records.obligations ?? []).filter((bill) => bill.status !== "paid" && bill.status !== "cancelled").map((bill) => ({ id: bill.id, name: bill.name, billType: bill.billType ?? null })),

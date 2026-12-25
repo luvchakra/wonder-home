@@ -66,6 +66,21 @@ export function chooseReminderRecipient(subject: ReminderSubject, directory: Dir
   return other ? { memberId: other.id, role: "primary" } : null;
 }
 
+/**
+ * Everyone a reminder goes to: the one person above, and for a family event
+ * also each person invited who has not declined (HOME-30). The Admin who would
+ * stand in for an event with no owner is left out once somebody invited hears.
+ */
+export function chooseReminderRecipients(subject: ReminderSubject, directory: Directory): ChosenRecipient[] {
+  const first = chooseReminderRecipient(subject, directory);
+  const invited = [...new Set(subject.invited ?? [])].filter((id) => {
+    const member = directory.members.get(id);
+    return id !== subject.notFor && Boolean(member?.active && member.hasAccount);
+  });
+  const lead = first && !(first.role === "administrator" && invited.length > 0) ? [first] : [];
+  return [...lead, ...invited.filter((id) => id !== lead[0]?.memberId).map((memberId) => ({ memberId, role: "primary" as const }))];
+}
+
 export type RecipientSettings = {
   /** The person's chosen preset for this category, if any. */
   preset: string | null;
