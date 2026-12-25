@@ -11,11 +11,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**487 of 537 stories done — 90.7%**
+**489 of 539 stories done — 90.7%**
 
 | Status | Stories |
 |---|---:|
-| Done | 487 |
+| Done | 489 |
 | In Progress | 15 |
 | Blocked | 1 |
 | Not Started | 30 |
@@ -846,4 +846,4 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `27-025` Household notifications for Admins | P0 | Done | The owner, 2026-10-22: "notification related admin settings that can control the notification experience of all users". Manage Household → Household notifications (`/household/notifications`, Admins only): each kind on or off for everyone and its starting timing; which channels beyond the app may reach anyone; whether an unanswered reminder takes the second-channel step and the backup step; the household's quiet hours. Kept as two versioned, audited `policies` rows (`notifications/household-settings.ts`; Quiet hours keeps HomeTalk's row), written only when something changed and only real choices. Enforced on the server: `reconcile.ts` (kinds off, starting timing, both steps, quiet hours) and `deliverNotification` (a channel off holds everything but a critical alert). A person narrows these and never widens them. Help ¶15 in eight languages |
 | `27-026` Notices wait for quiet hours too | P1 | Done | A notice about something that just happened went out on push, email and WhatsApp in the person's quiet hours. It now stays in the app and the rest goes out when their own, their age's or the household's quiet hours end; anything urgent still goes at once. `docs/progress/2026-12-24-policies-and-small-gaps.md` |
 
-_Generated 2026-12-24 from 28 backlog files._
+_Generated 2026-12-25 from 28 backlog files._

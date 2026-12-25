@@ -1,6 +1,4 @@
 import {
-  CalendarClock,
-  ChevronRight,
   PackageCheck,
   ShoppingBasket,
   Store,
@@ -19,7 +17,6 @@ import {
   stockStatus,
   type GroceryItem,
 } from "@wonderhome/core/commerce/inventory";
-import type { Translate } from "@wonderhome/core/i18n/translate";
 import { AppShell } from "@wonderhome/core/shell/app-shell";
 import { IconTile } from "@wonderhome/core/ui/icon-tile";
 import { QuoteCard } from "@wonderhome/core/ui/quote-card";
