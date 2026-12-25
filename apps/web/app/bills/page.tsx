@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import {
   CalendarDays,
   CircleCheck,
@@ -23,10 +22,12 @@ import {
   type Obligation,
 } from "@wonderhome/core/finance/payments";
 import { BILL_TYPES } from "@wonderhome/core/finance/bill-catalog";
+import { BillRow, BillRowsProvider, TransactionRow, type BillRowsShared, type PaidControls } from "./bill-rows";
+import { billDetail, billRowView, billRowWords, transactionRowView, type BillRowView, type HistoryRow } from "./bill-row-view";
 import { SpendLines, type SpendSeries } from "./spend-lines";
 import type { TranslationKey } from "@wonderhome/core/i18n/translate";
 import { homePlaceFrom, payeesFor } from "@wonderhome/core/finance/payees";
-import { billPeriods, PERIODS_BEHIND, type BillPeriod } from "@wonderhome/core/finance/periods";
+import { billPeriods, PERIODS_BEHIND } from "@wonderhome/core/finance/periods";
 import {
   financeAgenda,
   listGivenPeriods,
@@ -45,9 +46,8 @@ import {
   MetricDetailEmpty,
   type ExpandableMetric,
 } from "@wonderhome/core/ui/expandable-metric-card";
-import { ExpandableRow } from "@wonderhome/core/ui/expandable-row";
 import { IconTile } from "@wonderhome/core/ui/icon-tile";
-import { Badge, PillLink } from "@wonderhome/core/ui/pill";
+import { PillLink } from "@wonderhome/core/ui/pill";
 import { sourcedBillIds, unconfirmedEntityIds } from "@wonderhome/core/homesend/changes";
 import { billCategory, planTidy, type KeepReason } from "@wonderhome/core/finance/duplicates";
 import { QuoteCard } from "@wonderhome/core/ui/quote-card";
@@ -57,33 +57,23 @@ import { EmptyState } from "@wonderhome/core/ui/states";
 
 import { markPaidProps } from "../_lib/mark-paid";
 import { billsTotal, daysOverdue, groupBills } from "@wonderhome/core/finance/bill-groups";
-import { isPaidWith, isPartRow, remainingMinor } from "@wonderhome/core/finance/part-payment";
-import { listSkips, repeatOf } from "@wonderhome/core/finance/recurring";
+import { isPartRow, remainingMinor } from "@wonderhome/core/finance/part-payment";
+import { listSkips } from "@wonderhome/core/finance/recurring";
 import { isFiltering, matchesBill, matchesPayment, parseBillFilter, payeeChoices } from "@wonderhome/core/finance/bill-filter";
 import { Select } from "@wonderhome/core/ui/select";
 import { Button } from "@wonderhome/core/ui/button";
-import { MarkBillPaidButton, type MarkPaidLabels } from "../_components/mark-bill-paid-button";
-import { BillRepeatControls } from "../_components/bill-repeat-controls";
-import { QuickFix, SnoozeBillReminder, type QuickFixLabels } from "../_components/bill-quick-fix";
-import { BillSplitControl } from "../_components/bill-split-control";
-import { AutopayRunNote, BillAutopaySwitch } from "../_components/bill-autopay-control";
+import { AutopayRunNote } from "../_components/bill-autopay-control";
 import { listAutopay, listAutopayRuns, type AutopayRun } from "@wonderhome/core/finance/autopay";
-import { listShares, splitAmount, yearByKind, type Share } from "@wonderhome/core/finance/bill-split";
-import { MarkBillUnpaidButton } from "../_components/mark-bill-unpaid-button";
-import { currencyExponent } from "@wonderhome/core/billing/money";
+import { listShares, yearByKind, type Share } from "@wonderhome/core/finance/bill-split";
 import { AgendaExpandableRow } from "../_components/agenda-expandable-row";
 import {
   AddBillButton,
   AddBudgetButton,
   AddTransactionButton,
-  BillPeriodButton,
   BudgetRowControls,
-  EditTransactionControl,
-  ObligationRowControls,
-  RemoveTransactionControl,
   type BillChoices,
-  type BillFormLabels,
   type BillPeriodLabels,
+  type TransactionBill,
 } from "../_components/finance-forms";
 import { billFormLabels, billKindName } from "../_lib/bill-form-labels";
 import { BillTidyButton, type TidyGroup, type TidyRow } from "../_components/bill-tidy";
@@ -92,21 +82,6 @@ import { dateTimeFormat, listFormat } from "@wonderhome/core/lib/intl";
 
 export const metadata = { title: "Bills & Finance" };
 export const dynamic = "force-dynamic";
-
-type HistoryRow = {
-  obligation_id: string;
-  period_label: string;
-  amount_minor: number;
-  currency: string;
-  paid_on: string | null;
-  payee: string | null;
-  kind: string | null;
-  owner_member_id: string | null;
-  /** 11-019 columns; absent before that migration runs. */
-  paid_with?: string | null;
-  due_minor?: number | null;
-  parts?: unknown;
-};
 
 /**
  * Bills & Finance (requirements §20): Overview and Transactions, plus a light
@@ -370,6 +345,87 @@ export default async function BillsPage({
     saving: formLabels.saving,
     clear: t("bills.periods.clear"),
   };
+  // Sent once for every row on the page (`bill-rows.tsx`).
+  const shared: BillRowsShared = {
+    householdId,
+    admin,
+    today,
+    words: billRowWords(t),
+    quick: {
+      edit: t("bills.quick.edit"),
+      save: t("bills.quick.save"),
+      cancel: t("bills.quick.cancel"),
+      saved: t("bills.quick.saved"),
+      failed: t("bills.markPaid.failed"),
+      someone: t("bills.quick.nobody"),
+      snooze: t("bills.quick.snooze"),
+      snoozeDay: t("bills.quick.snoozeDay"),
+      snoozed: t("bills.quick.snoozed"),
+    },
+    split: {
+      button: t("bills.split.button"),
+      title: t("bills.split.title"),
+      description: t("bills.split.description"),
+      percent: t("bills.split.percent"),
+      total: t("bills.split.total"),
+      save: t("bills.quick.save"),
+      remove: t("bills.split.remove"),
+      failed: t("bills.markPaid.failed"),
+    },
+    repeat: {
+      skip: t("bills.recurring.skip", { month: "{month}" }),
+      skipped: t("bills.recurring.skipped", { month: "{month}" }),
+      ended: t("bills.recurring.ended", { name: "{name}" }),
+    },
+    labels: formLabels,
+    choices: billChoices,
+    periodLabels,
+    transactionChoices,
+    paid: paidControls,
+  };
+  const monthOf = (dueOn: string) => monthName.format(new Date(`${dueOn}T00:00:00Z`));
+  // One view per bill, the same in the counts' panels as in the list below them.
+  const views = new Map<string, BillRowView>();
+  const viewOf = (bill: Obligation): BillRowView => {
+    const made = views.get(bill.id);
+    if (made) return made;
+    const paidMonths = history.filter((row) => row.obligation_id === bill.id);
+    const overdue = daysOverdue(bill, today);
+    const isOpen = bill.status !== "paid" && bill.status !== "cancelled";
+    const view = billRowView({
+      t,
+      timezone,
+      bill,
+      checking: checkingIds.has(bill.id),
+      owner: nameOf(bill.responsibleMemberId),
+      needsYou: needs.some((item) => item.action?.target === bill.id),
+      late: isOpen && overdue > 0 ? t("bills.daysOverdue", { count: overdue }) : null,
+      history: paidMonths,
+      partRow: partRowOf(bill),
+      split: shares.get(bill.id) ?? null,
+      nameOf: (memberId) => memberNames.get(memberId) ?? null,
+      autopay: autopayIds.has(bill.id),
+      canRepeat: admin,
+      periods: isOpen
+        ? billPeriods(
+            { dueOn: bill.dueOn, recurrence: bill.recurrence ?? null, status: bill.status, amountMinor: bill.amountMinor, currency: bill.currency },
+            paidMonths.map((row) => ({ periodLabel: row.period_label, amountMinor: Number(row.amount_minor), currency: row.currency, paidOn: row.paid_on })),
+            givenPeriods.get(bill.id) ?? [],
+            undefined,
+            PERIODS_BEHIND,
+            skips.get(bill.id),
+          )
+        : [],
+      monthOf,
+      defaultCurrency: householdCurrency,
+    });
+    views.set(bill.id, view);
+    return view;
+  };
+  // One object per bill, so a bill's forty payments name it once in what is sent.
+  const transactionBill = new Map<string, TransactionBill>(
+    obligations.map((o) => [o.id, { id: o.id, name: o.name, currency: o.currency, kind: o.kind, payee: o.payee, responsibleMemberId: o.responsibleMemberId }]),
+  );
 
   // Monthly spend: what each bill came to each month — paid, else the amount
   // given for that month, else the open bill's own (`billedMonths`), so a bill's
@@ -440,7 +496,7 @@ export default async function BillsPage({
   // below already render (never a second, thinner list invented for the
   // card) — up to a handful, with the original section still there for
   // the rest.
-  const metrics: ExpandableMetric[] = [
+  const metrics: ExpandableMetric[] = active !== "overview" ? [] : [
     {
       label: t("bills.metric.needYou"),
       value: needs.length,
@@ -452,7 +508,7 @@ export default async function BillsPage({
           <div className="space-y-2.5">
             <ul className="space-y-1">
               {needs.slice(0, 4).map((item) => (
-                <AgendaExpandableRow key={item.subjectKey} item={item} timezone={timezone} href="/bills?tab=transactions" markPaid={admin ? markPaidProps(t, { householdId, timezone, currency: householdCurrency }) : undefined} />
+                <AgendaExpandableRow key={item.subjectKey} item={item} timezone={timezone} href="/bills?tab=transactions" markPaid={paidControls?.markPaid} />
               ))}
             </ul>
             {needs.length > 4 ? (
@@ -474,21 +530,7 @@ export default async function BillsPage({
           <div className="space-y-2.5">
             <ul className="space-y-1">
               {upcoming.slice(0, 4).map((bill) => (
-                <BillRow
-                  paid={paidControls}
-                  key={bill.id}
-                  bill={bill}
-                  checking={checkingIds.has(bill.id) ? t("homesend.history.checking") : null}
-                  owner={nameOf(bill.responsibleMemberId)}
-                  timezone={timezone}
-                  needsYou={needs.some((n) => n.action?.target === bill.id)}
-                  history={history.filter((h) => h.obligation_id === bill.id)}
-                  admin={admin}
-                  householdId={householdId}
-                  t={t}
-                  labels={formLabels}
-                  choices={billChoices}
-                />
+                <BillRow key={bill.id} view={viewOf(bill)} />
               ))}
             </ul>
             {upcoming.length > 4 ? (
@@ -510,21 +552,7 @@ export default async function BillsPage({
           <div className="space-y-2.5">
             <ul className="space-y-1">
               {settled.slice(0, 4).map((bill) => (
-                <BillRow
-                  paid={paidControls}
-                  key={bill.id}
-                  bill={bill}
-                  checking={checkingIds.has(bill.id) ? t("homesend.history.checking") : null}
-                  owner={nameOf(bill.responsibleMemberId)}
-                  timezone={timezone}
-                  needsYou={false}
-                  history={history.filter((h) => h.obligation_id === bill.id)}
-                  admin={admin}
-                  householdId={householdId}
-                  t={t}
-                  labels={formLabels}
-                  choices={billChoices}
-                />
+                <BillRow key={bill.id} view={viewOf(bill)} />
               ))}
             </ul>
             {settled.length > 4 ? (
@@ -652,7 +680,7 @@ export default async function BillsPage({
         />
 
         {active === "overview" ? (
-          <>
+          <BillRowsProvider shared={shared}>
             <ExpandableMetricRow metrics={metrics} />
 
             <section>
@@ -749,42 +777,7 @@ export default async function BillsPage({
                 <Card className="p-2">
                   <ul className="divide-y divide-[var(--wh-border)]">
                     {group.bills.map((bill) => (
-                      <BillRow
-                        paid={paidControls}
-                        lateBy={daysOverdue(bill, today) > 0 ? t("bills.daysOverdue", { count: daysOverdue(bill, today) }) : null}
-                        key={bill.id}
-                        bill={bill}
-                        partRow={partRowOf(bill)}
-                        split={shares.get(bill.id) ?? null}
-                        autopay={autopayIds.has(bill.id)}
-                        memberNames={memberNames}
-                        canRepeat={admin}
-                        checking={checkingIds.has(bill.id) ? t("homesend.history.checking") : null}
-                        owner={nameOf(bill.responsibleMemberId)}
-                        timezone={timezone}
-                        needsYou={needs.some(
-                          (n) => n.action?.target === bill.id,
-                        )}
-                        history={history.filter(
-                          (h) => h.obligation_id === bill.id,
-                        )}
-                        admin={admin}
-                        householdId={householdId}
-                        t={t}
-                        labels={formLabels}
-                        choices={billChoices}
-                        periods={billPeriods(
-                          { dueOn: bill.dueOn, recurrence: bill.recurrence ?? null, status: bill.status, amountMinor: bill.amountMinor, currency: bill.currency },
-                          history.filter((h) => h.obligation_id === bill.id).map((h) => ({ periodLabel: h.period_label, amountMinor: Number(h.amount_minor), currency: h.currency, paidOn: h.paid_on })),
-                          givenPeriods.get(bill.id) ?? [],
-                          undefined,
-                          PERIODS_BEHIND,
-                          skips.get(bill.id),
-                        )}
-                        monthOf={(dueOn: string) => monthName.format(new Date(`${dueOn}T00:00:00Z`))}
-                        periodLabels={periodLabels}
-                        defaultCurrency={householdCurrency}
-                      />
+                      <BillRow key={bill.id} view={viewOf(bill)} />
                     ))}
                   </ul>
                 </Card>
@@ -890,7 +883,7 @@ export default async function BillsPage({
                 {t("bills.payNote")}
               </p>
             </Card>
-          </>
+          </BillRowsProvider>
         ) : null}
 
         {active === "budget" ? (
@@ -971,29 +964,21 @@ export default async function BillsPage({
               description={t("bills.transactions.emptyLede")}
             />
           ) : (
-            <Card className="p-2">
-              <ul className="divide-y divide-[var(--wh-border)]">
-                {shownHistory.slice(0, 40).map((row) => {
-                  const bill = obligations.find(
-                    (o) => o.id === row.obligation_id,
-                  );
-                  return (
-                    <TransactionRow
-                      key={`${row.obligation_id}-${row.period_label}`}
-                      row={row}
-                      bill={bill}
-                      owner={nameOf(row.owner_member_id ?? bill?.responsibleMemberId ?? null)}
-                      choices={transactionChoices}
-                      admin={admin}
-                      householdId={householdId}
-                      timezone={timezone}
-                      t={t}
-                      labels={formLabels}
-                    />
-                  );
-                })}
-              </ul>
-            </Card>
+            <BillRowsProvider shared={shared}>
+              <Card className="p-2">
+                <ul className="divide-y divide-[var(--wh-border)]">
+                  {shownHistory.slice(0, 40).map((row) => {
+                    const bill = transactionBill.get(row.obligation_id) ?? null;
+                    return (
+                      <TransactionRow
+                        key={`${row.obligation_id}-${row.period_label}`}
+                        view={transactionRowView({ t, timezone, row, bill, owner: nameOf(row.owner_member_id ?? bill?.responsibleMemberId ?? null) })}
+                      />
+                    );
+                  })}
+                </ul>
+              </Card>
+            </BillRowsProvider>
           )
         ) : null}
 
@@ -1001,472 +986,6 @@ export default async function BillsPage({
       </div>
     </AppShell>
   );
-}
-
-function BillRow({
-  bill,
-  checking,
-  owner,
-  timezone,
-  needsYou,
-  history,
-  admin,
-  householdId,
-  t,
-  labels,
-  choices,
-  periods,
-  monthOf,
-  periodLabels,
-  defaultCurrency,
-  paid,
-  lateBy,
-  partRow,
-  canRepeat,
-  split,
-  memberNames,
-  autopay,
-}: {
-  memberNames?: Map<string, string>;
-  /** How the bill is split between adults (11-026). */
-  split?: Share[] | null;
-  /** "Usually paid by autopay" (11-024): a badge, and the switch for an Admin. */
-  autopay?: boolean;
-  /** Skip a month / End after this one on a recurring bill (11-022); Admins on the Upcoming list. */
-  canRepeat?: boolean;
-  paid: PaidControls | null;
-  /** This month's row when only part is paid (11-019). */
-  partRow?: HistoryRow | null;
-  /** "42 days overdue", said in words beside the date (rule 3); only the grouped list passes it. */
-  lateBy?: string | null;
-  bill: Obligation;
-  /** "Checking" while HomeSend's entry for it is unconfirmed (14-062); null otherwise. */
-  checking?: string | null;
-  owner: string | null;
-  timezone: string;
-  needsYou: boolean;
-  history: HistoryRow[];
-  admin: boolean;
-  householdId: string;
-  t: Translate;
-  labels: BillFormLabels;
-  choices: BillChoices;
-  /** This month and the coming ones, made ahead (11-010); only the Upcoming list shows them. */
-  periods?: BillPeriod[];
-  monthOf?: (dueOn: string) => string;
-  periodLabels?: BillPeriodLabels;
-  defaultCurrency?: string;
-}) {
-  const amount =
-    bill.amountMinor !== null && bill.currency
-      ? formatMoney(bill.amountMinor, bill.currency)
-      : t("bills.amountNotIn");
-  const due = bill.dueOn
-    ? t("bills.due", { date: formatDate(timezone, new Date(bill.dueOn), "long") })
-    : t("bills.noDueDate");
-  const kindLabel = billKindName(t, bill.kind);
-  // Fix one thing in place (11-023): an Admin, on a bill still to pay.
-  const quickLabels: QuickFixLabels = {
-    edit: t("bills.quick.edit"),
-    save: t("bills.quick.save"),
-    cancel: t("bills.quick.cancel"),
-    saved: t("bills.quick.saved"),
-    failed: t("bills.markPaid.failed"),
-    someone: t("bills.quick.nobody"),
-    snooze: t("bills.quick.snooze"),
-    snoozeDay: t("bills.quick.snoozeDay"),
-    snoozed: t("bills.quick.snoozed"),
-  };
-  const quick = paid && bill.status !== "paid" && bill.status !== "cancelled" ? { labels: quickLabels, members: paid.payers ?? [], currency: paid.markPaid.currency } : null;
-  const nameOfMember = (memberId: string) => paid?.payers?.find((member) => member.id === memberId)?.name ?? memberNames?.get(memberId) ?? "—";
-  // How it repeats, in words (11-022), and the usual amount as an estimate when this month's isn't in.
-  const repeat = repeatOf(bill.recurrence ?? null, bill.dueOn);
-  const repeatWords = repeat
-    ? repeat.every === "year"
-      ? t("bills.repeat.year", { date: formatDate(timezone, new Date(repeat.dueOn), "long") })
-      : t(`bills.repeat.${repeat.every}`, { day: repeat.day })
-    : null;
-  const usual = bill.amountMinor === null ? (history.find((row) => !bill.currency || row.currency === bill.currency) ?? null) : null;
-  const estimate = usual ? t("bills.estimate", { amount: formatMoney(Number(usual.amount_minor), usual.currency) }) : null;
-  // "₹500 paid · ₹700 left" while only part is paid (11-019); the confirm then offers what is left.
-  const left = partRow ? remainingMinor(bill.amountMinor, partRow) : bill.amountMinor;
-  const paidLine =
-    partRow && bill.currency
-      ? t("bills.partPaid", { paid: formatMoney(Number(partRow.amount_minor), bill.currency), left: formatMoney(left ?? 0, bill.currency) })
-      : null;
-  // One thing to do per row (rules 4 and 14). WonderHome can't pay a bill, so
-  // the old "Pay" (which only opened HomeTalk) is now "Mark paid": recording
-  // a payment made elsewhere, at once, with Undo.
-  const action =
-    bill.status === "paid" ? (
-      paid ? (
-        <MarkBillUnpaidButton householdId={householdId} obligationId={bill.id} billName={bill.name} labels={paid.unpaid} />
-      ) : null
-    ) : paid ? (
-      <MarkBillPaidButton
-        householdId={paid.markPaid.householdId}
-        obligationId={bill.id}
-        billName={bill.name}
-        today={paid.markPaid.today}
-        amountMinor={left}
-        paidLine={paidLine}
-        currency={bill.currency ?? paid.markPaid.currency}
-        exponent={bill.currency ? currencyExponent(bill.currency) : paid.markPaid.exponent}
-        labels={paid.markPaid.labels}
-        members={paid.payers}
-        defaultPayerId={bill.responsibleMemberId}
-        tone={needsYou || bill.status !== "scheduled" ? "primary" : "quiet"}
-      />
-    ) : bill.status === "scheduled" ? (
-      <Badge tone="handled">{t("bills.arranged")}</Badge>
-    ) : (
-      <PillLink href="/bills?tab=transactions" tone="quiet">
-        {t("bills.open")}
-      </PillLink>
-    );
-
-  return (
-    <ExpandableRow
-      summary={
-        <>
-          <IconTile icon={Wallet} tone="money" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium break-words">
-              {bill.name}
-              {checking ? (
-                <Badge tone="attention" className="ml-2 align-middle">
-                  {checking}
-                </Badge>
-              ) : null}
-              {autopay ? (
-                <Badge tone="neutral" className="ml-2 align-middle">
-                  {t("bills.autopay.badge")}
-                </Badge>
-              ) : null}
-            </span>
-            <span className="block text-xs text-[var(--wh-foreground-subtle)]">
-              {lateBy ? <span className="font-medium text-[var(--wh-attention)]">{lateBy} · </span> : null}
-              {due} · {amount}
-              {estimate ? ` · ${estimate}` : ""}
-              {paidLine ? ` · ${paidLine}` : ""}
-              {owner ? ` · ${owner}` : ""}
-            </span>
-          </span>
-        </>
-      }
-      trailing={action ? <span className="shrink-0">{action}</span> : undefined}
-    >
-      <div className="space-y-4">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5">
-          <Fact label={t("bills.fact.kind")} value={kindLabel} />
-          <Fact label={t("bills.fact.status")} value={statusWord(t, bill.status)} />
-          <Fact label={t("bills.fact.repeats")} value={repeatWords} />
-          <Fact label={t("bills.fact.payee")} value={bill.payee} />
-          <Fact label={t("bills.fact.owner")} value={owner} fix={quick ? <QuickFix householdId={householdId} obligationId={bill.id} label={t("bills.fact.owner")} field={{ kind: "owner", value: bill.responsibleMemberId, members: quick.members }} labels={quick.labels} /> : null} />
-          <Fact
-            label={t("bills.fact.due")}
-            value={
-              bill.dueOn
-                ? formatDate(timezone, new Date(bill.dueOn), "long")
-                : null
-            }
-            fix={quick ? <QuickFix householdId={householdId} obligationId={bill.id} label={t("bills.fact.due")} field={{ kind: "dueOn", value: bill.dueOn }} labels={quick.labels} /> : null}
-          />
-          <Fact
-            label={t("bills.fact.amount")}
-            value={
-              bill.amountMinor !== null && bill.currency
-                ? formatMoney(bill.amountMinor, bill.currency)
-                : null
-            }
-            fix={quick ? <QuickFix householdId={householdId} obligationId={bill.id} label={t("bills.fact.amount")} field={{ kind: "amount", value: bill.amountMinor, currency: bill.currency ?? quick.currency, exponent: currencyExponent(bill.currency ?? quick.currency) }} labels={quick.labels} /> : null}
-          />
-        </dl>
-        {bill.status !== "paid" && bill.status !== "cancelled" ? (
-          <SnoozeBillReminder householdId={householdId} obligationId={bill.id} today={dateTimeFormat("en-CA", { timeZone: timezone }).format(new Date())} labels={quickLabels} />
-        ) : null}
-        {split && split.length > 0 ? (
-          <p className="text-sm">
-            <span className="font-medium">{t("bills.split.label")}: </span>
-            {(bill.amountMinor !== null && bill.currency
-              ? splitAmount(bill.amountMinor, split).map((part) => `${nameOfMember(part.memberId)} ${formatMoney(part.minor, bill.currency!)}`)
-              : split.map((share) => `${nameOfMember(share.memberId)} ${(share.basisPoints / 100).toFixed(2)}%`)
-            ).join(" · ")}
-          </p>
-        ) : null}
-        {quick && quick.members.length > 1 ? (
-          <BillSplitControl
-            householdId={householdId}
-            obligationId={bill.id}
-            billName={bill.name}
-            adults={quick.members}
-            current={split ?? []}
-            labels={{
-              button: t("bills.split.button"),
-              title: t("bills.split.title"),
-              description: t("bills.split.description"),
-              percent: t("bills.split.percent"),
-              total: t("bills.split.total"),
-              save: t("bills.quick.save"),
-              remove: t("bills.split.remove"),
-              failed: t("bills.markPaid.failed"),
-            }}
-          />
-        ) : null}
-        {admin && bill.status !== "paid" && bill.status !== "cancelled" ? (
-          <BillAutopaySwitch
-            householdId={householdId}
-            obligationId={bill.id}
-            on={Boolean(autopay)}
-            labels={{ on: t("bills.autopay.on"), off: t("bills.autopay.off"), hint: t("bills.autopay.hint"), failed: t("bills.markPaid.failed") }}
-          />
-        ) : null}
-        {canRepeat && repeat && monthOf && bill.status !== "paid" ? (
-          <BillRepeatControls
-            householdId={householdId}
-            obligationId={bill.id}
-            labels={{
-              skip: t("bills.recurring.skip", { month: monthOf(repeat.dueOn) }),
-              skipped: t("bills.recurring.skipped", { month: monthOf(repeat.dueOn) }),
-              end: t("bills.recurring.end"),
-              ended: t("bills.recurring.ended", { name: bill.name }),
-              undo: t("bills.markPaid.undo"),
-              undone: t("bills.markPaid.undone"),
-              failed: t("bills.markPaid.failed"),
-            }}
-          />
-        ) : null}
-        {periods && periods.length > 0 && monthOf && periodLabels ? (
-          <div>
-            <p className="mb-1.5 text-xs font-semibold tracking-wide text-[var(--wh-foreground-subtle)] uppercase">
-              {t("bills.periods.title")}
-            </p>
-            <ul className="divide-y divide-[var(--wh-border)] rounded-[var(--wh-radius-sm)] bg-[var(--wh-surface-muted)] px-3">
-              {periods.map((period) => {
-                const month = monthOf(period.dueOn);
-                const money = (minor: number) => formatMoney(minor, period.currency ?? bill.currency ?? defaultCurrency ?? "INR");
-                const line =
-                  period.state === "paid"
-                    ? period.paidOn
-                      ? t("bills.periods.paid", { date: formatDate(timezone, new Date(period.paidOn), "long") })
-                      : t("bills.periods.paidNoDate")
-                    : period.state === "skipped"
-                      ? t("bills.periods.skipped")
-                    : period.state === "earlier"
-                      ? t("bills.periods.wasDue", { date: formatDate(timezone, new Date(period.dueOn), "long") })
-                      : t("bills.periods.due", { date: formatDate(timezone, new Date(period.dueOn), "long") });
-                const amountWords =
-                  period.state === "skipped"
-                    ? "—"
-                    : period.amountMinor !== null
-                    ? money(period.amountMinor)
-                    : period.state === "earlier"
-                      ? t("bills.periods.notEntered")
-                      : period.usualMinor !== null
-                        ? t("bills.periods.usually", { amount: money(period.usualMinor) })
-                        : t("bills.periods.notIn");
-                return (
-                  <li key={period.periodLabel} className="flex items-center gap-2 py-2">
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium">{month}</span>
-                      <span className="block text-xs text-[var(--wh-foreground-subtle)]">{line}</span>
-                    </span>
-                    <span className={`shrink-0 text-right text-sm ${period.amountMinor !== null ? "font-medium" : period.state === "earlier" ? "font-medium text-[var(--wh-attention)]" : "text-[var(--wh-foreground-muted)]"}`}>{amountWords}</span>
-                    {period.state === "skipped" ? null : period.state === "paid" ? (
-                      <CircleCheck aria-hidden className="size-4 shrink-0 text-[var(--wh-handled)]" />
-                    ) : admin ? (
-                      <BillPeriodButton
-                        householdId={householdId}
-                        obligationId={bill.id}
-                        billName={bill.name}
-                        periodLabel={period.periodLabel}
-                        month={month}
-                        amountMinor={period.amountMinor}
-                        suggestedMinor={period.usualMinor}
-                        currency={period.currency ?? bill.currency ?? defaultCurrency ?? "INR"}
-                        given={period.amountFrom === "given"}
-                        labels={periodLabels}
-                      />
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ) : null}
-        {history.length > 0 ? (
-          <div>
-            <p className="mb-1.5 text-xs font-semibold tracking-wide text-[var(--wh-foreground-subtle)] uppercase">
-              {t("bills.recordedPeriods")}
-            </p>
-            <ul className="space-y-1">
-              {history
-                .sort((a, b) => b.period_label.localeCompare(a.period_label))
-                .slice(0, 6)
-                .map((row) => (
-                  <li
-                    key={row.period_label}
-                    className="flex justify-between text-sm"
-                  >
-                    <span className="text-[var(--wh-foreground-muted)]">
-                      {row.period_label}
-                    </span>
-                    <span className="font-medium">
-                      {formatMoney(Number(row.amount_minor), row.currency)}
-                    </span>
-                  </li>
-                ))}
-            </ul>
-          </div>
-        ) : null}
-        {admin ? (
-          <ObligationRowControls
-            householdId={householdId}
-            bill={{
-              id: bill.id,
-              name: bill.name,
-              kind: bill.kind,
-              payee: bill.payee,
-              amountMinor: bill.amountMinor,
-              currency: bill.currency,
-              dueOn: bill.dueOn,
-              billType: bill.billType ?? null,
-              recurrence: bill.recurrence ?? null,
-              responsibleMemberId: bill.responsibleMemberId,
-            }}
-            labels={labels}
-            choices={choices}
-            removeDetail={sentenceStart(billDetail(t, timezone, bill))}
-            paymentsKept={history.length > 0}
-          />
-        ) : null}
-        {/* The whole record — every payment, where it came from, files, changes (11-021). */}
-        <PillLink href={`/bills/${bill.id}`} tone="quiet">
-          {t("bills.record.open")}
-        </PillLink>
-      </div>
-    </ExpandableRow>
-  );
-}
-
-/** A detail line opening a sentence: its first letter capital where the script has one. */
-type PaidControls = {
-  markPaid: { householdId: string; today: string; currency: string; exponent: number; labels: MarkPaidLabels };
-  payers: { id: string; name: string }[];
-  unpaid: { button: string; done: string; failed: string };
-};
-
-function sentenceStart(text: string): string {
-  return text.charAt(0).toLocaleUpperCase() + text.slice(1);
-}
-
-/** "₹2,140 · due Thu, 5 Nov": a bill's amount and day, as its row and its Remove confirm say them. */
-function billDetail(t: Translate, timezone: string, bill: Obligation): string {
-  const amount = bill.amountMinor !== null && bill.currency ? formatMoney(bill.amountMinor, bill.currency) : t("bills.amountNotIn");
-  const due = bill.dueOn ? t("bills.due", { date: formatDate(timezone, new Date(bill.dueOn), "long") }) : t("bills.noDueDate");
-  return `${due} · ${amount}`;
-}
-
-function TransactionRow({
-  row,
-  bill,
-  owner,
-  choices,
-  admin,
-  householdId,
-  timezone,
-  t,
-  labels,
-}: {
-  row: HistoryRow;
-  bill: Obligation | undefined;
-  owner: string | null;
-  choices: { members: { id: string; displayName: string }[]; payeeOptions: string[]; kindOptions: string[] };
-  admin: boolean;
-  householdId: string;
-  timezone: string;
-  t: Translate;
-  labels: BillFormLabels;
-}) {
-  const amount = formatMoney(Number(row.amount_minor), row.currency);
-  // A transaction's own payee and kind when it says (the household's own
-  // words, shown as saved), otherwise its bill's kind in the reader's words.
-  const payee = row.payee ?? bill?.payee ?? null;
-  const kind = row.kind ?? (bill?.kind ? billKindName(t, bill.kind) : null);
-  const transaction = {
-    obligationId: row.obligation_id,
-    periodLabel: row.period_label,
-    amountMinor: Number(row.amount_minor),
-    currency: row.currency,
-    paidOn: row.paid_on,
-    payee: row.payee,
-    kind: row.kind,
-    ownerMemberId: row.owner_member_id,
-  };
-
-  return (
-    <ExpandableRow
-      summary={
-        <>
-          <IconTile icon={Receipt} tone="money" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium">{bill?.name ?? t("bills.bill")}</span>
-            <span className="block text-xs text-[var(--wh-foreground-subtle)]">
-              {row.period_label}
-              {payee ? ` · ${payee}` : ""}
-              {isPaidWith(row.paid_with) ? ` · ${t(`bills.paidWith.${row.paid_with}` as const)}` : ""}
-              {isPartRow(row) ? ` · ${t("bills.partOfBill", { amount: formatMoney(Number(row.due_minor), row.currency) })}` : ""}
-            </span>
-          </span>
-          <span className="shrink-0">
-            <Badge>{amount}</Badge>
-          </span>
-        </>
-      }
-    >
-      <div className="space-y-4">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5">
-          <Fact label={t("bills.fact.period")} value={row.period_label} />
-          <Fact label={t("bills.fact.amount")} value={amount} />
-          <Fact label={t("bills.fact.kind")} value={kind} />
-          <Fact label={t("bills.fact.payee")} value={payee} />
-          <Fact label={t("bills.fact.owner")} value={owner} />
-          <Fact label={t("bills.fact.paidOn")} value={row.paid_on ? formatDate(timezone, new Date(`${row.paid_on}T00:00:00.000Z`), "long") : null} />
-          <Fact label={t("bills.markPaid.paidWith")} value={isPaidWith(row.paid_with) ? t(`bills.paidWith.${row.paid_with}` as const) : null} />
-          {isPartRow(row) ? <Fact label={t("bills.fact.partOf")} value={formatMoney(Number(row.due_minor), row.currency)} /> : null}
-        </dl>
-        {admin && bill ? (
-          <div className="flex flex-wrap gap-2">
-            <EditTransactionControl
-              householdId={householdId}
-              bill={{
-                id: bill.id,
-                name: bill.name,
-                currency: bill.currency,
-                kind: bill.kind,
-                payee: bill.payee,
-                responsibleMemberId: bill.responsibleMemberId,
-              }}
-              transaction={transaction}
-              labels={labels}
-              {...choices}
-            />
-            <RemoveTransactionControl
-              householdId={householdId}
-              transaction={transaction}
-              label={bill.name}
-              labels={labels}
-            />
-          </div>
-        ) : null}
-      </div>
-    </ExpandableRow>
-  );
-}
-
-/** A bill's status as a word in the reader's language; the stored value never changes. */
-function statusWord(t: Translate, status: Obligation["status"]): string {
-  return t(`bills.status.${status}`);
 }
 
 /**
@@ -1493,19 +1012,4 @@ function mailHealthWords(t: Translate, status: string, lastSuccessAt: Date | nul
 /** Each non-empty value once, in a stable order, for a picker's options. */
 function distinct(values: (string | null | undefined)[]): string[] {
   return Array.from(new Set(values.filter((value): value is string => Boolean(value?.trim())))).sort((a, b) => a.localeCompare(b));
-}
-
-function Fact({ label, value, fix }: { label: string; value: string | null; fix?: ReactNode }) {
-  if (!value && !fix) return null;
-  return (
-    <div>
-      <dt className="text-xs font-medium tracking-wide text-[var(--wh-foreground-subtle)] uppercase">
-        {label}
-      </dt>
-      <dd className="flex flex-wrap items-center gap-x-1 text-sm capitalize">
-        <span>{value ?? "—"}</span>
-        {fix}
-      </dd>
-    </div>
-  );
 }

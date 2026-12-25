@@ -309,4 +309,88 @@ test.describe("the speed work cost nothing", () => {
     }
     expect(problems).toEqual([]);
   });
+
+  /**
+   * 2026-12-25: a closed row is sent as values, not as its detail already drawn,
+   * and words shared by every row go once. Each row then costs a few KB.
+   */
+  test("Bills and Meals: a row more costs little, and opens onto everything it had", async ({ page }) => {
+    test.setTimeout(90_000);
+    await signIn(page);
+    await setPlan(ours.householdId, "max");
+    const weight = async (path: string) => {
+      const answer = await page.request.get(path);
+      expect(answer.status()).toBe(200);
+      const html = await answer.text();
+      expect(nestedControls(html)).toEqual([]);
+      for (const secret of ["Neighbour gas", "Neighbour stew", theirs.householdId]) expect(html).not.toContain(secret);
+      return Buffer.byteLength(html);
+    };
+    const day = (days: number) => new Date(Date.now() + days * DAY).toISOString().slice(0, 10);
+    const bill = (home: Home, name: string, days: number) => ({ household_id: home.householdId, name, kind: "utility", bill_type: "piped_gas", payee: "City Gas", amount_minor: 120000, currency: "INR", due_on: day(days), recurrence: "monthly", responsible_member_id: home.memberId, status: "received", source: "member_stated" });
+    // The six months before this one, oldest first; the newest came to ₹900.05.
+    const now = new Date();
+    const months = Array.from({ length: 6 }, (_, index) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 6 + index, 5)).toISOString().slice(0, 7));
+    const pay = (home: Home, id: string) => months.map((month, index) => ({ household_id: home.householdId, obligation_id: id, period_label: month, amount_minor: 90000 + index, currency: "INR", paid_on: `${month}-05` }));
+
+    // Bills. A name that looks like a placeholder must come out as it was written.
+    const odd = "Gas $& {month} {name}";
+    const [oddId] = await insert("obligations", bill(ours, odd, 3));
+    const [foreign] = await insert("obligations", bill(theirs, "Neighbour gas", 3));
+    await insert("obligation_history", [...pay(ours, oddId!), ...pay(theirs, foreign!)]);
+    const lightBills = await weight("/bills");
+    const more = await insert("obligations", Array.from({ length: 12 }, (_, index) => bill(ours, `Gas flat ${index}`, 4 + index)));
+    await insert("obligation_history", more.flatMap((id) => pay(ours, id)));
+    expect((await weight("/bills")) - lightBills).toBeLessThan(12 * 12_000);
+
+    await open(page, "/bills");
+    const row = page.locator("li").filter({ hasText: odd }).filter({ has: page.getByRole("button", { name: "Mark paid" }) }).first();
+    await expect(row.getByText("Recorded periods")).toHaveCount(0);
+    await row.getByRole("button", { name: odd }).first().click();
+    await expect(row.locator("li").filter({ has: page.getByText(months[5]!, { exact: true }) })).toContainText("₹900.05");
+    await expect(row.getByRole("link", { name: "Full record" })).toHaveAttribute("href", `/bills/${oddId}`);
+    await row.getByRole("button", { name: `Edit ${odd}` }).click();
+    const edit = page.getByRole("dialog", { name: `Edit ${odd}` });
+    await expect(edit.locator('input[name="name"]')).toHaveValue(odd);
+    await page.keyboard.press("Escape");
+    await expect(edit).toHaveCount(0);
+    // Every bill's own chart is there once the page is up, not only the total's.
+    await expect(page.getByRole("figure").filter({ hasText: "Gas flat 3" })).toHaveCount(1);
+
+    // Meals.
+    const recipe = (home: Home, name: string, method: string) => ({ household_id: home.householdId, name, serves: 4, active_minutes: 10, total_minutes: 30, method, calories_per_serving: 300 });
+    const recipes = await insert("recipes", [recipe(ours, "Kadhi", "Whisk the curd.\nSimmer it."), ...Array.from({ length: 11 }, (_, index) => recipe(ours, `Dal ${index}`, `Boil dal ${index}.\nTemper it.`))]);
+    const [stew] = await insert("recipes", recipe(theirs, "Neighbour stew", "Secret step."));
+    // Next week, Monday to Sunday: one meal to a slot.
+    const today = new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date())}T12:00:00Z`);
+    const week = Array.from({ length: 7 }, (_, index) => new Date(today.getTime() + (7 - ((today.getUTCDay() + 6) % 7) + index) * DAY).toISOString().slice(0, 10));
+    const plan = `/meals?week=${week[0]}`;
+    const meal = (home: Home, recipeId: string, name: string, slot: string, on: string) => ({ household_id: home.householdId, recipe_id: recipeId, name, slot, on_date: on, ready_by: `${on}T14:30:00Z`, cook_member_id: home.memberId, status: "planned", servings: 4 });
+    const [kadhi] = await insert("meals", meal(ours, recipes[0]!, "Kadhi", "dinner", week[0]!));
+    const [theirMeal] = await insert("meals", meal(theirs, stew!, "Neighbour stew", "dinner", week[0]!));
+    const needs = (home: Home, mealId: string) => ["Curd", "Besan", "Ginger"].map((name) => ({ household_id: home.householdId, meal_id: mealId, name, quantity: 1, unit: "unit", status: "needed" }));
+    await insert("meal_ingredient_needs", [...needs(ours, kadhi!), ...needs(theirs, theirMeal!)]);
+    const lightMeals = await weight(plan);
+    const snacks = await insert("meals", Array.from({ length: 10 }, (_, index) => meal(ours, recipes[index + 1]!, `Dal ${index}`, index % 2 ? "lunch" : "snack", week[index >> 1]!)));
+    await insert("meal_ingredient_needs", snacks.flatMap((id) => needs(ours, id)));
+    expect((await weight(plan)) - lightMeals).toBeLessThan(10 * 10_000);
+
+    await open(page, plan);
+    const card = page.locator("li").filter({ has: page.getByRole("button", { name: /^Kadhi/ }) }).first();
+    await card.getByRole("button", { name: /^Kadhi/ }).click();
+    await expect(card.getByText("To buy: Curd · Besan · Ginger")).toBeVisible();
+    await card.getByRole("button", { name: "Ingredients" }).click();
+    await expect(page.getByRole("dialog", { name: /Kadhi/ })).toContainText("Besan");
+    await page.keyboard.press("Escape");
+
+    // The share sheet writes the recipe it is on, and the last card of a long list is there.
+    await weight("/meals?tab=recipes");
+    await open(page, "/meals?tab=recipes");
+    await expect(page.getByRole("link", { name: "Dal 10", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: /Dal 10/ }).filter({ has: page.locator("svg.lucide-share-2") }).click();
+    const share = page.getByRole("dialog", { name: /Dal 10/ });
+    await share.locator("summary").click();
+    await expect(share.locator("pre")).toContainText("Boil dal 10.");
+    await expect(share.locator("pre")).not.toContainText("Whisk");
+  });
 });
