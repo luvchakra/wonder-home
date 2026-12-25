@@ -4,12 +4,13 @@ import { log } from "../observability/logger";
 
 /**
  * The wording at `/legal` that "you agree to our terms and privacy" points to.
- * Change it whenever that page's words change, so a record always names what
+ * Change it whenever that page's words change (not for a new legal name or
+ * address saved in Platform admin), so a record always names what
  * the person could read. "notice": the page still says formal terms are not
  * published; publishing them (HOME-03) needs a new version here, and a way to
  * ask the people who already have an account.
  */
-export const TERMS_VERSION = "notice-2026-12-05";
+export const TERMS_VERSION = "notice-2026-12-25";
 
 export type SignUpMethod = "email" | "google" | "phone";
 

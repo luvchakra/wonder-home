@@ -50,6 +50,7 @@ import { Wordmark } from "@wonderhome/core/ui/brand";
 import { ButtonLink } from "@wonderhome/core/ui/button";
 import { DomainCard, DomainGrid } from "@wonderhome/core/ui/domain-card";
 import { contactEmail } from "@wonderhome/core/config/contact";
+import { legalIdentity } from "@wonderhome/core/config/legal-identity";
 import { IconTile, type IconTone } from "@wonderhome/core/ui/icon-tile";
 import { LeafDecor } from "@wonderhome/core/ui/leaf-decor";
 import { ScriptAccent } from "@wonderhome/core/ui/script-accent";
@@ -141,6 +142,7 @@ export async function ClassicLanding() {
   // A contact address is configuration: where none is set, the section offers
   // the routes that do work rather than a mailto addressed to nobody.
   const mailTo = contactEmail();
+  const legalName = legalIdentity().name;
 
   return (
     <div id="top" className="min-h-dvh overflow-x-clip text-[var(--wh-foreground)]">
@@ -680,10 +682,10 @@ export async function ClassicLanding() {
 
           <div className="mt-10 flex flex-col gap-3 border-t border-[var(--wh-border)] pt-6 text-xs text-[var(--wh-foreground-subtle)] sm:flex-row sm:items-center sm:justify-between">
             <p>
-              © {new Date().getFullYear()} WonderApps. WonderHome is a product of{" "}
+              © {new Date().getFullYear()} {legalName}. WonderHome is a product of{" "}
               {/* WonderHome's own page, never the company site (owner, 2026-11-23). */}
               <Link href="/legal#who-we-are" className="underline-offset-2 hover:text-[var(--wh-foreground)] hover:underline">
-                WonderApps
+                {legalName}
               </Link>
               . Made for families.
             </p>

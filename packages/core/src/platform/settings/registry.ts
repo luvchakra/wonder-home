@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { DEFAULT_LEGAL_NAME } from "../../config/legal-identity";
 import { cleanRazorpayKeyId, cleanRazorpayKeySecret, type CleanedKey } from "./razorpay-keys";
 
 /**
@@ -34,6 +35,7 @@ export const SETTING_GROUPS = {
   jobs: { label: "Background jobs", page: "integrations" },
   features: { label: "Features", page: "configuration" },
   retention: { label: "Old data", page: "configuration" },
+  legal: { label: "Legal pages", page: "configuration" },
 } as const satisfies Record<string, { label: string; page: SettingPage }>;
 
 export type SettingPage = "ai" | "integrations" | "configuration";
@@ -924,6 +926,28 @@ const entries = [
     editableBy: "operator",
   },
   // Old data
+  {
+    key: "WONDERHOME_LEGAL_NAME",
+    label: "Legal name",
+    group: "legal",
+    kind: "config",
+    input: { type: "text" },
+    schema: text(120),
+    defaultValue: DEFAULT_LEGAL_NAME,
+    description: "Who runs WonderHome. Shown to everyone on the Terms and privacy page. A change shows within about 5 minutes.",
+    editableBy: "owner",
+  },
+  {
+    key: "WONDERHOME_LEGAL_ADDRESS",
+    label: "Legal address",
+    group: "legal",
+    kind: "config",
+    input: { type: "text" },
+    schema: text(300),
+    defaultValue: null,
+    description: "Postal address, on one line. Shown to everyone on the Terms and privacy page. Until it is saved, the page shows no address.",
+    editableBy: "owner",
+  },
   {
     key: "WONDERHOME_RETENTION_DAYS",
     label: "Delete old entries after",

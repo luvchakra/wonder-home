@@ -1,6 +1,8 @@
 import Link from "next/link";
 
 import { contactEmail } from "@wonderhome/core/config/contact";
+import { legalIdentity } from "@wonderhome/core/config/legal-identity";
+import { settledSettingsEnv } from "@wonderhome/core/platform/settings/runtime-env";
 import { englishInstallBannerLabels } from "@wonderhome/core/pwa/install-labels";
 import { InstallBanner } from "@wonderhome/core/shell/install-banner";
 import { BrandMark, Wordmark } from "@wonderhome/core/ui/brand";
@@ -21,11 +23,17 @@ export const metadata = { title: "Terms and privacy", robots: { index: true, fol
  * Sign-up records which wording a person agreed to: when these words change,
  * change `TERMS_VERSION` (`legal/terms.ts`).
  */
-/** The contact email is a Platform admin setting: re-read every five minutes, not frozen at build. */
+/**
+ * The contact email, legal name and address are Platform admin settings:
+ * re-read every five minutes, not frozen at build. A cold server waits for the
+ * saved values, or it would keep a page without them for those five minutes.
+ */
 export const revalidate = 300;
 
-export default function LegalPage() {
-  const mailTo = contactEmail();
+export default async function LegalPage() {
+  const env = await settledSettingsEnv();
+  const mailTo = contactEmail(env);
+  const legal = legalIdentity(env);
   return (
     <>
       <InstallBanner labels={englishInstallBannerLabels()} />
@@ -162,8 +170,9 @@ export default function LegalPage() {
           <Card id="who-we-are" className="scroll-mt-6 space-y-3 p-5">
             <h2 id="contact" className="scroll-mt-6 text-base font-semibold tracking-tight">Who runs WonderHome, and how to reach us</h2>
             <p className="text-sm leading-relaxed text-[var(--wh-foreground-muted)]">
-              WonderHome is a product of WonderApps. WonderApps builds and runs it, and is responsible for the information your household keeps in it,
-              including what WonderHome receives on its WhatsApp number.
+              WonderHome is a product of {legal.name}, which builds and runs it and is responsible for the information your household
+              keeps in it, including what WonderHome receives on its WhatsApp number.
+              {legal.address ? <> Our address is {legal.address}.</> : null}
               {mailTo ? (
                 <>
                   {" "}Write to us at{" "}
@@ -188,7 +197,7 @@ export default function LegalPage() {
             <BrandMark size={16} />
             <Link href="/" className="hover:text-[var(--wh-foreground)]">Back to WonderHome</Link>
             <span aria-hidden>·</span>
-            <span>© {new Date().getFullYear()} WonderApps</span>
+            <span>© {new Date().getFullYear()} {legal.name}</span>
           </footer>
         </div>
       </main>
