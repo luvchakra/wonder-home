@@ -298,11 +298,14 @@ describe("telling a household what they have agreed to", () => {
     expect(describeDataUse(NO_PROVIDER_DATA_USE).join(" ")).toContain("Nothing about your home is sent");
   });
 
-  it("always mentions the two things that hold whatever they agreed", () => {
+  it("always says what holds whatever they agreed, and promises no more than that", () => {
     for (const p of [policy(), policy({ allowedClasses: ["general", "child"], allowRetention: true })]) {
       const said = describeDataUse(p).join(" ");
-      expect(said).toContain("Keys and tokens are never sent");
-      expect(said).toContain("Names are replaced");
+      expect(said).toContain("Passwords and keys saved in WonderHome's settings are never sent");
+      expect(said).toContain("may keep what is sent for a limited time");
+      expect(said).toContain("sent through HomeSend are read as they are, names included");
+      expect(said).not.toContain("asked not to keep");
+      expect(said).not.toMatch(/never more than \d+/);
     }
   });
 

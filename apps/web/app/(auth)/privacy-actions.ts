@@ -39,7 +39,6 @@ import type { ActionState } from "./actions";
 const dataUseSchema = z.object({
   householdId: z.uuid(),
   allowProviderContent: z.literal(["on", "off"]).optional(),
-  allowRetention: z.literal(["on", "off"]).optional(),
   maxItems: z.coerce.number().int().min(1).max(50).optional(),
   /** Voice to Google: "default" follows WonderHome's platform default; "on"/"off" is the household's own answer. */
   googleVoice: z.literal(["default", "on", "off"]).optional(),
@@ -54,7 +53,7 @@ export async function saveDataUseAction(
     return { error: parsed.error.issues[0]?.message ?? "Please check the choices above." };
   }
 
-  const { householdId, allowProviderContent, allowRetention, maxItems, googleVoice } = parsed.data;
+  const { householdId, allowProviderContent, maxItems, googleVoice } = parsed.data;
 
   const ticked = formData
     .getAll("allowedClasses")
@@ -75,7 +74,8 @@ export async function saveDataUseAction(
         allowProviderContent: allowProviderContent === "on",
         allowedProviders: DEFAULT_DATA_USE.allowedProviders,
         allowedClasses: ticked,
-        allowRetention: allowRetention === "on",
+        // Never offered as a choice: no provider call can honour it (HOME-31).
+        allowRetention: false,
         maxItems: maxItems ?? DEFAULT_DATA_USE.maxItems,
         ...(typeof voiceAnswer === "boolean" ? { googleVoice: voiceAnswer } : {}),
       },

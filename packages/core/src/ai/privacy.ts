@@ -78,9 +78,11 @@ export type DataUsePolicy = {
  * types under ai"). Before that only ordinary matters and what is about the
  * children went (owner, 2026-10-19), so a question about a bill, an
  * appointment or where someone is never reached the model, and HomeBrain
- * answered it from the facts alone. Names still leave as placeholders, the
- * provider keeps nothing (`allowRetention: false`), credentials never leave
- * under any policy, and an Admin can untick any kind in Settings → AI
+ * answered it from the facts alone. In a HomeTalk answer names still leave as
+ * placeholders; HomeSend files and Gemini Live carry them as they are. A
+ * provider may keep what it is sent for a limited time under its own terms:
+ * `allowRetention` is recorded, but no provider call acts on it, so no screen
+ * offers it. Credentials never leave under any policy, and an Admin can untick any kind in Settings → AI
  * Assistant; a household that has saved its own choice keeps it.
  *
  * The provider list names every provider WonderHome can run on, because the
@@ -155,15 +157,13 @@ export function describeDataUse(policy: DataUsePolicy): string[] {
   const beyondGeneral = policy.allowedClasses.filter((entry) => entry !== "general");
 
   return [
-    `Only what is needed to answer, and never more than ${policy.maxItems} things at a time.`,
+    "When HomeTalk answers you, only the records that look relevant to your question are sent.",
     beyondGeneral.length === 0
       ? "Ordinary household matters only. Anything about a child, health, money, whereabouts or a private message stays here."
       : `You have also agreed to send: ${beyondGeneral.map(labelFor).join(", ")}.`,
-    policy.allowRetention
-      ? "The provider may keep what is sent, under their own terms."
-      : "The provider is asked not to keep what is sent beyond answering.",
-    "Keys and tokens are never sent, whatever else you agree to.",
-    "Names are replaced before anything leaves, so the provider sees roles rather than your family.",
+    "The AI company may keep what is sent for a limited time, under its own terms. WonderHome can't switch that off.",
+    "Passwords and keys saved in WonderHome's settings are never sent, whatever else you agree to.",
+    "When HomeTalk answers you, the names of family members on record are replaced with roles, such as “Child A”. Files, photos and messages sent through HomeSend are read as they are, names included, and Gemini Live hears names as you say them.",
   ];
 }
 

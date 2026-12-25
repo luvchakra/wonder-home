@@ -130,7 +130,7 @@ export const settingsEn = {
   "settingsPage.ai.source.household.title": "Your household's own key",
   "settingsPage.ai.source.household.detail": "Requests are billed to your provider account and are covered by your agreement with them, not ours.",
   "settingsPage.ai.source.platform.title": "WonderHome's key",
-  "settingsPage.ai.source.platform.detail": "Included with your plan. Your household's data is never used to train models.",
+  "settingsPage.ai.source.platform.detail": "Included with your plan. WonderHome does not use your household's data to train AI models.",
   "settingsPage.ai.source.platform.unavailable": "Right now WonderHome's key isn't reaching its model, so the assistant is working from its own rules. Nothing is lost: anything sent in is kept and read as soon as the model is back.",
   "settingsPage.ai.source.none.title": "No model configured",
   "settingsPage.ai.source.none.detail":
@@ -149,9 +149,9 @@ export const settingsEn = {
   "settingsPage.ai.voiceKey.removeFallsBack": "Remove it and Gemini voice goes back to WonderHome's key.",
   "settingsPage.ai.share.googleVoice.default": "WonderHome's default: what is said in a voice conversation goes to Google (Gemini Live). An Admin can turn this off below.",
   "settingsPage.ai.share.googleVoice.on": "What is said in a voice conversation goes to Google (Gemini Live), as an Admin chose.",
-  "settingsPage.ai.share.googleVoice.off": "Nothing said in a voice conversation goes to Google.",
+  "settingsPage.ai.share.googleVoice.off": "Voice conversations don't go to Gemini Live. Your phone, browser or chosen speech service still turns what you say into words, and that service can be Google's.",
   "settingsPage.dataUseForm.googleVoice": "Share voice conversations with Google",
-  "settingsPage.dataUseForm.googleVoiceDetail": "Gemini Live hears what is said in a live voice conversation, and every answer read back, on Google's servers. Off: live voice uses WonderHome's own loop and nothing spoken goes to Google. Paying and ordering are never done by voice.",
+  "settingsPage.dataUseForm.googleVoiceDetail": "Gemini Live hears what is said in a live voice conversation, and every answer read back, on Google's servers. Off: live voice uses WonderHome's own loop and nothing goes to Gemini Live. Your phone, browser or chosen speech service still hears what you say, and that service can be Google's. Paying and ordering are never done by voice.",
   "settingsPage.dataUseForm.googleVoice.default": "Default (from WonderHome): {value}",
   "settingsPage.dataUseForm.googleVoice.on": "Share",
   "settingsPage.dataUseForm.googleVoice.off": "Don't share",
@@ -166,16 +166,14 @@ export const settingsEn = {
   "settingsPage.aiKey.remove": "Use WonderHome's key instead",
 
   // What the assistant may share (AI Assistant and Privacy).
+  "settingsPage.dataUse.needed": "When HomeTalk answers you, only the records that look relevant to your question are sent.",
   "settingsPage.dataUse.nothing": "Nothing about your home is sent to a model provider. The assistant answers from its own rules only.",
-  "settingsPage.dataUse.maxItems#one": "Only what is needed to answer, and never more than {count} thing at a time.",
-  "settingsPage.dataUse.maxItems#other": "Only what is needed to answer, and never more than {count} things at a time.",
   "settingsPage.dataUse.generalOnly":
     "Ordinary household matters only. Anything about a child, health, money, whereabouts or a private message stays here.",
   "settingsPage.dataUse.alsoAgreed": "You have also agreed to send: {classes}.",
-  "settingsPage.dataUse.retentionOn": "The provider may keep what is sent, under their own terms.",
-  "settingsPage.dataUse.retentionOff": "The provider is asked not to keep what is sent beyond answering.",
-  "settingsPage.dataUse.keys": "Keys and tokens are never sent, whatever else you agree to.",
-  "settingsPage.dataUse.names": "Names are replaced before anything leaves, so the provider sees roles rather than your family.",
+  "settingsPage.dataUse.kept": "The AI company may keep what is sent for a limited time, under its own terms. WonderHome can't switch that off.",
+  "settingsPage.dataUse.keys": "Passwords and keys saved in WonderHome's settings are never sent, whatever else you agree to.",
+  "settingsPage.dataUse.names": "When HomeTalk answers you, the names of family members on record are replaced with roles, such as “Child A”. Files, photos and messages sent through HomeSend are read as they are, names included, and Gemini Live hears names as you say them.",
   "settingsPage.dataUse.class.child": "information about your children",
   "settingsPage.dataUse.class.health": "health information",
   "settingsPage.dataUse.class.financial": "amounts and bills",
@@ -184,7 +182,7 @@ export const settingsEn = {
   "settingsPage.dataUse.class.general": "ordinary household matters",
   "settingsPage.dataUse.class.credential": "keys and tokens",
   "settingsPage.dataUseForm.allow": "Let the assistant ask a model provider",
-  "settingsPage.dataUseForm.allowDetail": "Turn this off and nothing about your home leaves. The assistant still works from its own rules.",
+  "settingsPage.dataUseForm.allowDetail": "Turn this off and nothing about your home goes to an AI company. The assistant still works from its own rules.",
   "settingsPage.dataUseForm.include": "What it may include",
   "settingsPage.dataUseForm.includeDetail":
     "Ordinary household matters — what is on today, who does what, the lists — are always included when the assistant asks. These are the ones it only sends if you say so. HomeSend can't know what a photo or message holds before reading it, so it reads with AI only while every one of these is on. Otherwise it keeps the item for you to fill in.",
@@ -198,10 +196,7 @@ export const settingsEn = {
   "settingsPage.dataUseForm.location.detail": "Who is where, and when they will be back.",
   "settingsPage.dataUseForm.private_message": "What people wrote to each other",
   "settingsPage.dataUseForm.private_message.detail": "Messages between members of the household.",
-  "settingsPage.dataUseForm.retention": "The provider may keep what is sent",
-  "settingsPage.dataUseForm.retentionDetail": "Off by default. On, it is kept under their terms rather than ours.",
-  "settingsPage.dataUseForm.footer":
-    "Keys and tokens are never sent, and that is not a setting. Names are replaced with roles before anything leaves, so a provider sees “Child A”, never your child.",
+  "settingsPage.dataUseForm.footer": "Passwords and keys saved in WonderHome's settings are never sent, and that is not a setting. Names become roles such as “Child A” when HomeTalk answers you, but a file, photo or message sent through HomeSend is read with the names in it.",
   "settingsPage.dataUseForm.submit": "Save what you agree to",
 
   // Notifications (/settings/notifications).

@@ -11,11 +11,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**489 of 539 stories done — 90.7%**
+**490 of 540 stories done — 90.7%**
 
 | Status | Stories |
 |---|---:|
-| Done | 489 |
+| Done | 490 |
 | In Progress | 15 |
 | Blocked | 1 |
 | Not Started | 30 |
@@ -40,7 +40,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 12 Family Time & Social Activities | `██████████` | 9 | 9 | — |
 | 13 Maintenance, Laundry & Pet Care | `█████████░` | 10 | 11 | 1 in progress |
 | 14 AI Orchestration & Learning | `████████░░` | 75 | 84 | 2 in progress, 4 not started, 3 deferred |
-| 15 Privacy, Security & Governance | `█████████░` | 13 | 14 | 1 not started |
+| 15 Privacy, Security & Governance | `█████████░` | 14 | 15 | 1 not started |
 | 16 Platform Admin & Operations | `███████░░░` | 13 | 17 | 4 not started |
 | 17 External Integrations | `█████████░` | 10 | 11 | 1 not started |
 | 18 API & Developer Platform | `██████████` | 8 | 8 | — |
@@ -528,7 +528,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 15 — Privacy, Security & Governance
 
-13 of 14 done `█████████░`
+14 of 15 done `█████████░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -546,6 +546,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `15-013` Data retention phase 2b: old data is really deleted, on a window staff can set | P1 | Done | The owner, 2026-12-24: "Keep default retention period as 2 months and make this time period configurable in the admin portal." Default 60 days (`WONDERHOME_RETENTION_DAYS`, Platform admin → Configuration → Old data; a household's own choice wins). Hidden entries are deleted for good 30 days later; settled notifications and what HomeSend set aside (with files) are deleted on the same window. Bills, receipts, health documents, household notes, school work and HomeSend items that added something are kept. No migration. `docs/data-retention.md` §11; `docs/progress/2026-12-24-old-data-deleted.md`. |
 | `15-012` Data retention phase 3: school items (household window) + "recently cleaned" view | P2 | Not Started | Owner Q3: handled/terminal `school_items` (`done`, `submitted`, `missed`, `cancelled`) on the household window, child-conservative (never a pending item); a member-facing "recently cleaned / restore" view; per-category windows if wanted. Decide first: done and submitted work counts toward a child's points (`school/goal-repository.ts`), so deleting it would lower them. `docs/data-retention.md` §10–11. |
 | `15-014` Reset home and Download full data (Settings → Danger zone) | P0 | Done | The owner, 2026-11-20: "in settings give option to reset home … mark it as danger zone, give option to download full data before reset". Owner only (`household/reset-policy.ts`; never another Admin, a child, voice, HomeTalk, WhatsApp or an agent), home's name typed, step-up (password, or a Google sign-in in the last ten minutes). One transaction (`public.reset_household`, service role only, re-checks the owner): every member but the owner and every household table's rows go, except plan/billing history, metering, step-up attempts and the audit trail (one `household.reset` entry); Storage after the commit, retried, leftovers audited; onboarding restarts. "Download full data": one streamed ZIP (a JSON per table by area, uploaded files, README), read as the owner (`public.household_export_rows`, security invoker) so others' private health records and HomeTalk chats stay out. Table list from the schema (`household/reset-tables.json`, held to the catalog by `scripts/test-household-reset-rls.mjs`). Migration `20261121010000_household_reset.sql` is applied by the owner. `docs/progress/2026-11-20-reset-home.md`. Follow-up (owner, 2026-11-20, "for health record ask for password and encrypt with that password"): the health tables and files the owner can see go into `health-records-protected.zip` inside the download, each entry WinZip AES-256 with a password of at least 12 characters typed at download time and never kept; `docs/progress/2026-11-20-reset-home-health-password.md`. And (owner, 2026-11-20, "everyone should have similar option to download the data"): every adult and helper gets "Download my data" in Settings → Privacy & security (never a child), the same component and route, holding exactly what that person can see (proved table by table in the DB test), 5 an hour. |
+| `15-015` Privacy wording in Settings and Help says only what is true | P1 | Done | HOME-31 (2026-12-25). Names, provider retention, AI training, saved keys and voice are described as the app works; the "provider may keep what is sent" tick box, which did nothing, is gone. `docs/progress/2026-12-25-privacy-wording.md` |
 
 ### 16 — Platform Admin & Operations
 

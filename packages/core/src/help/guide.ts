@@ -99,7 +99,7 @@ const SECTIONS: readonly SectionShape[] = [
   {
     id: "voice",
     group: "Everyday use",
-    updated: "2026-11-22",
+    updated: "2026-12-25",
     keywords: ["voice", "speech", "microphone", "hands-free", "live", "listen", "gemini live", "alexa", "speak out loud", "pause", "open a screen", "take me to", "go to", "navigate", "glow", "getting ready", "wait", "connecting", "speak now"],
   },
   {
@@ -213,7 +213,7 @@ const SECTIONS: readonly SectionShape[] = [
   {
     id: "privacy",
     group: "Privacy and trust",
-    updated: "2026-12-24",
+    updated: "2026-12-25",
     keywords: ["privacy", "data", "security", "training", "delete", "export", "download", "gdpr", "consent", "retention", "cleanup", "old data", "delete old", "keep everything", "reset home", "danger zone", "download full data", "start over", "wipe", "remove all members", "zip", "health password", "encrypted", "aes-256", "7-zip", "download my data", "my copy"],
   },
   {
