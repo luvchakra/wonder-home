@@ -1,3 +1,4 @@
+import { brand, rebrand } from "../brand/identity";
 import webpush from "web-push";
 
 import type { ChannelAdapter, ChannelNotification, ChannelSendResult } from "./channels";
@@ -50,9 +51,12 @@ export function parsePushTarget(target: string | null): PushTarget | null {
  * phone instead of stacking (threads, not repeats).
  */
 export function pushPayload(notification: ChannelNotification): string {
+  const { files } = brand().saved;
   return JSON.stringify({
-    title: notification.title.slice(0, 120),
-    body: notification.body.slice(0, 300),
+    title: rebrand(notification.title).slice(0, 120),
+    body: rebrand(notification.body).slice(0, 300),
+    // The service worker's own icon unless a brand is saved.
+    icon: files ? `/brand/${files}/icon-192.png` : undefined,
     url: notification.url ?? "/notifications",
     tag: notification.tag ?? undefined,
     critical: notification.priority === "critical",

@@ -18,6 +18,8 @@
  * window's lifetime.
  */
 
+import { brand } from "../../brand/identity";
+
 /** What the browser offers, read once from `window` (`readFloatEnvironment`) or faked in a test. */
 export type FloatEnvironment = {
   /** `HTMLCanvasElement.prototype.captureStream` — without it there is no video to float. */
@@ -294,7 +296,7 @@ export function drawLiveFrame(ctx: Painter, frame: LiveFrame, palette: FloatPale
   ctx.fillText(frame.status, 104, 58);
   ctx.fillStyle = palette.muted;
   ctx.font = `500 16px ${FONT}`;
-  ctx.fillText("HomeTalk · WonderHome", 104, 84);
+  ctx.fillText(`HomeTalk · ${brand().name}`, 104, 84);
 
   // The exchange. Labels in the muted ink, the words in the full ink.
   const left = 36;

@@ -3,6 +3,7 @@
   "compilerOptions": {
     "noEmit": true,
     "jsx": "react-jsx",
+    "jsxImportSource": "@wonderhome/core/branded",
     "types": ["node"]
   },
   "include": ["src/**/*.ts", "src/**/*.tsx"],

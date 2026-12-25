@@ -1,3 +1,4 @@
+import { brand } from "../../brand/identity";
 import { createHash, randomBytes } from "node:crypto";
 
 import { swiggyBase } from "./config";
@@ -51,7 +52,7 @@ export async function registerClient(redirectUri: string, options: { fetch?: Fet
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify({
-      client_name: "WonderHome",
+      client_name: brand().name,
       redirect_uris: [redirectUri],
       grant_types: ["authorization_code", "refresh_token"],
       response_types: ["code"],

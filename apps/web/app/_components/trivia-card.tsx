@@ -1,5 +1,6 @@
 "use client";
 
+import { rebrand } from "@wonderhome/core/brand/identity";
 import { Check, Lightbulb, Plus, Puzzle, Square, Volume2, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 
@@ -112,7 +113,7 @@ export function TriviaCard({ householdId, initial, language, labels }: { househo
   function read() {
     if (speaking) return stopReading();
     const words = [view.text, ...(view.kind === "quiz" ? view.options : [])].join(". ");
-    const utterance = new SpeechSynthesisUtterance(words);
+    const utterance = new SpeechSynthesisUtterance(rebrand(words));
     const voice = pickVoice(window.speechSynthesis.getVoices(), view.language);
     if (voice) utterance.voice = voice;
     utterance.lang = view.language;

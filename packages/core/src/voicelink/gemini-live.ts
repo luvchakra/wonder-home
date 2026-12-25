@@ -1,3 +1,5 @@
+import { rebrand } from "../brand/identity";
+import { rebrandDeep } from "../brand/words";
 import { Modality, Type, type FunctionDeclaration, type LiveConnectConfig } from "@google/genai";
 
 import type { KeySource, ModelProvider } from "../ai/model-key";
@@ -278,7 +280,7 @@ export function toolResultFrom(response: HomeTalkResponse): LiveToolResult {
   return {
     success: status === "answered" || status === "completed",
     status,
-    userMessage: response.speech,
+    userMessage: rebrand(response.speech),
     ...(response.action?.actionId ? { actionId: response.action.actionId } : {}),
     ...(response.navigate ? { navigate: response.navigate } : {}),
     ...(response.safety ? { safety: true as const } : {}),
@@ -286,7 +288,7 @@ export function toolResultFrom(response: HomeTalkResponse): LiveToolResult {
 }
 
 export function refusedToolResult(message: string): LiveToolResult {
-  return { success: false, status: "denied", userMessage: message };
+  return { success: false, status: "denied", userMessage: rebrand(message) };
 }
 
 export const GEMINI_LIVE_SYSTEM_INSTRUCTION = [
@@ -320,14 +322,14 @@ export function geminiLiveVoice(gender: "male" | "female" | "any" = "male"): str
 }
 
 export function geminiLiveConfig(voice: string = geminiLiveVoice()): LiveConnectConfig {
-  return {
+  return rebrandDeep({
     responseModalities: [Modality.AUDIO],
     speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
     systemInstruction: GEMINI_LIVE_SYSTEM_INSTRUCTION,
     tools: [{ functionDeclarations: geminiLiveFunctionDeclarations() }],
     inputAudioTranscription: {},
     outputAudioTranscription: {},
-  };
+  });
 }
 
 /** How long a token may open a session, and how long that session may run. */

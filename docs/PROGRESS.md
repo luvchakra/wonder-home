@@ -11,11 +11,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**502 of 552 stories done — 90.9%**
+**503 of 553 stories done — 91%**
 
 | Status | Stories |
 |---|---:|
-| Done | 502 |
+| Done | 503 |
 | In Progress | 15 |
 | Blocked | 1 |
 | Not Started | 30 |
@@ -41,7 +41,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 13 Maintenance, Laundry & Pet Care | `█████████░` | 10 | 11 | 1 in progress |
 | 14 AI Orchestration & Learning | `████████░░` | 75 | 84 | 2 in progress, 4 not started, 3 deferred |
 | 15 Privacy, Security & Governance | `█████████░` | 16 | 17 | 1 not started |
-| 16 Platform Admin & Operations | `███████░░░` | 13 | 17 | 4 not started |
+| 16 Platform Admin & Operations | `███████░░░` | 14 | 18 | 4 not started |
 | 17 External Integrations | `█████████░` | 10 | 11 | 1 not started |
 | 18 API & Developer Platform | `██████████` | 8 | 8 | — |
 | 19 Testing, Observability & Production | `██████████` | 9 | 9 | — |
@@ -557,7 +557,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 16 — Platform Admin & Operations
 
-13 of 17 done `███████░░░`
+14 of 18 done `███████░░░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -578,6 +578,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `16-015` Send feedback | P1 | Done | Owner, 2026-12-23. More → Send feedback (and the account menu, and Get help): every member picks a kind (a feature, an idea, a problem, a comment) and a part of the app, writes it, and sees where it stands with any reply; private to them, editable while Sent, removable any time, 20 a day. Staff read and answer in Platform admin → Feedback (`feedback.manage`), and unread ones raise a Needs you on Overview Since 2026-12-25 it also stands on Home and at the foot of the More menu on a phone, and in the side menu on a computer; Platform admin → Feedback has one switch that turns it off everywhere |
 | `16-016` Tell the sender their feedback was answered | P2 | Not Started | Follow-up of 16-015: a reply shows on Send feedback only; a notification kind (module 23 source, policy entry and words in every language) would tell them |
 | `16-017` Crash alerts for the live app | P1 | Done | Owner, 2026-12-24. An unhandled failure on the live site (a screen, a save, an API request, a signed-in person's browser) emails the platform's owners and operators: at once for a new kind, then at most daily, a few a day in all, with nothing of a household in it. `site-watch.yml` asks from outside every 5 minutes whether the site is up and opens an issue that mentions the owner when it isn't. `docs/crash-alerts.md` |
+| `16-018` Branding | P1 | Done | Owner, 2026-12-25. Platform admin → Branding sets the name, the name under the icon, tagline, description, logo and four colours in one place; every screen, email, notification, WhatsApp, Alexa and spoken reply, icon and share card follows within a minute. Code keeps writing "WonderHome"; it becomes the saved name where words reach a person. What it cannot reach is listed on the page and in the note |
 
 ### 17 — External Integrations
 

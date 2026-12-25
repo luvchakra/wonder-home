@@ -1,5 +1,6 @@
 "use client";
 
+import { rebrand } from "../../brand/identity";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { restToSay, speakable, speechChunks, voiceQuality } from "../../conversation/speech";
@@ -175,7 +176,7 @@ export function useLiveVoice(input: {
           return;
         }
         // Said as a person would say it: no arrows, symbols or link addresses read out.
-        const utterance = new SpeechSynthesisUtterance(speakable(text));
+        const utterance = new SpeechSynthesisUtterance(rebrand(speakable(text)));
         const voice = pickVoice(voicesRef.current, lang);
         if (voice) utterance.voice = voice;
         utterance.lang = lang;

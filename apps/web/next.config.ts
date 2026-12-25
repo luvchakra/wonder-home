@@ -19,8 +19,8 @@ const nextConfig: NextConfig = {
     ? { output: "standalone" as const, outputFileTracingRoot: path.join(process.cwd(), "../..") }
     : {}),
   poweredByHeader: false,
-  // The invitation postcard reads its fonts from disk at request time.
-  outputFileTracingIncludes: { "/e/[token]/opengraph-image": ["./assets/invite/**"], "/e/[token]/card": ["./assets/invite/**"] },
+  // The invitation postcard and the brand's share card read their fonts from disk at request time.
+  outputFileTracingIncludes: { "/e/[token]/opengraph-image": ["./assets/invite/**"], "/e/[token]/card": ["./assets/invite/**"], "/platform-admin/branding": ["./assets/invite/**"], "/brand/[set]/[file]": ["./public/manifest.webmanifest"] },
   // Icon and primitive libraries are imported by name; this keeps each route's
   // bundle to the handful it actually renders.
   experimental: {

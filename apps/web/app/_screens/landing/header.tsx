@@ -53,7 +53,7 @@ export function LandingHeader() {
     >
       <div className="mx-auto flex h-16 max-w-[var(--wh-content-wide)] items-center justify-between gap-4 px-4 lg:px-8">
         <a href="#top" aria-label="WonderHome" className="min-w-0 shrink xl:shrink-0">
-          <Wordmark size={32} className="[&_span]:whitespace-nowrap" />
+          <Wordmark size={32} />
         </a>
 
         <nav aria-label="Landing" className="hidden xl:block">

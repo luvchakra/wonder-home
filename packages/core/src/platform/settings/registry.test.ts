@@ -42,7 +42,7 @@ describe("platform settings registry", () => {
   });
 
   it("puts every group on a page", () => {
-    const shown = (["ai", "integrations", "configuration"] as const).flatMap((page) => settingsForPage(page).flatMap((group) => group.settings));
+    const shown = (["ai", "integrations", "configuration", "branding"] as const).flatMap((page) => settingsForPage(page).flatMap((group) => group.settings));
     expect(shown).toHaveLength(PLATFORM_SETTINGS.length);
     for (const entry of PLATFORM_SETTINGS) expect(SETTING_GROUPS[entry.group]).toBeDefined();
   });

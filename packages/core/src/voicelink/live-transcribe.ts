@@ -1,3 +1,4 @@
+import { brand } from "../brand/identity";
 import { geminiClient } from "../ai/provider-clients";
 import { LIVE_TRANSCRIBE_MAX_BYTES } from "./live-messages";
 import { runtimeEnv, whenSettingsChange } from "../platform/settings/runtime-env";
@@ -56,7 +57,7 @@ export function pcmToWav(pcm: Uint8Array, sampleRate = LIVE_TRANSCRIBE_RATE): Ui
 
 /** The household's own words worth spelling right: first names, at most 60, each kept short. */
 export function transcriptionVocabulary(names: readonly string[]): string[] {
-  const words = new Set<string>(["WonderHome", "HomeTalk"]);
+  const words = new Set<string>([brand().name, "HomeTalk"]);
   for (const name of names) {
     const trimmed = name.trim().replace(/\s+/g, " ").slice(0, 60);
     if (!trimmed) continue;

@@ -1,5 +1,6 @@
 "use client";
 
+import { brand } from "../../brand/identity";
 import { LoaderCircle, Maximize2, Mic, Pause, PictureInPicture2, Play, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -625,7 +626,7 @@ export function LiveTalkProvider({ children }: { children: ReactNode }) {
       return;
     }
     try {
-      if (typeof MediaMetadata !== "undefined") session.metadata = new MediaMetadata({ title: "HomeTalk", artist: "WonderHome" });
+      if (typeof MediaMetadata !== "undefined") session.metadata = new MediaMetadata({ title: "HomeTalk", artist: brand().name });
       session.playbackState = livePaused ? "paused" : "playing";
     } catch {
       // Metadata is a nicety.
