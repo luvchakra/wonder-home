@@ -120,7 +120,7 @@ async function sweep(admin: SupabaseClient, householdId: string, now: Date, adap
     // What HomeSend set aside on its own today, for the same summary (2026-11-20).
     admin.from("home_send_items").select("created_by_member_id, archived_at, archive_reason").eq("household_id", householdId).eq("status", "archived").gte("archived_at", since(1)).limit(500),
     // The open "Needs you" questions; before their migration the read fails, and the older notices speak instead.
-    admin.from("needs_you_items").select("recipient_member_id").eq("household_id", householdId).eq("status", "open").limit(500),
+    admin.from("needs_you_items").select("recipient_member_id, source, kind:prompt->>kind").eq("household_id", householdId).eq("status", "open").limit(500),
     admin.from("family_events").select("id, title, owner_member_id, starts_at, ends_at, kind, status, all_day").eq("household_id", householdId).gte("starts_at", since(1)).limit(300),
     admin.from("availability_exceptions").select("id, member_id, on_date").eq("household_id", householdId).eq("available", false).gte("on_date", today).limit(200),
     admin.from("helper_profiles").select("member_id").eq("household_id", householdId),
