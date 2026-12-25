@@ -112,7 +112,7 @@ export const STEP_RUNNERS: Record<JobStep, StepRunner> = {
   },
   "daily.retention": async (admin, now) => {
     const result = await runRetentionSweeps(admin, now);
-    const cleaned = [result.purge, ...(Array.isArray(result.direct) ? result.direct : [])];
+    const cleaned = [result.purge, result.platform, ...(Array.isArray(result.direct) ? result.direct : [])];
     const deleted = result.swept.reduce((sum, row) => sum + row.deleted, 0) + cleaned.reduce((sum, part) => sum + ("marked" in part ? part.marked : 0), 0);
     if (result.partial) throw new PartialStepError(`partial: ${result.swept.filter((row) => row.error).length} tables failed, deletions ${result.deletionsFailed}`);
     return { deleted, deletionsFulfilled: result.deletionsFulfilled, catalogSaved: result.catalog?.saved ?? 0 };

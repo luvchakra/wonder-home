@@ -970,6 +970,47 @@ const entries = [
       "How long passed plans, helpers' past days off, settled notifications and items HomeSend set aside are kept. After this they are hidden or deleted overnight; hidden ones are deleted for good 30 days later. A household's own choice in Settings → Privacy & security always wins. Health, money, school and safety records are never deleted.",
     editableBy: "operator",
   },
+  {
+    key: "WONDERHOME_WHATSAPP_RETENTION_DAYS",
+    label: "Delete WhatsApp messages after",
+    group: "retention",
+    kind: "config",
+    input: {
+      type: "choice",
+      options: [
+        { value: "30", label: "1 month" },
+        { value: "60", label: "2 months" },
+        { value: "90", label: "3 months" },
+        { value: "180", label: "6 months" },
+        { value: "365", label: "1 year" },
+      ],
+    },
+    schema: choice("30", "60", "90", "180", "365"),
+    defaultValue: "60",
+    description:
+      "How long WonderHome keeps its copy of the messages people send to its WhatsApp number, counted from when each was sent. After this they are deleted for good overnight, for every household. What a message added stays. There is no undo.",
+    editableBy: "operator",
+  },
+  {
+    key: "WONDERHOME_FEEDBACK_RETENTION_DAYS",
+    label: "Delete feedback after",
+    group: "retention",
+    kind: "config",
+    input: {
+      type: "choice",
+      options: [
+        { value: "90", label: "3 months" },
+        { value: "180", label: "6 months" },
+        { value: "365", label: "1 year" },
+        { value: "730", label: "2 years" },
+      ],
+    },
+    schema: choice("90", "180", "365", "730"),
+    defaultValue: "365",
+    description:
+      "How long what people write in Send feedback is kept, with its reply, counted from when it was sent and whatever its status. After this it is deleted for good overnight. There is no undo.",
+    editableBy: "operator",
+  },
 ] as const satisfies readonly SettingDefinition[];
 
 export type SettingKey = (typeof entries)[number]["key"];
