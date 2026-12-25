@@ -75,3 +75,18 @@ describe("normaliseUtterance", () => {
     expect(normaliseUtterance("Okay, so. Okay, who is here?").stripped).toEqual(["okay so", "okay"]);
   });
 });
+
+describe("typing slips, words misheard, and Hinglish lists (paid run, 2026-12-25)", () => {
+  it.each([
+    ["reminde me tmrw 2 by vegitables at half 5 evning", "remind me tomorrow to buy vegetables at half past 5 evening"],
+    ["remind me to by milk at ate pm tomorrow", "remind me to buy milk at 8 pm tomorrow"],
+    ["aur doodh khatam ho gaya hai, list mein daal do", "Add doodh to the shopping list"],
+    ["pyaaz list mein daal do", "Add pyaaz to the shopping list"],
+    ["doodh list se hata do", "Remove doodh from the shopping list"],
+    ["atta khatam ho gaya hai", "We're out of atta"],
+  ])("%s", (said, meant) => expect(normaliseUtterance(said).canonical.toLowerCase()).toBe(meant.toLowerCase()));
+
+  it.each(["remind me to finish it by 5", "I need to by Monday", "we ate at noon", "add half 1 kg paneer", "move it to 4 pm", "I want to, by the way, ask Riya"])("leaves %s alone", (said) => {
+    expect(normaliseUtterance(said).canonical).toBe(said);
+  });
+});

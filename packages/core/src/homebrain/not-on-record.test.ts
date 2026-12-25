@@ -64,4 +64,14 @@ describe("nothing on record is said, not covered up", () => {
     });
     expect(sent.join("\n")).toContain("be seated by 8:15 am");
   });
+
+  it("\"what did the teacher's message say?\" is answered from the message that was sent, already filed or not", async () => {
+    const all = contextItemsFor(household, "a-kunal");
+    const homework = all.find((item) => item.entityType === "school_item")!;
+    const sentItem = (id: string, summary: string, at: string) => ({ ...homework, id, entityId: id, domain: "homesend" as const, entityType: "homesend_item", summary, aliases: [], identityKey: undefined, subjectMemberIds: ["a-kunal"], freshness: "historical" as const, tier: 3 as const, attributes: { title: null, kind: "school_item", status: "routed", routedId: null }, source: { type: "homesend (text)", sourceId: id, capturedAt: at } });
+    const items = [...all, sentItem("m1", "Something sent to HomeSend was read as school item, and added. It said: PTM on 2 Jan; Term fee INR 18500; Library books.", "2026-09-22T10:00:00Z"), sentItem("m0", "Something sent to HomeSend was read as bill, and added. It said: Water bill.", "2026-09-20T10:00:00Z")];
+    const answer = await ask("a-kunal", "What did Ms Fernandes' message say I have to do?", { items });
+    expect(answer.text).toContain("Library books");
+    expect(answer.text).not.toMatch(/Water bill|Maths/);
+  });
 });

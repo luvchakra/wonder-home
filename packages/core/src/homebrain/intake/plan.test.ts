@@ -4,6 +4,7 @@ import { sanitizeIntakeExtraction, groundIntakeDate, type IntakeExtraction, type
 import type { Consumable } from "../../commerce/consumables";
 import { buildContextItems } from "../../context/builders";
 import { applyFreshness } from "../../context/freshness";
+import type { FamilyEvent } from "../../family/schedule";
 import type { Obligation } from "../../finance/payments";
 import type { HouseholdMember } from "../../identity/households";
 import type { SchoolItem } from "../../school/items";
@@ -322,5 +323,31 @@ describe("whose it is, from the class a notice names (paid run, 2026-12-25, HS-0
   it("a name the household doesn't have is asked about, whatever the class", () => {
     const named = record("r1", { domain: "school_item", title: "Library books back", date: "2026-10-02", person: "Kabir" });
     expect(outcome(planned([named], "Kabir of class 2A", { asmi: ["8"], manan: ["2"] }), "r1").action).toBe("needs_answer");
+  });
+});
+
+describe("A school notice that moves something on the family calendar (AI tester, 2026-12-25, HS-06)", () => {
+  const meeting = (id: string, who: string[], day = "2026-10-10"): FamilyEvent => ({
+    id, title: "Parent-teacher meeting", kind: "school_event", startsAt: new Date(`${day}T10:00:00+05:30`), endsAt: new Date(`${day}T11:00:00+05:30`), protected: false,
+    ownerMemberId: "kunal", status: "planned", actionState: null, actionDueAt: null, participants: who.map((memberId) => ({ memberId, response: "unknown" as const, required: true })),
+  });
+  const notice = (over: Partial<DocumentRecord> = {}) => reading([record("r1", { domain: "school_item", title: "PTM", person: "Asmi", date: "2026-10-13", change: "update", ...over })]);
+
+  it("moves the one entry that child is on, instead of leaving both days", () => {
+    expect(outcome(plan(notice(), { events: [meeting("e1", ["asmi", "kunal"])] }), "r1")).toMatchObject({ action: "update", existing: { id: "e1" }, included: true });
+  });
+
+  it("a day away is still a move", () => {
+    expect(outcome(plan(notice({ date: "2026-10-11" }), { events: [meeting("e1", ["asmi"])] }), "r1")).toMatchObject({ action: "update", existing: { id: "e1" } });
+  });
+
+  it("leaves the calendar alone when it is another child's, could be either of two, or the notice doesn't say it moved", () => {
+    for (const [said, events] of [
+      [notice(), [meeting("e1", ["manan", "kunal"])]],
+      [notice(), [meeting("e1", ["asmi"]), meeting("e2", ["asmi"], "2026-10-09")]],
+      [notice({ change: "new" }), [meeting("e1", ["asmi"])]],
+      [notice(), [{ ...meeting("e1", ["asmi"]), repeats: true }]],
+      [notice(), [{ ...meeting("e1", ["asmi"]), sourceSubscriptionId: "feed" }]],
+    ] as const) expect(outcome(plan(said, { events: [...events] }), "r1").action).toBe("create");
   });
 });

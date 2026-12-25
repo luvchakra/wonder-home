@@ -45,7 +45,7 @@
 | 39 | P0 | 04-039 | A child with no guardian on record still reaches an Admin | Done | HOME-37. Approvals looked for a role called `admin`, which the database never holds, so no Admin was ever asked or allowed to answer. `docs/progress/2026-12-24-medical-emergencies-and-approvals.md`. |
 | 40 | P0 | 04-040 | A veiled cry for help is heard; "pay the bill" asks which; a question is never a list item | Done | Found by the AI tester (19-009). `docs/progress/2026-12-25-ai-tester.md`. |
 | 41 | P0 | 04-041 | HomeTalk answers what was asked, or says it does not know, instead of reading out an unrelated list | Done | Found by the AI tester's paid run (19-009): stale answers, cut-off replies, partial names. `docs/progress/2026-12-25-ai-tester.md`. |
-| 42 | P1 | 04-042 | A school notice that moves a meeting already on the calendar moves it; a sent message can be asked about; vaguer follow-ups after an alert | Not Started | Left open by the AI tester's paid run. `docs/progress/2026-12-25-ai-tester.md`. |
+| 42 | P1 | 04-042 | A school notice that moves a meeting already on the calendar moves it; a sent message can be asked about; vaguer follow-ups after an alert; misspelt and mixed Hindi and English requests | Done | Left open by the AI tester's paid run. `docs/progress/2026-12-26-ai-tester-open-problems.md`. |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 

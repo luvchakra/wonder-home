@@ -28,7 +28,8 @@ export const RECEIPT_ACTIONS: readonly ReceiptAction[] = ["updated", "cancelled"
 export type ReceiptChange = {
   key: string;
   title: string;
-  domain: PlanEntry["domain"];
+  /** Where it was written: a school notice may move the family calendar's own entry. */
+  domain: PlanEntry["domain"] | "event";
   action: ReceiptAction;
   entityId: string | null;
   /** The `homesend_changes` row undo reverses; null when nothing was written. */
@@ -53,7 +54,7 @@ export type IntakeChangeReceipt = {
   counts: Record<ReceiptAction, number>;
 };
 
-export type WriteResult = { entityId: string; previous?: Record<string, unknown> | null };
+export type WriteResult = { entityId: string; previous?: Record<string, unknown> | null; domain?: "event" };
 
 /** The domain services, as the caller wires them — each throws when its domain refuses. */
 export type PlanWriter = {
@@ -118,7 +119,7 @@ export async function applyDocumentPlan(
       // reported as a failure of a write that happened.
       error = "Saved, but it could not be recorded for undo — change it on its own screen if it needs undoing.";
     }
-    changes.push({ ...base, action, entityId: result.entityId, changeId, reason: doneReason(entry, action), ...(error ? { error } : {}) });
+    changes.push({ ...base, domain: result.domain ?? base.domain, action, entityId: result.entityId, changeId, reason: doneReason(entry, action), ...(error ? { error } : {}) });
   }
 
   const counts = Object.fromEntries(RECEIPT_ACTIONS.map((action) => [action, changes.filter((change) => change.action === action).length])) as Record<ReceiptAction, number>;

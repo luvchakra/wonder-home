@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, FileText, GraduationCap, ShoppingBasket, Sparkles, Wallet } from "lucide-react";
+import { CalendarDays, CheckCircle2, FileText, GraduationCap, ShoppingBasket, Sparkles, Wallet } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
 
 import type { IntakeChangeReceipt, ReceiptAction } from "@wonderhome/core/homesend/apply";
@@ -36,8 +36,9 @@ type AppliedLabels = HomeSendReviewLabels["applied"];
  * plan before it writes anything.
  */
 
-const DOMAIN: Record<PlanEntry["domain"], { icon: typeof Wallet; tone: IconTone }> = {
+const DOMAIN: Record<PlanEntry["domain"] | "event", { icon: typeof Wallet; tone: IconTone }> = {
   school_item: { icon: GraduationCap, tone: "school" },
+  event: { icon: CalendarDays, tone: "people" },
   bill: { icon: Wallet, tone: "money" },
   grocery_item: { icon: ShoppingBasket, tone: "care" },
 };

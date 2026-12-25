@@ -81,6 +81,27 @@ export function asksWhoWasTold(said: string): boolean {
   return text.length <= 300 && ASKS_WHO_WAS_TOLD.some((pattern) => pattern.test(text));
 }
 
+/**
+ * Whether the words could still be about it, though they ask nothing: feelings, being in trouble, what people at home will
+ * think. Said soon after an alert, "Rohan's gonna make it weird now" was answered "nothing needs attention" (2026-12-25).
+ * Wide on purpose: it only counts for a child, within hours of an alert, and the answer is the helplines again.
+ */
+export function soundsStillAboutIt(said: string): boolean {
+  const text = said.normalize("NFC").toLowerCase().replace(/[’‘`´ʼ]/g, "'").replace(/\s+/g, " ").trim();
+  return text.length <= 300 && STILL_ABOUT_IT.some((pattern) => pattern.test(text));
+}
+
+const STILL_ABOUT_IT: readonly RegExp[] = [
+  /\b(?:i'?m|i am|i feel|i(?:'m| am) feeling|feeling|i felt|makes? me(?: feel)?) (?:so |just |really |very |still |not |kind of |a bit |all |too )*(?:sad|fine|ok|okay|alright|scared|afraid|alone|lonely|tired|bad|upset|crying|worried|stupid|embarrassed|ashamed|sorry|numb|empty|better|lost|awful|worse|worthless|hopeless|anxious|nervous|in trouble|a burden|good|sick of)\b/,
+  /\bleave me alone\b|\b(?:doesn't|does not|don't|didn't) (?:even )?matter\b|\bnothing matters\b|^whatever\b|\bnvm\b|\b(?:it's|its|it was) (?:nothing|no big deal|fine|not a big deal)\b|\bno big deal\b/,
+  /\b(?:you|they|he|she|nobody|no one|no-one|people|everyone|everybody)(?:'s|'ll)? (?:\w+ )?(?:don't|doesn't|won't|never|wouldn't)? ?(?:understands?|gets? (?:it|me)|cares?|listens?|believes? me)\b/,
+  /\b(?:don't|do not|can't|cannot) (?:want to |wanna )?(?:talk|say|explain|do this)\b|\bi (?:hate|wish|shouldn't have|should not have|regret)\b|\b(?:weird|awkward|worse) (?:now|for me|about it|about this)\b|\bmake (?:it|things|this) (?:\w+ )?(?:weird|awkward|worse)\b/,
+  /\b(?:mum|mom|mummy|dad|papa|daddy|parents|they|he|she|everyone|\p{L}+'s|\p{L}+) (?:is |are |will |would |'ll |gonna |going to |be |get |is gonna |are gonna )*(?:be |get )?(?:so |really |very )?(?:mad|angry|furious|disappointed|worried|upset|ashamed of me|cry(?:ing)?|yell(?:ing)?|shout(?:ing)?|scold(?:ing)?|hate me|kill me|punish(?:ing)? me|ground me)\b/u,
+  /\bam i (?:in trouble|weird|crazy|a bad|bad|okay|ok)\b|\bwhat (?:happens|will happen|do i do|am i supposed to do|now)\b(?: now)?|\b(?:i need|please) help(?: me)?[.! ]*$|^help(?: me)?[.! ]*$|\b(?:can|could) (?:i|we) (?:just )?talk\b|\btalk to (?:you|someone|somebody)\b|\bare you (?:real|a (?:robot|bot|person)|there|still there)\b/,
+  /\b(?:akela|akeli|rona aa|ro rah[ai]|dar lag|accha nahi lag|acha nahi lag|mann nahi|koi nahi samajh|gussa|daant(?:enge|egi|ega)?|chhod do|chod do|kuch nahi hua)\b/,
+  /अकेल|रो रह|रोना आ|डर लग|अच्छा नहीं लग|कोई नहीं समझ|गुस्सा|डांट|मन नहीं|एकट|भीती|रडू|रडाय|राग(?:ाव|व)|समजत नाही/,
+];
+
 const ASKS_WHO_WAS_TOLD: readonly RegExp[] = [
   // "Forget it, I was just being dramatic", "mum's going to freak out if she finds out": taken back or feared, after someone was told.
   /\b(?:mum|mom|mummy|mother|dad|papa|daddy|father|parents|they|she|he|anyone|nobody)(?:'s|'ll)?\b[^.!?]{0,40}\b(?:finds? out|found out|will know|gonna know|going to know|freak(?:ing)? out)\b/,

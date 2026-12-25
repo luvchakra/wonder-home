@@ -82,7 +82,7 @@ export async function listEvents(
 }
 
 const EVENT_COLUMNS =
-  "id, title, kind, starts_at, ends_at, protected, owner_member_id, status, action_state, action_due_at, all_day, location, visibility, source_subscription_id, event_participants(member_id, response, required)";
+  "id, title, kind, starts_at, ends_at, protected, owner_member_id, status, action_state, action_due_at, all_day, location, visibility, source_subscription_id, recurrence, event_participants(member_id, response, required)";
 
 /** With no end to the window, how far ahead the next date of a yearly event can be. */
 const NEXT_WITHIN_DAYS = 400;
@@ -101,7 +101,7 @@ async function repeatingEvents(
 ): Promise<{ ids: string[]; events: FamilyEvent[] }> {
   const { data, error } = await supabase
     .from("family_events")
-    .select(`${EVENT_COLUMNS}, recurrence, timezone, external_id`)
+    .select(`${EVENT_COLUMNS}, timezone, external_id`)
     .eq("household_id", householdId)
     .is("soft_deleted_at", null)
     .or("recurrence.not.is.null,external_id.like.member_birthday:*,external_id.like.member_special_occasion:*")
@@ -181,6 +181,7 @@ function toFamilyEvent(row: Row): FamilyEvent {
     // Unread is never "everyone": the narrowest, so a copy read without RLS fails closed.
     visibility: (row.visibility as FamilyEvent["visibility"]) ?? "private",
     sourceSubscriptionId: (row.source_subscription_id as string | null) ?? null,
+    ...(row.recurrence ? { repeats: true } : {}),
   };
 }
 

@@ -49,10 +49,12 @@ export async function tellParents(
 
 /** How long after an alert a child's "who did you tell?" is about it. */
 const ASKED_WITHIN_MS = 24 * 3_600_000;
+/** How long after it words that only sound upset are still taken to be about it. */
+export const STILL_ABOUT_IT_MS = 3 * 3_600_000;
 
 /** What was done at home about this child in the last day: who was asked to check in, nobody (held back), or null when nothing happened. */
-export async function whoWasTold(admin: SupabaseClient, input: { householdId: string; childMemberId: string; now?: Date }): Promise<ToldAtHome> {
-  const since = new Date((input.now ?? new Date()).getTime() - ASKED_WITHIN_MS).toISOString();
+export async function whoWasTold(admin: SupabaseClient, input: { householdId: string; childMemberId: string; now?: Date; withinMs?: number }): Promise<ToldAtHome> {
+  const since = new Date((input.now ?? new Date()).getTime() - (input.withinMs ?? ASKED_WITHIN_MS)).toISOString();
   const [alerts, hold] = await Promise.all([
     admin
       .from("notifications")
