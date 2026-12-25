@@ -53,6 +53,7 @@ const NON_TENANT_TABLES = new Set([
   "ai_key_alerts", // keyed by an API key's fingerprint (one key may serve the platform or several households); matched to households at read time; service role only
   "trivia_pool", // Kids Trivia generated cards (08-035): made from a topic word and an age band only; every member reads, the server writes
   "platform_job_heartbeats", // when each background step last ran on the GitHub runner (2026-11-07); platform-level, counts only, service role only
+  "terms_acceptances", // which terms an account agreed to at sign-up (HOME-34), keyed by the account, before any household exists; each person reads only their own (test-terms-acceptances-rls.mjs)
 ]);
 
 const ALICE = "11111111-1111-4111-8111-111111111111";

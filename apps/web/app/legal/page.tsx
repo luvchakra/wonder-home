@@ -17,6 +17,9 @@ export const metadata = { title: "Terms and privacy", robots: { index: true, fol
  * has and has not been published, and describes what the software actually
  * does with a household's data today — which is the part a family can check
  * against the product and the source.
+ *
+ * Sign-up records which wording a person agreed to: when these words change,
+ * change `TERMS_VERSION` (`legal/terms.ts`).
  */
 /** The contact email is a Platform admin setting: re-read every five minutes, not frozen at build. */
 export const revalidate = 300;
