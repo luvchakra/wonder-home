@@ -111,6 +111,18 @@ test("an unusable recovery link lands on sign-in saying so, and never loops", as
   await expect(alertOf(page)).toContainText("expired or has already been used");
 });
 
+test("an invitation is kept on the way to creating an account, and back", async ({ page }) => {
+  await open(page, "/invite/not-a-real-token");
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Finvite%2Fnot-a-real-token$/);
+
+  await page.locator('a[href^="/sign-up"]').first().click();
+  await expect(page).toHaveURL(/\/sign-up\?next=%2Finvite%2Fnot-a-real-token$/);
+  await expect(page.locator('input[name="next"][value="/invite/not-a-real-token"]')).not.toHaveCount(0);
+
+  await page.locator('a[href^="/sign-in"]').first().click();
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Finvite%2Fnot-a-real-token$/);
+});
+
 test("the callback refuses to forward to another site", async ({ page }) => {
   // An open redirect here would let a phishing link finish its journey on
   // WonderHome's own domain.
