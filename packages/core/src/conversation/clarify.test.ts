@@ -35,6 +35,16 @@ describe("hearing past the words people use when they are frustrated", () => {
   });
 });
 
+describe("a question is never an item for the list", () => {
+  it.each(["And what else is on Monday?", "what's for dinner", "Which bills are left?", "ok, when is the meeting?"])("leaves %s to be read as itself", (said) => {
+    expect(answerClarification(pending({ action: "add_to_list" }), said, context)).toBeNull();
+  });
+
+  it.each(["what about milk", "milk and eggs", "whole wheat bread"])("still takes %s as the answer", (said) => {
+    expect(answerClarification(pending({ action: "add_to_list" }), said, context)?.action).toBe("add_to_list");
+  });
+});
+
 describe("pulling the items out of however somebody said it", () => {
   it("reads the sentence from the screenshot that started this", () => {
     expect(extractItems("I want you to add 3 egg for order and packet of milk for order")).toEqual([

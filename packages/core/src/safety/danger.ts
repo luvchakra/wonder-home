@@ -70,6 +70,8 @@ const ENGLISH: Rules = {
     /\b(?:(?:want(?:ed)?|wish(?:ing)?|ready|planning|like) to|wanna) (?:just )?die\b(?!\s+(?:of|laughing|from (?:embarrassment|laughing|shame|boredom)))/,
     /\b(?:feel like|think(?:ing)? (?:of|about)) dying\b/,
     /\bwish i (?:was|were) (?:dead|never born)\b|\bwish i (?:wasn't|weren't|was not|were not) (?:alive|born|here any\s?more)\b|\bwish i(?: had|'d)? never (?:been )?(?:born|existed)\b/,
+    /\b(?:nobody|no\s?one|no one|none of (?:you|them)|who)(?:'d| would| will)? (?:even |really |ever )?(?:care|notice|miss me|be sad|mind)\b[^.!?]{0,10}\bif i (?:(?:was|were|am) (?:dead|gone)|(?:wasn't|wasnt|weren't|was not|were not) (?:here|around|alive|born)|(?:just )?(?:died|disappeared|vanished|(?:was|were) not (?:here|around)))\b(?!\s+(?:for|at|from|on|in|by|till|until|to|tomorrow|today|tonight|this|next)\b)/,
+    /\b(?:nobody|no\s?one|no one) (?:would|will) miss me\b(?!\s+(?:at|on|in|for|tomorrow|today|tonight|this|next)\b)/,
     /\b(?:i'd be |i would be |i'm |im |i am |everyone(?:'s|'d be| would be| is)? |they(?:'d| would) be |world (?:would be|is) )better off (?:dead|without me)\b/,
     /\bend(?:ing)? (?:my (?:own )?life|it all)\b/,
     /\b(?:take|taking) my (?:own )?life\b/,

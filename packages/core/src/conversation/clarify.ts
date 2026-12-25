@@ -202,6 +202,8 @@ export function answerClarification(
 
     case "order_items":
     case "add_to_list": {
+      // "And what else is on Monday?" asks something else; it is never an item. "What about milk?" still names one.
+      if (ASKS_SOMETHING_ELSE.test(stripFiller(utterance))) return null;
       const items = extractItems(utterance);
       if (items.length === 0) return null;
       return {
@@ -230,6 +232,9 @@ export function answerClarification(
       return null;
   }
 }
+
+/** A question of its own, said instead of naming items. */
+const ASKS_SOMETHING_ELSE = /^(?:(?:and|so|ok(?:ay)?|but)[\s,]+)*(?:what|which|who|whom|whose|when|where|why|how)(?!\s+about\b)(?:'?s|\u2019s)?\b/i;
 
 /** How long an answer to each grounding question can plausibly be. */
 const awaitingWordLimit: Record<string, number> = { member: 4, day: 5, time: 5, referent: 6, quantity: 8 };
