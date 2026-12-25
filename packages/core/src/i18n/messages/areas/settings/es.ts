@@ -347,6 +347,11 @@ export const settingsEs: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.retention.integration_events": "Registros de sincronización con cuentas conectadas y lecturas de dispositivos",
   "settingsPage.privacy.retention.integration_events.because":
     "Existen para depurar una sincronización que salió mal, y una lectura de un dispositivo deja de significar algo en días. Nadie está depurando una sincronización de hace dos meses.",
+  "settingsPage.privacy.retention.whatsapp": "Mensajes de WhatsApp que enviaste a WonderHome",
+  "settingsPage.privacy.retention.whatsapp.because":
+    "Lo que un mensaje añadió a tu hogar se queda. El mensaje en sí solo sirve mientras aún podrías responderlo.",
+  "settingsPage.privacy.retention.feedback": "Comentarios que enviaste al equipo de WonderHome",
+  "settingsPage.privacy.retention.feedback.because": "Tiempo suficiente para que el equipo actúe y responda. Puedes eliminar los tuyos antes.",
   "settingsPage.privacy.retention.usage": "Recuentos de lo que ha usado tu plan",
   "settingsPage.privacy.retention.usage.because": "Un año completo más el final de un ciclo de facturación, para que un plan anual siempre se pueda cuadrar.",
   "settingsPage.privacy.retention.audit": "El registro de quién cambió qué",

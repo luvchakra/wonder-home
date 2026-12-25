@@ -355,6 +355,11 @@ export const settingsEn = {
   "settingsPage.privacy.retention.integration_events": "Records of syncing with connected accounts, and device readings",
   "settingsPage.privacy.retention.integration_events.because":
     "They exist to debug a sync that went wrong, and a device reading stops meaning anything within days. A two-month-old sync is not being debugged.",
+  "settingsPage.privacy.retention.whatsapp": "WhatsApp messages you sent to WonderHome",
+  "settingsPage.privacy.retention.whatsapp.because":
+    "What a message added to your home stays. The message itself is only useful while you might still reply to it.",
+  "settingsPage.privacy.retention.feedback": "Feedback you sent to the WonderHome team",
+  "settingsPage.privacy.retention.feedback.because": "Long enough for the team to act on it and reply. You can remove yours sooner.",
   "settingsPage.privacy.retention.usage": "Counts of what your plan has used",
   "settingsPage.privacy.retention.usage.because": "A full year plus the tail of a billing cycle, so an annual plan can always be reconciled.",
   "settingsPage.privacy.retention.audit": "The record of who changed what",

@@ -346,6 +346,11 @@ export const settingsMr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.retention.integration_events": "जोडलेल्या खात्यांशी सिंक आणि डिव्हाइस रीडिंगच्या नोंदी",
   "settingsPage.privacy.retention.integration_events.because":
     "त्या चुकलेला सिंक दुरुस्त करण्यासाठी असतात, आणि डिव्हाइसचे रीडिंग काही दिवसांतच निरर्थक होते. दोन महिने जुना सिंक कोणी तपासत नाही.",
+  "settingsPage.privacy.retention.whatsapp": "तुम्ही WonderHome ला पाठवलेले WhatsApp संदेश",
+  "settingsPage.privacy.retention.whatsapp.because":
+    "संदेशामुळे तुमच्या घरात जे जोडले गेले ते राहते. संदेश स्वतः तुम्ही त्याला उत्तर देऊ शकता तोपर्यंतच उपयोगी असतो.",
+  "settingsPage.privacy.retention.feedback": "तुम्ही WonderHome टीमला पाठवलेला अभिप्राय",
+  "settingsPage.privacy.retention.feedback.because": "टीमला त्यावर काम करून उत्तर देता येईल इतका काळ. तुम्ही तुमचा अभिप्राय आधीही काढू शकता.",
   "settingsPage.privacy.retention.usage": "तुमच्या प्लॅनने किती वापरले त्याची मोजणी",
   "settingsPage.privacy.retention.usage.because": "पूर्ण एक वर्ष आणि बिलिंग चक्राचा उरलेला भाग, जेणेकरून वार्षिक प्लॅनचा हिशोब नेहमी जुळवता येईल.",
   "settingsPage.privacy.retention.audit": "कोणी काय बदलले याची नोंद",

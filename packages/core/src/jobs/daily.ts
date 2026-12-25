@@ -6,6 +6,7 @@ import { pruneExpiredShareHandoffs } from "../homesend/share-handoff";
 import { log } from "../observability/logger";
 import { purgeSoftDeleted, runRetentionCleanup, type CleanupSummary } from "../privacy/cleanup";
 import { cleanSetAsideHomeSend, cleanSettledNotifications } from "../privacy/cleanup-direct";
+import { cleanPlatformRetention } from "../privacy/cleanup-platform";
 import { fulfillMaturedDeletions } from "../privacy/fulfill-deletion";
 import { purgeExpired, summarise } from "../privacy/purge";
 
@@ -14,7 +15,8 @@ import { purgeExpired, summarise } from "../privacy/purge";
  * the sweeps folded in beside it): the published retention schedule, staged
  * share handoffs, matured deletion requests, the household's own cleanup
  * window (hiding passed entries, deleting them for good 30 days later, and
- * deleting settled notifications and set-aside HomeSend items), old event
+ * deleting settled notifications and set-aside HomeSend items), WhatsApp
+ * messages and feedback past the times set in Platform admin, old event
  * rows, a few grocery catalog staples from Open Food Facts, and bills paid by
  * autopay recorded on their due date (11-024; it writes the record only, and
  * the notice sweep tells the bill's owner).
@@ -38,6 +40,8 @@ export type RetentionSweepResult = {
   purge: CleanupSummary | { error: string };
   /** Settled notifications and set-aside HomeSend items deleted on the household's window. */
   direct: CleanupSummary[] | { error: string };
+  /** WhatsApp messages and feedback deleted on the times set in Platform admin. */
+  platform: CleanupSummary | { error: string };
   catalog: ImportReport | null;
   /** Bills recorded as paid by autopay today (11-024), Checking with Undo. */
   autopay: { households: number; marked: number; failed: number } | { error: string };
@@ -86,6 +90,8 @@ export async function runRetentionSweeps(admin: SupabaseClient, now: Date = new 
   const purge = await part("retention purge", () => purgeSoftDeleted(admin, now));
   const cleanup = await part("retention cleanup", () => runRetentionCleanup(admin, now));
   const direct = await part("retention direct cleanup", async () => [await cleanSettledNotifications(admin, now), await cleanSetAsideHomeSend(admin, now)]);
+  // WhatsApp messages and feedback, on the times staff set (15-017).
+  const platform = await part("retention platform cleanup", () => cleanPlatformRetention(admin, now));
 
   const dayAgo = new Date(now.getTime() - 86_400_000).toISOString();
   const ninetyDaysAgo = new Date(now.getTime() - 90 * 86_400_000).toISOString();
@@ -132,9 +138,10 @@ export async function runRetentionSweeps(admin: SupabaseClient, now: Date = new 
     cleanupSummary: cleanup,
     purge,
     direct,
+    platform,
     autopay,
     failed: failed.length,
-    allow: ["summary", "handoffsDeleted", "deletionsFulfilled", "deletionsFailed", "cleanupSummary", "purge", "direct", "autopay", "failed"],
+    allow: ["summary", "handoffsDeleted", "deletionsFulfilled", "deletionsFailed", "cleanupSummary", "purge", "direct", "platform", "autopay", "failed"],
   });
 
   return {
@@ -144,9 +151,10 @@ export async function runRetentionSweeps(admin: SupabaseClient, now: Date = new 
     cleanup,
     purge,
     direct,
+    platform,
     catalog,
     autopay,
-    partial: failed.length > 0 || deletionsFailed !== 0 || hadTrouble(cleanup) || hadTrouble(purge) || hadTrouble(direct) || "error" in autopay,
+    partial: failed.length > 0 || deletionsFailed !== 0 || hadTrouble(cleanup) || hadTrouble(purge) || hadTrouble(direct) || hadTrouble(platform) || "error" in autopay,
   };
 }
 

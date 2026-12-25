@@ -319,6 +319,15 @@ December reported 0 rows hidden and 0 to delete on the live project.
   points away. 15-012 has to settle that first.
 - Every deletion leaves a counts-only `retention_cleanup_runs` row
   (`phase = 'purge'`).
+- **WhatsApp messages and feedback** (15-017, HOME-33; the owner, 2026-12-25)
+  go on their own times, the same for every household, so "Keep everything"
+  doesn't hold them: `whatsapp_messages` 60 days after `received_at`
+  (`WONDERHOME_WHATSAPP_RETENTION_DAYS`), `app_feedback` 365 days after
+  `created_at` (`WONDERHOME_FEEDBACK_RETENTION_DAYS`), whatever their status.
+  Both are set in Platform admin → Configuration → Old data, and the Privacy
+  Centre's list shows the times in force. What a message added is another row
+  and stays. No choice keeps them forever: a year and two years are the
+  longest. `privacy/platform-retention.ts`, `privacy/cleanup-platform.ts`.
 - The fixed schedules in `privacy/retention.ts` (conversations 90 days, audit
   two years, …) are unchanged by this setting.
 

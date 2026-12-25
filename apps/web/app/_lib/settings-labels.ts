@@ -6,6 +6,7 @@ import type { Permission } from "@wonderhome/core/identity/permissions";
 import type { DeliveryChannel } from "@wonderhome/core/notifications/channels";
 import { EXPORT_SECTIONS, sectionsFor } from "@wonderhome/core/privacy/export";
 import { retentionSchedule } from "@wonderhome/core/privacy/retention";
+import { PLATFORM_RETENTION, platformRetention, type PlatformRetentionKey } from "@wonderhome/core/privacy/platform-retention";
 import { RETENTION_WINDOW_CHOICES, defaultRetentionWindow } from "@wonderhome/core/privacy/retention-window-repository";
 import type { SpeechKeySource } from "@wonderhome/core/voice/platform-key";
 import { LIVE_ENGINE_LABELS, RECOGNITION_MODEL_LABELS, TIER_LABELS, VOICE_LANGUAGES, type VoiceSettings } from "@wonderhome/core/voice/settings";
@@ -189,15 +190,23 @@ export function retentionDays(t: Translate, format: Formatter, days: number | nu
   return t("settingsPage.privacy.days.days", { count: days });
 }
 
-/** The retention schedule, in the order the code keeps it, in the reader's words. */
+/**
+ * The retention schedule in the reader's words: what is kept until removed
+ * first, then soonest to go. The times staff set (WhatsApp messages, feedback)
+ * are read from the same place the nightly cleanup reads them.
+ */
 export function retentionRows(t: Translate, format: Formatter) {
-  return retentionSchedule().map(({ key, rule }) => ({
-    key,
-    label: t(`settingsPage.privacy.retention.${key}`),
-    because: t(`settingsPage.privacy.retention.${key}.because`),
-    days: retentionDays(t, format, rule.days),
-    kept: rule.days === null,
-  }));
+  const staffSet = (Object.keys(PLATFORM_RETENTION) as PlatformRetentionKey[]).map((key) => ({ key, days: platformRetention(key).days }));
+  const fixed = retentionSchedule().map(({ key, rule }) => ({ key, days: rule.days }));
+  return [...fixed, ...staffSet]
+    .sort((a, b) => (a.days ?? 0) - (b.days ?? 0))
+    .map(({ key, days }) => ({
+      key,
+      label: t(`settingsPage.privacy.retention.${key}`),
+      because: t(`settingsPage.privacy.retention.${key}.because`),
+      days: retentionDays(t, format, days),
+      kept: days === null,
+    }));
 }
 
 /** The retention-window control: how long passed, handled entries are kept before cleanup. */
