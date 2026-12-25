@@ -68,7 +68,7 @@ export const helpFr: AreaCatalog<typeof helpEn> = {
   "help.guide.accounts.title": "Connexion et mots de passe",
   "help.guide.accounts.summary": "E-mail et mot de passe, un lien de réinitialisation, et Google là où il est activé.",
   "help.guide.accounts.body.1":
-    "Mot de passe oublié ? Utilisez le lien de l’écran de connexion. WonderHome envoie par e-mail un lien qui ne fonctionne qu’une fois et expire au bout d’une heure, et la réponse est la même que l’adresse ait un compte ou non — l’écran ne peut donc pas servir à savoir qui en a un.",
+    "Mot de passe oublié ? Utilisez le lien de l’écran de connexion. WonderHome envoie par e-mail un lien qui ne fonctionne qu’une fois et expire au bout d’une heure, et la réponse est la même que l’adresse ait un compte ou non — l’écran ne peut donc pas servir à savoir qui en a un. Pour le changer en étant connecté, ouvrez Profil → Changer le mot de passe : vous tapez l’actuel une fois et le nouveau deux fois, et vos autres appareils sont déconnectés.",
   "help.guide.accounts.body.2": "Les deux champs de mot de passe ont un bouton pour l’afficher, si vous voulez vérifier ce que vous avez tapé.",
   "help.guide.accounts.body.3":
     "La connexion avec Google apparaît là où elle est activée. Là où elle ne l’est pas, le bouton est absent plutôt que présent et cassé.",

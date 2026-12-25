@@ -79,6 +79,7 @@ export const settingsSearchAr: AreaCatalog<typeof settingsSearchEn> = {
   "settingsSearch.kw.profile": "أنا، بياناتي، حساب، شخصي",
   "settingsSearch.kw.profile-you": "الاسم، اللقب، عيد الميلاد، تاريخ الميلاد، هاتف، بريد، مهنة",
   "settingsSearch.kw.profile-photo": "صورة رمزية، صورة، تغيير الصورة",
+  "settingsSearch.kw.change-password": "كلمة المرور، تغيير كلمة المرور، كلمة مرور جديدة، الأمان",
   "settingsSearch.kw.sign-out": "تسجيل الخروج، خروج، تبديل الحساب",
   "settingsSearch.kw.language-region": "اللغة، البلد، العملة، المنطقة الزمنية، الوحدات",
   "settingsSearch.kw.language": "لغة التطبيق، ترجمة، عربي",

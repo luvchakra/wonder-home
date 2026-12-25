@@ -68,7 +68,7 @@ export const helpEs: AreaCatalog<typeof helpEn> = {
   "help.guide.accounts.title": "Iniciar sesión y contraseñas",
   "help.guide.accounts.summary": "Correo y contraseña, un enlace para restablecerla y Google donde esté activado.",
   "help.guide.accounts.body.1":
-    "¿Has olvidado tu contraseña? Usa el enlace de la pantalla de inicio de sesión. WonderHome envía por correo un enlace que funciona una sola vez y caduca en una hora, y la respuesta es la misma tanto si la dirección tiene cuenta como si no, para que la pantalla no sirva para averiguar quién la tiene.",
+    "¿Has olvidado tu contraseña? Usa el enlace de la pantalla de inicio de sesión. WonderHome envía por correo un enlace que funciona una sola vez y caduca en una hora, y la respuesta es la misma tanto si la dirección tiene cuenta como si no, para que la pantalla no sirva para averiguar quién la tiene. Para cambiarla con la sesión iniciada, abre Perfil → Cambiar contraseña: escribes la actual una vez y la nueva dos veces, y se cierra la sesión en tus otros dispositivos.",
   "help.guide.accounts.body.2": "Los dos campos de contraseña tienen un botón para mostrarla, por si quieres comprobar lo que escribiste.",
   "help.guide.accounts.body.3":
     "El inicio de sesión con Google aparece donde está activado. Donde no lo está, el botón no aparece en lugar de aparecer roto.",

@@ -78,13 +78,15 @@ test.describe("Logging out", () => {
   });
 
   /** Signs the fresh member in and makes their household. */
-  async function signIn(page: Page): Promise<void> {
+  async function signIn(page: Page, { household = true } = {}): Promise<void> {
     await page.goto("/sign-in");
     await streamed(page);
     await page.locator('input[name="email"]').fill(email);
     await page.locator('input[name="password"]').fill(password);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).not.toHaveURL(/\/sign-in/, { timeout: SIGN_IN_TIMEOUT });
+
+    if (!household) return;
 
     const made = await page.request.post("/api/v1/households", { data: { householdName: "Sign Out Home", displayName: "Sign Out" } });
     expect(made.ok(), await made.text()).toBe(true);
@@ -130,5 +132,15 @@ test.describe("Logging out", () => {
     await page.goBack();
     await expect(page).toHaveURL(/\/sign-in\?next=%2Fmore/);
     await expect(page.getByText("Sign Out Home")).toHaveCount(0);
+  });
+
+  test("from Set up your household, before there is one to reach a menu from", async ({ page, context }) => {
+    await signIn(page, { household: false });
+    await expect(page).toHaveURL(/\/welcome$/);
+    await streamed(page);
+    await page.getByRole("button", { name: "Log out" }).click();
+    await expect.poll(async () => (await context.cookies()).filter((cookie) => AUTH_COOKIE.test(cookie.name) && cookie.value).length).toBe(0);
+    await page.goto("/welcome");
+    await expect(page).toHaveURL(/\/sign-in\?next=%2Fwelcome/);
   });
 });

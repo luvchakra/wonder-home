@@ -126,7 +126,7 @@ describe("searching the real index lands on the right setting", () => {
     ["mute", "quiet-hours"],
     ["invite", "members"],
     ["delete account", "privacy-delete"],
-    ["password", "privacy"],
+    ["password", "change-password"],
     ["api key", "ai-api-key"],
     ["wifi", undefined],
     ["speeed", "voice-speed"],

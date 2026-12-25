@@ -134,7 +134,6 @@ export function crashMail(crash: Crash, seen: { count: number; since: Date }, or
   const button = crash.kind === "watch" ? { label: "See the runs", href: "https://github.com/luvchakra/wonder-home/actions" } : { label: "Open the logs", href: VERCEL_LOGS_URL };
   const { html, text } = renderEmailLayout({
     origin,
-    preheader: headline,
     bodyHtml: `<h1 style="margin:0 0 12px;font-size:20px;">${escapeHtml(headline)}</h1>${lines.map((line) => `<p style="margin:0 0 10px;">${escapeHtml(line)}</p>`).join("")}`,
     bodyText: [headline, "", ...lines].join("\n"),
     reason: "You are getting this because you are a WonderHome platform owner or operator.",

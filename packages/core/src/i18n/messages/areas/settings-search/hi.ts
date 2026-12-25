@@ -79,6 +79,7 @@ export const settingsSearchHi: AreaCatalog<typeof settingsSearchEn> = {
   "settingsSearch.kw.profile": "मैं, मेरी जानकारी, खाता, निजी",
   "settingsSearch.kw.profile-you": "नाम, उपनाम, जन्मदिन, जन्म तिथि, फ़ोन, ईमेल, पेशा",
   "settingsSearch.kw.profile-photo": "अवतार, फ़ोटो, तस्वीर, फ़ोटो बदलें",
+  "settingsSearch.kw.change-password": "पासवर्ड, पासवर्ड बदलें, नया पासवर्ड, सुरक्षा",
   "settingsSearch.kw.sign-out": "लॉग आउट, साइन आउट, खाता बदलें",
   "settingsSearch.kw.language-region": "भाषा, देश, मुद्रा, समय क्षेत्र, इकाइयाँ",
   "settingsSearch.kw.language": "ऐप की भाषा, अनुवाद, हिंदी",

@@ -1,9 +1,11 @@
+import { LogOut } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { createClient, getVerifiedUser } from "@wonderhome/core/db/server";
+import { Button } from "@wonderhome/core/ui/button";
 import { Field } from "@wonderhome/core/ui/field";
 
-import { createHouseholdAction } from "../(auth)/actions";
+import { createHouseholdAction, signOut } from "../(auth)/actions";
 import { AuthForm } from "../_components/auth-form";
 import { membershipsOrClaimed } from "../_lib/session";
 import { AuthLayout } from "../_components/auth-layout";
@@ -87,6 +89,12 @@ export default async function WelcomePage() {
           <p className="text-xs text-[var(--wh-foreground-subtle)]">{t("entry.welcome.timezoneHint")}</p>
         </div>
       </AuthForm>
+      {/* Signed in with the wrong account, and no household yet to reach a menu from. */}
+      <form action={signOut} className="mt-3">
+        <Button type="submit" variant="secondary" className="w-full gap-2">
+          <LogOut aria-hidden className="size-4" /> {t("nav.logout")}
+        </Button>
+      </form>
     </AuthLayout>
   );
 }

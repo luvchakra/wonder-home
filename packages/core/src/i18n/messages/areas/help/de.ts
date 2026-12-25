@@ -68,7 +68,7 @@ export const helpDe: AreaCatalog<typeof helpEn> = {
   "help.guide.accounts.title": "Anmelden und Passwörter",
   "help.guide.accounts.summary": "E-Mail und Passwort, ein Link zum Zurücksetzen und Google, wo es eingeschaltet ist.",
   "help.guide.accounts.body.1":
-    "Passwort vergessen? Nutze den Link auf dem Anmeldebildschirm. WonderHome schickt per E-Mail einen Link, der einmal funktioniert und nach einer Stunde abläuft, und die Antwort ist dieselbe, ob es zur Adresse ein Konto gibt oder nicht – so lässt sich über den Bildschirm nicht herausfinden, wer eins hat.",
+    "Passwort vergessen? Nutze den Link auf dem Anmeldebildschirm. WonderHome schickt per E-Mail einen Link, der einmal funktioniert und nach einer Stunde abläuft, und die Antwort ist dieselbe, ob es zur Adresse ein Konto gibt oder nicht – so lässt sich über den Bildschirm nicht herausfinden, wer eins hat. Um es zu ändern, während du angemeldet bist, öffne Profil → Passwort ändern: Du gibst das aktuelle einmal und das neue zweimal ein, und deine anderen Geräte werden abgemeldet.",
   "help.guide.accounts.body.2": "Beide Passwortfelder haben eine Schaltfläche zum Anzeigen, falls du prüfen möchtest, was du eingegeben hast.",
   "help.guide.accounts.body.3":
     "Die Anmeldung mit Google erscheint dort, wo sie eingeschaltet ist. Wo nicht, fehlt die Schaltfläche, statt da zu sein und nicht zu funktionieren.",

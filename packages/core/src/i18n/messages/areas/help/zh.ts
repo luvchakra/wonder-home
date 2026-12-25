@@ -63,7 +63,7 @@ export const helpZh: AreaCatalog<typeof helpEn> = {
   "help.guide.accounts.title": "登录与密码",
   "help.guide.accounts.summary": "邮箱和密码、重置链接，以及已开启的地方可用 Google 登录。",
   "help.guide.accounts.body.1":
-    "忘记密码？使用登录页上的链接。WonderHome 会发送一封邮件，里面的链接只能用一次，一小时后失效；无论该地址是否有账户，回复都一样——这样就没法用这个页面查出谁有账户。",
+    "忘记密码？使用登录页上的链接。WonderHome 会发送一封邮件，里面的链接只能用一次，一小时后失效；无论该地址是否有账户，回复都一样——这样就没法用这个页面查出谁有账户。想在登录状态下修改密码，请打开“个人资料”→“修改密码”：输入一次当前密码、两次新密码，你的其他设备会退出登录。",
   "help.guide.accounts.body.2": "两个密码框都有显示按钮，方便你核对自己输入的内容。",
   "help.guide.accounts.body.3": "Google 登录只在已开启的地方出现。没有开启的地方，按钮干脆不显示，而不是显示出来却用不了。",
   "help.guide.accounts.body.4":
