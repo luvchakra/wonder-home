@@ -80,6 +80,8 @@ export const RATE_LIMITS = {
   "weather.search": { max: 30, windowSeconds: 600 },
   /** Platform admin's "Test WhatsApp", per staff member: each run makes four calls to Meta and one to the webhook. */
   "platform.whatsapp_test": { max: 6, windowSeconds: 600 },
+  /** Platform admin's test emails, per staff member: each sends a real email. */
+  "platform.email_test": { max: 6, windowSeconds: 600 },
   /** Address and school searches, per member: typing, debounced, each a provider call. */
   "places.search": { max: 120, windowSeconds: 600 },
   /** Replies through an event's invite link, per hashed client address: a guest list, not a flood. */
@@ -140,6 +142,7 @@ export const RATE_LIMIT_SCOPES: Record<RateLimitBucket, Scope> = {
   "trivia.topic": "member",
   "weather.search": "member",
   "platform.whatsapp_test": "staff",
+  "platform.email_test": "staff",
   "places.search": "member",
   "event.reply": "ip",
   "household.export": "member",

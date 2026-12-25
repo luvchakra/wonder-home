@@ -462,6 +462,17 @@ const entries = [
     editableBy: "operator",
   },
   {
+    key: "WONDERHOME_AUTH_EMAIL_HOOK_SECRET",
+    label: "Sign-in email key",
+    group: "email",
+    kind: "secret",
+    input: { type: "text" },
+    schema: secret(32, 200).regex(/^v1,whsec_[A-Za-z0-9+/=]+$/, "must start with v1,whsec_"),
+    defaultValue: null,
+    description: "Lets Supabase hand sign-up and password-reset emails to this mailbox. It must be the same as the Send Email hook's secret in Supabase, or those emails stop.",
+    editableBy: "owner",
+  },
+  {
     key: "WONDERHOME_LINK_SECRET",
     label: "Unsubscribe link secret",
     group: "email",

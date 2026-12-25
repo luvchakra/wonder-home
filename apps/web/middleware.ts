@@ -37,6 +37,6 @@ export const config = {
      * is the handler's own requireUser(), not this middleware.
      * `middleware-matcher.test.ts` pins which paths this skips.
      */
-    "/((?!_next/static|_next/image|favicon.ico|api/v1/(?:whatsapp/webhook|billing/webhook|homesend/email/webhook|platform/webhook-delivery)(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|js|css|woff2?|json|txt|map|webmanifest)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/v1/(?:whatsapp/webhook|billing/webhook|homesend/email/webhook|auth/email-hook|platform/webhook-delivery)(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|js|css|woff2?|json|txt|map|webmanifest)$).*)",
   ],
 };

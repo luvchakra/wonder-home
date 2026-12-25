@@ -22,6 +22,7 @@ export const CSRF_EXEMPT_PREFIXES = [
   "/api/v1/whatsapp/webhook", // Meta's signature
   "/api/v1/billing/webhook", // the payment provider's signature
   "/api/v1/homesend/email/webhook", // the mail provider's signature
+  "/api/v1/auth/email-hook", // Supabase Auth's signature
   "/api/v1/platform/", // cron and webhook delivery: Bearer CRON_SECRET / signature
   "/api/v1/notifications/dispatch", // cron: Bearer CRON_SECRET
   "/api/v1/calendar/subscriptions/sync", // cron: Bearer CRON_SECRET

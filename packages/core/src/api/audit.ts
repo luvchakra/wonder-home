@@ -72,6 +72,7 @@ export const AUDIT_EVENTS = [
   "platform.plan_updated",
   "platform.price_linked",
   "platform.whatsapp_tested",
+  "platform.email_tested",
   "platform_admin.granted",
   "platform_admin.role_changed",
   "platform_admin.suspended",

@@ -92,8 +92,9 @@ function confirmationNotSent(error: { code?: string; status?: number }): boolean
   return (
     error.code === "over_email_send_rate_limit" ||
     error.code === "email_address_not_authorized" ||
-    // Supabase's answer when the mail server refuses or cannot be reached.
-    (error.code === "unexpected_failure" && error.status === 500)
+    // The hook that sends our email failed or was late, or the mail server refused (`email/auth-email-hook.ts`).
+    Boolean(error.code?.startsWith("hook_")) ||
+    (error.code === "unexpected_failure" && (error.status ?? 0) >= 500)
   );
 }
 

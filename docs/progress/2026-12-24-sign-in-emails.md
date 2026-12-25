@@ -13,6 +13,4 @@ Live Supabase Auth had no mail server, so by Supabase's documentation it mailed 
 - Email wording kept in `supabase/email-templates/`, applied by `scripts/auth-email-templates.sh`. How it all fits: `docs/auth-email.md`.
 
 ## Open
-- The owner enters the mailbox password in Supabase (Authentication → Emails → SMTP) on live.
-- Then, with this deployed: run the script on live, and send a test to an address outside the team.
-- The test project has no mail server either; its sign-ins use ready-made accounts.
+Superseded on 2026-12-25: no password in Supabase and no script; see `2026-12-25-sign-in-emails-one-mailbox.md`.
