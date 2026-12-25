@@ -23,6 +23,7 @@ import { linkTo } from "./reply-format";
 import { daysOf, namesBothDays, resolveTemporal, splitTrailingWhen, TEMPORAL_PHRASE } from "./temporal";
 import { dayHalfOf, readTimeOfDay, TIME_PHRASE } from "./time-of-day";
 import { planRepeat } from "./repeat-phrase";
+import type { OwnReminder } from "../notifications/repeating";
 
 /**
  * Grounding (Wave 4 §6–§8): what the household *meant*, given this
@@ -85,6 +86,8 @@ export type GroundingEnv = {
   events?: () => Promise<readonly MovableEvent[]>;
   /** Who looks after what, for "make Upasana responsible for groceries". */
   duties?: () => Promise<readonly DutyRef[]>;
+  /** The speaker's own reminders that are still to come or still open, for "stop reminding me to take pills" (HOME-38). */
+  reminders?: () => Promise<readonly OwnReminder[]>;
   /** The household's appliances and fixtures, for "the washing machine is making that noise". */
   assets?: () => Promise<readonly { id: string; name: string }[]>;
   /** What the household keeps on its Groceries list, for "tomatoes or cherry tomatoes?". */
@@ -112,6 +115,7 @@ const DAY_KEY: Partial<Record<HouseholdIntent["action"], (typeof DATE_KEYS)[numb
 /** Actions whose target is fixed by what they are — the same target the rules give them. */
 const IMPLICIT_TARGET: Partial<Record<HouseholdIntent["action"], HouseholdIntent["target"]>> = {
   set_reminder: { kind: "outcome", reference: "reminders" },
+  stop_reminder: { kind: "outcome", reference: "reminders" },
   raise_service_request: { kind: "outcome", reference: "home" },
   plan_meal: { kind: "outcome", reference: "meals" },
   // What is at home follows the groceries outcome's own autonomy (Groceries D6).
@@ -754,6 +758,15 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
     }
   }
 
+  if (grounded.action === "stop_reminder") {
+    const found = await reminderToStop(grounded, env);
+    if (found.kind === "clarify") return clarify(grounded, "referent", found.question, found.candidates);
+    if (found.reminder) {
+      grounded.parameters = { ...grounded.parameters, reminderId: found.reminder.id, title: found.reminder.what };
+      focus.push({ entityType: "reminder", entityId: found.reminder.id, label: found.reminder.what, source: "mention", at });
+    } else delete grounded.parameters.reminderId;
+  }
+
   if (grounded.action === "make_payment") {
     const said = (grounded.target.reference ?? "").trim();
     const anaphor = !said || grounded.target.kind === "unspecified" ? "singular" : anaphorOf(said);
@@ -1069,6 +1082,33 @@ async function groundDuty(intent: HouseholdIntent, env: GroundingEnv, focus: Foc
   if (typeof ownerName === "string") parameters.ownerName = ownerName;
   else delete parameters.ownerName;
   return { kind: "grounded", intent: { ...named, parameters }, focus };
+}
+
+/**
+ * Which of the speaker's own reminders they mean: the one named, the one just
+ * set ("stop that reminder"), or the only one there is. Two that fit are asked
+ * about, with when each comes; none leaves `reminder` out, and the executor
+ * says so. Never somebody else's: `env.reminders` reads only the speaker's.
+ */
+async function reminderToStop(intent: HouseholdIntent, env: GroundingEnv): Promise<{ kind: "clarify"; question: string; candidates: FocusEntity[] } | { kind: "found"; reminder: OwnReminder | null }> {
+  const all = (await env.reminders?.()) ?? [];
+  const given = all.find((entry) => entry.id === intent.parameters.reminderId);
+  if (given) return { kind: "found", reminder: given };
+  const small = new Set(["to", "about", "for", "of", "take", "reminder", "reminders"]);
+  const words = (text: string) => normalWords(text).filter((word) => !small.has(word));
+  const said = typeof intent.parameters.what === "string" ? intent.parameters.what : "";
+  const wanted = words(said).length > 0 ? words(said) : normalWords(said);
+  if (wanted.length === 0) {
+    const last = resolveAnaphor("singular", await env.references(), { kinds: ["reminder"], now: env.now });
+    const meant = last.kind === "resolved" ? all.find((entry) => entry.id === last.entities[0]!.entityId) : undefined;
+    if (meant) return { kind: "found", reminder: meant };
+  }
+  const same = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 3 && (a.startsWith(b) || b.startsWith(a)));
+  const matches = wanted.length === 0 ? all : all.filter((entry) => wanted.every((word) => normalWords(entry.what).some((have) => same(have, word))));
+  if (matches.length <= 1) return { kind: "found", reminder: matches[0] ?? null };
+  const at = env.now.toISOString();
+  const candidates = matches.slice(0, 4).map((entry) => ({ entityType: "reminder", entityId: entry.id, label: entry.when ? `${entry.what}, ${entry.when}` : entry.what, source: "clarification" as const, at }));
+  return { kind: "clarify", question: `Which reminder should I stop: ${joinOr(candidates.map((candidate) => `"${candidate.label}"`))}?`, candidates };
 }
 
 function normalWords(text: string): string[] {

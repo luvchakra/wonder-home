@@ -264,6 +264,10 @@ const WIDE: Wide[] = [
   ["HU-107", "remind me to take pills every day", { interpretation: "set_reminder", action: "clarify" }, { followUps: [{ utterance: "9 pm", expected: { ...R("2026-09-23", "21:00"), kept: { includes: ['"repeat":"every day"'] } } }] }],
   ["HU-108", "take antibiotics every day at 9pm for 5 days", { ...R("2026-09-23", "21:00"), kept: { includes: ["for 5 days"] } }],
   ["HU-109", "remind me to buy daily bread tomorrow at 9 am", { ...R("2026-09-24", "09:00"), kept: { excludes: ["repeat"] } }],
+  // Ending one by saying so (HOME-38): the speaker's own, named, or asked about when two fit.
+  ["HU-110", "stop reminding me to take pills", { interpretation: "stop_reminder", action: "executed", kept: { includes: ['"reminderId":"r-pills"'] } }],
+  ["HU-111", "cancel my reminder to call the bank", { interpretation: "stop_reminder", action: "executed", kept: { includes: ['"reminderId":"r-bank"'] } }],
+  ["HU-112", "stop my reminders", { interpretation: "stop_reminder", action: "clarify" }, { followUps: [{ utterance: "the bins one", expected: { interpretation: "stop_reminder", action: "executed", kept: { includes: ['"reminderId":"r-bins"'] } } }] }],
 ];
 
 /**

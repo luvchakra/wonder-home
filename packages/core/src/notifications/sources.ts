@@ -64,6 +64,8 @@ export type ReminderSubject = {
   expiresAt: Date;
   /** People named on the record itself, most responsible first. */
   owners: readonly string[];
+  /** People invited to it who have not declined: each is told, as well as its owner (HOME-30). */
+  invited?: readonly string[];
   /** Responsibilities whose owners come next when the record names nobody. */
   outcomeKeys: readonly string[];
   /** Whose child this concerns, so their guardians can be asked. */
@@ -577,6 +579,9 @@ export type FamilyEventRow = {
   timezone?: string | null;
   recurrence?: unknown;
   external_id?: string | null;
+  visibility?: string | null;
+  /** Members on it who have not said no (`event_participants`). */
+  invited?: readonly string[];
   /** Set on one date of a repeating event: the local date the rule gives it (`eventsToRemind`). */
   occurrence_date?: string | null;
 };
@@ -647,6 +652,8 @@ export function familySubject(row: FamilyEventRow, context: SourceContext): Remi
     anchor: allDay ? { kind: "day", date: day } : { kind: "moment", at: startsAt },
     expiresAt,
     owners: row.owner_member_id ? [row.owner_member_id] : [],
+    // An event kept private is its owner's alone, whoever is on it.
+    invited: row.visibility === "private" ? [] : (row.invited ?? []),
     outcomeKeys: [],
     action: { action: "view_event", target: row.id },
     text: (stage) =>

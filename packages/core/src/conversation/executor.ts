@@ -30,7 +30,7 @@ import { joinWords } from "./proposal";
 import { linkTo } from "./reply-format";
 import { formatHourMinute, parseTimeOfDay, reminderMoment } from "./reminder-time";
 import { planRepeat } from "./repeat-phrase";
-import { repeatThreadKey, stopRepeatingReminder, type RepeatFactors } from "../notifications/repeating";
+import { endOwnReminder, repeatThreadKey, restoreOwnReminder, stopRepeatingReminder, type EndedRow, type RepeatFactors } from "../notifications/repeating";
 import { dayHalfOf } from "./time-of-day";
 import { dayOfReminderAt } from "../health/reminders";
 import { dayLabel, daysOf, localClock as clockIn, resolveDay } from "./temporal";
@@ -105,6 +105,9 @@ export function canExecute(intent: HouseholdIntent): boolean {
       return typeof (intent.parameters.mealName ?? intent.parameters.what) === "string" && Boolean(intent.parameters.windowResolved ?? intent.parameters.whenResolved);
     case "set_reminder":
       return typeof intent.parameters.what === "string" && intent.parameters.what.trim().length > 0 && typeof intent.parameters.when === "string";
+    // One that isn't there is said plainly by the executor, not asked about.
+    case "stop_reminder":
+      return true;
     case "remove_from_list":
     case "mark_bought":
       return itemsOf(intent).length > 0;
@@ -424,6 +427,8 @@ async function runIntent(intent: HouseholdIntent, context: ExecutionContext): Pr
         return await planMeal(intent, context);
       case "set_reminder":
         return await setReminder(intent, context);
+      case "stop_reminder":
+        return await stopReminder(intent, context);
       case "remove_from_list":
         return { ok: true, ...(await removeFromShoppingList(intent, context)) };
       case "set_stock":
@@ -550,6 +555,10 @@ async function undoForCorrection(
           : { ok: true, text: `Cancelled the reminder. ${what.charAt(0).toUpperCase()}${what.slice(1)} is still recorded — you can remove it from ${linkTo("/home-send", "HomeSend")}.` };
       }
       return { ok: true, text: "Cancelled the earlier reminder." };
+    }
+    case "stop_reminder": {
+      const back = context.admin && Array.isArray(result.ended) ? await restoreOwnReminder(context.admin, { householdId: context.householdId, memberId: context.actorMemberId, ended: result.ended as EndedRow[] }, context.now) : false;
+      return back ? { ok: true, text: `Your reminder to **${String(result.what ?? "do that")}** is back on.` } : { ok: false, reason: "I could not bring that reminder back. You can ask me to set it again." };
     }
     case "record_health_appointment": {
       // Cancelled, as Health's own screen cancels it — never deleted (2026-11-20: "with Undo").
@@ -1035,6 +1044,22 @@ async function setReminder(intent: HouseholdIntent, context: ExecutionContext): 
   };
 }
 
+/** "Stop reminding me to take pills" (HOME-38): the speaker's own reminder, ended through their own session; Undo brings it back. */
+async function stopReminder(intent: HouseholdIntent, context: ExecutionContext): Promise<ExecutionResult> {
+  const id = intent.parameters.reminderId;
+  if (typeof id !== "string") {
+    const what = typeof intent.parameters.what === "string" ? ` about "${intent.parameters.what}"` : "";
+    return { ok: false, sayAsIs: true, reason: `I could not find a reminder of yours${what}, so nothing was changed. Your reminders are under ${linkTo("/notifications", "Notifications")} and on your ${linkTo("/calendar", "Calendar")}. To change what WonderHome reminds you about on its own, open ${linkTo("/settings/notifications", "Notifications settings")}.` };
+  }
+  const ended = await endOwnReminder(context.supabase, { householdId: context.householdId, memberId: context.actorMemberId, id }, context.now);
+  if (!ended) return { ok: false, reason: "I could not stop that reminder just now, so it is still on." };
+  return {
+    ok: true,
+    text: ended.repeats ? `Stopped. I won't remind you to **${ended.what}** any more.` : `Cancelled your reminder to **${ended.what}**.`,
+    result: { notificationId: id, what: ended.what, ended: ended.rows },
+  };
+}
+
 /** "Remind me to take pills every day at 9am" (HOME-19): its first row; the delivery clock makes each one after (`notifications/repeating.ts`). */
 async function setRepeatingReminder(intent: HouseholdIntent, phrase: string, context: ExecutionContext, now: Date): Promise<ExecutionResult> {
   const said = String(intent.parameters.what ?? "").trim().replace(/[.!]+$/, "");
@@ -1068,7 +1093,7 @@ async function setRepeatingReminder(intent: HouseholdIntent, phrase: string, con
   const oneTime = plan.several ? "\n💡 That is one time a day. For another time, ask me again with that time." : "";
   return {
     ok: true,
-    text: `I will remind you ${plan.words} at ${plan.time} to **${said}**, starting ${first}. Only you will see it. To end it, choose Stop repeating on it under ${linkTo("/notifications", "Notifications")}.${assumed}${oneTime}`,
+    text: `I will remind you ${plan.words} at ${plan.time} to **${said}**, starting ${first}. Only you will see it. To end it, tell me to stop, or choose Stop repeating on it under ${linkTo("/notifications", "Notifications")}.${assumed}${oneTime}`,
     result: { notificationId: (data as { id: string }).id, series, what: said, remindAt: plan.at.toISOString() },
   };
 }

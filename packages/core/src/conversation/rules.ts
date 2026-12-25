@@ -150,6 +150,19 @@ const NOT_A_GROCERY = /\b(?:hours?|hrs?|minutes?|mins?|days?|weeks?|months?|year
 const DATED_THING = /\b(?:party|birthday|bday|anniversary|match|recital|ptm|parents?[- ]teacher|meeting|class|classes|coaching|practice|tuition|exam|test|function|ceremony|wedding|show|concert|game|tournament|trip|outing|picnic|competition|annual day|sports day|project|homework|assignment|worksheet|plumber|electrician|carpenter|visit|comes|coming)\b/i;
 const INNER_DAY = new RegExp(`\\s*\\b(?:for\\s+|on\\s+)?(${SPOKEN_DAY_PHRASE})\\b`, "i");
 
+const ANY_MORE = /^(?:any ?(?:more|longer)|(?:every ?day|daily)(?: any ?more)?|now|please)$/i;
+const END_VERB = "(?:stop|cancel|end|remove|delete|clear|turn off|switch off|get rid of)";
+
+/** Which of the speaker's reminders to end, without how often it came: "take pills every day any more" is "take pills". */
+function stopReminder(said: string | undefined) {
+  // "Stop sending me reminders" is about what WonderHome sends on its own, not one they set.
+  if (/^(?:sending|giving|showing)\b/i.test(said ?? "")) return null;
+  const plain = (said ?? "").trim().replace(/[.!]+$/, "").replace(/\s+(?:any ?(?:more|longer)|please|now)$/i, "");
+  const what = (readRepeat(plain)?.rest ?? plain).trim();
+  const pointed = /^(?:it|that|this|them|those|all|daily|weekly|the)$/i.test(what);
+  return { action: "stop_reminder" as const, target: { kind: "outcome" as const, reference: "reminders" }, parameters: what && !pointed ? { what } : {}, confidence: 0.9 };
+}
+
 /** A reminder's parameters: what, and when as the household said it. */
 function reminder(what: string, when: string | undefined, time: string | undefined): Record<string, unknown> {
   // "…coriander while I'm on my way back from office", "…the plumber later":
@@ -579,6 +592,12 @@ const RULES: readonly Rule[] = [
   },
 
   // --- Reminders (Wave 4 §10) ---------------------------------------------------
+  // "Stop reminding me to take pills", "cancel my reminder to call the bank" (HOME-38).
+  { pattern: /^(?:please )?(?:stop|quit|don'?t|do not|no need to|you can stop) remind(?:ing)? me\b(?: (?:to|about|of|that|for) (.+))?(.*)$/i, read: (match) => (match[2]?.trim() && !ANY_MORE.test(match[2].trim()) ? null : stopReminder(match[1])) },
+  { pattern: new RegExp(`^(?:please )?${END_VERB} (?:the |my |that |this |all )*(?:(?:daily|weekly|repeating|recurring) )?reminders?(?: (?:to|about|for|of|that) (.+))?$`, "i"), read: (match) => stopReminder(match[1]) },
+  { pattern: new RegExp(`^(?:please )?${END_VERB} (?:the |my |that |this )?(.+?) reminders?(?: any ?more)?$`, "i"), read: (match) => stopReminder(match[1]) },
+  { pattern: /^(?:i|we) (?:don'?t|do not|no longer) (?:need|want) (?:the |my |that |this |a |any )?(?:(.+?) )?reminders?(?: (?:to|about|for|of) (.+?))?(?: any ?(?:more|longer))?$/i, read: (match) => stopReminder(match[2] ?? match[1]) },
+  { pattern: /^no more reminders?(?: (?:to|about|for|of) (.+))?$/i, read: (match) => stopReminder(match[1]) },
   {
     pattern: new RegExp(`^remind me (?:to|about|that) (.+?)(?:\\s+(${REMIND_WHEN}))?(?:\\s+at\\s+(${TIME_WORDS}))?$`, "i"),
     read: (match) => ({ action: "set_reminder", target: { kind: "outcome", reference: "reminders" }, parameters: reminder(match[1]!, match[2], match[3]), confidence: 0.9 }),
@@ -1216,6 +1235,7 @@ export const RULE_ACTIONS: readonly IntentAction[] = [
   "check_agents",
   "add_to_list",
   "set_reminder",
+  "stop_reminder",
   "remove_from_list",
   "set_stock",
   "use_stock",

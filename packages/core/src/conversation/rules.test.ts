@@ -259,6 +259,7 @@ describe("what it does not know", () => {
         "check on things",
         "add milk to the list",
         "remind me to buy milk tomorrow",
+        "stop reminding me to take pills",
         "remove the bananas",
         "mark Asmi's worksheet complete",
         "the washing machine is leaking",

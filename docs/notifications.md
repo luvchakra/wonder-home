@@ -6,7 +6,7 @@ Reference detail moved verbatim from CLAUDE.md (2026-10-24, token-economy pass).
 
 Detail: `docs/notifications.md`. Reminders are about real records, never fired-and-forgotten text.
 - Derived from records (`sources.ts`) and reconciled idempotently (`reconcile.ts`). Timing is on the household's clock (`timing.ts`); never read `getUTCHours()` for a person's day.
-- One recipient per reminder (`plan.ts`). A recipient changes only its state (seen, done, dismissed, snooze), never its content; a trigger enforces this.
+- One recipient per reminder (`plan.ts`); a family event also reminds everyone invited who has not declined (`chooseReminderRecipients`, HOME-30), each with their own row. A recipient changes only its state (seen, done, dismissed, snooze), never its content; a trigger enforces this.
 - Acting on the thing goes through the domain's own service, never a notification write.
 - Only `deliverNotification` pushes (`notifications/web-push.ts`, `push-gate.ts`), mails (`notifications/email.ts`, to the account's confirmed email) or sends anything. Every email uses `email/layout.ts` `renderEmailLayout`. Muting (`notification_channel_mutes`) is honoured, but critical always goes.
 - Notices (`notices.ts`) are one thread per record, built with a test. A new kind is a new source plus a policy entry, with `reminder.*` wording in every language, never a new writer of `notifications`.

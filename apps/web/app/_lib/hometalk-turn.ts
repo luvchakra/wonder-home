@@ -85,6 +85,7 @@ import { hometalkCorrectionEvidence, recordCorrectionEvidence } from "@wonderhom
 import { log } from "@wonderhome/core/observability/logger";
 import { hitRateLimit, hitRateLimitFair, rateLimitMessage, retryAfterSeconds } from "@wonderhome/core/security/rate-limit";
 import { createClient } from "@wonderhome/core/db/server";
+import { listOwnReminders } from "@wonderhome/core/notifications/repeating";
 import { listMovableEvents } from "@wonderhome/core/family/event-detail";
 import { listEvents } from "@wonderhome/core/family/repository";
 import { listDuties } from "@wonderhome/core/household/configuration-repository";
@@ -766,6 +767,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
         .catch(() => [])),
     // What a move could be about, and who looks after what: read only when one is asked for.
     events: () => (eventRead ??= listMovableEvents(supabase, householdId, turnStartedAt).catch(() => [])),
+    reminders: () => listOwnReminders(supabase, { householdId, memberId: membership.memberId }).catch(() => []),
     duties: () => (dutyRead ??= listDuties(supabase, householdId).catch(() => [])),
     assets: () => (assetRead ??= listAssets(supabase, householdId).then((items) => items.filter((entry) => entry.status === "active").map((entry) => ({ id: entry.id, name: entry.name }))).catch(() => [])),
   });

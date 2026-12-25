@@ -18,5 +18,5 @@ The calendar skipped every such event, expecting Health to remind. Only one a He
 
 ## Open
 - The live AI model was not run on these sentences (it costs money). The rules read them on their own in English.
-- "Stop reminding me to take pills" said to HomeTalk does not end a series yet; the buttons do.
+- "Stop reminding me to take pills" said to HomeTalk: done the same day (`2026-12-25-invited-and-stop-reminders.md`).
 - One reminder keeps one time a day.

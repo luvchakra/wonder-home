@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { executeIntent, undoExecuted, type ExecutionContext } from "../conversation/executor";
 import type { HouseholdIntent } from "../conversation/intent";
 import { reconcileHouseholdReminders } from "./reconcile";
-import { continueRepeatingReminders, stopRepeatingReminder } from "./repeating";
+import { continueRepeatingReminders, listOwnReminders, stopRepeatingReminder } from "./repeating";
 import { memoryDatabase } from "./test-support";
 
 /** HOME-19: a reminder that comes back, day after day, as the delivery clock runs it. HOME-28: an "Appointment" on the calendar. */
@@ -105,5 +105,47 @@ describe("an event filed as Appointment", () => {
   it("is left to Health when one does, and when that could not be read", async () => {
     expect(await about({ health_appointments: [{ id: "a1", household_id: H, family_event_id: "drive" }] })).toHaveLength(0);
     expect(await about({}, ["health_appointments"])).toHaveLength(0);
+  });
+});
+
+describe("stopping a reminder by saying so (HOME-38)", () => {
+  const stop = (reminderId?: string): HouseholdIntent => ({ ...pills(), action: "stop_reminder", utterance: "stop reminding me to take pills", parameters: { what: "take pills", ...(reminderId ? { reminderId } : {}) } });
+  const mine = (db: Db) => listOwnReminders(db.client, { householdId: H, memberId: "kunal" });
+
+  it("lists a repeating reminder once, with when it comes, and never somebody else's", async () => {
+    const db = world();
+    await executeIntent(pills(), context(db, "2026-12-24T23:00"));
+    await tick(db, "2026-12-25T09:00");
+    db.tables.notifications!.push({ ...rows(db)[0]!, id: "hers", recipient_member_id: "upasana", decision_factors: { series: "other", continueAt: "2026-12-27T03:30:00Z" } });
+    expect(rows(db)).toHaveLength(3);
+    expect(await mine(db)).toMatchObject([{ what: "take pills", when: "every day at 9am" }]);
+  });
+
+  it("ends every day of it, even once that day was dismissed, and Undo brings it back daily", async () => {
+    const db = world();
+    await executeIntent(pills(), context(db, "2026-12-24T23:00"));
+    rows(db)[0]!.status = "dismissed";
+    const [one] = await mine(db);
+    const done = await executeIntent(stop(one!.id), context(db, "2026-12-25T08:50"));
+    expect(done.ok && done.text).toMatch(/Stopped\. I won't remind you to \*\*take pills\*\* any more/);
+    // The clock passes its time while it is ended, and lets it go.
+    await tick(db, "2026-12-25T09:00");
+    expect(waiting(db, "2026-12-25T09:00")).toHaveLength(0);
+    expect(await mine(db)).toEqual([]);
+    const back = await undoExecuted({ actionId: "a", actionType: "stop_reminder", result: done.ok ? done.result : {} }, context(db, "2026-12-25T09:01"));
+    expect(back).toMatchObject({ ok: true });
+    await tick(db, "2026-12-25T09:05");
+    expect(waiting(db, "2026-12-25T09:05")).toMatchObject([{ scheduled_for: ist("2026-12-26T09:00").toISOString() }]);
+  });
+
+  it("cancels one that comes once, and changes nothing for one that isn't there", async () => {
+    const db = world();
+    await executeIntent({ ...pills({ what: "call the bank", when: "tomorrow", repeat: undefined }), utterance: "remind me to call the bank tomorrow at 9am" }, context(db, "2026-12-24T23:00"));
+    expect(await executeIntent(stop(), context(db, "2026-12-24T23:01"))).toMatchObject({ ok: false, sayAsIs: true });
+    expect(await executeIntent(stop("someone-else"), context(db, "2026-12-24T23:01"))).toMatchObject({ ok: false });
+    expect(waiting(db, "2026-12-24T23:01")).toHaveLength(1);
+    const [one] = await mine(db);
+    expect(await executeIntent(stop(one!.id), context(db, "2026-12-24T23:02"))).toMatchObject({ ok: true, text: "Cancelled your reminder to **call the bank**." });
+    expect(waiting(db, "2026-12-24T23:02")).toHaveLength(0);
   });
 });

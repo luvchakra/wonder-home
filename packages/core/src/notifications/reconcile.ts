@@ -15,7 +15,7 @@ import {
   buildDirectory,
   backupFor,
   isUnansweredForChannel,
-  chooseReminderRecipient,
+  chooseReminderRecipients,
   isUnanswered,
   nextReminderCheck,
   planEscalation,
@@ -365,15 +365,18 @@ async function reconcile(
 
   const billRows = (bills.data ?? []) as BillRow[];
   const repeatingRows = (repeatingEvents.data ?? []) as FamilyEventRow[];
-  const appointmentEvents = [...((events.data ?? []) as FamilyEventRow[]), ...repeatingRows].filter((row) => row.kind === "appointment");
-  const [billMonths, exceptions, healthLinked] = await Promise.all([
+  const datedEvents = [...((events.data ?? []) as FamilyEventRow[]), ...repeatingRows];
+  const appointmentEvents = datedEvents.filter((row) => row.kind === "appointment");
+  const [billMonths, exceptions, healthLinked, invited] = await Promise.all([
     monthsOnRecord(admin, householdId, billRows, localMoment(now, timeZone).dateKey),
     eventExceptions(admin, householdId, repeatingRows.map((row) => row.id)),
     healthLinkedEvents(admin, householdId, appointmentEvents.map((row) => row.id)),
+    invitedTo(admin, householdId, datedEvents.map((row) => row.id)),
   ]);
   for (const row of appointmentEvents) row.health_linked = healthLinked === null || healthLinked.has(row.id);
+  for (const row of datedEvents) row.invited = invited?.get(row.id) ?? [];
   if (billMonths === null) unread.add("obligation");
-  if (exceptions === null || healthLinked === null) unread.add("family_event");
+  if (exceptions === null || healthLinked === null || invited === null) unread.add("family_event");
 
   // 1. What the records say deserves a reminder.
   const memberRows = (members.data ?? []) as {
@@ -501,9 +504,9 @@ async function reconcile(
   const routed: { subject: ReminderSubject; recipient: ChosenRecipient }[] = [];
   const ownReminder = ownRemindersAbout((open.data ?? []) as OpenRow[]);
   for (const subject of subjects) {
-    const recipient = chooseReminderRecipient(subject, directory);
-    // Someone who set their own reminder about it hears that one, not this one too.
-    if (recipient && !coveredByOwn(subject, recipient.memberId, ownReminder, (open.data ?? []) as OpenRow[])) routed.push({ subject, recipient });
+    for (const recipient of chooseReminderRecipients(subject, directory))
+      // Someone who set their own reminder about it hears that one, not this one too.
+      if (!coveredByOwn(subject, recipient.memberId, ownReminder, (open.data ?? []) as OpenRow[])) routed.push({ subject, recipient });
   }
   const assignments = REMINDER_POLICIES.school.batching ? batchSchoolDays(routed, schoolRows, displayNames, context) : routed;
 
@@ -659,7 +662,7 @@ async function recordNextCheck(admin: SupabaseClient, householdId: string, at: D
   await admin.from("notification_reconciliations").insert({ household_id: householdId, reconciled_at: now.toISOString(), next_due_at: at.toISOString() });
 }
 
-const EVENT_COLUMNS = "id, title, kind, starts_at, ends_at, status, owner_member_id, all_day, timezone, recurrence, external_id";
+const EVENT_COLUMNS = "id, title, kind, starts_at, ends_at, status, owner_member_id, all_day, timezone, recurrence, external_id, visibility";
 
 /**
  * What the household has on record for the later months of a repeating bill
@@ -696,6 +699,16 @@ async function healthLinkedEvents(admin: SupabaseClient, householdId: string, ev
   if (eventIds.length === 0) return new Set();
   const { data, error } = await admin.from("health_appointments").select("family_event_id").eq("household_id", householdId).in("family_event_id", [...eventIds]);
   return error ? null : new Set(((data ?? []) as { family_event_id: string }[]).map((row) => row.family_event_id));
+}
+
+/** Who is on each event and has not declined, or null when that could not be read. */
+async function invitedTo(admin: SupabaseClient, householdId: string, eventIds: readonly string[]): Promise<Map<string, string[]> | null> {
+  const byEvent = new Map<string, string[]>();
+  if (eventIds.length === 0) return byEvent;
+  const { data, error } = await admin.from("event_participants").select("event_id, member_id").eq("household_id", householdId).neq("response", "no").in("event_id", [...eventIds]).limit(3000);
+  if (error) return null;
+  for (const row of (data ?? []) as { event_id: string; member_id: string }[]) byEvent.set(row.event_id, [...(byEvent.get(row.event_id) ?? []), row.member_id]);
+  return byEvent;
 }
 
 /** One date's own changes to a repeating event, by event. Null when they can't be read: a date called off must never remind. */
