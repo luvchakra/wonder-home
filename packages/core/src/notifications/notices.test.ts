@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 type Row = Record<string, unknown>;
 
 import { CHANNEL_ADAPTERS } from "./channels";
-import { adminOf, aiKeyNotices, chatNotices, eventChangeNotices, goalCheckInNotices, schoolWorkNotices, mentions, eventReplyNotices, helperAbsenceNotices, homesendNotices, homesendQuestionNotices, orderNotices, weatherNotices, type EventRow } from "./notices";
+import { adminOf, aiKeyNotices, chatNotices, eventChangeNotices, goalCheckInNotices, schoolWorkNotices, mentions, eventReplyNotices, helperAbsenceNotices, homesendNotices, homesendQuestionNotices, homesendSummaryNotices, orderNotices, weatherNotices, type EventRow } from "./notices";
 import type { LaundryNeed } from "../home/laundry";
 import type { WeatherWindow } from "../home/weather";
 import { sweepNotices } from "./notices-sweep";
@@ -319,6 +319,14 @@ describe("the notice sweep", () => {
   // "Nothing waits" (2026-11-14): one daily summary replaces the grouped notices, pointing at "Needs you".
   // Since 2026-11-20 it is the main report: once a day, in the household's evening, to each adult who sent
   // something and to every Admin, silent on a day with nothing.
+  it("never tells an Admin of a question about somebody else's health document", () => {
+    const at = new Date("2026-10-20T06:00:00Z");
+    const about = (kind: string, source: string) => homesendSummaryNotices([], [{ recipient_member_id: null, source, kind }], directory, at);
+    expect(about("bill", "homesend_add")).toHaveLength(1);
+    expect(about("health_document", "homesend_add")).toEqual([]);
+    expect(about("health_document", "homesend_health_for")).toEqual([]);
+  });
+
   it("says what needs a word during the day, and the day's summary in the evening, in one thread per person per day", async () => {
     const EVENING = new Date("2026-10-20T14:00:00Z"); // 19:30 in Kolkata
     const needs = [{ id: "n1", household_id: "h1", recipient_member_id: "upasana", status: "open" }];

@@ -25,7 +25,7 @@ import type { ActionPreview as ActionPreviewShape } from "@wonderhome/core/conve
 import type { StarterTopic } from "@wonderhome/core/conversation/starters";
 import type { PlaceSuggestion } from "@wonderhome/core/homeplaces/service";
 import { forgetScreen, lastScreen } from "@wonderhome/core/navigation/last-screen";
-import { spokenSummary } from "@wonderhome/core/conversation/speech";
+import { sayOpening, spokenSummary } from "@wonderhome/core/conversation/speech";
 import { ActionPreview } from "@wonderhome/core/ui/action-preview";
 import { AnswerChoices } from "@wonderhome/core/ui/answer-choices";
 import { PreviewInfo } from "@wonderhome/core/ui/preview-info";
@@ -37,7 +37,7 @@ import { safeHref, useLiveTalk } from "@wonderhome/core/ui/live-talk";
 import { TalkComposer, type TalkComposerState } from "@wonderhome/core/ui/talk-composer";
 
 import type { AssistantLabels } from "./hometalk-labels";
-import { readReply, REPLY_STREAM_TYPE } from "./reply-stream-client";
+import { readReply, REPLY_STREAM_TYPE } from "@wonderhome/core/conversation/reply-stream-client";
 import { Pill } from "@wonderhome/core/ui/pill";
 import { ReplyText } from "@wonderhome/core/ui/reply-text";
 
@@ -301,6 +301,7 @@ export function Assistant({
       retryKey?: string,
       editMessageId?: string,
       live?: boolean,
+      onWords?: (text: string) => void,
     ): Promise<string> => {
       if (busy) return "";
       setBusy(true);
@@ -341,9 +342,10 @@ export function Assistant({
           signal: flight.controller.signal,
         });
         // The reply appears as it is written, sentence by checked sentence, then the settled one takes its place.
-        const { ok, payload } = await readReply(response, (text) =>
-          setMessages((current) => current.map((message) => (message.id === `${optimisticId}-pending` ? { ...message, text } : message))),
-        );
+        const { ok, payload } = await readReply(response, (text) => {
+          setMessages((current) => current.map((message) => (message.id === `${optimisticId}-pending` ? { ...message, text } : message)));
+          onWords?.(text);
+        });
 
         if (!ok) {
           throw new Error(payload?.error?.message ?? errorWords.answer);
@@ -425,8 +427,8 @@ export function Assistant({
 
   /** A live turn: send what was heard, and read back what to say (never throws — the hook's own contract). */
   const handleLiveUtterance = useCallback(
-    async (transcript: string, confidence: number): Promise<string> => {
-      const replyText = await send(transcript, "voice", confidence, undefined, undefined, true);
+    async (transcript: string, confidence: number, sayNow: (opening: string) => void): Promise<string> => {
+      const replyText = await send(transcript, "voice", confidence, undefined, undefined, true, sayOpening(sayNow));
       const whole = sayWhole.current;
       sayWhole.current = null;
       if (whole) return whole;

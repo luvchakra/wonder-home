@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readReply, REPLY_STREAM_TYPE } from "../ai/reply-stream-client";
+import { readReply, REPLY_STREAM_TYPE } from "@wonderhome/core/conversation/reply-stream-client";
 import { asReplyStream, wantsReplyStream } from "./reply-stream";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });

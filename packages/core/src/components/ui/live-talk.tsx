@@ -68,7 +68,7 @@ export type LiveTalkConfig = {
 };
 
 export type LiveTurnHandler = {
-  onUtterance: (transcript: string, confidence: number) => Promise<string>;
+  onUtterance: (transcript: string, confidence: number, sayNow: (opening: string) => void) => Promise<string>;
   onTranscript?: (entry: { role: "member" | "assistant"; text: string; id?: string }) => void;
   /** A line already shown, written down properly afterwards (Gemini Live): replace the one with this id. */
   onTranscriptRevised?: (entry: { id: string; text: string }) => void;
@@ -139,19 +139,23 @@ async function liveTurnHere(
   householdId: string,
   utterance: string,
   confidence: number,
+  sayNow: (opening: string) => void,
 ): Promise<{ text: string; navigate: string | null; changed: boolean; memberMessageId: string | null }> {
+  // Loaded with the first spoken turn: this file is on every screen, and most never speak.
+  const [{ readReply, REPLY_STREAM_TYPE }, { sayOpening }] = await Promise.all([import("../../conversation/reply-stream-client"), import("../../conversation/speech")]);
   const response = await fetch(`/api/v1/households/${householdId}/conversation`, {
     method: "POST",
-    headers: { "content-type": "application/json", "idempotency-key": `live-${Date.now()}-${Math.random().toString(36).slice(2)}` },
+    headers: { "content-type": "application/json", accept: REPLY_STREAM_TYPE, "idempotency-key": `live-${Date.now()}-${Math.random().toString(36).slice(2)}` },
     body: JSON.stringify({ utterance, channel: "voice", transcriptConfidence: confidence }),
   });
-  const payload = (await response.json().catch(() => null)) as {
+  const answer = await readReply(response, sayOpening(sayNow)).catch(() => ({ ok: false, payload: null }));
+  const payload = answer.payload as {
     memberMessageId?: string;
     reply?: LiveReply;
     replies?: LiveReply[];
     error?: { message?: string };
   } | null;
-  if (!response.ok || !payload) return { text: payload?.error?.message ?? "", navigate: null, changed: false, memberMessageId: null };
+  if (!answer.ok || !payload) return { text: payload?.error?.message ?? "", navigate: null, changed: false, memberMessageId: null };
   const replies = Array.isArray(payload.replies) && payload.replies.length > 0 ? payload.replies : payload.reply ? [payload.reply] : [];
   const navigate = replies.map((reply) => safeHref(reply.navigate)).find(Boolean) ?? null;
   return {
@@ -393,7 +397,7 @@ export function LiveTalkProvider({ children }: { children: ReactNode }) {
   );
 
   const onUtterance = useCallback(
-    async (transcript: string, confidence: number): Promise<string> => {
+    async (transcript: string, confidence: number, sayNow: (opening: string) => void): Promise<string> => {
       exchangeRef.current = { heard: transcript, said: null };
       paint();
       const said = (text: string) => {
@@ -402,11 +406,11 @@ export function LiveTalkProvider({ children }: { children: ReactNode }) {
         return text;
       };
       const handler = handlerRef.current;
-      if (handler) return said(await handler.onUtterance(transcript, confidence));
+      if (handler) return said(await handler.onUtterance(transcript, confidence, sayNow));
       const current = configRef.current;
       if (!current) return "";
       try {
-        const { text, navigate: href, changed, memberMessageId } = await liveTurnHere(current.householdId, transcript, confidence);
+        const { text, navigate: href, changed, memberMessageId } = await liveTurnHere(current.householdId, transcript, confidence, sayNow);
         if (memberMessageId && !startMessageId.current) startMessageId.current = memberMessageId;
         // Somewhere to go, or a change to show where the person already is.
         if (href) navigate(href);

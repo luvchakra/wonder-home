@@ -1,3 +1,4 @@
+import { backupStepMinutes, channelStepMinutes } from "./backup-wait";
 import { REMINDER_POLICIES, planStages, placeOutsideQuiet, presetFor, storedPriority, withLearnedTime, type ReminderPriority } from "./policies";
 import { formatterFor } from "../i18n/format";
 import { en } from "../i18n/messages/en";
@@ -33,7 +34,7 @@ export type ChosenRecipient = { memberId: string; role: "primary" | "backup" | "
 /**
  * One person, never a broadcast (rule: "do not send every household
  * notification to every person"). The record's own owner first; then whoever
- * holds the responsibility; for a child's school work, their guardians; then
+ * holds the responsibility, that child's or pet's own before the shared one; for a child's school work, their guardians; then
  * the backup; and only when nobody is named, the household's Admin.
  */
 export function chooseReminderRecipient(subject: ReminderSubject, directory: Directory): ChosenRecipient | null {
@@ -45,8 +46,11 @@ export function chooseReminderRecipient(subject: ReminderSubject, directory: Dir
 
   for (const owner of subject.owners) if (reachable(owner, true)) return { memberId: owner, role: "primary" };
   for (const key of subject.outcomeKeys) {
-    const primary = directory.responsibilities.get(key)?.primary;
+    const { primary, backup } = directory.responsibilities.get(key) ?? { primary: null, backup: null };
+    const childsOwn = primary !== null && primary === subject.childMemberId;
     if (reachable(primary)) return { memberId: primary, role: "primary" };
+    // The child's own to do: the reminder is for the adult keeping an eye on it, never the child.
+    if (childsOwn && reachable(backup)) return { memberId: backup, role: "primary" };
   }
   if (subject.childMemberId) {
     for (const guardian of directory.guardians.get(subject.childMemberId) ?? []) {
@@ -124,6 +128,8 @@ export type DesiredReminder = {
   timing: "policy" | "learned";
   /** The records a grouped reminder stands for. */
   items?: readonly string[];
+  /** The household's own wait before the backup is told, where the playbook sets one (`backup-wait.ts`). */
+  backupAfterMinutes?: number;
   /** Who the backup is standing in for, when this is an escalation. */
   escalatedFrom?: string;
 };
@@ -266,11 +272,11 @@ export function isUnanswered(
   open: { reminder_seq: number; status: string; delivered_at: string | null; snooze_count: number } | undefined,
   now: Date,
 ): boolean {
-  const escalation = REMINDER_POLICIES[primary.category].escalation;
-  if (!escalation || !primary.finalStage || !open) return false;
+  const wait = backupStepMinutes(primary);
+  if (wait === null || !primary.finalStage || !open) return false;
   if (open.reminder_seq !== primary.reminderSeq || (open.status !== "delivered" && open.status !== "seen")) return false;
   if (!open.delivered_at) return false;
-  return now.getTime() - new Date(open.delivered_at).getTime() >= escalation.afterMinutes * 60_000;
+  return now.getTime() - new Date(open.delivered_at).getTime() >= wait * 60_000;
 }
 
 /**
@@ -283,11 +289,11 @@ export function isUnansweredForChannel(
   open: { reminder_seq: number; status: string; delivered_at: string | null; snooze_count: number } | undefined,
   now: Date,
 ): boolean {
-  const step = REMINDER_POLICIES[primary.category].channelEscalation;
-  if (!step || !primary.finalStage || !open || open.snooze_count > 0) return false;
+  const wait = channelStepMinutes(primary);
+  if (wait === null || !primary.finalStage || !open || open.snooze_count > 0) return false;
   if (open.reminder_seq !== primary.reminderSeq || (open.status !== "delivered" && open.status !== "seen")) return false;
   if (!open.delivered_at) return false;
-  return now.getTime() - new Date(open.delivered_at).getTime() >= step.afterMinutes * 60_000;
+  return now.getTime() - new Date(open.delivered_at).getTime() >= wait * 60_000;
 }
 
 /** The longest a household goes without a reminder pass, so a record coming into view is never missed for long. */
@@ -323,9 +329,10 @@ export function nextReminderCheck(
     const out = row?.delivered_at && row.reminder_seq === want.reminderSeq && (row.status === "delivered" || row.status === "seen");
     // Not out yet, or going out in this very pass: the wait counts from when it lands.
     const delivered = out ? Date.parse(row.delivered_at!) : Math.max(want.scheduledFor.getTime(), now.getTime());
-    const policy = REMINDER_POLICIES[want.category];
-    if (policy.escalation) consider(delivered + policy.escalation.afterMinutes * 60_000);
-    if (policy.channelEscalation && (row?.snooze_count ?? 0) === 0) consider(delivered + policy.channelEscalation.afterMinutes * 60_000);
+    const backupStep = backupStepMinutes(want);
+    const channelStep = channelStepMinutes(want);
+    if (backupStep !== null) consider(delivered + backupStep * 60_000);
+    if (channelStep !== null && (row?.snooze_count ?? 0) === 0) consider(delivered + channelStep * 60_000);
   }
   return new Date(next);
 }

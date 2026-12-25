@@ -4,11 +4,9 @@ import { ShoppingBasket } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import type { GroceryItem } from "@wonderhome/core/commerce/inventory";
 import type { AllergyStop } from "@wonderhome/core/meals/allergy";
-import type { IngredientNeed } from "@wonderhome/core/meals/meals";
 import { ingredientRowsOf } from "@wonderhome/core/meals/ingredient-lines";
-import { ingredientNames, mealIngredientState, servingScale, type ShortfallLine } from "@wonderhome/core/meals/shortfall";
+import { ingredientNames, mealIngredientState, servingScale, type ShortfallItem, type ShortfallLine, type ShortfallNeed } from "@wonderhome/core/meals/shortfall";
 import { Alert } from "@wonderhome/core/ui/alert";
 import { Button } from "@wonderhome/core/ui/button";
 import { IconTile } from "@wonderhome/core/ui/icon-tile";
@@ -25,6 +23,7 @@ import { fill, newKey, pluralOf, sayAmount } from "../groceries/_components/amou
 
 export type MealIngredientsLabels = {
   trigger: string;
+  /** With `{name}`, the meal's own. */
   title: string;
   lede: string;
   servings: string;
@@ -71,6 +70,7 @@ export type MealIngredientsLabels = {
 export function MealIngredientsSheet({
   householdId,
   mealId,
+  mealName,
   ingredients,
   groceries,
   recipeServes,
@@ -81,10 +81,11 @@ export function MealIngredientsSheet({
 }: {
   householdId: string;
   mealId: string;
+  mealName: string;
   /** The household's recipes, offered when the meal has no ingredients yet. */
   recipes?: { id: string; name: string }[];
-  ingredients: IngredientNeed[];
-  groceries: GroceryItem[];
+  ingredients: ShortfallNeed[];
+  groceries: ShortfallItem[];
   recipeServes: number | null;
   servings: number | null;
   words: Pick<GroceryWords, "language" | "unitWords">;
@@ -123,7 +124,7 @@ export function MealIngredientsSheet({
       <Pill type="button" tone="quiet" onClick={() => setOpen(true)}>
         <ShoppingBasket aria-hidden className="size-3.5" /> {labels.trigger}
       </Pill>
-      <Sheet open={open} onOpenChange={setOpen} title={labels.title} description={labels.lede}>
+      <Sheet open={open} onOpenChange={setOpen} title={fill(labels.title, { name: mealName })} description={labels.lede}>
         <div className="space-y-4">
           {recipeServes ? (
             <div className="space-y-1">

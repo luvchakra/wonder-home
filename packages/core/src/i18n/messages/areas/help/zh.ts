@@ -394,6 +394,8 @@ export const helpZh: AreaCatalog<typeof helpEn> = {
   "help.guide.outcomes.body.3": "规则里是你家的开支上限。每笔买菜订单都需要有人同意；超过上限的，下单前会再问一次。免打扰时段、隐私以及 WonderHome 自行处理哪些事，在“设置”里各有自己的页面。",
   "help.guide.outcomes.body.4": "“职责分工”里的“分担负担”会显示每个人的职责每周轮到几次。当一个人承担的远多于另一个人时，它可以建议由已经指定的后备人接手其中一项；在管理员（Admin）同意之前，什么都不会改变。",
   "help.guide.outcomes.body.5": "在“职责分工”中，“分组方式”可以选择“按人”或“按结果”。每个组是一张卡片：点它的名字就能看到其中的职责。卡片上的下拉菜单显示 WonderHome 对这一组自己做多少，管理员可以在那里一次为整组的职责选择。",
+  "help.guide.outcomes.body.6": "账单、作业、书包和宠物照顾的家庭手册条目里有“多少小时后告诉后备人选”：最后一次提醒多久没有回应后，会告诉“职责分工”中指定的后备人选一次。留空则使用 WonderHome 的默认时间。",
+  "help.guide.outcomes.body.7": "如果作业、书包或宠物照顾是为某个孩子或某只宠物单独设置的，会提醒你为其指定的人，然后是后备人选。如果由孩子自己负责，提醒会发给被指定为后备人选的成年人，而不是孩子。",
 
   "help.guide.plan.title": "你的套餐",
   "help.guide.plan.summary": "Free、Pro 和 Max——抢先体验期间切换免费。",

@@ -86,6 +86,15 @@ describe("the template engine", () => {
     expect(["kunal", "priya"]).toContain(keyed.get("kids.morning_routine.anya")!.primaryMemberId);
   });
 
+  it("offers nothing again after a child or pet is renamed (02-013)", () => {
+    const renamed: HouseholdProfile = {
+      ...golden,
+      children: golden.children.map((child) => ({ ...child, name: `${child.name} New`, setupName: child.name })),
+      pets: golden.pets.map((pet) => ({ ...pet, name: `${pet.name} New`, setupName: pet.name })),
+    };
+    expect(suggestResponsibilities(renamed, { existingKeys: suggestions.map((entry) => entry.key) })).toEqual([]);
+  });
+
   it("offers a toddler nothing to own and nothing school-shaped", () => {
     const toddler = suggestResponsibilities({ ...golden, children: [{ id: "ira", name: "Ira", age: 2, school: null }] });
     expect(toddler.filter((entry) => entry.category === "kids")).toEqual([]);

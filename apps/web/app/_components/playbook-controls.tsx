@@ -59,13 +59,11 @@ export function PlaybookRowControls({
   householdId,
   item,
   active,
-  existing,
   labels,
 }: {
   householdId: string;
   item: PlaybookInitial;
   active: boolean;
-  existing: { key: string; label: string }[];
   labels: PlaybookControlLabels;
 }) {
   const [open, setOpen] = useState(false);
@@ -83,7 +81,7 @@ export function PlaybookRowControls({
       <Feedback state={state} />
 
       <Sheet open={open} onOpenChange={setOpen} title={item.name} description={labels.playbookSheetLede}>
-        <PlaybookForm action={savePlaybookAction} householdId={householdId} existing={existing} initial={item} labels={labels.form} />
+        <PlaybookForm action={savePlaybookAction} householdId={householdId} initial={item} labels={labels.form} />
       </Sheet>
     </div>
   );

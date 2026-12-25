@@ -222,6 +222,8 @@ export async function requireHouseholdAdmin(
 }
 
 export type HouseholdMember = {
+  /** A child's name before it was first changed (`household/own-outcome-key.ts`). */
+  setupName?: string | null;
   id: string;
   displayName: string;
   memberType: MemberType;
@@ -306,7 +308,7 @@ export type MemberProfileUpdate = {
 };
 
 const MEMBER_SELECT =
-  "id, profile_id, display_name, member_type, status, date_of_birth, nickname, nickname_preferred, relationship, occupation, school_or_work_location, special_occasion_label, special_occasion_date, gender, notes, avatar_path, work_arrangement, work_starts_at, work_ends_at, age_years, age_recorded_on, household_roles(role)";
+  "id, profile_id, display_name, setup_name, member_type, status, date_of_birth, nickname, nickname_preferred, relationship, occupation, school_or_work_location, special_occasion_label, special_occasion_date, gender, notes, avatar_path, work_arrangement, work_starts_at, work_ends_at, age_years, age_recorded_on, household_roles(role)";
 
 type MemberRow = {
   id: string;
@@ -316,6 +318,7 @@ type MemberRow = {
   status: string;
   date_of_birth: string | null;
   nickname: string | null;
+  setup_name?: string | null;
   nickname_preferred?: boolean | null;
   relationship: string | null;
   occupation: string | null;
@@ -344,6 +347,7 @@ function toHouseholdMember(row: MemberRow, ownerMemberId: string | null, avatarU
     dateOfBirth: row.date_of_birth,
     nickname: row.nickname,
     nicknamePreferred: Boolean(row.nickname_preferred && row.nickname),
+    setupName: row.setup_name ?? null,
     relationship: row.relationship,
     occupation: row.occupation,
     schoolOrWorkLocation: row.school_or_work_location,

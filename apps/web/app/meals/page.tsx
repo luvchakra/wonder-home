@@ -1,11 +1,8 @@
-import { Fragment, type ReactNode } from "react";
 import {
   ChefHat,
   ChevronLeft,
   ChevronRight,
-  CookingPot,
   Heart,
-  ShoppingBasket,
   SlidersHorizontal,
   Utensils,
 } from "lucide-react";
@@ -16,7 +13,7 @@ import {
   listMembers,
   signAvatarPaths,
 } from "@wonderhome/core/identity/households";
-import { startBy, type Meal } from "@wonderhome/core/meals/meals";
+import type { Meal } from "@wonderhome/core/meals/meals";
 import type { Translate } from "@wonderhome/core/i18n/translate";
 import { listGroceries, type GroceryItem } from "@wonderhome/core/commerce/inventory";
 import { listMeals, listRecipeChoices, mealAgenda, recipeSet } from "@wonderhome/core/meals/repository";
@@ -27,7 +24,6 @@ import { nextOption, weekdayOf, type TemplateOption } from "@wonderhome/core/mea
 import { listTemplateOptions, planWeekFromTemplate, weekPlanned } from "@wonderhome/core/meals/week-template-repository";
 import { listCatalogRecipes, RECIPE_COURSES, type RecipeCourse } from "@wonderhome/core/meals/recipe-catalog";
 import { publicEnv } from "@wonderhome/core/config/env";
-import { ingredientNames, itemFor, mealIngredientState, servingScale } from "@wonderhome/core/meals/shortfall";
 import type { TranslationKey } from "@wonderhome/core/i18n/translate";
 import { AppShell } from "@wonderhome/core/shell/app-shell";
 import Link from "next/link";
@@ -35,7 +31,6 @@ import Link from "next/link";
 import { ActionRow } from "@wonderhome/core/ui/action-row";
 import { IconTile } from "@wonderhome/core/ui/icon-tile";
 import { Card } from "@wonderhome/core/ui/card";
-import { ExpandableRow } from "@wonderhome/core/ui/expandable-row";
 import { Badge, PillLink } from "@wonderhome/core/ui/pill";
 import { QuoteCard } from "@wonderhome/core/ui/quote-card";
 import { SectionHeader } from "@wonderhome/core/ui/section-header";
@@ -46,24 +41,21 @@ import { AgendaRow } from "../_components/agenda-row";
 import {
   AddPreferenceButton,
   AddRecipeButton,
-  ChangeMealButton,
-  EditRecipeButton,
-  RemoveRecipeButton,
-  type MealFormLabels,
   PlanMealButton,
   SuggestMealButton,
 } from "../_components/meal-forms";
-import { groceryWords, type GroceryWords } from "../_lib/grocery-words";
-import { recipeShareText } from "@wonderhome/core/meals/recipe-share";
-import { DishTaste, type DishTasteLabels } from "./dish-taste";
-import { RecipeShareButton, type RecipeShareLabels } from "./recipe-share-button";
+import { groceryWords } from "../_lib/grocery-words";
+import type { DishTasteLabels } from "./dish-taste";
+import type { RecipeShareLabels } from "./recipe-share-button";
 import { mealFormLabels, recipePickerLabels } from "../_lib/meal-form-labels";
+import { kitchenFor, mealCardView, mealIngredientsLabels, nutrientLine, type Taste } from "./meal-card-view";
+import { MealCard, MealCardsProvider, type MealCardsShared } from "./meal-cards";
+import { DishIdeas, HouseholdRecipes } from "./recipe-cards";
 import { DietSettings } from "./diet-settings";
 import { RepeatLastWeek } from "./week-controls";
-import { MealIngredientsSheet } from "./meal-ingredients-sheet";
-import { ChooseAgainButton, WeekPlanCard, WeekTemplateEditor } from "./week-template";
-import { formatTime, requireSession } from "../_lib/session";
-import { dateTimeFormat, numberFormat, pluralRules } from "@wonderhome/core/lib/intl";
+import { WeekPlanCard, WeekTemplateEditor } from "./week-template";
+import { requireSession } from "../_lib/session";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 export const metadata = { title: "Meals & Cooking" };
 export const dynamic = "force-dynamic";
@@ -198,7 +190,6 @@ export default async function MealsPage({
   const meals = weekMeals;
   const words = groceryWords(t, viewer.language);
   // Sharing a household recipe (the owner, 2026-10-20): the whole recipe as a message, and its picture card for WhatsApp.
-  const shareNumber = numberFormat(viewer.language, { maximumFractionDigits: 2 });
   const shareWords = {
     timeServes: t("meals.recipe.timeServes", { minutes: "{minutes}", serves: "{serves}" }),
     perServing: t("recipes.share.perServing", { kcal: "{kcal}", protein: "{protein}" }),
@@ -207,13 +198,13 @@ export default async function MealsPage({
     optional: t("recipes.optional"),
     steps: t("recipes.steps"),
     closing: t("recipes.share.closing"),
-    unitName: (unit: string) => words.unitNames[unit] ?? unit,
-    number: (value: number) => shareNumber.format(value),
+    unitNames: words.unitNames,
+    language: words.language,
   };
-  const shareLabels = (name: string): RecipeShareLabels => ({
+  const shareLabels: RecipeShareLabels = {
     share: t("recipes.share.share"),
-    shareLabel: t("recipes.share.shareLabel", { name }),
-    title: t("recipes.share.title", { name }),
+    shareLabel: t("recipes.share.shareLabel", { name: "{name}" }),
+    title: t("recipes.share.title", { name: "{name}" }),
     lede: t("recipes.share.lede"),
     preview: t("recipes.share.preview"),
     whatsapp: "WhatsApp",
@@ -227,7 +218,7 @@ export default async function MealsPage({
     emailMeta: t("recipes.share.emailMeta"),
     picture: t("recipes.share.picture"),
     pictureMeta: t("recipes.share.pictureMeta"),
-  });
+  };
 
   const picked = RECIPE_COURSES.includes(course as RecipeCourse) ? (course as RecipeCourse) : null;
   // Veg / Non-veg beside WonderHome's ideas (the owner, 2026-10-20). An egg dish is not veg, so it shows with non-veg.
@@ -285,7 +276,7 @@ export default async function MealsPage({
     }
   }
   const tasteLabels: DishTasteLabels = { like: t("meals.taste.like"), dislike: t("meals.taste.dislike"), failed: t("meals.taste.failed") };
-  const taste = (dish: string) => ({ taste: myTaste.get(tasteKey(dish)) ?? null, likedBy: likedBy.get(tasteKey(dish)) ?? [] });
+  const taste = (dish: string): Taste => ({ taste: myTaste.get(tasteKey(dish)) ?? null, likedBy: likedBy.has(tasteKey(dish)) ? t("meals.taste.likedBy", { names: likedBy.get(tasteKey(dish))!.join(", ") }) : null });
   const nameOf = (id: string | null) =>
     members.find((member) => member.id === id)?.displayName ?? null;
   const admin = isHouseholdAdmin(membership);
@@ -311,6 +302,26 @@ export default async function MealsPage({
     .filter((preference) => preference.kind === "allergy" || preference.kind === "medical")
     .flatMap((preference) => (preference.member_id === null ? [{ name: null, food: preference.subject }] : nameOf(preference.member_id) ? [{ name: nameOf(preference.member_id), food: preference.subject }] : []));
   const plan = { dishes, familyDiet, people: dietPeople, allergies, pickerLabels };
+
+  const kitchen = active === "plan" ? kitchenFor(meals, groceries) : [];
+  // Sent once for every meal on the page (`meal-cards.tsx`).
+  const mealShared: MealCardsShared = {
+    householdId,
+    members: memberOptions,
+    recipes: recipeOptions,
+    kitchen,
+    labels: formLabels,
+    tasteLabels,
+    ingredientsLabels: mealIngredientsLabels(t, formLabels, words.language),
+    words: { language: words.language, unitWords: words.unitWords },
+    viewRecipe: t("meals.card.viewRecipe"),
+    templatePick: t("meals.template.pick"),
+    chooseAgain: {
+      action: t("meals.template.chooseAgain"),
+      working: t("meals.template.choosing"),
+      label: Object.fromEntries(SLOT_ORDER.map((slot) => [slot, t("meals.template.chooseAgainLabel", { slot: formLabels.slots[slot] })])),
+    },
+  };
 
   const tomorrow = shiftDay(today, 1);
   const dayWords = (date: Date) => dateTimeFormat(viewer.language, { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" }).format(date);
@@ -413,7 +424,7 @@ export default async function MealsPage({
         </div>
 
         {active === "plan" ? (
-          <>
+          <MealCardsProvider shared={mealShared}>
             {agenda && agenda.meals.length > 0 ? (
               <section>
                 <SectionHeader
@@ -501,20 +512,18 @@ export default async function MealsPage({
                               return planned.map((meal) => (
                                 <MealCard
                                   key={meal.id}
-                                  meal={meal}
-                                  picture={mealPicture(meal)}
-                                  cook={nameOf(meal.cookMemberId)}
-                                  timezone={timezone}
-                                  householdId={householdId}
-                                  recipes={recipeOptions}
-                                  members={memberOptions}
-                                  t={t}
-                                  labels={formLabels}
-                                  groceries={groceries}
-                                  words={words}
-                                  taste={taste(meal.recipe?.name ?? meal.name)}
-                                  tasteLabels={tasteLabels}
-                                  chooseAgain={meal.origin === "week_template" && nextOption({ options: templateOptions, weekday: weekdayOf(meal.onDate), slot: meal.slot, current: meal.recipe?.id ?? null }) !== null}
+                                  view={mealCardView({
+                                    t,
+                                    timezone,
+                                    meal,
+                                    picture: mealPicture(meal),
+                                    cook: nameOf(meal.cookMemberId),
+                                    slotName: formLabels.slots[meal.slot],
+                                    groceries,
+                                    kitchen,
+                                    taste: taste(meal.recipe?.name ?? meal.name),
+                                    chooseAgain: meal.origin === "week_template" && nextOption({ options: templateOptions, weekday: weekdayOf(meal.onDate), slot: meal.slot, current: meal.recipe?.id ?? null }) !== null,
+                                  })}
                                 />
                               ));
                             if (day.past) return null;
@@ -539,7 +548,7 @@ export default async function MealsPage({
                   })}
               </div>
             </section>
-          </>
+          </MealCardsProvider>
         ) : null}
 
         {active === "template" ? (
@@ -590,62 +599,24 @@ export default async function MealsPage({
                   <p className="text-sm text-[var(--wh-foreground-muted)]">{t("recipes.yoursEmpty")}</p>
                 </Card>
               ) : (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                  {recipes.map((recipe) => {
-                    const picture = recipePicture(recipe);
-                    return (
-                      <Card key={recipe.id} className="wh-lift relative flex flex-col p-3 focus-within:ring-2 focus-within:ring-[var(--wh-primary)]">
-                        {picture ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- the household's own picture (signed) or a catalog one, already sized
-                          <img src={picture} alt="" loading="lazy" className="h-24 w-full rounded-[var(--wh-radius-sm)] object-cover" />
-                        ) : (
-                          <div aria-hidden className="grid h-24 place-items-center rounded-[var(--wh-radius-sm)] bg-[var(--wh-tone-meals-soft)]">
-                            <CookingPot className="size-8 text-[var(--wh-tone-meals)]" />
-                          </div>
-                        )}
-                        <div className="mt-2 flex items-start gap-1">
-                          <div className="min-w-0 flex-1">
-                            <Link href={`/meals/recipes/mine/${recipe.id}`} className="text-sm font-semibold break-words after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
-                              {recipe.name}
-                            </Link>
-                            <p className="text-[0.6875rem] text-[var(--wh-foreground-subtle)]">
-                              {t("meals.recipe.timeServes", { minutes: recipe.totalMinutes, serves: recipe.serves })}
-                            </p>
-                            {recipe.caloriesPerServing !== null ? (
-                              <p className="text-[0.6875rem] text-[var(--wh-foreground-subtle)]">
-                                {nutrientLine(t, {
-                                  kcal: recipe.caloriesPerServing,
-                                  protein: recipe.proteinGrams,
-                                  carbs: recipe.carbsGrams,
-                                  fat: recipe.fatGrams,
-                                })}
-                              </p>
-                            ) : null}
-                          </div>
-                          <div className="relative z-10 flex shrink-0 flex-col items-center">
-                            <EditRecipeButton householdId={householdId} labels={formLabels} recipe={recipe} pictureUrl={recipe.imagePath ? (ownPictures.get(recipe.imagePath) ?? null) : null} />
-                            <RecipeShareButton
-                              name={recipe.name}
-                              message={recipeShareText(recipe, shareWords)}
-                              cardPath={`/meals/recipe-card/${recipe.id}?lang=${viewer.language}`}
-                              labels={shareLabels(recipe.name)}
-                            />
-                          </div>
-                        </div>
-                        <div className="relative z-10">
-                          <TasteLine
-                            dish={recipe.name}
-                            householdId={householdId}
-                            taste={taste(recipe.name)}
-                            labels={tasteLabels}
-                            t={t}
-                            leading={<RemoveRecipeButton householdId={householdId} labels={formLabels} recipe={{ id: recipe.id, name: recipe.name }} />}
-                          />
-                        </div>
-                      </Card>
-                    );
-                  })}
-                </div>
+                <HouseholdRecipes
+                  householdId={householdId}
+                  labels={formLabels}
+                  tasteLabels={tasteLabels}
+                  shareLabels={shareLabels}
+                  share={shareWords}
+                  recipes={recipes.map((recipe) => ({
+                    recipe,
+                    picture: recipePicture(recipe),
+                    ownPicture: recipe.imagePath ? (ownPictures.get(recipe.imagePath) ?? null) : null,
+                    timeServes: t("meals.recipe.timeServes", { minutes: recipe.totalMinutes, serves: recipe.serves }),
+                    nutrients:
+                      recipe.caloriesPerServing !== null
+                        ? nutrientLine(t, { kcal: recipe.caloriesPerServing, protein: recipe.proteinGrams, carbs: recipe.carbsGrams, fat: recipe.fatGrams })
+                        : null,
+                    taste: taste(recipe.name),
+                  }))}
+                />
               )}
             </section>
 
@@ -700,43 +671,19 @@ export default async function MealsPage({
                 {ideas.length === 0 ? (
                   <Card className="p-4 text-sm text-[var(--wh-foreground-muted)]">{t("recipes.courseEmpty")}</Card>
                 ) : (
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                    {ideas.map((dish) => (
-                      <Card key={dish.id} className="wh-lift flex h-full flex-col overflow-hidden p-0">
-                      <Link
-                        href={`/meals/recipes/${dish.slug}`}
-                        className="group block flex-1 rounded-t-[var(--wh-radius)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wh-primary)]"
-                      >
-                          {dish.imageUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element -- a catalog picture from public storage, already sized
-                            <img src={dish.imageUrl} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
-                          ) : (
-                            <div aria-hidden className="grid aspect-[4/3] place-items-center bg-[var(--wh-tone-meals-soft)]">
-                              <CookingPot className="size-8 text-[var(--wh-tone-meals)]" />
-                            </div>
-                          )}
-                          <div className="space-y-0.5 p-3">
-                            <p className="text-sm font-semibold break-words">{dish.name}</p>
-                            <p className="text-[0.6875rem] text-[var(--wh-foreground-subtle)]">
-                              {[
-                                t("recipes.minutes", { minutes: dish.prepMinutes + dish.cookMinutes }),
-                                t("recipes.serves", { serves: dish.serves }),
-                                t(`recipes.diet.${dish.diet}`),
-                              ].join(" · ")}
-                            </p>
-                            {dish.caloriesPerServing !== null ? (
-                              <p className="text-[0.6875rem] text-[var(--wh-foreground-subtle)]">
-                                {t("recipes.kcal", { kcal: dish.caloriesPerServing })}
-                              </p>
-                            ) : null}
-                          </div>
-                      </Link>
-                      <div className="px-3 pb-2">
-                        <TasteLine dish={dish.name} householdId={householdId} taste={taste(dish.name)} labels={tasteLabels} t={t} />
-                      </div>
-                      </Card>
-                    ))}
-                  </div>
+                  <DishIdeas
+                    householdId={householdId}
+                    tasteLabels={tasteLabels}
+                    dishes={ideas.map((dish) => ({
+                      id: dish.id,
+                      slug: dish.slug,
+                      name: dish.name,
+                      imageUrl: dish.imageUrl,
+                      facts: [t("recipes.minutes", { minutes: dish.prepMinutes + dish.cookMinutes }), t("recipes.serves", { serves: dish.serves }), t(`recipes.diet.${dish.diet}`)].join(" · "),
+                      kcal: dish.caloriesPerServing !== null ? t("recipes.kcal", { kcal: dish.caloriesPerServing }) : null,
+                      taste: taste(dish.name),
+                    }))}
+                  />
                 )}
               </section>
             ) : recipes.length === 0 ? (
@@ -860,293 +807,4 @@ const PREFERENCE_KIND_KEYS = {
 function preferenceKindWords(t: Translate, kind: string): string {
   const key = PREFERENCE_KIND_KEYS[kind as keyof typeof PREFERENCE_KIND_KEYS];
   return key ? t(key) : kind;
-}
-
-/** "450 kcal · 18g protein · 55g carbs · 12g fat" in the reader's words; a nutrient not recorded is left out. */
-function nutrientLine(
-  t: Translate,
-  values: { kcal: number; protein: number | null; carbs: number | null; fat: number | null },
-): string {
-  return [
-    t("meals.nutrient.kcal", { kcal: values.kcal }),
-    values.protein !== null ? t("meals.nutrient.protein", { grams: values.protein }) : null,
-    values.carbs !== null ? t("meals.nutrient.carbs", { grams: values.carbs }) : null,
-    values.fat !== null ? t("meals.nutrient.fat", { grams: values.fat }) : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
-
-/** A recipe card's foot: who in the family likes it, and the viewer's own like and dislike. */
-/**
- * A card's bottom row: an optional control at the left (the recipe card's
- * cross, 25-050), the thumbs at the right, and "Liked by …" on its own line
- * above them when someone liked it, so no name is squeezed beside them (rule 11).
- */
-function TasteLine({ dish, householdId, taste, labels, t, leading }: { dish: string; householdId: string; taste: { taste: "like" | "dislike" | null; likedBy: string[] }; labels: DishTasteLabels; t: Translate; leading?: ReactNode }) {
-  const liked = taste.likedBy.length > 0 ? t("meals.taste.likedBy", { names: taste.likedBy.join(", ") }) : null;
-  return (
-    <div className="mt-2 border-t border-[var(--wh-border)] pt-1">
-      {liked ? <p className="pt-1 text-[0.6875rem] break-words text-[var(--wh-handled)]">{liked}</p> : null}
-      <div className="flex items-center justify-between gap-1">
-        {leading ?? <span aria-hidden />}
-        <DishTaste householdId={householdId} dish={dish} taste={taste.taste} labels={labels} />
-      </div>
-    </div>
-  );
-}
-
-function MealCard({
-  meal,
-  picture,
-  cook,
-  timezone,
-  householdId,
-  recipes,
-  members,
-  t,
-  labels,
-  groceries,
-  words,
-  chooseAgain,
-  taste,
-  tasteLabels,
-}: {
-  /** The viewer's own like or dislike of this dish, and who in the family likes it. */
-  taste: { taste: "like" | "dislike" | null; likedBy: string[] };
-  tasteLabels: DishTasteLabels;
-  /** WonderHome picked it from the week template, and the template lists another dish for it. */
-  chooseAgain: boolean;
-  meal: Meal;
-  /** The dish's own picture from the catalog, when there is one. */
-  picture: string | null;
-  cook: string | null;
-  timezone: string;
-  householdId: string;
-  recipes: { id: string; name: string }[];
-  members: { id: string; displayName: string }[];
-  t: Translate;
-  labels: MealFormLabels;
-  groceries: GroceryItem[];
-  words: GroceryWords;
-}) {
-  // One reading of the ingredients, the same the Ingredients sheet shows: In
-  // Kitchen, already on To Buy, or still to add (owner, 2026-11-20).
-  const stock = mealIngredientState({
-    ingredients: meal.ingredients,
-    scale: servingScale(meal.servings, meal.recipe?.serves),
-    groceries: meal.ingredients.flatMap((need) => {
-      const item = itemFor(need, groceries);
-      return item ? [item] : [];
-    }),
-  });
-  const begin = startBy(meal);
-  const tone =
-    meal.status === "at_risk"
-      ? "attention"
-      : meal.status === "ready" || meal.status === "eaten"
-        ? "handled"
-        : "neutral";
-  const nutrients =
-    meal.recipe?.caloriesPerServing != null
-      ? t("meals.nutrient.perServing", {
-          nutrients: nutrientLine(t, {
-            kcal: meal.recipe.caloriesPerServing,
-            protein: meal.recipe.proteinGrams ?? null,
-            carbs: meal.recipe.carbsGrams ?? null,
-            fat: meal.recipe.fatGrams ?? null,
-          }),
-        })
-      : null;
-
-  const toBuy = stock.toBuy.length;
-  // Folded by default (the owner, 2026-10-21: "keep all the entries folded,
-  // minimise the height of each card so maximum entries are visible"): one
-  // short row — picture, meal, dish, when, status — and the chevron opens
-  // what is missing, the nutrients and every action (rule 21).
-  return (
-    <Card className="p-1">
-      <ul>
-        <ExpandableRow
-          className="min-h-0 gap-2.5 py-1.5"
-          trailingCorner
-          trailing={<DishTaste householdId={householdId} dish={meal.recipe?.name ?? meal.name} taste={taste.taste} labels={tasteLabels} />}
-          summary={
-            <>
-              {picture ? (
-                // eslint-disable-next-line @next/next/no-img-element -- a catalog picture from public storage, already sized
-                <img src={picture} alt="" loading="lazy" className="size-11 shrink-0 rounded-[var(--wh-radius-sm)] object-cover" />
-              ) : (
-                <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-[var(--wh-radius-sm)] bg-[var(--wh-tone-meals-soft)] text-[var(--wh-tone-meals)]">
-                  <Utensils className="size-5" />
-                </span>
-              )}
-              {/* The words take the card's whole width (the owner, 2026-10-21): like, dislike and the chevron sit in the top-right corner, so only the dish's own line keeps clear of them, and the status rides the time line to keep the card short. */}
-              <span className="min-w-0 flex-1 space-y-0.5">
-                <span className="flex min-h-9 items-center pe-[7rem] text-sm leading-snug font-semibold">
-                  <span className="min-w-0 break-words">{meal.name}</span>
-                </span>
-                <span className="block text-xs leading-relaxed text-[var(--wh-foreground-muted)]">
-                  {[labels.slots[meal.slot], formatTime(timezone, meal.readyBy), toBuy > 0 ? t("meals.card.toBuy", { count: toBuy }) : null]
-                    .filter((piece): piece is string => Boolean(piece))
-                    .map((piece, index, pieces) => (
-                      <Fragment key={piece}>
-                        {index > 0 ? " " : null}
-                        <span className="whitespace-nowrap">
-                          {piece}
-                          {index < pieces.length - 1 ? " ·" : null}
-                        </span>
-                      </Fragment>
-                    ))}{" "}
-                  <Badge tone={tone} className="align-middle">{t(`meals.status.${meal.status}`)}</Badge>
-                </span>
-              </span>
-            </>
-          }
-        >
-          <p className="text-xs text-[var(--wh-foreground-muted)]">
-            {meal.origin === "week_template" ? <span className="font-medium text-[var(--wh-primary)]">{t("meals.template.pick")} · </span> : null}
-            {/* Each piece keeps its own words together, so a line breaks between them, never inside "8:00 am". */}
-            {[
-              t("meals.card.readyBy", { time: formatTime(timezone, meal.readyBy) }),
-              begin ? t("meals.card.start", { time: formatTime(timezone, begin) }) : null,
-              cook ?? t("meals.card.nobodyAssigned"),
-            ]
-              .filter((piece): piece is string => Boolean(piece))
-              .map((piece, index, pieces) => (
-                <Fragment key={piece}>
-                  {index > 0 ? " " : null}
-                  <span className="whitespace-nowrap">
-                    {piece}
-                    {index < pieces.length - 1 ? " ·" : null}
-                  </span>
-                </Fragment>
-              ))}
-          </p>
-      {toBuy > 0 ? (
-        // The strip names exactly what the line counts. Whether the To Buy
-        // list already has them is said in words under it, never implied.
-        <div className="mt-2 space-y-1">
-          <p
-            className={
-              stock.toAdd.length > 0
-                ? "flex items-center gap-1.5 rounded-[var(--wh-radius-sm)] bg-[var(--wh-attention-soft)] px-2.5 py-1.5 text-xs text-[var(--wh-attention)]"
-                : "flex items-center gap-1.5 rounded-[var(--wh-radius-sm)] bg-[var(--wh-surface-muted)] px-2.5 py-1.5 text-xs text-[var(--wh-foreground-muted)]"
-            }
-          >
-            <ShoppingBasket aria-hidden className="size-3.5 shrink-0" />{" "}
-            <span>{t("meals.card.toBuyList", { items: ingredientNames(stock.toBuy) })}</span>
-          </p>
-          <p className="text-xs text-[var(--wh-foreground-muted)]">
-            {stock.toAdd.length === 0
-              ? t("meals.card.allOnList")
-              : t("meals.card.notOnList", { items: ingredientNames(stock.toAdd) })}
-          </p>
-        </div>
-      ) : meal.ingredients.length > 0 ? (
-        <p className="mt-2 text-xs text-[var(--wh-handled)]">
-          {t("meals.card.allIn", { count: meal.ingredients.length })}
-        </p>
-      ) : null}
-      {nutrients ? (
-        <p className="mt-1.5 text-xs text-[var(--wh-foreground-subtle)]">
-          {nutrients}
-        </p>
-      ) : null}
-      {taste.likedBy.length > 0 ? (
-        <p className="mt-1.5 text-xs text-[var(--wh-handled)]">{t("meals.taste.likedBy", { names: taste.likedBy.join(", ") })}</p>
-      ) : null}
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {meal.recipe ? (
-          <PillLink href="/meals?tab=recipes" tone="quiet">
-            {t("meals.card.viewRecipe")}
-          </PillLink>
-        ) : null}
-        <MealIngredientsSheet
-          householdId={householdId}
-          mealId={meal.id}
-          ingredients={meal.ingredients}
-          groceries={meal.ingredients.flatMap((need) => {
-            const item = itemFor(need, groceries);
-            return item ? [item] : [];
-          })}
-          recipeServes={meal.recipe?.serves ?? null}
-          recipes={recipes}
-          servings={meal.servings ?? null}
-          words={{ language: words.language, unitWords: words.unitWords }}
-          labels={{
-            trigger: t("meals.card.ingredients"),
-            title: t("grocery.meal.title", { name: meal.name }),
-            lede: t("grocery.meal.lede"),
-            servings: t("grocery.meal.servings"),
-            servingsHint: t("grocery.meal.servingsHint", { count: "{count}" }),
-            needs: t("grocery.meal.needs", { amount: "{amount}" }),
-            have: t("grocery.meal.have", { amount: "{amount}" }),
-            haveUnknown: t("grocery.meal.haveUnknown"),
-            onList: t("grocery.meal.onList", { amount: "{amount}" }),
-            add: t("grocery.meal.add", { amount: "{amount}" }),
-            estimate: t("grocery.meal.estimate"),
-            unmeasured: t("grocery.meal.unmeasured"),
-            onListNames: t("grocery.meal.onListNames", { names: "{names}" }),
-            inKitchenNames: t("grocery.meal.inKitchenNames", { names: "{names}" }),
-            noneOnList: t("grocery.meal.noneOnList"),
-            noneInKitchen: t("grocery.meal.noneInKitchen"),
-            noIngredients: t("grocery.meal.noIngredients"),
-            open: t("grocery.meal.open"),
-            failed: t("grocery.meal.failed"),
-            addAll: pluralTemplates(t, "grocery.meal.addAll", words.language),
-            added: pluralTemplates(t, "grocery.meal.added", words.language),
-            empty: {
-              lede: labels.noIngredientsYet,
-              write: labels.writeIngredients,
-              rows: labels.rows,
-              unitNames: labels.unitNames,
-              save: labels.saveIngredients,
-              saving: labels.saving,
-              orRecipe: labels.orRecipe,
-              noRecipe: labels.noRecipe,
-              allergy: labels.allergy,
-              useRecipe: labels.useRecipe,
-            },
-          }}
-        />
-        <ChangeMealButton
-          householdId={householdId}
-          meal={{
-            id: meal.id,
-            name: meal.name,
-            slot: meal.slot,
-            onDate: meal.onDate,
-            readyByTime: dateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(meal.readyBy),
-            cookMemberId: meal.cookMemberId,
-            recipeId: meal.recipe?.id ?? null,
-          }}
-          members={members}
-          recipes={recipes}
-          labels={labels}
-        />
-        {chooseAgain ? (
-          <ChooseAgainButton
-            householdId={householdId}
-            mealId={meal.id}
-            onDate={meal.onDate}
-            labels={{ action: t("meals.template.chooseAgain"), working: t("meals.template.choosing"), label: t("meals.template.chooseAgainLabel", { slot: labels.slots[meal.slot] }) }}
-          />
-        ) : null}
-      </div>
-        </ExpandableRow>
-      </ul>
-    </Card>
-  );
-}
-
-/** `{category: template}` for one plural key in this language, `{count}` kept for the browser to fill. */
-function pluralTemplates(t: Translate, key: string, language: string): Record<string, string> {
-  const plural = pluralRules(language);
-  const table: Record<string, string> = {};
-  for (const sample of [0, 1, 2, 3, 5, 11, 21, 100]) {
-    const category = plural.select(sample);
-    if (!table[category]) table[category] = t(key as TranslationKey, { count: sample }).replace(String(sample), "{count}");
-  }
-  return table;
 }

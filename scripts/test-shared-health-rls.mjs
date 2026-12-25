@@ -204,3 +204,52 @@ test("the activity list shows an Admin their own health entries and everyone's o
     "child.updated,health.vital_recorded",
   );
 });
+
+test("a 'Needs you' question about a health document is only for whoever was asked", () => {
+  const send = (kind) =>
+    visible(
+      PARTNER,
+      `insert into public.home_send_items (household_id, created_by_member_id, source, raw_text, classified_kind, status)
+       values ('${household}', '${partnerMember}', 'pasted_text', 'x', '${kind}', 'classified') returning id;`,
+    );
+  const ask = (item, source, kind, recipient = `'${partnerMember}'`) =>
+    psql(
+      `insert into public.needs_you_items (household_id, source, subject_table, subject_id, recipient_member_id, prompt, answers, default_answer, default_at, expires_at)
+       values ('${household}', '${source}', 'home_send_items', '${item}', ${recipient}, jsonb_strip_nulls('{"code":"q","title":"${SECRET}","kind":${kind ? `"${kind}"` : "null"}}'::jsonb), '[{"value":"set_aside"}]', 'set_aside', now() + interval '24 hours', now() + interval '48 hours') returning id;`,
+      options,
+    );
+  const health = send("health_document");
+  const hidden = [ask(health, "homesend_health_for", "health_document"), ask(health, "homesend_add", "health_document"), ask(health, "homesend_resend", null), ask(health, "homebrain_conflict", "health_document", "null")];
+  const bill = ask(send("bill"), "homesend_add", "bill");
+  for (const id of hidden) assert.equal(visible(HEAD, `select count(*) from public.needs_you_items where id = '${id}';`), "0", "an Admin read a question about somebody else's health document");
+  const close = (id, member) => `update public.needs_you_items set status = 'answered', answer = 'set_aside', answered_by_member_id = '${member}', resolved_at = now() where id = '${id}' returning id;`;
+  assert.equal(visible(HEAD, close(hidden[0], headMember)), "", "an Admin closed somebody else's health question");
+  assert.equal(visible(PARTNER, close(hidden[0], partnerMember)), hidden[0], "the person asked could not answer");
+  assert.equal(visible(HEAD, close(bill, headMember)), bill, "an Admin could no longer answer a bill's question");
+});
+
+test("a request to approve a health entry is read by whoever may answer it and whoever asked, not by everyone", () => {
+  const request = (type, approver) =>
+    psql(
+      `insert into public.approvals (household_id, requested_by, approver_member_id, action_type, action_fingerprint, summary, expires_at)
+       values ('${household}', 'member', ${approver}, '${type}', '${type}-${approver.length}', '${SECRET}', now() + interval '1 day') returning id;`,
+      options,
+    );
+  const toHead = request("log_health_issue", `'${headMember}'`);
+  const toPartner = request("log_vital", `'${partnerMember}'`);
+  const other = request("plan_event", `'${headMember}'`);
+  const sees = (who, id) => visible(who, `select count(*) from public.approvals where id = '${id}';`);
+  assert.equal(sees(PARTNER, toHead), "0", "a member who isn't asked read a health request");
+  assert.equal(sees(PARTNER, toPartner), "1");
+  assert.equal(sees(HEAD, toHead), "1");
+  assert.equal(sees(HEAD, toPartner), "1", "an Admin may approve, so still reads it");
+  assert.equal(sees(PARTNER, other), "1", "other requests are unchanged");
+
+  const session = psql(`insert into public.conversation_sessions (household_id, member_id, channel) values ('${household}', '${partnerMember}', 'text') returning id;`, options);
+  const action = psql(
+    `insert into public.conversation_actions (household_id, session_id, action_type, payload, approval_fingerprint) values ('${household}', '${session}', 'log_health_issue', '{}'::jsonb, 'fp-0123456789abcdef') returning id;`,
+    options,
+  );
+  psql(`update public.approvals set conversation_action_id = '${action}' where id = '${toHead}';`, options);
+  assert.equal(sees(PARTNER, toHead), "1", "whoever asked could not follow their own request");
+});

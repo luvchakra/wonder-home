@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { loadNothingWaits } from "../household/nothing-waits-repository";
+import { ownSlugs } from "../household/own-outcome-key";
 import { unconfirmedEntityIds } from "../homesend/changes";
 import { sameTitledOnDay } from "../calendar/duplicates";
 import type { OccurrenceException } from "../calendar/recurrence";
@@ -25,6 +26,7 @@ import {
   type Directory,
   type DirectoryMember,
 } from "./plan";
+import { backupWaitFor, backupWaits } from "./backup-wait";
 import { REMINDER_POLICIES } from "./policies";
 import { sweepNotices } from "./notices-sweep";
 import { HOUSEHOLD_NOTIFICATIONS_POLICY, QUIET_HOURS_POLICY, parseHouseholdNotificationSettings, presetForMember, quietFromPolicy } from "./household-settings";
@@ -239,7 +241,7 @@ async function reconcile(
   const horizon = (days: number) => new Date(now.getTime() + days * 86_400_000).toISOString();
   const since = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
 
-  const [bills, school, meals, groceries, pets, assets, serviceRequests, events, repeatingEvents, members, roles, responsibilities, guardians, reminderPrefs, channelPrefs, householdPolicies, open, closed, checking, nothingWaits, papers] =
+  const [bills, school, meals, groceries, pets, assets, serviceRequests, events, repeatingEvents, members, roles, responsibilities, guardians, playbook, reminderPrefs, channelPrefs, householdPolicies, open, closed, checking, nothingWaits, papers, petNames] =
     await Promise.all([
       admin
         .from("obligations")
@@ -272,7 +274,7 @@ async function reconcile(
         .limit(1000),
       admin
         .from("pet_care_needs")
-        .select("id, kind, due_on, last_done_on, interval_days, responsible_member_id, created_at, pets(name, active)")
+        .select("id, pet_id, kind, due_on, last_done_on, interval_days, responsible_member_id, created_at, pets(name, active)")
         .eq("household_id", householdId),
       admin
         .from("home_assets")
@@ -306,10 +308,12 @@ async function reconcile(
         .not("recurrence", "is", null)
         .lte("starts_at", horizon(2))
         .limit(500),
-      admin.from("household_members").select("id, profile_id, member_type, status, display_name, nickname, date_of_birth, special_occasion_date, special_occasion_label").eq("household_id", householdId),
+      admin.from("household_members").select("id, profile_id, member_type, status, display_name, setup_name, nickname, date_of_birth, special_occasion_date, special_occasion_label").eq("household_id", householdId),
       admin.from("household_roles").select("member_id, role").eq("household_id", householdId),
       admin.from("responsibilities").select("outcome_key, primary_member_id, backup_member_id").eq("household_id", householdId),
       admin.from("member_guardians").select("child_member_id, guardian_member_id").eq("household_id", householdId),
+      // How long the household gives each responsibility before its backup is told (02-011).
+      admin.from("playbook_items").select("outcome_key, escalation").eq("household_id", householdId).eq("active", true).neq("escalation", "{}").limit(200),
       admin.from("reminder_preferences").select("member_id, category, preset, enabled").eq("household_id", householdId),
       admin
         .from("notification_preferences")
@@ -351,6 +355,8 @@ async function reconcile(
         .gte("on_date", since(1).slice(0, 10))
         .lte("on_date", horizon(3).slice(0, 10))
         .limit(60),
+      // Every pet's name, for the responsibilities set up for one of them (02-012).
+      admin.from("pets").select("id, name, setupName:setup_name").eq("household_id", householdId).eq("active", true).limit(100),
     ]);
   const holdChecking = nothingWaits.remindChecking === false;
   // A read that failed must not look like "everything there is done": its open reminders are left as they are.
@@ -359,7 +365,7 @@ async function reconcile(
   if (school.error || papers.error) unread.add("school_item").add("school_day");
   if (meals.error) unread.add("meal");
   if (groceries.error) unread.add("grocery_list");
-  if (pets.error) unread.add("pet_care_need");
+  if (pets.error || petNames.error) unread.add("pet_care_need");
   if (assets.error || serviceRequests.error) unread.add("home_asset");
   if (events.error || repeatingEvents.error || members.error) unread.add("family_event");
 
@@ -385,12 +391,16 @@ async function reconcile(
     member_type: DirectoryMember["memberType"];
     status: string;
     display_name: string;
+    setup_name?: string | null;
     nickname: string | null;
     date_of_birth: string | null;
     special_occasion_date?: string | null;
     special_occasion_label?: string | null;
   }[];
   const displayNames = new Map(memberRows.map((row) => [row.id, row.nickname || row.display_name]));
+
+  const childSlugs = ownSlugs(memberRows.filter((row) => row.member_type === "child" && row.status === "active").map((row) => ({ id: row.id, name: row.display_name, setupName: row.setup_name })));
+  const petSlugs = ownSlugs((petNames.data ?? []) as { id: string; name: string; setupName?: string | null }[]);
 
   const subjects: ReminderSubject[] = [];
   const schoolRows = new Map<ReminderSubject, SchoolItemRow>();
@@ -406,7 +416,7 @@ async function reconcile(
     // An exam added as Checking (read from a photo): its days remind marked "not yet confirmed", or wait when an Admin chose that.
     const unconfirmed = checking.has(paper.exam_id);
     if (holdChecking && unconfirmed) continue;
-    const read = examPaperSubject({ ...paper, child_member_id: paper.exam.child_member_id, exam_title: paper.exam.title }, displayNames.get(paper.exam.child_member_id) ?? null, context);
+    const read = examPaperSubject({ ...paper, child_member_id: paper.exam.child_member_id, exam_title: paper.exam.title, own_slug: childSlugs.get(paper.exam.child_member_id) }, displayNames.get(paper.exam.child_member_id) ?? null, context);
     const subject = unconfirmed ? notYetConfirmed(read, false, context.format) : read;
     if (subject && subject.expiresAt > now) subjects.push(subject);
   }
@@ -414,7 +424,7 @@ async function reconcile(
     if (holdChecking && checking.has(row.id)) continue;
     // The same occasion as a family event that day is reminded once, by the event.
     if (sameOccasionAsEvent(row, eventRows, timeZone)) continue;
-    const read = schoolSubject(row, displayNames.get(row.child_member_id) ?? null, context);
+    const read = schoolSubject({ ...row, own_slug: childSlugs.get(row.child_member_id) }, displayNames.get(row.child_member_id) ?? null, context);
     const subject = checking.has(row.id) ? notYetConfirmed(read, false, context.format) : read;
     // Something already past its moment is no longer worth grouping with the rest.
     if (subject && subject.expiresAt > now) {
@@ -444,9 +454,9 @@ async function reconcile(
   push(subjects, grocerySubject(groceriesRunningLow(stocked, context), context));
   const serviceAsked = new Set(((serviceRequests.data ?? []) as { asset_id: string | null }[]).map((row) => row.asset_id));
   for (const row of serviceRequests.error ? [] : ((assets.data ?? []) as HomeAssetRow[])) subjects.push(...assetSubjects(row, serviceAsked.has(row.id), context));
-  for (const row of (pets.data ?? []) as (Omit<PetCareRow, "pet_name"> & { pets: { name: string; active: boolean } | { name: string; active: boolean }[] | null })[]) {
+  for (const row of (pets.data ?? []) as (Omit<PetCareRow, "pet_name"> & { pet_id: string; pets: { name: string; active: boolean } | { name: string; active: boolean }[] | null })[]) {
     const pet = Array.isArray(row.pets) ? row.pets[0] : row.pets;
-    if (pet?.active) push(subjects, petSubject({ ...row, pet_name: pet.name }, context));
+    if (pet?.active) push(subjects, petSubject({ ...row, pet_name: pet.name, own_slug: petSlugs.get(row.pet_id) }, context));
   }
   // A calendar entry HomeSend recorded as Checking reminds too, marked "not yet confirmed" (14-068, events recorded first).
   for (const row of eventRows) {
@@ -532,13 +542,15 @@ async function reconcile(
     };
   };
 
+  const waits = backupWaits((playbook.data ?? []) as { outcome_key: string; escalation: unknown }[]);
   const desired = new Map<string, DesiredReminder>();
   const subjectOf = new Map<string, ReminderSubject>();
   for (const { subject, recipient } of assignments) {
     const key = `${recipient.memberId}|${subject.threadKey}`;
     const planned = planReminder(subject, recipient, settingsFor(recipient.memberId, subject.category), closedSeq.get(key) ?? 0, timeZone, now);
     if (planned) {
-      desired.set(key, planned);
+      const backupAfterMinutes = backupWaitFor(subject.outcomeKeys, waits);
+      desired.set(key, backupAfterMinutes === undefined ? planned : { ...planned, backupAfterMinutes });
       subjectOf.set(key, subject);
     }
   }

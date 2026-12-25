@@ -222,13 +222,10 @@ export type DependencyEdge = { itemKey: string; dependsOnKey: string };
  * `evaluateOutcome`, `detectException` and `planReplan` above all already
  * consume an outcome's `dependencies` — the graph itself was never the gap.
  * What was missing is turning a household's actual dependency edges (the
- * same ones `configuration.ts`'s `canDependOn` already validates, set once
- * in the playbook) into that field, carrying each upstream outcome's
- * *current* status rather than just its key. Building the graph here from
- * the same edges the playbook validates means there is one dependency
- * graph a household sets, not two that could quietly disagree — a cycle is
- * already refused where the edge is created, so this never needs to check
- * for one again.
+ * rows of `playbook_dependencies`, which no screen writes since 02-011) into that field, carrying each upstream outcome's
+ * *current* status rather than just its key. Whoever offers
+ * dependencies again has to refuse a cycle where the edge is created: this
+ * does not check for one.
  *
  * An upstream outcome with no live instance yet (its routine has not fired
  * this cycle) is treated as `"pending"` — not yet met, which is the honest

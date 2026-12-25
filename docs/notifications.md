@@ -242,7 +242,11 @@ reminders about real records, never lines of text fired and forgotten.
   reminder (`school_day`, `batchSchoolDays`), as urgent as the most urgent
   item in it. A policy that escalates tells the responsibility's backup
   once, only after the last reminder has gone unanswered for the policy's
-  wait (`isUnanswered`, `planEscalation`). Nothing repeats beyond
+  wait (`isUnanswered`, `planEscalation`), or for the wait an Admin set on the
+  playbook entry ("Tell the backup after", 1 to 24 hours, `backup-wait.ts`,
+  02-011). An entry for one child or one pet comes before the shared one
+  (`household/own-outcome-key.ts`, 02-012), and a child who owns it is never
+  the one reminded: the adult named as backup is; the second channel still comes first. Nothing repeats beyond
   `maxRemindersFor`.
 - **Smart, but never in charge.** The day's summary on `/notifications` is
   built from the same rows. Learned timing (`learning.ts`) is off unless a

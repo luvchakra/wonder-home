@@ -68,6 +68,10 @@ function requestable(template: string): string {
 // signed token in its query is the only credential, a token that does not
 // verify gets HTTP 400, and a GET redirects to the page that asks first;
 // `unsubscribe.test.ts` covers the token.
+//
+// `/auth/email-hook` is where Supabase Auth hands over its emails. It believes
+// only Supabase's signature over the raw body and answers in the shape Supabase
+// reads (`{"error":{"http_code":401,…}}`); its own test is below.
 const PUBLIC_PATHS = new Set([
   "/health",
   "/health/ready",
@@ -76,6 +80,7 @@ const PUBLIC_PATHS = new Set([
   "/oauth/voice/token",
   "/voice/alexa",
   "/notifications/email-off",
+  "/auth/email-hook",
   "/security/csp-report", // a browser posts violation reports here; it keeps one redacted log line and answers 204
 ]);
 
@@ -152,5 +157,15 @@ test("no domain endpoint leaks household content to an anonymous caller", async 
     expect(body, `${path} returned something that looks like household data`).not.toMatch(
       /chakraborty|@example|amount_minor|display_name|token_hash/i,
     );
+  }
+});
+
+test("POST /auth/email-hook refuses anything Supabase Auth did not sign, a made-up signature included", async ({ request }) => {
+  const body = { user: { email: "nobody@e2e.wonderhome-test.internal" }, email_data: { email_action_type: "recovery", token_hash: "made-up" } };
+  const forged = { "webhook-id": "msg_1", "webhook-timestamp": String(Math.floor(Date.now() / 1000)), "webhook-signature": "v1,bm90LWEtc2lnbmF0dXJl" };
+  for (const headers of [{}, forged]) {
+    const response = await request.post("/api/v1/auth/email-hook", { data: body, headers });
+    expect(response.status()).toBe(401);
+    expect((await response.json()).error.http_code).toBe(401);
   }
 });

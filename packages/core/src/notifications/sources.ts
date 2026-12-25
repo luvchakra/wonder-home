@@ -2,6 +2,7 @@ import { sameTitledOnDay } from "../calendar/duplicates";
 import { anniversaryIn } from "../calendar/projection";
 import { expandSeries, parseRecurrence, type OccurrenceException } from "../calendar/recurrence";
 import { nextOpenDueDate } from "../finance/periods";
+import { withOwnKeys } from "../household/own-outcome-key";
 import type { Formatter } from "../i18n/format";
 import { en } from "../i18n/messages/en";
 import { translator } from "../i18n/translate";
@@ -226,6 +227,8 @@ export type SchoolItemRow = {
   due_at: string | null;
   due_time_known: boolean;
   status: string;
+  /** The child's part of their own responsibilities' keys (`household/own-outcome-key.ts`). */
+  own_slug?: string | null;
 };
 
 /** A child's name as the reminder says it: their own name, or "Your child" in the reader's language when the record has none. */
@@ -253,7 +256,11 @@ export function schoolSubject(row: SchoolItemRow, childName: string | null, cont
     expiresAt: anchor.kind === "moment" ? dueAt : endOfLocalDay(dueDay, context.timeZone),
     owners: [],
     // Homework is whoever sees it done; anything to take in is whoever packs the bag.
-    outcomeKeys: row.kind === "homework" || row.kind === "worksheet" ? ["school.homework_done", "kids.school_bag"] : ["kids.school_bag", "school.homework_done"],
+    // This child's own entry comes before the one for every child (02-012).
+    outcomeKeys: withOwnKeys(
+      row.kind === "homework" || row.kind === "worksheet" ? ["school.homework_done", "kids.school_bag"] : ["kids.school_bag", "school.homework_done"],
+      row.own_slug,
+    ),
     childMemberId: row.child_member_id,
     action: { action: "complete_school_item", target: row.id },
     text: (stage) => {
@@ -275,7 +282,7 @@ export function schoolSubject(row: SchoolItemRow, childName: string | null, cont
 }
 
 /** An exam paper (`school_exams` / `school_exam_papers`), as the school row it is reminded like. */
-export type ExamPaperRow = { id: string; exam_id: string; subject: string; on_date: string; starts_at: string | null; child_member_id: string; exam_title: string | null };
+export type ExamPaperRow = { id: string; exam_id: string; subject: string; on_date: string; starts_at: string | null; child_member_id: string; exam_title: string | null; own_slug?: string | null };
 
 /**
  * An exam day reminds like a school exam (2026-11-21: a timetable read from
@@ -286,7 +293,7 @@ export type ExamPaperRow = { id: string; exam_id: string; subject: string; on_da
 export function examPaperSubject(row: ExamPaperRow, childName: string | null, context: SourceContext): ReminderSubject | null {
   const title = row.exam_title ? `${row.subject} (${row.exam_title})` : row.subject;
   const school = schoolSubject(
-    { id: row.id, child_member_id: row.child_member_id, kind: "exam", title, due_at: `${row.on_date}T00:00:00.000Z`, due_time_known: false, status: "pending" },
+    { id: row.id, child_member_id: row.child_member_id, kind: "exam", title, due_at: `${row.on_date}T00:00:00.000Z`, due_time_known: false, status: "pending", own_slug: row.own_slug },
     childName,
     context,
   );
@@ -431,6 +438,8 @@ export type PetCareRow = {
   responsible_member_id: string | null;
   created_at?: string;
   pet_name: string;
+  /** The pet's part of its own responsibilities' keys (`household/own-outcome-key.ts`). */
+  own_slug?: string | null;
 };
 
 /** The day this care is next due, only when the record actually says so. */
@@ -468,7 +477,7 @@ export function petSubject(row: PetCareRow, context: SourceContext): ReminderSub
     anchor: { kind: "day", date: due },
     expiresAt: endOfLocalDay(due, context.timeZone),
     owners: row.responsible_member_id ? [row.responsible_member_id] : [],
-    outcomeKeys: [PET_OUTCOME[row.kind]!],
+    outcomeKeys: withOwnKeys([PET_OUTCOME[row.kind]!], row.own_slug),
     action: { action: "view_pet_care", target: row.id },
     text: (stage) => {
       const kind = { msg: msg(`reminder.pet.kind.${row.kind}` as NotificationMessage["key"]) };

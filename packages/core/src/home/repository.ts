@@ -238,7 +238,7 @@ export async function listPets(
 ): Promise<Pet[]> {
   let query = supabase
     .from("pets")
-    .select("id, name, species, date_of_birth, gender, vet_name, vet_contact, notes, active, photo_path")
+    .select("id, name, setup_name, species, date_of_birth, gender, vet_name, vet_contact, notes, active, photo_path")
     .eq("household_id", householdId)
     .order("name", { ascending: true });
   if (!options?.includeRetired) query = query.eq("active", true);
@@ -256,6 +256,7 @@ export async function listPets(
   return rows.map((row: Row) => ({
     id: row.id as string,
     name: row.name as string,
+    setupName: (row.setup_name as string | null) ?? null,
     species: row.species as string,
     dateOfBirth: (row.date_of_birth as string | null) ?? null,
     gender: (row.gender as string | null) ?? null,

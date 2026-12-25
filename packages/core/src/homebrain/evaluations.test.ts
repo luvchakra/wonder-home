@@ -1151,6 +1151,18 @@ describe("HomeBrain reads a question with the model first", () => {
     expect(answer.reading.connected.has("absences")).toBe(true);
   });
 
+  it("uses a reading the caller started before the records were in hand, and doesn't ask twice", async () => {
+    let asked = 0;
+    const readQuestion = async () => {
+      asked += 1;
+      return reading({ people: ["Child B"] });
+    };
+    const answer = await turn("Is Manan busy on Saturday?", null, { readQuestion, reading: Promise.resolve({ model: reading({ people: ["Child B"] }), ms: 7 }) });
+    expect(asked).toBe(0);
+    expect(answer.questionRead).toMatchObject({ by: "model", ms: 7 });
+    expect(answer.reading.people.map((person) => person.memberId)).toEqual(["manan"]);
+  });
+
   // Live, 2026-12-24: the domains only the model named were dropped, so a child's own day came back "nothing on record".
   it("looks in every part of the home the model named, though no word of the question does", async () => {
     const time = { label: "tomorrow", from: "2026-09-24", to: "2026-09-24" };

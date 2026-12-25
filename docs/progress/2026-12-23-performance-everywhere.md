@@ -90,4 +90,4 @@ After the merge: 369 passed, 11 failed, 44 never ran. The failures are time-outs
 ## Open
 
 - Real production timings need the Vercel and Supabase connectors on the owner's accounts.
-- Bills (790 KB) and Meals (592 KB) are still heavy pages before compression: each row carries its whole detail.
+- Bills (790 KB) and Meals (592 KB) are still heavy pages before compression: each row carries its whole detail. Done 2026-12-25: [Lighter Bills and Meals](2026-12-25-lighter-bills-and-meals.md).
