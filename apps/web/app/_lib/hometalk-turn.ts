@@ -126,7 +126,7 @@ import { placesProviderFromEnv } from "@wonderhome/core/places/google";
 import { modeFor, type BrainMode } from "@wonderhome/core/homebrain/answer";
 import { focusFromAnswer } from "@wonderhome/core/homebrain/focus";
 import { heldWords } from "@wonderhome/core/homebrain/reply-stream";
-import { answerWithHomeBrain, type HomeBrainAnswer } from "@wonderhome/core/homebrain/turn";
+import { answerWithHomeBrain, startReading, type HomeBrainAnswer } from "@wonderhome/core/homebrain/turn";
 import type { QuestionReader } from "@wonderhome/core/homebrain/question-model";
 import { explain, type WhyTopic } from "@wonderhome/core/homebrain/why";
 import type { AutonomyMode } from "@wonderhome/core/household/autonomy";
@@ -1777,25 +1777,34 @@ async function askHomeBrain(input: {
 }): Promise<HomeBrainAnswer | null> {
   if (!input.read) return null;
   try {
+    const asked = {
+      sentQuestion: input.routing.sentUtterance ?? input.question,
+      sentHistory: input.routing.history ?? [],
+      viewer: { memberId: input.membership.memberId, roleLabel: input.view.roleLabel },
+      timezone: input.membership.household.timezone,
+      now: new Date(),
+      people: input.people,
+      readQuestion: input.routing.readQuestion ?? null,
+    };
+    // Reading the question needs none of the home's records, so it doesn't wait for them (14-057).
+    const reading = startReading({ ...asked, viewer: { ...asked.viewer, guardianOf: [] } });
+    // If the records can't be read there is no answer, and nobody is left waiting on this.
+    reading.catch(() => undefined);
     const { context } = await input.read;
     return await answerWithHomeBrain({
+      ...asked,
+      reading,
       // Read again live, through this person's own session (RLS decides), and
       // narrowed to what their channel may reach — never the store, never wider.
       deepRead: (domains) =>
         gatherHouseholdContext(input.supabase, context.snapshot.scope, { domains }).then((live) => (input.limits ? narrowToChannel(live.items, input.limits) : live.items)),
       deeper: input.deeper === true,
       question: input.question,
-      sentQuestion: input.routing.sentUtterance ?? input.question,
       previousQuestion: input.previousQuestion,
-      sentHistory: input.routing.history ?? [],
       items: context.snapshot.items,
-      viewer: { memberId: input.membership.memberId, roleLabel: input.view.roleLabel, guardianOf: context.snapshot.scope.viewer.guardianOf },
-      timezone: input.membership.household.timezone,
-      now: new Date(),
+      viewer: { ...asked.viewer, guardianOf: context.snapshot.scope.viewer.guardianOf },
       policy: input.routing.policy,
-      people: input.people,
       compose: input.routing.compose ?? null,
-      readQuestion: input.routing.readQuestion ?? null,
       factBudget: FACT_BUDGET,
       heldForAdults: context.snapshot.heldForAdults,
       semantic: input.semantic,
@@ -2372,12 +2381,22 @@ async function inTheirLanguage(input: HomeTalkInput, result: TurnResult, speakin
   const t = await translatorFor(code);
   const admin = createAdminClient();
 
+  // One reply is shown a checked line at a time as it is translated (14-057); several would overwrite each other.
+  const onWords = replies.size === 1 ? input.onWords : undefined;
   let localized = true;
   await Promise.all(
     [...replies.values()].map(async (reply) => {
       const english = reply.text;
+      const started = Date.now();
+      let firstLineMs: number | null = null;
+      const show = onWords
+        ? (text: string) => {
+            firstLineMs ??= Date.now() - started;
+            onWords(text);
+          }
+        : undefined;
       const shown = consent.permitted
-        ? await localizeReply(english, { language: languageInfo(code).englishName, names, translate: consent.translate })
+        ? await localizeReply(english, { language: languageInfo(code).englishName, names, translate: consent.translate, onWords: show })
         : { text: english, localized: false, fallback: consent.refused };
       const text = shown.localized ? shown.text : `${english}\n\n${t(englishNoticeKey(shown.fallback))}`;
       if (!shown.localized) localized = false;
@@ -2385,7 +2404,7 @@ async function inTheirLanguage(input: HomeTalkInput, result: TurnResult, speakin
       for (const holder of [result.reply as ShownReply | undefined, ...(("replies" in result && Array.isArray(result.replies)) ? (result.replies as ShownReply[]) : [])]) {
         if (holder?.id === reply.id) holder.text = text;
       }
-      await recordShown(admin, reply.id, { language: code, text: shown.localized ? shown.text : null, fallback: shown.fallback ?? null }).catch((error) =>
+      await recordShown(admin, reply.id, { language: code, text: shown.localized ? shown.text : null, fallback: shown.fallback ?? null, ms: Date.now() - started, firstLineMs }).catch((error) =>
         log.warn("reply language not recorded", { reason: error instanceof Error ? error.message : "unknown" }),
       );
     }),
@@ -2424,7 +2443,7 @@ function namesIn(people: readonly (Person & PersonLike)[], membership: Household
   return [...new Set([...whole, ...whole.map((name) => name.split(/\s+/)[0] ?? "")])].filter((name) => name.length > 1);
 }
 
-async function recordShown(admin: ReturnType<typeof createAdminClient>, messageId: string, shown: { language: string; text: string | null; fallback: string | null }): Promise<void> {
+async function recordShown(admin: ReturnType<typeof createAdminClient>, messageId: string, shown: { language: string; text: string | null; fallback: string | null; ms: number; firstLineMs: number | null }): Promise<void> {
   const { data } = await admin.from("conversation_messages").select("metadata").eq("id", messageId).maybeSingle();
   const metadata = { ...((data?.metadata as Record<string, unknown> | null) ?? {}), localized: shown };
   const { error } = await admin.from("conversation_messages").update({ metadata }).eq("id", messageId);

@@ -19,7 +19,7 @@ const EMOJI = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu;
 const URL = /\bhttps?:\/\/\S+|\bwww\.\S+/gi;
 
 /** Endings a sentence already has, so a list item is not given a second one. */
-const ENDS_SENTENCE = /[.!?…:;]$/;
+const ENDS_SENTENCE = /[.!?…:;।]$/;
 
 export function speakable(text: string): string {
   if (!text.trim()) return "";
@@ -90,7 +90,7 @@ export function voiceQuality(voice: { name: string; localService?: boolean }): n
 export function speechChunks(text: string, options: { first?: number; rest?: number } = {}): string[] {
   const clean = text.replace(/\s+/g, " ").trim();
   if (!clean) return [];
-  const sentences = clean.match(/[^.!?]+(?:[.!?]+["')\]]*|$)\s*/g)?.map((sentence) => sentence.trim()).filter(Boolean) ?? [clean];
+  const sentences = clean.match(/[^.!?।]+(?:[.!?।]+["')\]]*|$)\s*/g)?.map((sentence) => sentence.trim()).filter(Boolean) ?? [clean];
   const firstMin = options.first ?? 24;
   const restMax = options.rest ?? 320;
   const chunks: string[] = [];
@@ -108,6 +108,60 @@ export function speechChunks(text: string, options: { first?: number; rest?: num
   }
   if (piece) chunks.push(piece);
   return chunks;
+}
+
+/** A paragraph's first sentence; "।" ends one in Hindi, Marathi and Bengali. */
+const FIRST_SENTENCE = /^.*?[.!?:।](?=\s|$)/;
+/** No more of an opening sentence than this is read out. */
+const LEAD_WORDS = 30;
+/** "On Monday Asmi sees Dr." is not a sentence yet. */
+const ABBREVIATION = /(?:^|\s)(?:Dr|Mr|Mrs|Ms|St|No|Rs|vs|approx)\.$/i;
+const SENTENCE_END = /[.!?…:।]+$/;
+/** Fewer words than this are not worth saying on their own. */
+const OPENING_WORDS = 4;
+
+/**
+ * The opening sentence of a reply still being written, once it can be said
+ * (14-057); null until then. Both ways a reply is read out, whole or as a
+ * summary, begin with this sentence, so saying it early changes only when it
+ * is heard.
+ */
+export function openingToSay(text: string): string | null {
+  const first = parseReply(text)[0];
+  if (!first || first.kind !== "paragraph") return null;
+  const written = inlineText(first.inlines);
+  const paragraph = tidy(written);
+  // "You have two bills due:" above its list is a sentence of its own, though `tidy` takes the colon off.
+  const sentence = paragraph.match(FIRST_SENTENCE)?.[0] ?? (written.trimEnd().endsWith(":") ? `${paragraph}:` : undefined);
+  if (!sentence || ABBREVIATION.test(sentence)) return null;
+  const words = sentence.split(/\s+/).length;
+  return words >= OPENING_WORDS && words <= LEAD_WORDS ? sentence : null;
+}
+
+/** Listens to a reply being written and has its opening sentence said, once. */
+export function sayOpening(say: ((text: string) => void) | undefined): (text: string) => void {
+  let said = false;
+  return (text) => {
+    if (said || !say) return;
+    const opening = openingToSay(text);
+    if (!opening) return;
+    said = true;
+    say(opening);
+  };
+}
+
+/**
+ * What is left to say of a settled reply after `early` was said. A reply that
+ * turned out to begin differently is said whole: the settled reply is the
+ * answer, and nobody is left with half of another one.
+ */
+export function restToSay(reply: string, early: string | null): string {
+  const whole = speakable(reply);
+  // A line above a list ends in a colon in one reading and a stop in the other: the words are what must match.
+  const said = early ? speakable(early).replace(SENTENCE_END, "") : "";
+  if (!said || !whole.startsWith(said)) return whole;
+  const after = whole.slice(said.length).match(/^[.!?…:।]+(?:\s+|$)/);
+  return after ? whole.slice(said.length + after[0].length) : whole;
 }
 
 /** A reply this many spoken words or fewer is read out whole. */
@@ -134,8 +188,8 @@ export function spokenSummary(text: string, options: { language?: string; tail?:
   const firstParagraph = blocks.find((block) => block.kind === "paragraph");
   const opening = firstParagraph && firstParagraph.kind === "paragraph" ? tidy(inlineText(firstParagraph.inlines)) : "";
   // The opening sentence only, and never more than about thirty words of it.
-  const firstSentence = opening.match(/^.*?[.!?:](?=\s|$)/)?.[0] ?? opening;
-  const lead = firstSentence.split(/\s+/).length > 30 ? `${firstSentence.split(/\s+/).slice(0, 30).join(" ")}…` : firstSentence;
+  const firstSentence = opening.match(FIRST_SENTENCE)?.[0] ?? opening;
+  const lead = firstSentence.split(/\s+/).length > LEAD_WORDS ? `${firstSentence.split(/\s+/).slice(0, LEAD_WORDS).join(" ")}…` : firstSentence;
 
   const heads: string[] = [];
   for (const block of blocks) {
@@ -149,7 +203,7 @@ export function spokenSummary(text: string, options: { language?: string; tail?:
   }
   if (heads.length === 0) {
     // No list to name: the opening and the tail, or the first sentences up to the limit.
-    const sentences = whole.match(/[^.!?]+[.!?]+/g) ?? [whole];
+    const sentences = whole.match(/[^.!?।]+[.!?।]+/g) ?? [whole];
     let spoken = "";
     for (const sentence of sentences) {
       const next = `${spoken} ${sentence.trim()}`.trim();
@@ -167,6 +221,6 @@ export function spokenSummary(text: string, options: { language?: string; tail?:
   } catch {
     list = named.join(", ");
   }
-  const leadSaid = lead ? (/[.!?:]$/.test(lead) ? lead : `${lead}:`) : "";
+  const leadSaid = lead ? (/[.!?:।]$/.test(lead) ? lead : `${lead}:`) : "";
   return [leadSaid, `${list}.`, options.tail].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
 }

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { speakable, speechChunks, voiceQuality } from "../../conversation/speech";
+import { restToSay, speakable, speechChunks, voiceQuality } from "../../conversation/speech";
 import { captureUtterance, microphoneAvailable, playClip } from "../../voice/capture";
 import { liveFailureKind, VoiceRouteError, type LiveFailureKind } from "../../voice/live-failure";
 import { recognitionConstructor, type RecognitionLike } from "../../voice/recognition";
@@ -68,6 +68,30 @@ export function pickVoice<V extends { name: string; lang: string }>(voices: read
   return pool.find((voice) => MALE_NAME.test(voice.name)) ?? pool.find((voice) => !FEMALE_NAME.test(voice.name)) ?? pool[0] ?? null;
 }
 
+/**
+ * One spoken reply in two parts (14-057): the opening sentence, said while
+ * the rest is being written, then whatever the settled reply adds to it.
+ * `over` says the turn was paused or stopped, after which nothing starts.
+ */
+export function earlySpeech(speak: (text: string) => Promise<void>, over: () => boolean): { sayNow: (opening: string) => void; finish: (reply: string) => Promise<void> } {
+  let said: string | null = null;
+  let saying: Promise<void> = Promise.resolve();
+  return {
+    sayNow(opening) {
+      if (said !== null || over()) return;
+      said = opening;
+      saying = speak(opening);
+      // Reported by `finish`, which every turn reaches.
+      saying.catch(() => undefined);
+    },
+    async finish(reply) {
+      await saying;
+      const rest = restToSay(reply, said);
+      if (rest && !over()) await speak(rest);
+    },
+  };
+}
+
 export function useLiveVoice(input: {
   lang?: string;
   /**
@@ -76,8 +100,12 @@ export function useLiveVoice(input: {
    * household that has configured nothing gets.
    */
   server?: { householdId: string } | null;
-  /** What was heard, and how sure the recogniser was; resolves with what to say back. */
-  onUtterance: (transcript: string, confidence: number) => Promise<string>;
+  /**
+   * What was heard, and how sure the recogniser was; resolves with the whole
+   * of what to say back. `sayNow` starts saying its opening sentence while
+   * the rest is still being written; the hook never says that part twice.
+   */
+  onUtterance: (transcript: string, confidence: number, sayNow: (opening: string) => void) => Promise<string>;
   /** A fatal problem (denied microphone, unsupported browser, a refusal from the voice route) — never thrown. */
   onError?: (message: string, kind: LiveFailureKind) => void;
 }): {
@@ -168,6 +196,9 @@ export function useLiveVoice(input: {
    */
   const runWithProvider = useCallback(async () => {
     if (!householdId) return;
+    // This run's own signal: a pause ends it for good, and resuming starts another.
+    const signal = abortRef.current?.signal;
+    const over = () => !activeRef.current || signal?.aborted === true;
 
     const synthesise = async (text: string): Promise<{ audio: string; mimeType: string } | "off"> => {
       const response = await fetch(`/api/v1/households/${householdId}/voice`, {
@@ -200,21 +231,21 @@ export function useLiveVoice(input: {
           if (index === 0) throw thrown;
           return;
         }
-        if (clip === "off" || !activeRef.current) return;
-        await playClip({ base64: clip.audio, mimeType: clip.mimeType }, abortRef.current?.signal);
+        if (clip === "off" || over()) return;
+        await playClip({ base64: clip.audio, mimeType: clip.mimeType }, signal);
       }
     };
 
     while (activeRef.current && !pausedRef.current) {
       setState(readyRef.current ? "listening" : "connecting");
       const heard = await captureUtterance({
-        signal: abortRef.current?.signal,
+        signal,
         onReady: () => {
           readyRef.current = true;
           if (activeRef.current && !pausedRef.current) setState("listening");
         },
       });
-      if (!activeRef.current) break;
+      if (over()) break;
       // Nothing was said. Listen again rather than send silence to a
       // provider that would charge for it.
       if (!heard) continue;
@@ -227,19 +258,20 @@ export function useLiveVoice(input: {
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok) throw new VoiceRouteError(payload?.error?.message ?? "That could not be heard.", response.status);
-      if (!activeRef.current) break;
+      if (over()) break;
 
       const transcript = String(payload.transcript ?? "").trim();
       if (!transcript) continue;
 
       let reply = "";
+      const early = earlySpeech(speak, over);
       try {
-        reply = await onUtteranceRef.current(transcript, Number(payload.confidence) || 0.5);
+        reply = await onUtteranceRef.current(transcript, Number(payload.confidence) || 0.5, early.sayNow);
       } catch {
         reply = "";
       }
-      if (!activeRef.current) break;
-      if (reply) await speak(reply);
+      if (over()) break;
+      await early.finish(reply);
     }
   }, [householdId]);
 
@@ -311,13 +343,21 @@ export function useLiveVoice(input: {
     async function handle(transcript: string, confidence: number): Promise<void> {
       setState("thinking");
       let reply = "";
+      // Paused at any point in the turn: nothing more of this reply is said, even once resumed.
+      let cut = false;
+      const over = () => (cut ||= !activeRef.current || pausedRef.current);
+      const early = earlySpeech(async (text) => {
+        await speakHere(text);
+        // Heard the opening, still waiting for the rest.
+        if (!over()) setState("thinking");
+      }, over);
       try {
-        reply = await onUtteranceRef.current(transcript, confidence);
+        reply = await onUtteranceRef.current(transcript, confidence, early.sayNow);
       } catch {
         reply = "";
       }
       if (!activeRef.current) return;
-      await speakHere(reply);
+      await early.finish(reply);
       if (activeRef.current && !pausedRef.current) listenHere();
       else if (!activeRef.current) setState("idle");
     }

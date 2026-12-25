@@ -80,7 +80,23 @@ export type HomeBrainTurn = {
    * What this function returns is still the answer, and replaces it.
    */
   onWords?: (text: string) => void;
+  /** The question's reading, when the caller started it before the household's records were in hand (`startReading`). */
+  reading?: Promise<StartedReading>;
 };
+
+export type StartedReading = { model: QuestionModelReading | null; ms: number };
+
+/**
+ * Has the model read the question. It needs the words and who lives in the
+ * home, never the records, so a caller still waiting for those starts it
+ * first (14-057): one after the other, the wait for the records was added to
+ * every answer.
+ */
+export async function startReading(turn: Pick<HomeBrainTurn, "readQuestion" | "people" | "sentQuestion" | "sentHistory" | "now" | "timezone" | "viewer">): Promise<StartedReading> {
+  const started = Date.now();
+  const model = turn.readQuestion ? await withinReadBudget(readWithModel(turn, turn.readQuestion)) : null;
+  return { model, ms: Date.now() - started };
+}
 
 export type HomeBrainAnswer = {
   /** Null when the question was about the whole home and nothing specific answers it: the caller's own summary is better. */
@@ -114,9 +130,7 @@ export type HomeBrainAnswer = {
  */
 export async function answerWithHomeBrain(turn: HomeBrainTurn): Promise<HomeBrainAnswer> {
   // The model reads the question once; a deeper look answers again from the same reading.
-  const readStarted = Date.now();
-  const modelReading = turn.readQuestion ? await withinReadBudget(readWithModel(turn, turn.readQuestion)) : null;
-  const read = { model: modelReading, ms: Date.now() - readStarted };
+  const read = await (turn.reading ?? startReading(turn));
   // Asked to look again, the first answer is not the last word, so it is not shown as it comes.
   const first = await answerOnce(turn.deeper ? { ...turn, onWords: undefined } : turn, read);
   const missed = first.mode === "unknown" || first.source === "not_on_record";
@@ -160,7 +174,7 @@ function onThePoint(fact: GroundedFact, reading: { focus: ReadonlySet<string> })
 }
 
 /** What the household's model makes of the question, sent as the answer will be: minimised, names as placeholders. */
-function readWithModel(turn: HomeBrainTurn, reader: QuestionReader): Promise<QuestionModelReading | null> {
+function readWithModel(turn: Parameters<typeof startReading>[0], reader: QuestionReader): Promise<QuestionModelReading | null> {
   const pseudonyms = placeholdersFor(turn.people);
   return reader({
     question: pseudonymiseText(turn.sentQuestion, turn.people),

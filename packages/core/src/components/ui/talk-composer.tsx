@@ -209,7 +209,7 @@ export function TalkComposer({
   labels?: Partial<TalkComposerLabels>;
   onSend: (text: string, channel: "text" | "voice", confidence?: number) => void;
   /** One spoken turn of a live conversation; resolves with what to say back. */
-  onLiveTurn?: (transcript: string, confidence: number) => Promise<string>;
+  onLiveTurn?: (transcript: string, confidence: number, sayNow: (opening: string) => void) => Promise<string>;
   /** The live conversation ended — the caller posts the recap. */
   onLiveEnd?: () => void;
   onError?: (message: string) => void;
@@ -350,7 +350,7 @@ export function TalkComposer({
   useEffect(
     () =>
       talk?.register({
-        onUtterance: (transcript, confidence) => turnHandler.current.onLiveTurn?.(transcript, confidence) ?? Promise.resolve(""),
+        onUtterance: (transcript, confidence, sayNow) => turnHandler.current.onLiveTurn?.(transcript, confidence, sayNow) ?? Promise.resolve(""),
         onTranscript: (entry) => turnHandler.current.onLiveTranscript?.(entry),
         onTranscriptRevised: (entry) => turnHandler.current.onLiveTranscriptRevised?.(entry),
         onFailure: (failure) => turnHandler.current.onLiveFailure(failure),
