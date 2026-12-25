@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { recordAuditEvent, type AuditEventType } from "../api/audit";
 import { ApiError } from "../api/errors";
 import { createAdminClient } from "../db/admin";
+import { adminClientFor, adminGrant } from "../db/admin-context";
 import { listMembers } from "../identity/households";
 import { asAutonomyMode, type AutonomyMode } from "./autonomy";
 import type { ResolvedChange } from "./configuration-intent";
@@ -138,7 +139,9 @@ async function savePlaybookItemImpl(
 
   // An open reminder may now be overdue for its backup: the next tick looks, rather than the time worked out before.
   if (item.escalateAfterHours !== undefined) {
-    await createAdminClient().from("notification_reconciliations").update({ next_due_at: new Date().toISOString() }).eq("household_id", input.householdId);
+    // The write above already passed the database's own check that this is an Admin of the household.
+    const admin = adminClientFor(adminGrant.worker("playbook.backup-wait", "have open reminders looked at again after the backup's wait changed", input.householdId), input.householdId);
+    await admin.from("notification_reconciliations").update({ next_due_at: new Date().toISOString() }).eq("household_id", input.householdId);
   }
 
   await audit(input.householdId, input.actorMemberId, "playbook.updated", "playbook_items", id, {
