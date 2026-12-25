@@ -41,6 +41,7 @@ const AREA_TILE: Record<string, { icon: LucideIcon; tone: IconTone }> = {
 };
 
 type PolicyRow = { id: string; category: string; name: string; active: boolean; rule: { limitMinor?: number; note?: string; condition?: { kind: "member_type"; memberType: string } | { kind: "hour_range"; startHour: number; endHour: number } } | null };
+type Named = { id: string; name: string; setupName: string | null };
 type ResponsibilityRow = { ai_mode: AutonomyMode; outcome_key: string; primary_member_id: string | null };
 
 /**
@@ -64,8 +65,8 @@ export async function ManageSection({ session }: { session: Session }) {
     listIntegrations(supabase, householdId).catch(() => []),
     loadSetupFacts(supabase, membership.household).catch(() => null),
     loadHouseholdAddress(supabase, householdId).catch(() => null),
-    supabase.from("household_members").select("id, display_name").eq("household_id", householdId).eq("member_type", "child").eq("status", "active").limit(50),
-    supabase.from("pets").select("id, name").eq("household_id", householdId).eq("active", true).limit(100),
+    supabase.from("household_members").select("id, name:display_name, setupName:setup_name").eq("household_id", householdId).eq("member_type", "child").eq("status", "active").limit(50),
+    supabase.from("pets").select("id, name, setupName:setup_name").eq("household_id", householdId).eq("active", true).limit(100),
   ]);
   const setup = setupFacts ? localizeSetup(assessSetup(setupFacts), t) : null;
   const controlLabels = playbookControlLabels(t, membership.locale?.household.currency ?? undefined);
@@ -77,8 +78,8 @@ export async function ManageSection({ session }: { session: Session }) {
   const childIds = new Set((children.data ?? []).map((child) => child.id as string));
   const childOwned = new Set(((responsibilities.data as ResponsibilityRow[] | null) ?? []).filter((row) => row.primary_member_id && childIds.has(row.primary_member_id)).map((row) => row.outcome_key));
   const slugs = {
-    children: [...ownSlugs((children.data ?? []).map((child) => ({ id: child.id as string, name: child.display_name as string }))).values()],
-    pets: [...ownSlugs((pets.data ?? []) as { id: string; name: string }[]).values()],
+    children: [...ownSlugs((children.data ?? []) as Named[]).values()],
+    pets: [...ownSlugs((pets.data ?? []) as Named[]).values()],
   };
   const modes = ((responsibilities.data as ResponsibilityRow[] | null) ?? []).map((row) => asAutonomyMode(row.ai_mode));
   const modeCounts = (["prepare", "execute"] as const).map((mode) => ({ mode, count: modes.filter((m) => m === mode).length }));

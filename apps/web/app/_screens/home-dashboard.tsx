@@ -599,7 +599,7 @@ async function loadOnboardingProgress(
   householdId: string,
   rows: {
     members: Promise<HouseholdMember[]>;
-    pets: Promise<{ id: string; name: string; species: string }[]>;
+    pets: Promise<{ id: string; name: string; species: string; setupName?: string | null }[]>;
     responsibilities: Promise<ResponsibilityJoinRow[]>;
     availability: Promise<AvailabilityWindowRow[]>;
   },

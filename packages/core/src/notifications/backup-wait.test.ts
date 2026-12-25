@@ -91,11 +91,11 @@ describe("a whole pass", () => {
 describe("set for one child or one pet (02-012)", () => {
   type Held = { outcome_key: string; primary_member_id: string; backup_member_id: string | null };
   /** Who has been told, in order, over the day a dose and a worksheet are due. */
-  async function told(held: Held[], playbook: Record<string, unknown>[] = []) {
+  async function told(held: Held[], playbook: Record<string, unknown>[] = [], renamed = false) {
     const member = (id: string, type = "adult") => ({ id, household_id: H, profile_id: `p-${id}`, member_type: type, status: "active", display_name: id[0]!.toUpperCase() + id.slice(1) });
     const db = memoryDatabase({
       households: [{ id: H, timezone: "Asia/Kolkata", region: "IN", currency: "INR", measurement_system: "metric", default_language: "en", status: "active" }],
-      household_members: [member("kunal"), member("upasana"), member("dadi"), member("asmi", "child"), member("vir", "child")],
+      household_members: [member("kunal"), member("upasana"), member("dadi"), { ...member("asmi", "child"), ...(renamed ? { display_name: "Asmita", setup_name: "Asmi" } : {}) }, member("vir", "child")],
       household_roles: [{ household_id: H, member_id: "kunal", role: "head" }],
       member_guardians: ["asmi", "vir"].map((child) => ({ household_id: H, child_member_id: child, guardian_member_id: "kunal" })),
       responsibilities: held.map((row) => ({ household_id: H, ...row })),
@@ -129,6 +129,11 @@ describe("set for one child or one pet (02-012)", () => {
     const who = await told([{ outcome_key: "school.homework_done.asmi", primary_member_id: "asmi", backup_member_id: "upasana" }]);
     expect(who("hw-asmi")).toEqual(["upasana"]);
     expect(who("hw-vir")).toEqual(["kunal"]);
+  });
+
+  it("still does after the child is renamed (02-013)", async () => {
+    const who = await told([{ outcome_key: "school.homework_done.asmi", primary_member_id: "dadi", backup_member_id: "upasana" }], [], true);
+    expect(who("hw-asmi")).toEqual(["dadi", "upasana"]);
   });
 
   it("reminds an adult who holds one child's homework, then its backup", async () => {

@@ -29,7 +29,20 @@ other pet left alone, a child-owned entry, an adult holding one child's
 homework. Typecheck, lint, build, bundle check, help links, and the form in a
 browser at 360 px and desktop on a local database.
 
+## After a rename (02-013)
+
+The key holds the name used at setup, so a rename left the entries behind:
+reminders fell back to the shared entry and setup offered everything again.
+Rewriting keys would have to touch every table that names one. Instead the
+database keeps the name from before the first rename
+(`household_members.setup_name` for a child, `pets.setup_name`; triggers in
+`20261225180000_responsibilities_survive_rename.sql`), and every key is built
+from it (`keyName`). Any screen or assistant that renames is covered. Deleting
+a member's data clears it. The migration only adds columns, and it goes on
+before the code that reads them.
+
 ## Open
 
-The key holds the name used at setup, so after a child or pet is renamed the
-shared entry answers until the responsibility is set again.
+The entry's own title ("Homework — Asmi") keeps the old name until somebody
+rewords it. A child or pet renamed before this migration has no earlier name
+kept.

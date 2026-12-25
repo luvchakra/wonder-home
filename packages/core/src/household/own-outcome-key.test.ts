@@ -13,6 +13,10 @@ describe("one child's or one pet's own responsibility (02-012)", () => {
     ]);
   });
 
+  it("still finds it after a rename, by the name it was made with (02-013)", () => {
+    expect(ownSlugs([{ id: "c1", name: "Asmita", setupName: "Asmi" }]).get("c1")).toBe("asmi");
+  });
+
   it("never guesses between two who share a slug", () => {
     expect([...ownSlugs([{ id: "a", name: "मोती" }, { id: "b", name: "शेरू" }, { id: "c", name: "Rowdy" }])]).toEqual([["c", "rowdy"]]);
     expect(withOwnKeys(["pets.fed"], undefined)).toEqual(["pets.fed"]);

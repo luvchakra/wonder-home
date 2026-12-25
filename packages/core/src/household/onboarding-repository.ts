@@ -154,7 +154,7 @@ export type OnboardingSnapshot = {
 /** What setup's progress is worked out from, however the rows were read. */
 type FactRows = {
   members: HouseholdMember[];
-  pets: { id: string; name: string; species: string }[];
+  pets: { id: string; name: string; species: string; setupName?: string | null }[];
   schoolOf: (memberId: string) => string | null;
   /** How many days of the week a helper has working hours on. */
   workingDays: (memberId: string) => number;
@@ -169,8 +169,8 @@ function factsFrom(state: OnboardingState, rows: FactRows): OnboardingFacts {
       .map((member) => ({ id: member.id, name: member.displayName, relationship: member.relationship, workArrangement: member.workArrangement ?? null })),
     children: active
       .filter((member) => member.memberType === "child")
-      .map((member) => ({ id: member.id, name: member.displayName, age: member.ageYears ?? null, school: rows.schoolOf(member.id) })),
-    pets: rows.pets.map((pet) => ({ id: pet.id, name: pet.name, species: pet.species })),
+      .map((member) => ({ id: member.id, name: member.displayName, age: member.ageYears ?? null, school: rows.schoolOf(member.id), setupName: member.setupName })),
+    pets: rows.pets.map((pet) => ({ id: pet.id, name: pet.name, species: pet.species, setupName: pet.setupName })),
     helpers: active
       .filter((member) => member.memberType === "helper")
       .map((member) => ({ id: member.id, name: member.displayName, role: member.occupation, workingDays: rows.workingDays(member.id) })),

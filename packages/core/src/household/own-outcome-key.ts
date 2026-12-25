@@ -10,6 +10,9 @@ export function nameSlug(name: string): string {
   return (/^[a-z]/.test(slug) ? slug : `p_${slug}`).slice(0, 20) || "p";
 }
 
+/** The name in the keys: the one before the first rename, which the database keeps (02-013), so a rename loses nothing. */
+export const keyName = (named: { name: string; setupName?: string | null }): string => named.setupName ?? named.name;
+
 export function ownOutcomeKey(base: string, name: string): string {
   return `${base}.${nameSlug(name)}`.slice(0, 61);
 }
@@ -19,8 +22,8 @@ export function ownOutcomeKey(base: string, name: string): string {
  * the same name, or two names with no Latin letters — get none: the entry
  * cannot say which of them it is about, so the shared one answers for both.
  */
-export function ownSlugs(named: readonly { id: string; name: string }[]): ReadonlyMap<string, string> {
-  const slugs = named.map(({ id, name }) => [id, nameSlug(name)] as const);
+export function ownSlugs(named: readonly { id: string; name: string; setupName?: string | null }[]): ReadonlyMap<string, string> {
+  const slugs = named.map((one) => [one.id, nameSlug(keyName(one))] as const);
   return new Map(slugs.filter(([, slug]) => slugs.filter(([, other]) => other === slug).length === 1));
 }
 
