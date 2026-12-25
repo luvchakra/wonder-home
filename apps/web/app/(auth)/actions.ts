@@ -310,6 +310,9 @@ export async function signInWithGoogle(
     provider: "google",
     options: {
       redirectTo: `${await siteOrigin()}/auth/callback?next=${encodeURIComponent(next)}`,
+      // Always ask which account. Google otherwise reuses the last one without a
+      // word, so logging out never let anybody switch to another.
+      queryParams: { prompt: "select_account" },
     },
   });
 
