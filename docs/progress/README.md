@@ -12,6 +12,7 @@ decision that shapes later work each earns a note, written before moving on.
 | Date | Note |
 |---|---|
 | 2026-12-25 | [Change password while signed in, on proof of the current one](2026-12-25-change-password.md) |
+| 2026-12-25 | [Emails load nothing from the web](2026-12-25-emails-load-nothing.md) |
 | 2026-12-25 | [Each promised reminder seen going out, and days counted by the calendar](2026-12-25-each-reminder-seen.md) |
 | 2026-12-25 | [WhatsApp messages and feedback are deleted on a schedule](2026-12-25-whatsapp-and-feedback-retention.md) |
 | 2026-12-25 | [Legal name and address are set in Platform admin](2026-12-25-legal-name-and-address.md) |

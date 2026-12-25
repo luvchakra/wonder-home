@@ -112,15 +112,15 @@ function linkMail(to: string, words: Words, tokenHash: string, redirectTo: strin
     `<p style="margin:0 0 16px">${emailButton(words.action, link.toString())}</p>`,
     `<p style="margin:0;font-size:13px;color:${EMAIL_COLORS.muted}">${escapeHtml(expiry)}</p>`,
   ].join("");
-  return frame(to, words.subject, words.message, bodyHtml, [words.message, `${words.action}: ${link}`, expiry].join("\n\n"), origin);
+  return frame(to, words.subject, bodyHtml, [words.message, `${words.action}: ${link}`, expiry].join("\n\n"), origin);
 }
 
 function plainMail(to: string, subject: string, message: string, origin: string): OutgoingMail {
-  return frame(to, subject, message, `<p style="margin:0">${escapeHtml(message)}</p>`, message, origin);
+  return frame(to, subject, `<p style="margin:0">${escapeHtml(message)}</p>`, message, origin);
 }
 
-function frame(to: string, subject: string, preheader: string, bodyHtml: string, bodyText: string, origin: string): OutgoingMail {
-  const { html, text } = renderEmailLayout({ origin, preheader, bodyHtml, bodyText, reason: "You are getting this because someone used this address to sign in to WonderHome.", links: [{ label: "Privacy", href: "/legal" }] });
+function frame(to: string, subject: string, bodyHtml: string, bodyText: string, origin: string): OutgoingMail {
+  const { html, text } = renderEmailLayout({ origin, bodyHtml, bodyText, reason: "You are getting this because someone used this address to sign in to WonderHome.", links: [{ label: "Privacy", href: "/legal" }] });
   return { to, subject, text, html };
 }
 
