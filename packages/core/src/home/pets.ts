@@ -1,4 +1,4 @@
-import { addDays, daysBetween, isoDate, parseDate, silent, type HomeAssessment } from "./assessment";
+import { addDays, daysAgo, daysBetween, inDays, isoDate, parseDate, silent, type HomeAssessment } from "./assessment";
 
 /**
  * Pet care outcomes (story 13-007).
@@ -132,8 +132,8 @@ export function assessPetCare(need: PetCareNeed, now: Date = new Date()): HomeAs
       notable: true,
       reason:
         need.kind === "medication"
-          ? `${need.pet.name}'s medication was due ${Math.abs(daysUntil)} days ago.`
-          : `${need.pet.name}'s ${describeKind(need.kind)} was due ${Math.abs(daysUntil)} days ago.`,
+          ? `${need.pet.name}'s medication was due ${daysAgo(-daysUntil)}.`
+          : `${need.pet.name}'s ${describeKind(need.kind)} was due ${daysAgo(-daysUntil)}.`,
       action: { action: actionFor(need.kind), target: need.id },
       dueOn: isoDate(due),
     };
@@ -146,7 +146,7 @@ export function assessPetCare(need: PetCareNeed, now: Date = new Date()): HomeAs
       status: "at_risk",
       riskLevel: KIND_RISK[need.kind],
       notable: true,
-      reason: `${need.pet.name}'s ${describeKind(need.kind)} is due ${daysUntil === 0 ? "today" : `in ${daysUntil} days`}.`,
+      reason: `${need.pet.name}'s ${describeKind(need.kind)} is due ${inDays(daysUntil)}.`,
       action: { action: actionFor(need.kind), target: need.id },
       dueOn: isoDate(due),
     };

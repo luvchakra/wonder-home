@@ -26,7 +26,7 @@ describe("coverage", () => {
     expect(coverageOn(covered, NOW)).toEqual({
       kind: "warranty",
       expiresOn: "2027-01-01",
-      daysRemaining: 105,
+      daysRemaining: 106,
     });
   });
 

@@ -1,4 +1,4 @@
-import { addDays, daysBetween, isoDate, parseDate, silent, type HomeAssessment } from "./assessment";
+import { addDays, daysAgo, daysBetween, inDays, isoDate, parseDate, silent, type HomeAssessment } from "./assessment";
 import { assessWear, type DeviceSignal } from "./signals";
 
 /**
@@ -60,7 +60,7 @@ export function coverageOn(asset: HomeAsset, on: Date): Coverage {
   ];
 
   for (const candidate of candidates) {
-    if (candidate.date && candidate.date >= on) {
+    if (candidate.date && daysBetween(on, candidate.date) >= 0) {
       return {
         kind: candidate.kind,
         expiresOn: candidate.raw,
@@ -105,9 +105,11 @@ export const COVERAGE_LEAD_DAYS = 30;
  */
 export function assessAsset(
   asset: HomeAsset,
-  options: { now?: Date; signals?: readonly DeviceSignal[]; openServiceRequest?: boolean } = {},
+  /** `today`: the household's own date, when it isn't the UTC one of `now`. */
+  options: { now?: Date; today?: Date; signals?: readonly DeviceSignal[]; openServiceRequest?: boolean } = {},
 ): HomeAssessment {
   const now = options.now ?? new Date();
+  const today = options.today ?? now;
   const signals = options.signals ?? [];
   const subjectKey = `asset.${asset.id}`;
 
@@ -130,8 +132,8 @@ export function assessAsset(
       return silent(subjectKey, asset.name, "A service request is already open for this.");
     }
 
-    const daysOverdue = -daysBetween(now, scheduled);
-    const cover = coverageOn(asset, now);
+    const daysOverdue = -daysBetween(today, scheduled);
+    const cover = coverageOn(asset, today);
     const covered = cover.kind !== "none" ? ` It is covered by ${describeCoverage(cover.kind)}.` : "";
 
     if (daysOverdue > 0) {
@@ -141,13 +143,13 @@ export function assessAsset(
         status: "missed",
         riskLevel: "high",
         notable: true,
-        reason: `${asset.name} was due for service ${daysOverdue} days ago.${covered}`,
+        reason: `${asset.name} was due for service ${daysAgo(daysOverdue)}.${covered}`,
         action: { action: "book_service", target: asset.id },
         dueOn: isoDate(scheduled),
       };
     }
 
-    if (wear.bringForwardDays > 0 && daysBetween(now, effective) <= SERVICE_LEAD_DAYS) {
+    if (wear.bringForwardDays > 0 && daysBetween(today, effective) <= SERVICE_LEAD_DAYS) {
       return {
         subjectKey,
         title: asset.name,
@@ -161,7 +163,7 @@ export function assessAsset(
       };
     }
 
-    const daysUntil = daysBetween(now, scheduled);
+    const daysUntil = daysBetween(today, scheduled);
     if (daysUntil <= SERVICE_LEAD_DAYS) {
       return {
         subjectKey,
@@ -169,14 +171,14 @@ export function assessAsset(
         status: "at_risk",
         riskLevel: "medium",
         notable: true,
-        reason: `${asset.name} is due for service in ${daysUntil} days.${covered}`,
+        reason: `${asset.name} is due for service ${inDays(daysUntil)}.${covered}`,
         action: { action: "book_service", target: asset.id },
         dueOn: isoDate(scheduled),
       };
     }
   }
 
-  const cover = coverageOn(asset, now);
+  const cover = coverageOn(asset, today);
   if (
     cover.kind !== "none" &&
     cover.daysRemaining !== null &&
@@ -188,7 +190,7 @@ export function assessAsset(
       status: "at_risk",
       riskLevel: "low",
       notable: true,
-      reason: `${asset.name}'s ${describeCoverage(cover.kind)} expires in ${cover.daysRemaining} days.`,
+      reason: `${asset.name}'s ${describeCoverage(cover.kind)} expires ${inDays(cover.daysRemaining)}.`,
       action: { action: "review_coverage", target: asset.id },
       dueOn: cover.expiresOn,
     };
@@ -217,7 +219,7 @@ function describeCoverage(kind: Coverage["kind"]): string {
  */
 export function maintenanceAgenda(
   assets: readonly HomeAsset[],
-  options: { now?: Date; signalsFor?: (assetId: string) => readonly DeviceSignal[]; hasOpenRequest?: (assetId: string) => boolean } = {},
+  options: { now?: Date; today?: Date; signalsFor?: (assetId: string) => readonly DeviceSignal[]; hasOpenRequest?: (assetId: string) => boolean } = {},
 ): HomeAssessment[] {
   const order = { high: 0, medium: 1, low: 2, none: 3 } as const;
 
@@ -225,6 +227,7 @@ export function maintenanceAgenda(
     .map((asset) =>
       assessAsset(asset, {
         now: options.now,
+        today: options.today,
         signals: options.signalsFor?.(asset.id) ?? [],
         openServiceRequest: options.hasOpenRequest?.(asset.id) ?? false,
       }),

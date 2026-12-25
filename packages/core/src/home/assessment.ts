@@ -55,8 +55,23 @@ export function isoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
+/**
+ * Whole calendar days from one date to another, whatever the hour of either.
+ * Dates here are midnights and `now` is not: flooring the raw difference made
+ * a bill due today "missed" and tomorrow's service due "in 0 days" (2026-12-25).
+ */
 export function daysBetween(from: Date, to: Date): number {
-  return Math.floor((to.getTime() - from.getTime()) / 86_400_000);
+  return Math.floor(to.getTime() / 86_400_000) - Math.floor(from.getTime() / 86_400_000);
+}
+
+/** "today", "tomorrow", "in 4 days". */
+export function inDays(days: number): string {
+  return days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
+}
+
+/** "yesterday", "4 days ago". */
+export function daysAgo(days: number): string {
+  return days === 1 ? "yesterday" : `${days} days ago`;
 }
 
 export function addDays(date: Date, days: number): Date {

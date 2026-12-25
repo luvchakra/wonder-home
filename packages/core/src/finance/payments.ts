@@ -1,5 +1,5 @@
 import { requestFormat } from "../i18n/request";
-import { daysBetween, isoDate, parseDate, silent, type HomeAssessment } from "../home/assessment";
+import { daysAgo, daysBetween, inDays, isoDate, parseDate, silent, type HomeAssessment } from "../home/assessment";
 
 /**
  * Bills and payments (stories 11-001 through 11-008).
@@ -123,7 +123,7 @@ export function assessObligation(
       status: "missed",
       riskLevel: "high",
       notable: true,
-      reason: `${obligation.name} was due ${Math.abs(daysUntil)} days ago.`,
+      reason: `${obligation.name} was due ${daysAgo(-daysUntil)}.`,
       action: { action: "pay_bill", target: obligation.id },
       dueOn: isoDate(due),
       payment: { amountMinor: obligation.amountMinor, currency: obligation.currency },
@@ -139,8 +139,8 @@ export function assessObligation(
       notable: true,
       reason:
         obligation.amountMinor === null
-          ? `${obligation.name} is due ${daysUntil === 0 ? "today" : `in ${daysUntil} days`} and the amount has not arrived.`
-          : `${obligation.name} — ${format(obligation.amountMinor, obligation.currency ?? "INR")} due ${daysUntil === 0 ? "today" : `in ${daysUntil} days`}.`,
+          ? `${obligation.name} is due ${inDays(daysUntil)} and the amount has not arrived.`
+          : `${obligation.name} — ${format(obligation.amountMinor, obligation.currency ?? "INR")} due ${inDays(daysUntil)}.`,
       action: { action: "pay_bill", target: obligation.id },
       dueOn: isoDate(due),
       payment: { amountMinor: obligation.amountMinor, currency: obligation.currency },
