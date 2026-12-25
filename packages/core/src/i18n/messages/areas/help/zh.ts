@@ -401,7 +401,7 @@ export const helpZh: AreaCatalog<typeof helpEn> = {
   "help.guide.plan.summary": "Free、Pro 和 Max——抢先体验期间切换免费。",
   "help.guide.plan.body.1":
     "设置 → 你的套餐会显示各个套餐、每个包含什么及其每月限额，以及你家这一周期的使用情况。Free 涵盖家庭的基本功能：目标、提醒、家居维护、买菜和文字对话。Pro 增加学校、餐食、账单、家庭时光、健康与健身、语音和天气。Max 增加无需事先询问即可执行、更深入的连接，并且没有每月限额。",
-  "help.guide.plan.body.2": "抢先体验期间，切换套餐免费，不收取任何费用。价格按月或按年显示，让你知道以后大概要付多少。",
+  "help.guide.plan.body.2": "2027年3月31日前（含当日）一切免费，不收取任何费用。付费套餐将在该日期之后公布。在此期间，请尽情使用，并通过“发送反馈”告诉我们你的想法。抢先体验期间，切换套餐免费，不收取任何费用。价格按月或按年显示，让你知道以后大概要付多少。",
   "help.guide.plan.body.3": "不在你套餐内的功能，会在它原本出现的地方直接说明，而不是给你一个没有作用的按钮。如果某个功能属于试用，设置里会告诉你。",
   "help.guide.plan.body.4": "套餐改为付费后，选择它会直接在 WonderHome 内打开 Razorpay 的付款窗口——UPI、银行卡、网银或钱包——按月或按年，自动续费。WonderHome 从不会看到你的银行卡或 UPI PIN，只有 Razorpay 确认付款后套餐才会变更。如果续费没有成功，你仍保留该套餐，Razorpay 会重试并通过邮件发给你付款链接。Settings → Your plan → Billing 会保存每笔付款和收据，“在周期结束时取消” 会停止下一次扣款：套餐保留到已付费期间结束。要换成另一个付费套餐，请先把当前套餐设为在期末取消。",
 
@@ -507,7 +507,7 @@ export const helpZh: AreaCatalog<typeof helpEn> = {
   "help.faq.wrong-name.q": "我说错名字了。怎么改？",
   "help.faq.wrong-name.a": "直接说就行——“不，我说的是 Dev”。HomeTalk 会替换提议，或者撤销已做的事再做更正后的改动，两者都会留在记录里。",
   "help.faq.pay-for-plan.q": "我需要为 Pro 或 Max 付费吗？",
-  "help.faq.pay-for-plan.a": "抢先体验期间不需要。切换套餐免费，不收取任何费用；“设置 → 你的套餐”会显示每个套餐以后的价格。",
+  "help.faq.pay-for-plan.a": "不需要。2027年3月31日前（含当日）一切免费，付费套餐将在该日期之后公布。切换套餐免费，不收取任何费用；“设置 → 你的套餐”会显示每个套餐以后的价格。",
   "help.faq.full-setup.q": "怎样把设置做到 100%？",
   "help.faq.full-setup.a": "“设置 → 家庭”列出了每一步。不适用于你家的步骤——没有孩子、没有帮手——不计入总数，所以每个家庭都能达到 100%。",
   "help.faq.budget.q": "我可以设定预算吗？",

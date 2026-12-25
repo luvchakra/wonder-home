@@ -462,7 +462,7 @@ export const helpEn = {
   "help.guide.plan.body.1":
     "Settings → Your plan shows the plans, what each includes and its monthly limits, and your household's usage this period. Free covers the household basics: outcomes, reminders, upkeep, groceries and text conversation. Pro adds school, meals, bills, family time, health and fitness, voice and weather. Max adds acting without asking first, deeper connections, and no monthly limits.",
   "help.guide.plan.body.2":
-    "During early access, switching plans is free and nothing is charged. Prices are shown monthly or yearly so you know what to expect later.",
+    "Until 31 March 2027, everything is free to use and nothing is charged. Payment plans will be published after that date. Until then, enjoy it and tell us what you think with Send feedback. During early access, switching plans is free and nothing is charged. Prices are shown monthly or yearly so you know what to expect later.",
   "help.guide.plan.body.3":
     "Something that is not part of your plan says so where it would appear, rather than offering a button that does nothing. If a feature is part of a trial, Settings tells you.",
   "help.guide.plan.body.4": "When a plan becomes paid, choosing it opens Razorpay's payment window right inside WonderHome — UPI, cards, netbanking or wallets — monthly or yearly, renewing on its own. WonderHome never sees your card or UPI PIN, and the plan changes only once Razorpay confirms the payment. If a renewal doesn't go through, you keep the plan while Razorpay retries and emails you a link to pay. Settings → Your plan → Billing keeps each payment and receipt, and “Cancel at the end of the period” stops the next charge: the plan stays until the period you paid for ends. To move to another paid plan, cancel the current one at period end first.",
@@ -596,7 +596,7 @@ export const helpEn = {
     "Just say so — \"no, I meant Dev\". HomeTalk replaces the proposal, or undoes what it did and makes the corrected change, keeping both on record.",
   "help.faq.pay-for-plan.q": "Do I have to pay for Pro or Max?",
   "help.faq.pay-for-plan.a":
-    "Not during early access. Switching plans is free and nothing is charged; Settings → Your plan shows what each plan will cost later.",
+    "No. Everything is free to use until 31 March 2027, and payment plans will be published after that date. Switching plans is free and nothing is charged; Settings → Your plan shows what each plan will cost later.",
   "help.faq.full-setup.q": "How do I get to 100% setup?",
   "help.faq.full-setup.a":
     "Settings → Household lists every step. Steps that do not apply to your home — no children, no helper — are left out of the total, so 100% is reachable for every household.",

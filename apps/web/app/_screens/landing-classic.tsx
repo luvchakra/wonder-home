@@ -43,6 +43,7 @@ import { DEFAULT_PRICE_CURRENCY, formatPrice } from "@wonderhome/core/billing/ac
 import { FEATURES } from "@wonderhome/core/billing/entitlements";
 import { yearlySavingPercent } from "@wonderhome/core/billing/prices";
 import { createAdminClient } from "@wonderhome/core/db/admin";
+import { translatorFor } from "@wonderhome/core/i18n/translate";
 import { cn } from "@wonderhome/core/lib/cn";
 import { englishInstallBannerLabels } from "@wonderhome/core/pwa/install-labels";
 import { InstallBanner } from "@wonderhome/core/shell/install-banner";
@@ -58,6 +59,7 @@ import { ScriptAccent } from "@wonderhome/core/ui/script-accent";
 import { unstable_cache } from "next/cache";
 
 import { HomeIllustration } from "@wonderhome/core/ui/home-illustration";
+import { FreeNotice } from "../_components/free-notice";
 import { LandingHeader } from "./landing/header";
 import { AssistantMock, DashboardMock, DesktopMock, FloatingCard, LaptopFrame, PhoneFrame } from "./landing/mockups";
 import { Reveal } from "./landing/reveal";
@@ -138,7 +140,8 @@ const loadPlans = unstable_cache(async (): Promise<Plan[]> => {
 }, ["landing-plans"], { revalidate: 3600 });
 
 export async function ClassicLanding() {
-  const plans = await loadPlans();
+  // This page is in English, so its notice is too.
+  const [plans, t] = await Promise.all([loadPlans(), translatorFor("en")]);
   // A contact address is configuration: where none is set, the section offers
   // the routes that do work rather than a mailto addressed to nobody.
   const mailTo = contactEmail();
@@ -174,6 +177,7 @@ export async function ClassicLanding() {
               <p className="mt-6 max-w-md text-lg leading-relaxed text-[var(--wh-foreground-muted)]">
                 WonderHome helps your family stay organized, reduce mental load, and focus on what truly matters — more time together.
               </p>
+              <FreeNotice t={t} language="en" className="mt-6" />
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <ButtonLink href="/sign-up" className="min-h-12 rounded-[var(--wh-radius-pill)] px-6 text-base shadow-[var(--wh-shadow-primary)]">
                   Get Started Free <ArrowRight aria-hidden className="size-4" />
@@ -461,6 +465,7 @@ export async function ClassicLanding() {
 
         {/* Pricing */}
         <Section id="pricing" eyebrow="Pricing" title="Start free. Grow into it." lede="Three plans, from a quiet watcher to a home that runs itself. Prices and plan details come from WonderHome's live catalogue, and paid plans are free during early access.">
+          <FreeNotice t={t} language="en" className="mx-auto mb-6 max-w-xl" />
           <div className="grid gap-4 md:grid-cols-3">
             {plans.map((plan, index) => {
               const highlighted = plan.key === "pro";

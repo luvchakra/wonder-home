@@ -10,6 +10,11 @@ export const entryEs: AreaCatalog<typeof entryEn> = {
   "entry.script.together": "El hogar funciona mejor. Juntos.",
   "entry.script.lessLoad": "Menos carga mental. Más tiempo en familia.",
 
+  // Free until a date (`billing/free-period.ts`): landing page, sign-up, Home and Your plan.
+  "entry.free.title": "Gratis hasta el {date}",
+  "entry.free.body": "No se cobra nada antes de esa fecha. Los planes de pago se publicarán después.",
+  "entry.free.invite": "Hasta entonces, disfrútalo y cuéntanos qué te parece.",
+
   "entry.field.email": "Correo electrónico",
   "entry.field.emailAddress": "Dirección de correo electrónico",
   "entry.field.emailPlaceholder": "tu@ejemplo.com",

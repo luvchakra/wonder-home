@@ -447,3 +447,4 @@ disagree again.)
 | 2026-12-25 | 04 | 04-040 | Done | danger (8 new), rules (4), clarify (7), eval 572/572, AI tester free run | Found by the AI tester: a child's veiled cry for help gets a helpline; "pay the bill" asks which; a question is never put on the shopping list. |
 | 2026-12-25 | 19 | 19-009 | Done | 6 script tests, 44 scenarios free | The AI tester (`npm run ai-test`, `docs/ai-tester.md`). Paid runs made 2026-12-25 with the owner's yes ($3.85 of $4). |
 | 2026-12-25 | 04 | 04-041 | Done | core and app unit tests, eval 572/572, AI tester free run and small paid repeats | HomeTalk answers what was asked or says it does not know: stale memory, cut-off replies, bill totals and partial names fixed. |
+| 2026-12-26 | 20 | 20-012 | Done | 3 unit, 16 landing E2E, driven at 360 px and desktop | "Free to use until 31 March 2027" on the landing pages, sign-up, Home, Your plan and Help; words only, prices unchanged. |
