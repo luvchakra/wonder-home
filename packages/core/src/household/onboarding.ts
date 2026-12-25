@@ -1,5 +1,5 @@
 import { slugifyOutcomeKey } from "./configuration";
-import { ownOutcomeKey } from "./own-outcome-key";
+import { keyName, ownOutcomeKey } from "./own-outcome-key";
 import { milestoneFor } from "./setup";
 
 /**
@@ -33,8 +33,8 @@ import { milestoneFor } from "./setup";
 export type WorkArrangement = "office" | "home" | "hybrid" | "not_working";
 
 export type ProfileAdult = { id: string; name: string; relationship: string | null; workArrangement: WorkArrangement | null };
-export type ProfileChild = { id: string; name: string; age: number | null; school: string | null };
-export type ProfilePet = { id: string; name: string; species: string };
+export type ProfileChild = { id: string; name: string; age: number | null; school: string | null; setupName?: string | null };
+export type ProfilePet = { id: string; name: string; species: string; setupName?: string | null };
 export type ProfileHelper = { id: string; name: string; role: string | null; workingDays: number };
 
 export type HouseholdProfile = {
@@ -243,7 +243,7 @@ export function suggestResponsibilities(
       if (grownEnough(input.ownFrom)) {
         const backup = assign(supervisor(), 0.5);
         push({
-          key: ownOutcomeKey(input.base, child.name),
+          key: ownOutcomeKey(input.base, keyName(child)),
           category: "kids",
           title: `${input.title} — ${child.name}`,
           definition: input.definition,
@@ -257,7 +257,7 @@ export function suggestResponsibilities(
       }
       const primary = assign(supervisor());
       push({
-        key: ownOutcomeKey(input.base, child.name),
+        key: ownOutcomeKey(input.base, keyName(child)),
         category: "kids",
         title: `${input.title} — ${child.name}`,
         definition: input.definition,
@@ -286,7 +286,7 @@ export function suggestResponsibilities(
       const primary = assign(pickAdult());
       const backup = pickAdult(primary ? [primary.id] : []);
       push({
-        key: ownOutcomeKey(base, pet.name),
+        key: ownOutcomeKey(base, keyName(pet)),
         category: "pets",
         title: `${title} — ${pet.name}`,
         definition,

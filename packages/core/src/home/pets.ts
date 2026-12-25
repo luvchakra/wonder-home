@@ -35,6 +35,8 @@ export type Pet = {
   id: string;
   name: string;
   species: string;
+  /** Its name before it was first changed (`household/own-outcome-key.ts`), from `listPets`. */
+  setupName?: string | null;
   /** The rest are only populated where a caller asks for the full profile (`listPets`) — `pet_care_needs`' own embed stays narrow. */
   dateOfBirth?: string | null;
   /** How the household describes their gender, if it records it — open text, like a member's. */

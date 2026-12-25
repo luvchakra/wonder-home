@@ -11,11 +11,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**497 of 546 stories done — 91%**
+**498 of 547 stories done — 91%**
 
 | Status | Stories |
 |---|---:|
-| Done | 497 |
+| Done | 498 |
 | In Progress | 15 |
 | Blocked | 1 |
 | Not Started | 29 |
@@ -27,7 +27,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 |---|---|---:|---:|---|
 | 00 Project Bootstrap & Architecture | `██████████` | 16 | 16 | — |
 | 01 Identity & Family Accounts | `█████████░` | 14 | 15 | 1 in progress |
-| 02 Household Configuration & Playbook | `██████████` | 12 | 12 | — |
+| 02 Household Configuration & Playbook | `██████████` | 13 | 13 | — |
 | 03 Outcome & Routine Engine | `██████████` | 8 | 8 | — |
 | 04 Conversation, Voice & Text | `█████████░` | 37 | 39 | 1 in progress, 1 not started |
 | 05 Household Certification & Understanding | `██████████` | 12 | 12 | — |
@@ -157,7 +157,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 02 — Household Configuration & Playbook
 
-12 of 12 done `██████████`
+13 of 13 done `██████████`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -173,6 +173,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `02-010` Policies written by hand really count | P0 | Done | Kunal, 2026-12-24: "fix all issues in parallel threads". Settings → Household → Policies holds spending limits only: WonderHome's own settings ("AI data use", quiet hours) can't be edited or stood down from it, enforced on the server. An order above the limit asks a second time, checked again when it is placed; every order still needs a person's OK. `docs/progress/2026-12-24-policies-and-small-gaps.md` |
 | `02-011` Playbook fields that change nothing | P2 | Done | "Escalate after" is now "Tell the backup after (hours)": it sets when an unanswered bill, school or pet reminder reaches the backup, and is shown only on those entries. "What has to happen first" and the hours are off the form; what was saved stays in the database. |
 | `02-012` Reminders use the owner and backup set per child and per pet | P2 | Done | A reminder looks up the entry for that child or pet (`school.homework_done.<child>`, `pets.fed.<pet>`) before the shared one, for its owner, backup and "Tell the backup after", which is now offered on those entries. Where the child owns it, the adult named as backup is reminded, never the child. |
+| `02-013` Responsibilities survive a rename | P1 | Done | Renaming a child or pet used to leave their responsibilities behind: reminders stopped finding them and setup offered them all again. The database now keeps the name from before the first rename (`setup_name`), and every key is built from it. |
 
 ### 03 — Outcome & Routine Engine
 

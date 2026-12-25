@@ -308,7 +308,7 @@ async function reconcile(
         .not("recurrence", "is", null)
         .lte("starts_at", horizon(2))
         .limit(500),
-      admin.from("household_members").select("id, profile_id, member_type, status, display_name, nickname, date_of_birth, special_occasion_date, special_occasion_label").eq("household_id", householdId),
+      admin.from("household_members").select("id, profile_id, member_type, status, display_name, setup_name, nickname, date_of_birth, special_occasion_date, special_occasion_label").eq("household_id", householdId),
       admin.from("household_roles").select("member_id, role").eq("household_id", householdId),
       admin.from("responsibilities").select("outcome_key, primary_member_id, backup_member_id").eq("household_id", householdId),
       admin.from("member_guardians").select("child_member_id, guardian_member_id").eq("household_id", householdId),
@@ -356,7 +356,7 @@ async function reconcile(
         .lte("on_date", horizon(3).slice(0, 10))
         .limit(60),
       // Every pet's name, for the responsibilities set up for one of them (02-012).
-      admin.from("pets").select("id, name").eq("household_id", householdId).eq("active", true).limit(100),
+      admin.from("pets").select("id, name, setupName:setup_name").eq("household_id", householdId).eq("active", true).limit(100),
     ]);
   const holdChecking = nothingWaits.remindChecking === false;
   // A read that failed must not look like "everything there is done": its open reminders are left as they are.
@@ -391,6 +391,7 @@ async function reconcile(
     member_type: DirectoryMember["memberType"];
     status: string;
     display_name: string;
+    setup_name?: string | null;
     nickname: string | null;
     date_of_birth: string | null;
     special_occasion_date?: string | null;
@@ -398,8 +399,8 @@ async function reconcile(
   }[];
   const displayNames = new Map(memberRows.map((row) => [row.id, row.nickname || row.display_name]));
 
-  const childSlugs = ownSlugs(memberRows.filter((row) => row.member_type === "child" && row.status === "active").map((row) => ({ id: row.id, name: row.display_name })));
-  const petSlugs = ownSlugs((petNames.data ?? []) as { id: string; name: string }[]);
+  const childSlugs = ownSlugs(memberRows.filter((row) => row.member_type === "child" && row.status === "active").map((row) => ({ id: row.id, name: row.display_name, setupName: row.setup_name })));
+  const petSlugs = ownSlugs((petNames.data ?? []) as { id: string; name: string; setupName?: string | null }[]);
 
   const subjects: ReminderSubject[] = [];
   const schoolRows = new Map<ReminderSubject, SchoolItemRow>();
