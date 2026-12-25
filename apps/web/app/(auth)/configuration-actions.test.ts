@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   isAdmin: true,
-  setAutonomyForOutcomes: vi.fn(async (_supabase: unknown, _input: Record<string, unknown>) => 2),
-  savePolicy: vi.fn(async (_supabase: unknown, _input: Record<string, unknown>) => ({ downstream: [] })),
+  setAutonomyForOutcomes: vi.fn<(supabase: unknown, input: Record<string, unknown>) => Promise<number>>(async () => 2),
+  savePolicy: vi.fn<(supabase: unknown, input: Record<string, unknown>) => Promise<{ downstream: string[] }>>(async () => ({ downstream: [] })),
 }));
 
 vi.mock("server-only", () => ({}));
