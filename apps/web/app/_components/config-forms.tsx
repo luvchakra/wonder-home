@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 
-import { MAX_BACKUP_WAIT_HOURS, reachesBackup } from "@wonderhome/core/notifications/backup-wait";
+import { MAX_BACKUP_WAIT_HOURS } from "@wonderhome/core/notifications/backup-wait";
 import { Alert } from "@wonderhome/core/ui/alert";
 import { Button } from "@wonderhome/core/ui/button";
 import { Field } from "@wonderhome/core/ui/field";
@@ -206,6 +206,8 @@ export type PlaybookInitial = {
   outcomeKey: string;
   name: string;
   outcomeDefinition: string;
+  /** Whether its reminders can reach a backup, worked out on the server. */
+  reachesBackup: boolean;
   escalateAfterHours: number | null;
 };
 
@@ -240,7 +242,7 @@ export function PlaybookForm({
       />
 
       {/* Offered only where a reminder can reach a backup; anywhere else it would change nothing. */}
-      {initial && reachesBackup(initial.outcomeKey) ? (
+      {initial?.reachesBackup ? (
         <Field
           label={labels.escalate}
           name="escalateAfterHours"

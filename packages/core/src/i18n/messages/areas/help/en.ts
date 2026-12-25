@@ -454,6 +454,7 @@ export const helpEn = {
   "help.guide.outcomes.body.4": "Share the load, on Responsibilities, shows how many times a week each person's responsibilities come round. When one person carries far more than another, it can suggest that the backup already named takes one over; nothing changes until an Admin accepts.",
   "help.guide.outcomes.body.5": "On Responsibilities, \"Group by\" sorts the list by \"Person\" or by \"Outcome\". Each group is a card: tap its name to see its responsibilities. The card's dropdown shows how much WonderHome does on its own for that group, and an Admin can choose there to set every responsibility in the group at once.",
   "help.guide.outcomes.body.6": "For bills, homework, the school bag and pet care, the playbook entry has \"Tell the backup after (hours)\": how long the last reminder may go unanswered before the backup named in Responsibilities is told, once. Leave it empty for WonderHome's usual time.",
+  "help.guide.outcomes.body.7": "Set up for one child or one pet, homework, the school bag and pet care remind the person you named for that child or pet, then their backup. When the child owns it themselves, the reminder goes to the adult named as backup, not to the child.",
 
   // Your plan
   "help.guide.plan.title": "Your plan",

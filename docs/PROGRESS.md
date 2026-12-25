@@ -11,14 +11,14 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**496 of 546 stories done — 90.8%**
+**497 of 546 stories done — 91%**
 
 | Status | Stories |
 |---|---:|
-| Done | 496 |
+| Done | 497 |
 | In Progress | 15 |
 | Blocked | 1 |
-| Not Started | 30 |
+| Not Started | 29 |
 | Deferred | 4 |
 
 ## By module
@@ -27,7 +27,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 |---|---|---:|---:|---|
 | 00 Project Bootstrap & Architecture | `██████████` | 16 | 16 | — |
 | 01 Identity & Family Accounts | `█████████░` | 14 | 15 | 1 in progress |
-| 02 Household Configuration & Playbook | `█████████░` | 11 | 12 | 1 not started |
+| 02 Household Configuration & Playbook | `██████████` | 12 | 12 | — |
 | 03 Outcome & Routine Engine | `██████████` | 8 | 8 | — |
 | 04 Conversation, Voice & Text | `█████████░` | 37 | 39 | 1 in progress, 1 not started |
 | 05 Household Certification & Understanding | `██████████` | 12 | 12 | — |
@@ -59,7 +59,6 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | Story | Module | Priority | Status |
 |---|---|---|---|
 | `01-015` A member's contact email and phone | 01 Identity & Family Accounts | P1 | In Progress |
-| `02-012` Reminders use the owner and backup set per child and per pet | 02 Household Configuration & Playbook | P2 | Not Started |
 | `04-017` Voice evaluation, metrics and release gates | 04 Conversation, Voice & Text | P0 | In Progress |
 | `04-025` Leaving the app floats Gemini's voice on a real phone | 04 Conversation, Voice & Text | P1 | Not Started |
 | `08-016` A child's timetable and exams in their details in Family, and the day's lessons in Calendar's day view | 08 Kids & School Intelligence | P2 | Not Started |
@@ -158,7 +157,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 02 — Household Configuration & Playbook
 
-11 of 12 done `█████████░`
+12 of 12 done `██████████`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -173,7 +172,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `02-009` Intelligent household onboarding | P0 | Done | Twelve resumable screens at `/onboarding` (welcome → counts → overview → adults → children → pets & help → suggested responsibilities → per-category review → readiness summary → one-question-at-a-time guided setup → "Your home is ready"). A deterministic template engine (`household/onboarding.ts`) suggests owners from ages, work arrangements and helper roles, never from gender or relationship; suggestions are computed, never stored, and only accepting one writes a responsibility through `saveResponsibility`; readiness is weighted arithmetic over what is really set up. `household_onboarding`/`onboarding_events` (migration `20260928090000`, applied live), stated ages and work arrangements on members, an invitation that claims an adult named during setup, a Home resume card, and every new fact in HomeBrain's context |
 | `02-010` Policies written by hand really count | P0 | Done | Kunal, 2026-12-24: "fix all issues in parallel threads". Settings → Household → Policies holds spending limits only: WonderHome's own settings ("AI data use", quiet hours) can't be edited or stood down from it, enforced on the server. An order above the limit asks a second time, checked again when it is placed; every order still needs a person's OK. `docs/progress/2026-12-24-policies-and-small-gaps.md` |
 | `02-011` Playbook fields that change nothing | P2 | Done | "Escalate after" is now "Tell the backup after (hours)": it sets when an unanswered bill, school or pet reminder reaches the backup, and is shown only on those entries. "What has to happen first" and the hours are off the form; what was saved stays in the database. |
-| `02-012` Reminders use the owner and backup set per child and per pet | P2 | Not Started | Found by 02-011: setup makes entries such as `school.homework_done.<child>` and `pets.fed.<pet>`, but reminders look responsibilities up by the plain key, so their owner, backup and "Tell the backup after" are not used. |
+| `02-012` Reminders use the owner and backup set per child and per pet | P2 | Done | A reminder looks up the entry for that child or pet (`school.homework_done.<child>`, `pets.fed.<pet>`) before the shared one, for its owner, backup and "Tell the backup after", which is now offered on those entries. Where the child owns it, the adult named as backup is reminded, never the child. |
 
 ### 03 — Outcome & Routine Engine
 

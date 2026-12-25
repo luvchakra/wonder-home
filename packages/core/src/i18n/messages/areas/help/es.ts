@@ -423,6 +423,7 @@ export const helpEs: AreaCatalog<typeof helpEn> = {
   "help.guide.outcomes.body.4": "Repartir la carga, en Responsabilidades, muestra cuántas veces por semana le tocan a cada persona sus responsabilidades. Cuando alguien lleva mucho más que otra persona, puede sugerir que el suplente ya nombrado se encargue de una; nada cambia hasta que un Admin lo acepta.",
   "help.guide.outcomes.body.5": "En «Responsabilidades», «Agrupar por» ordena la lista por «Persona» o por «Resultado». Cada grupo es una tarjeta: toca su nombre para ver sus responsabilidades. El desplegable de la tarjeta muestra cuánto hace WonderHome por su cuenta en ese grupo, y un Admin puede elegir ahí para todas las responsabilidades del grupo a la vez.",
   "help.guide.outcomes.body.6": "En las facturas, los deberes, la mochila y el cuidado de las mascotas, la entrada del manual tiene «Avisar al suplente pasadas (horas)»: cuánto puede quedar sin respuesta el último recordatorio antes de avisar, una sola vez, al suplente indicado en «Responsabilidades». Déjalo vacío para usar el tiempo habitual de WonderHome.",
+  "help.guide.outcomes.body.7": "Cuando los deberes, la mochila o el cuidado de una mascota se han definido para un niño o una mascota en concreto, se avisa a la persona indicada para ese niño o mascota y después a su suplente. Si el responsable es el propio niño, el recordatorio va al adulto indicado como suplente, no al niño.",
 
   "help.guide.plan.title": "Tu plan",
   "help.guide.plan.summary": "Free, Pro y Max, y cambiar es gratis durante el acceso anticipado.",
