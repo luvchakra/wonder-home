@@ -15,6 +15,15 @@ describe("platformMailConfig", () => {
     expect(platformMailConfig(env)).toMatchObject({ port: 465, secure: true, from: "WonderHome <connect@wonderapps.biz>" });
   });
 
+  it("sends a plain sender name from the mailbox's own address, never with no address", () => {
+    const from = (saved: string) => platformMailConfig({ ...env, WONDERHOME_SMTP_FROM: saved })!.from;
+    expect(from("WonderHome")).toBe('"WonderHome" <connect@wonderapps.biz>');
+    expect(from('Wonder "Home", Inc')).toBe('"Wonder Home , Inc" <connect@wonderapps.biz>');
+    expect(from("Us <hello@wonderapps.biz>")).toBe("Us <hello@wonderapps.biz>");
+    expect(from("hello@wonderapps.biz")).toBe("hello@wonderapps.biz");
+    expect(from("  ")).toBe("WonderHome <connect@wonderapps.biz>");
+  });
+
   it("uses STARTTLS on another port, and refuses a port that is not one", () => {
     expect(platformMailConfig({ ...env, WONDERHOME_SMTP_PORT: "587" })).toMatchObject({ port: 587, secure: false });
     expect(platformMailConfig({ ...env, WONDERHOME_SMTP_PORT: "mail" })).toBeNull();

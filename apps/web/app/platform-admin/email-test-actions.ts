@@ -5,7 +5,7 @@ import { z } from "zod";
 import { recordAuditEvent } from "@wonderhome/core/api/audit";
 import { adminClientFor, adminGrant } from "@wonderhome/core/db/admin-context";
 import { authEmailHookSecret, testMail } from "@wonderhome/core/email/auth-email";
-import { platformMailConfig, singleRecipient, smtpMailer } from "@wonderhome/core/email/mailer";
+import { platformMailConfig, singleRecipient, smtpMailer, type SendFailure } from "@wonderhome/core/email/mailer";
 import { siteOrigin } from "@wonderhome/core/notifications/email";
 import { outboundAllowed } from "@wonderhome/core/platform/environment";
 import { forgetRuntimeEnv, freshRuntimeEnv } from "@wonderhome/core/platform/settings/runtime-env";
@@ -16,6 +16,13 @@ import { platformStaff } from "../_lib/platform-staff";
 export type EmailTestState = { ok: boolean | null; message: string | null };
 
 const formSchema = z.object({ email: z.string().trim().max(254), kind: z.enum(["mailbox", "sign-in"]) });
+
+const WHY_NOT: Record<SendFailure, string> = {
+  login: "the mail server refused the sign-in. Check Mailbox and Mailbox password.",
+  sender: "the mail server refused the sender. Check Sender name and Mailbox.",
+  rejected: "the mail server signed in, but refused this message or address.",
+  unreachable: "the mail server did not answer. Check Mail server and Mail server port.",
+};
 
 const no = (message: string): EmailTestState => ({ ok: false, message });
 
@@ -49,7 +56,7 @@ export async function testEmailAction(_previous: EmailTestState, formData: FormD
       const sent = await smtpMailer(config).send(testMail(to, siteOrigin()));
       state = sent.ok
         ? { ok: true, message: `Reminders and invitations: sent to ${to} from ${config.user}. Check spam too.` }
-        : no(sent.reason === "rejected" ? "Reminders and invitations: the mail server refused. Check the mailbox and its password." : "Reminders and invitations: the mail server did not answer. Check the server and port.");
+        : no(`Reminders and invitations: ${WHY_NOT[sent.reason]}`);
     }
   } else {
     const throughMailbox = authEmailHookSecret(env) !== null;

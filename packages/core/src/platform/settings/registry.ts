@@ -458,7 +458,7 @@ const entries = [
     input: { type: "text" },
     schema: text(200),
     defaultValue: null,
-    description: 'Who mail says it is from, like "WonderHome <connect@wonderapps.biz>". Empty: "WonderHome <mailbox>".',
+    description: 'The name people see on WonderHome mail, like "WonderHome". It is sent from the mailbox above. Empty: "WonderHome".',
     editableBy: "operator",
   },
   {
