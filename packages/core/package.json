@@ -15,6 +15,7 @@
     "./conversation/*": "./src/conversation/*.ts",
     "./context/*": "./src/context/*.ts",
     "./homebrain/*": "./src/homebrain/*.ts",
+    "./legal/*": "./src/legal/*.ts",
     "./knowledge/*": "./src/knowledge/*.ts",
     "./household/*": "./src/household/*.ts",
     "./home/*": "./src/home/*.ts",

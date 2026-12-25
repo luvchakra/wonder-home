@@ -141,7 +141,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | Story | Priority | Status | Notes |
 |---|---|---|---|
 | `01-001` Create household and owner | P0 | Done | Tenant model + creation path; auth/onboarding UI added (spec gap) |
-| `01-002` Invite adult members | P0 | Done | Token digests only; expiry, revocation, single use, supersession |
+| `01-002` Invite adult members | P0 | Done | Token digests only; expiry, revocation, single use, supersession. An invitation is kept through Create account and email confirmation (HOME-29) |
 | `01-003` Roles and permissions | P0 | Done | Permission catalogue; deny by default for child and helper |
 | `01-004` Child profiles | P0 | Done | No account needed; guardianship links; age bands derived on read |
 | `01-005` Personalized views | P0 | Done | Permission-filtered on the server, not hidden in the client |
