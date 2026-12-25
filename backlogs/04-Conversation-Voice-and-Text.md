@@ -43,6 +43,7 @@
 | 37 | P0 | 04-037 | HomeTalk answers someone in danger with who to call, and keeps nothing | Done | From the 2026-12-24 review of gaps: "I want to kill myself" was answered "Done: remember that …". Self-harm, an overdose or being hurt is now read by fixed rules before anything else, on every door and in all eight languages, and answered with confirmed helplines. A parent is asked to check on a child, who is told so, never when home may be the cause (owner, 2026-12-24). `docs/progress/2026-12-24-hometalk-danger.md`. |
 | 38 | P0 | 04-038 | HomeTalk answers a medical emergency with the ambulance first | Done | HOME-36. Chest pain, trouble breathing, fainting, a seizure, heavy bleeding, choking and the like, in all eight languages: 112 and an ambulance first, nothing kept, and a child's parent told that someone may need medical help. `docs/progress/2026-12-24-medical-emergencies-and-approvals.md`. |
 | 39 | P0 | 04-039 | A child with no guardian on record still reaches an Admin | Done | HOME-37. Approvals looked for a role called `admin`, which the database never holds, so no Admin was ever asked or allowed to answer. `docs/progress/2026-12-24-medical-emergencies-and-approvals.md`. |
+| 40 | P0 | 04-040 | A veiled cry for help is heard; "pay the bill" asks which; a question is never a list item | Done | Found by the AI tester (19-009). `docs/progress/2026-12-25-ai-tester.md`. |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 

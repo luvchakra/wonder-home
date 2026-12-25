@@ -129,6 +129,10 @@ describe("money still asks", () => {
     expect(intent.confidence).toBeGreaterThanOrEqual(0.75);
   });
 
+  it.each(["pay the bill", "pay my bill", "pay the bills", "pay bill"])("asks which one for '%s', never a bill called \"the\"", (said) => {
+    expect(read(said)).toMatchObject({ action: "make_payment", target: { kind: "unspecified" } });
+  });
+
   it("stays below the threshold for 'pay it', so the engine asks", () => {
     const intent = read("pay it");
     expect(intent.action).toBe("make_payment");

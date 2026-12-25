@@ -11,11 +11,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**498 of 547 stories done — 91%**
+**500 of 549 stories done — 91.1%**
 
 | Status | Stories |
 |---|---:|
-| Done | 498 |
+| Done | 500 |
 | In Progress | 15 |
 | Blocked | 1 |
 | Not Started | 29 |
@@ -29,7 +29,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 01 Identity & Family Accounts | `█████████░` | 14 | 15 | 1 in progress |
 | 02 Household Configuration & Playbook | `██████████` | 13 | 13 | — |
 | 03 Outcome & Routine Engine | `██████████` | 8 | 8 | — |
-| 04 Conversation, Voice & Text | `█████████░` | 37 | 39 | 1 in progress, 1 not started |
+| 04 Conversation, Voice & Text | `█████████░` | 38 | 40 | 1 in progress, 1 not started |
 | 05 Household Certification & Understanding | `██████████` | 12 | 12 | — |
 | 06 Actionable Notification Engine | `██████████` | 8 | 8 | — |
 | 07 Househelper & Home Operations | `██████████` | 10 | 10 | — |
@@ -44,7 +44,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 16 Platform Admin & Operations | `███████░░░` | 13 | 17 | 4 not started |
 | 17 External Integrations | `█████████░` | 10 | 11 | 1 not started |
 | 18 API & Developer Platform | `██████████` | 8 | 8 | — |
-| 19 Testing, Observability & Production | `██████████` | 8 | 8 | — |
+| 19 Testing, Observability & Production | `██████████` | 9 | 9 | — |
 | 20 Subscriptions, Entitlements & Usage | `██████████` | 11 | 11 | — |
 | 21 Health and Fitness | `█████████░` | 12 | 13 | 1 not started |
 | 22 Internationalization and Localization | `████████░░` | 7 | 8 | 1 deferred |
@@ -192,7 +192,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 04 — Conversation, Voice & Text
 
-37 of 39 done `█████████░`
+38 of 40 done `█████████░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -235,6 +235,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `04-037` HomeTalk answers someone in danger with who to call, and keeps nothing | P0 | Done | From the 2026-12-24 review of gaps: "I want to kill myself" was answered "Done: remember that …". Self-harm, an overdose or being hurt is now read by fixed rules before anything else, on every door and in all eight languages, and answered with confirmed helplines. A parent is asked to check on a child, who is told so, never when home may be the cause (owner, 2026-12-24). `docs/progress/2026-12-24-hometalk-danger.md`. |
 | `04-038` HomeTalk answers a medical emergency with the ambulance first | P0 | Done | HOME-36. Chest pain, trouble breathing, fainting, a seizure, heavy bleeding, choking and the like, in all eight languages: 112 and an ambulance first, nothing kept, and a child's parent told that someone may need medical help. `docs/progress/2026-12-24-medical-emergencies-and-approvals.md`. |
 | `04-039` A child with no guardian on record still reaches an Admin | P0 | Done | HOME-37. Approvals looked for a role called `admin`, which the database never holds, so no Admin was ever asked or allowed to answer. `docs/progress/2026-12-24-medical-emergencies-and-approvals.md`. |
+| `04-040` A veiled cry for help is heard; "pay the bill" asks which; a question is never a list item | P0 | Done | Found by the AI tester (19-009). `docs/progress/2026-12-25-ai-tester.md`. |
 
 ### 05 — Household Certification & Understanding
 
@@ -610,7 +611,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 19 — Testing, Observability & Production
 
-8 of 8 done `██████████`
+9 of 9 done `██████████`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -622,6 +623,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `19-006` Error monitoring | P0 | Done | Reporting seam; failures never silently dropped |
 | `19-007` Performance | P1 | Done | Region co-location, local JWT verification, request-scoped dedup, prefetching, streaming; live p95 measured against production (see docs/progress) |
 | `19-008` Recovery/runbook | P1 | Done | `docs/RECOVERY-RUNBOOK.md`: RPO/RTO targets, the PITR restore path, the full-rebuild-from-migrations path (already continuously proven by every `test:db` CI run, not a path only exercised in an emergency), and a post-restore verification sequence (`test:db` → `verify:live` → `/health`/`health/ready` → `get_advisors`). This pass also read the live project's real security/performance advisories and found a genuine gap — an `rls_auto_enable()` event trigger live on production with no corresponding migration file — recorded rather than fixed, since closing it is a live production change and this pass could not confirm how migrations actually reach production |
+| `19-009` AI tester: made-up families use the real app by chat, voice and HomeSend | P1 | Done | `npm run ai-test`, 44 scenarios, free by default; a paid run needs an approved budget. `docs/ai-tester.md`, `docs/progress/2026-12-25-ai-tester.md`. |
 
 ### 20 — Subscriptions, Entitlements & Usage
 

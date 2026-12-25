@@ -11,6 +11,7 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-25 | [The AI tester: made-up families that talk to WonderHome](2026-12-25-ai-tester.md) |
 | 2026-12-25 | [Reminders go to whoever each child's and pet's responsibility names](2026-12-25-own-responsibilities.md) |
 | 2026-12-25 | ["Needs you" questions about health are only for whoever is asked](2026-12-25-needs-you-health-private.md) |
 | 2026-12-25 | [HomeTalk speed leftovers: voice starts early, live words in other languages](2026-12-25-hometalk-speed-leftovers.md) |

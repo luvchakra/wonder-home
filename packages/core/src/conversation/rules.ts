@@ -754,12 +754,13 @@ const RULES: readonly Rule[] = [
 
   // --- Bills ----------------------------------------------------------------------
   {
-    pattern: /^pay (?:the |my |our )?(.+?) bill$/i,
-    read: (match) => ({ action: "make_payment", target: { kind: "bill", reference: slug(match[1]!) }, parameters: {}, confidence: 0.9 }),
+    // Which bill isn't said. Before the named form, which read "pay the bill" as a bill called "the".
+    pattern: /^pay (?:it|that|them|this|(?:(?:the|my|our|a|this|that) )?bills?)$/i,
+    read: () => ({ action: "make_payment", target: { kind: "unspecified" }, parameters: {}, confidence: 0.42 }),
   },
   {
-    pattern: /^pay (?:it|that|them|this|the bill|the bills)$/i,
-    read: () => ({ action: "make_payment", target: { kind: "unspecified" }, parameters: {}, confidence: 0.42 }),
+    pattern: /^pay (?:the |my |our )?(.+?) bill$/i,
+    read: (match) => ({ action: "make_payment", target: { kind: "bill", reference: slug(match[1]!) }, parameters: {}, confidence: 0.9 }),
   },
 
   // --- Orders ---------------------------------------------------------------------
