@@ -25,6 +25,7 @@ import {
   type Directory,
   type DirectoryMember,
 } from "./plan";
+import { backupWaitFor, backupWaits } from "./backup-wait";
 import { REMINDER_POLICIES } from "./policies";
 import { sweepNotices } from "./notices-sweep";
 import { HOUSEHOLD_NOTIFICATIONS_POLICY, QUIET_HOURS_POLICY, parseHouseholdNotificationSettings, presetForMember, quietFromPolicy } from "./household-settings";
@@ -239,7 +240,7 @@ async function reconcile(
   const horizon = (days: number) => new Date(now.getTime() + days * 86_400_000).toISOString();
   const since = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
 
-  const [bills, school, meals, groceries, pets, assets, serviceRequests, events, repeatingEvents, members, roles, responsibilities, guardians, reminderPrefs, channelPrefs, householdPolicies, open, closed, checking, nothingWaits, papers] =
+  const [bills, school, meals, groceries, pets, assets, serviceRequests, events, repeatingEvents, members, roles, responsibilities, guardians, playbook, reminderPrefs, channelPrefs, householdPolicies, open, closed, checking, nothingWaits, papers] =
     await Promise.all([
       admin
         .from("obligations")
@@ -310,6 +311,8 @@ async function reconcile(
       admin.from("household_roles").select("member_id, role").eq("household_id", householdId),
       admin.from("responsibilities").select("outcome_key, primary_member_id, backup_member_id").eq("household_id", householdId),
       admin.from("member_guardians").select("child_member_id, guardian_member_id").eq("household_id", householdId),
+      // How long the household gives each responsibility before its backup is told (02-011).
+      admin.from("playbook_items").select("outcome_key, escalation").eq("household_id", householdId).eq("active", true).neq("escalation", "{}").limit(200),
       admin.from("reminder_preferences").select("member_id, category, preset, enabled").eq("household_id", householdId),
       admin
         .from("notification_preferences")
@@ -532,13 +535,15 @@ async function reconcile(
     };
   };
 
+  const waits = backupWaits((playbook.data ?? []) as { outcome_key: string; escalation: unknown }[]);
   const desired = new Map<string, DesiredReminder>();
   const subjectOf = new Map<string, ReminderSubject>();
   for (const { subject, recipient } of assignments) {
     const key = `${recipient.memberId}|${subject.threadKey}`;
     const planned = planReminder(subject, recipient, settingsFor(recipient.memberId, subject.category), closedSeq.get(key) ?? 0, timeZone, now);
     if (planned) {
-      desired.set(key, planned);
+      const backupAfterMinutes = backupWaitFor(subject.outcomeKeys, waits);
+      desired.set(key, backupAfterMinutes === undefined ? planned : { ...planned, backupAfterMinutes });
       subjectOf.set(key, subject);
     }
   }

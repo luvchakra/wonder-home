@@ -167,10 +167,8 @@ const playbookSchema = z.object({
   householdId: z.uuid(),
   name: z.string().trim().min(1).max(120),
   outcomeDefinition: z.string().trim().min(1).max(500),
-  startHour: z.union([z.coerce.number().int().min(0).max(23), z.literal("")]).optional(),
-  endHour: z.union([z.coerce.number().int().min(0).max(23), z.literal("")]).optional(),
-  escalateAfterHours: z.union([z.coerce.number().int(), z.literal("")]).optional(),
-  dependsOnKey: z.string().optional(),
+  /** Empty clears it; a form without the box leaves what is saved. The literal comes first: coercion would read "" as 0. */
+  escalateAfterHours: z.union([z.literal(""), z.coerce.number().int()]).optional(),
   /** Set when editing: the planner's key stays put even if the name is reworded. */
   outcomeKey: z.string().regex(/^[a-z][a-z0-9_.]{1,60}$/).optional(),
 });
@@ -184,8 +182,7 @@ export async function savePlaybookAction(
     return { error: parsed.error.issues[0]?.message ?? "Please check the details above." };
   }
 
-  const { householdId, name, startHour, endHour, escalateAfterHours, dependsOnKey, outcomeKey, ...rest } = parsed.data;
-  const hasWindow = typeof startHour === "number" && typeof endHour === "number";
+  const { householdId, name, escalateAfterHours, outcomeKey, ...rest } = parsed.data;
 
   try {
     const supabase = await createClient();
@@ -200,10 +197,8 @@ export async function savePlaybookAction(
         // The household names it once; the planner's own reference is
         // derived from that name rather than asked for a second time.
         outcomeKey: outcomeKey ?? slugifyOutcomeKey(name),
-        operatingWindow: hasWindow ? { startHour, endHour } : null,
-        escalateAfterHours: typeof escalateAfterHours === "number" ? escalateAfterHours : null,
+        escalateAfterHours: escalateAfterHours === "" ? null : escalateAfterHours,
       },
-      dependsOnKey: dependsOnKey || null,
     });
 
     revalidatePath("/settings");

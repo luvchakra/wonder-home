@@ -186,8 +186,6 @@ export type ResolvedChange =
         outcomeKey: string;
         name: string;
         outcomeDefinition: string;
-        operatingWindow: { startHour: number; endHour: number } | null;
-        escalateAfterHours: number | null;
       };
     };
 
