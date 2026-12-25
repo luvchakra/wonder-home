@@ -24,6 +24,7 @@ export const feedbackFr: AreaCatalog<typeof feedbackEn> = {
   "feedback.error.failed": "L'envoi n'a pas abouti. Votre texte est toujours là, réessayez.",
   "feedback.error.unavailable": "Les avis ne sont pas encore activés. Réessayez plus tard.",
   "feedback.error.locked": "L'équipe s'en occupe déjà, il n'est donc plus modifiable.",
+  "feedback.error.closed": "Nous ne recevons pas d'avis pour le moment. Ce que vous avez déjà envoyé reste ci-dessous, avec toute réponse.",
   "feedback.yours.title": "Ce que vous avez envoyé",
   "feedback.yours.private": "Seuls vous et l'équipe WonderHome pouvez le voir.",
   "feedback.yours.empty.title": "Rien envoyé pour l'instant",

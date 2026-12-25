@@ -24,6 +24,7 @@ export const feedbackZh: AreaCatalog<typeof feedbackEn> = {
   "feedback.error.failed": "没有发送成功。您写的内容还在，请再试一次。",
   "feedback.error.unavailable": "反馈功能尚未开启，请稍后再试。",
   "feedback.error.locked": "团队已经开始处理，因此无法再修改。",
+  "feedback.error.closed": "我们目前不接收反馈。您之前发送的内容和回复仍保留在下方。",
   "feedback.yours.title": "您发送过的反馈",
   "feedback.yours.private": "只有您和 WonderHome 团队能看到。",
   "feedback.yours.empty.title": "还没有发送过",

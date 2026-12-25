@@ -24,6 +24,7 @@ export const feedbackAr: AreaCatalog<typeof feedbackEn> = {
   "feedback.error.failed": "لم يتم الإرسال. كلماتك ما زالت هنا، يُرجى المحاولة مرة أخرى.",
   "feedback.error.unavailable": "الملاحظات غير مفعّلة بعد. يُرجى المحاولة لاحقًا.",
   "feedback.error.locked": "بدأ الفريق العمل عليها، لذلك لا يمكن تغييرها.",
+  "feedback.error.closed": "لا نستقبل الملاحظات حاليًا. ما أرسلته من قبل يبقى أدناه مع أي رد.",
   "feedback.yours.title": "ما أرسلته",
   "feedback.yours.private": "لا يراها سواك وفريق WonderHome.",
   "feedback.yours.empty.title": "لم ترسل شيئًا بعد",

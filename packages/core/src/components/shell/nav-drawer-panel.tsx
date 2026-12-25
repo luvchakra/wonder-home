@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { MessageSquareHeart, X } from "lucide-react";
 import Link from "next/link";
 import { Dialog } from "radix-ui";
 
@@ -26,12 +26,15 @@ export default function NavDrawer({
   secondary,
   pathname,
   groupLabels,
+  feedbackLabel,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   secondary: readonly SecondaryNavItem[];
   pathname?: string;
   groupLabels?: ShellLabels["groups"];
+  /** Send feedback in the viewer's words; absent while platform staff have it off. */
+  feedbackLabel?: string;
 }) {
   const close = () => onOpenChange(false);
   // Settings is the Manage group's item, last in the list (the owner's
@@ -113,6 +116,13 @@ export default function NavDrawer({
               <HomeIllustration className="absolute inset-x-4 bottom-0 mx-auto w-[min(100%,17rem)] opacity-90" />
             </div>
           </div>
+
+          {/* Always in sight under the list, however far it is scrolled (owner, 2026-12-25: make feedback prominent). */}
+          {feedbackLabel ? (
+            <div className="shrink-0 border-t border-[var(--wh-border)] p-2">
+              <SidebarLink href="/feedback" icon={MessageSquareHeart} label={feedbackLabel} tone="people" active={pathname === "/feedback"} onClick={close} size="lg" />
+            </div>
+          ) : null}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

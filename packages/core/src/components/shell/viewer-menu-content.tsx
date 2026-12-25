@@ -107,12 +107,15 @@ export default function ViewerMenuContent({
             </DropdownMenu.Item>
           ))}
 
-          <DropdownMenu.Item asChild>
-            <Link href="/feedback" className={ITEM_CLASS}>
-              <MessageSquareHeart aria-hidden className="size-4 text-[var(--wh-foreground-subtle)]" />
-              {viewer.labels?.feedback ?? "Send feedback"}
-            </Link>
-          </DropdownMenu.Item>
+          {/* On a computer the sidebar shows Send feedback right above this menu (rule 14). */}
+          {variant === "avatar" && viewer.labels?.feedback ? (
+            <DropdownMenu.Item asChild>
+              <Link href="/feedback" className={ITEM_CLASS}>
+                <MessageSquareHeart aria-hidden className="size-4 text-[var(--wh-foreground-subtle)]" />
+                {viewer.labels.feedback}
+              </Link>
+            </DropdownMenu.Item>
+          ) : null}
 
           {viewer.platformAdmin ? (
             <Suspense fallback={null}>

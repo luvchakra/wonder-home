@@ -11,6 +11,7 @@ import {
   ListChecks,
   MapPin,
   MessageCircle,
+  MessageSquareHeart,
   Mic,
   Send,
   ShoppingBasket,
@@ -171,6 +172,9 @@ export function PrimaryNav({ active, variant, secondary = [], pathname, labels, 
 
         {settings || viewer ? (
           <div className="shrink-0 space-y-1 border-t border-[var(--wh-border)] px-3 pt-2 pb-3">
+            {labels?.feedback ? (
+              <SidebarModuleLink href="/feedback" icon={MessageSquareHeart} label={labels.feedback} tone="people" active={pathname === "/feedback"} />
+            ) : null}
             {settings ? (
               <SidebarModuleLink
                 href={settings.href}

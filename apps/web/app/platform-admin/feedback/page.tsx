@@ -6,14 +6,17 @@ import { FEEDBACK_STATUSES, feedbackAreaKey, type FeedbackKind, type FeedbackSta
 import { FEEDBACK_VIEWS, listFeedbackForStaff, type FeedbackView } from "@wonderhome/core/feedback/repository";
 import { en } from "@wonderhome/core/i18n/messages/en";
 import { translator } from "@wonderhome/core/i18n/translate";
+import { feedbackOpen } from "@wonderhome/core/platform/settings";
+import { platformCan } from "@wonderhome/core/platform/admin";
 import { Card } from "@wonderhome/core/ui/card";
 import { IconTile, type IconTone } from "@wonderhome/core/ui/icon-tile";
 import { SegmentedControl } from "@wonderhome/core/ui/segmented-control";
 
 import { platformStaff } from "../../_lib/platform-staff";
 import { Pager, pageNumber, when } from "../_ui/directory";
-import { PageBody, PageTitle } from "../_ui/page-title";
+import { PageBody, PageTitle, Panel } from "../_ui/page-title";
 import { AnswerForm } from "./answer-form";
+import { FeedbackSwitch } from "./feedback-switch";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Feedback · Platform admin", robots: { index: false, follow: false } };
@@ -26,7 +29,7 @@ const KIND: Record<FeedbackKind, { label: string; icon: ComponentType<{ classNam
 };
 const STATUS: Record<FeedbackStatus, string> = { new: "Not looked at yet", reviewing: "Being looked at", planned: "Planned", done: "Done", declined: "Not planned" };
 const EMPTY: Record<FeedbackView, string> = {
-  new: "Nothing new to read. What people send from More → Send feedback arrives here.",
+  new: "Nothing new to read. What people send with Send feedback arrives here.",
   open: "Nothing is in hand. Mark something as Being looked at or Planned and it moves here.",
   closed: "Nothing is finished yet. Done and Not planned end up here.",
 };
@@ -38,13 +41,20 @@ export default async function PlatformFeedbackPage({ searchParams }: { searchPar
   const sp = await searchParams;
   const view: FeedbackView = sp.view && Object.hasOwn(FEEDBACK_VIEWS, sp.view) ? (sp.view as FeedbackView) : "new";
   const page = pageNumber(sp.page);
-  const found = await listFeedbackForStaff(adminClientFor(adminGrant.platformAdmin(staff, "read feedback about WonderHome")), staff, { view, page });
+  const admin = adminClientFor(adminGrant.platformAdmin(staff, "read feedback about WonderHome"));
+  const [found, open] = await Promise.all([listFeedbackForStaff(admin, staff, { view, page }), feedbackOpen(admin)]);
   const t = translator("en", en);
   const statuses = FEEDBACK_STATUSES.map((value) => ({ value, label: STATUS[value] }));
 
   return (
     <PageBody>
       <PageTitle title="Feedback" subtitle="Ideas, problems and comments people sent about WonderHome. They see where theirs stands and your reply on their own Send feedback page." />
+      <Panel
+        title="Let people send feedback"
+        description="Off hides Send feedback everywhere in the app and refuses anything new. What has arrived stays here to read and answer."
+      >
+        <FeedbackSwitch open={open} canChange={platformCan(staff, "settings.manage")} />
+      </Panel>
       <SegmentedControl
         label="Which feedback"
         active={view}

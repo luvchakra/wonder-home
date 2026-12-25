@@ -31,6 +31,7 @@ import { loadChildTriviaWithPool, queueRefills, topicCardsFor } from "@wonderhom
 import { adminClientFor, adminGrant } from "@wonderhome/core/db/admin-context";
 import { after } from "next/server";
 
+import { FeedbackCard } from "../_components/feedback-card";
 import { CompanionCard } from "../_components/companion-card";
 import { KidDoneButton } from "../_components/kid-done-button";
 import { TriviaCard, TriviaTopics } from "../_components/trivia-card";
@@ -399,6 +400,8 @@ export async function ChildHome({ session, tab = "today" }: { session: Session; 
             <p className="text-xs text-[var(--wh-foreground-muted)]">{t("homeScreen.child.stuckLede")}</p>
           </div>
         </Card>
+
+        {session.feedbackOn ? <FeedbackCard title={t("feedback.nav")} body={t("feedback.hint")} /> : null}
 
         <QuoteCard>{t("homeScreen.child.quote")}</QuoteCard>
         <ScrollToSection key={active} />

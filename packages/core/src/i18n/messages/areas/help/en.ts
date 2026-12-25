@@ -398,7 +398,7 @@ export const helpEn = {
   // Members, roles and what each person sees
   "help.guide.feedback.title": "Sending feedback",
   "help.guide.feedback.summary": "Tell the WonderHome team what works, what doesn't and what you wish it did.",
-  "help.guide.feedback.body.1": "Open More → Send feedback, or Send feedback in your account menu. Pick whether it is about a feature, an idea, a problem or a comment, pick the part of WonderHome it is about, and write it in your own words. Everyone in the household can send it, up to 20 a day.",
+  "help.guide.feedback.body.1": "Open Send feedback: on a phone it is on Home and at the foot of the More menu, on a computer in the side menu. Pick whether it is about a feature, an idea, a problem or a comment, pick the part of WonderHome it is about, and write it in your own words. Everyone in the household can send it, up to 20 a day.",
   "help.guide.feedback.body.2": "It goes to the WonderHome team with your name. Nobody else in your household can see it, not even an Admin. Leave out passwords, card numbers and health details.",
   "help.guide.feedback.body.3": "What you've sent, on the same page, shows where each one stands — Sent, Being looked at, Planned, Done or Not planned — and any reply. You can edit one while it still says Sent, and remove any of them for good whenever you like. Feedback is deleted for good a year after you send it, unless WonderHome's team sets another time.",
 

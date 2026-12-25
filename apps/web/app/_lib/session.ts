@@ -15,6 +15,7 @@ import { PRIMARY_NAVIGATION } from "@wonderhome/core/navigation/primary-navigati
 import { chatReady } from "@wonderhome/core/chat/repository";
 import { countNeedsYou } from "@wonderhome/core/hometalk/needs-you-repository";
 import { secondaryNavigationFor, SECONDARY_GROUP_ORDER, type SecondaryNavItem } from "@wonderhome/core/navigation/secondary-navigation";
+import { feedbackOpen } from "@wonderhome/core/platform/settings";
 import { installBannerLabels } from "@wonderhome/core/pwa/install-labels";
 import { childStarCount } from "@wonderhome/core/school/goal-repository";
 import type { ShellLabels, ShellViewer } from "@wonderhome/core/shell/mobile-header";
@@ -38,6 +39,8 @@ export type Session = {
   secondary: SecondaryNavItem[];
   /** Whether household chat is live on this database yet (story 12-015). */
   chatOn: boolean;
+  /** Whether Send feedback is on: platform staff can turn it off everywhere (Platform admin → Feedback). */
+  feedbackOn: boolean;
   /** How this person reads WonderHome: their language, the household's region, their formats (story 22-002). */
   locale: { preferences: LocalePreferences; t: Translate; format: Formatter };
 };
@@ -102,7 +105,7 @@ export async function buildSession(
   const staff = isPlatformStaff().catch(() => false);
   const preferences = preferencesOf(membership.locale, membership.household.timezone);
   const isChild = membership.memberType === "child";
-  const [, t, stars, chatOn, signedIn] = await Promise.all([
+  const [, t, stars, chatOn, signedIn, feedbackOn] = await Promise.all([
     markFirstSeen(supabase, membership),
     translatorFor(preferences.language),
     // A child's stars, counted from what they did (story 08-017); only ever read for a child.
@@ -111,6 +114,8 @@ export async function buildSession(
     chatReady(supabase).catch(() => false),
     // The sign-in email, for the avatar menu's header; cached per request, so no extra call.
     getVerifiedUser().catch(() => null),
+    // Kept per server for 30 seconds, so rarely a read of its own.
+    feedbackOpen(supabase),
   ]);
 
   const view = buildPersonalView(membership, ageBandFor(parseDateOfBirth(membership.dateOfBirth)));
@@ -128,7 +133,7 @@ export async function buildSession(
     settings: t("nav.settings"),
     household: t("settings.section.household"),
     logout: t("nav.logout"),
-    feedback: t("feedback.nav"),
+    ...(feedbackOn ? { feedback: t("feedback.nav") } : {}),
     about: t("nav.about"),
     talking: t("nav.talking"),
     install: installBannerLabels(t, preferences.language),
@@ -152,6 +157,7 @@ export async function buildSession(
       ...(isChild ? { audience: "child" as const, stars: { count: stars, label: t("kids.stars.header", { count: stars }) } } : {}),
     },
     chatOn,
+    feedbackOn,
     secondary: secondaryNavigationFor({ permissions: view.permissions, tone: view.tone })
       .filter((item) => item.key !== "chat" || chatOn)
       .map((item) => ({

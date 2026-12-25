@@ -71,7 +71,7 @@ export function NavDrawerProvider({
     <NavDrawerContext.Provider value={{ open, setOpen }}>
       {children}
       {viewer && NavDrawer ? (
-        <NavDrawer open={open} onOpenChange={setOpen} secondary={secondary} pathname={pathname} groupLabels={viewer.labels?.groups} />
+        <NavDrawer open={open} onOpenChange={setOpen} secondary={secondary} pathname={pathname} groupLabels={viewer.labels?.groups} feedbackLabel={viewer.labels?.feedback} />
       ) : null}
     </NavDrawerContext.Provider>
   );
