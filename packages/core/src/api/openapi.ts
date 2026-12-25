@@ -2064,6 +2064,20 @@ export function buildOpenApiDocument(): Json {
           },
         },
       },
+      "/auth/email-hook": {
+        post: {
+          summary: "Sign-up and password-reset emails, handed over by Supabase Auth",
+          description:
+            "Supabase Auth's Send Email hook, not a household session: authorised by a Standard Webhooks signature (webhook-id, webhook-timestamp, webhook-signature) over the raw body. Sends the email through the mailbox saved in Platform admin. 401 for a bad signature and for a deployment with no hook secret alike.",
+          security: [],
+          responses: {
+            "200": { description: "Sent, or handed to a slow mail server that is still being waited for" },
+            "401": { $ref: "#/components/responses/Unauthenticated" },
+            "422": { description: "A verified call for a kind of email WonderHome doesn't send" },
+            "500": { description: "No mailbox is set, or the mail server refused" },
+          },
+        },
+      },
       "/homesend/email/webhook": {
         post: {
           summary: "Inbound email intake (HomeSend Phase 2)",

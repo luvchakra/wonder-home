@@ -55,9 +55,11 @@ export async function GET(request: Request) {
   return NextResponse.redirect(new URL(next, url.origin));
 }
 
-/** The two kinds of link WonderHome emails: confirming an address, and a new password. */
-function emailLinkType(value: string | null): "email" | "recovery" | null {
-  return value === "email" || value === "recovery" ? value : null;
+/** The kinds of link WonderHome emails (`email/auth-email.ts`). */
+const LINK_TYPES = ["email", "recovery", "invite", "email_change"] as const;
+
+function emailLinkType(value: string | null): (typeof LINK_TYPES)[number] | null {
+  return LINK_TYPES.find((type) => type === value) ?? null;
 }
 
 /** Only a path on this site, never another origin (`sameSitePath`). */

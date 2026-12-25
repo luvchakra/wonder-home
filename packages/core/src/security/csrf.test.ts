@@ -49,6 +49,7 @@ describe("CSRF origin check (SEC-09)", () => {
       "/api/v1/billing/webhook",
       "/api/v1/billing/webhook/razorpay",
       "/api/v1/homesend/email/webhook",
+      "/api/v1/auth/email-hook",
       "/api/v1/platform/retention",
       "/api/v1/platform/webhook-delivery",
       "/api/v1/notifications/dispatch",
