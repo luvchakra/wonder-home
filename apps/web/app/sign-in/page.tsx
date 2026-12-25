@@ -5,9 +5,12 @@ import { Alert } from "@wonderhome/core/ui/alert";
 import { Field } from "@wonderhome/core/ui/field";
 import { PasswordField } from "@wonderhome/core/ui/password-field";
 
+import { keepNext } from "@wonderhome/core/security/same-site-path";
+
 import { signIn, signInWithGoogle } from "../(auth)/actions";
 import { AuthForm } from "../_components/auth-form";
 import { AuthLayout } from "../_components/auth-layout";
+import { TermsLine } from "../_components/terms-line";
 import { AuthDivider, GoogleButton } from "../_components/google-button";
 import { visitorLocale } from "../_lib/entry-locale";
 
@@ -28,7 +31,7 @@ export default async function SignInPage({
       locale={locale}
       title={t("entry.signIn.title")}
       lede={t("entry.signIn.lede")}
-      footer={{ prompt: t("entry.signIn.footerPrompt"), href: "/sign-up", label: t("entry.signIn.footerLink") }}
+      footer={{ prompt: t("entry.signIn.footerPrompt"), href: keepNext("/sign-up", next), label: t("entry.signIn.footerLink") }}
       accent={t("entry.signIn.accent")}
     >
       <div className="space-y-4">
@@ -39,6 +42,7 @@ export default async function SignInPage({
         {google ? (
           <>
             <GoogleButton action={signInWithGoogle} label={t("entry.signIn.google")} pendingLabel={t("entry.google.pending")} next={next} />
+            <TermsLine t={t} />
             <AuthDivider label={t("entry.google.or")} />
           </>
         ) : null}

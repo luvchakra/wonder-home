@@ -23,3 +23,9 @@ export function sameSitePath(value: unknown, maxLength = 2000): string | null {
     return null;
   }
 }
+
+/** A link to another sign-in screen that keeps where the person was going, an invitation above all. */
+export function keepNext(path: string, next: unknown): string {
+  const safe = sameSitePath(next);
+  return safe && safe !== "/" ? `${path}?next=${encodeURIComponent(safe)}` : path;
+}

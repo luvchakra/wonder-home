@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 
 import { createClient } from "@wonderhome/core/db/server";
+import { adminClientFor, adminGrant } from "@wonderhome/core/db/admin-context";
 import { claimMembers } from "@wonderhome/core/identity/member-phone";
 import { applyPlatformAdminsVariable } from "@wonderhome/core/platform/admins-variable";
+import { justCreated, recordTermsAcceptance } from "@wonderhome/core/legal/terms";
 import { log } from "@wonderhome/core/observability/logger";
 import { sameSitePath } from "@wonderhome/core/security/same-site-path";
 
@@ -44,9 +46,15 @@ export async function GET(request: Request) {
 
   if (error) {
     log.warn("auth callback could not verify the link", { reason: error.code ?? "unknown" });
-    return NextResponse.redirect(new URL("/sign-in?error=link", url.origin));
+    // A confirmation link opened twice: the account works, so signing in still reaches the invitation.
+    const invitation = next.startsWith("/invite/") ? `&next=${encodeURIComponent(next)}` : "";
+    return NextResponse.redirect(new URL(`/sign-in?error=link${invitation}`, url.origin));
   }
 
+  // A first Google sign-in makes the account; an email one was recorded when they signed up.
+  if (data.user && justCreated(data.user) && data.user.app_metadata?.provider === "google") {
+    await recordTermsAcceptance(adminClientFor(adminGrant.signedRequest("supabase-auth", "record that a new account agreed to the terms")), data.user.id, "google");
+  }
   // Google, a confirmed email, any provider: a family member the household
   // recorded with this verified email becomes that member here.
   await claimMembers(supabase);

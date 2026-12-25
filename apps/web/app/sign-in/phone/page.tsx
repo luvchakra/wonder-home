@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 import { phoneAuthEnabled } from "@wonderhome/core/config/auth-providers";
 
 import { AuthLayout } from "../../_components/auth-layout";
+import { TermsLine } from "../../_components/terms-line";
 import { visitorLocale } from "../../_lib/entry-locale";
 import { PhoneSignInForm } from "./phone-sign-in-form";
-import { sameSitePath } from "@wonderhome/core/security/same-site-path";
+import { keepNext, sameSitePath } from "@wonderhome/core/security/same-site-path";
 
 export const metadata = { title: "Sign in with your phone" };
 
@@ -26,7 +27,7 @@ export default async function PhoneSignInPage({ searchParams }: { searchParams: 
       locale={locale}
       title={t("entry.phone.title")}
       lede={t("entry.phone.lede")}
-      footer={{ prompt: t("entry.signIn.footerPrompt"), href: "/sign-up", label: t("entry.signIn.footerLink") }}
+      footer={{ prompt: t("entry.signIn.footerPrompt"), href: keepNext("/sign-up", next), label: t("entry.signIn.footerLink") }}
       accent={t("entry.signIn.accent")}
     >
       <div className="space-y-4">
@@ -44,6 +45,7 @@ export default async function PhoneSignInPage({ searchParams }: { searchParams: 
             resend: t("entry.phone.resend"),
           }}
         />
+        <TermsLine t={t} />
         <Link
           href={`/sign-in${next ? `?next=${encodeURIComponent(safeNext)}` : ""}`}
           className="block text-center text-sm font-medium text-[var(--wh-primary)] underline-offset-2 hover:underline"

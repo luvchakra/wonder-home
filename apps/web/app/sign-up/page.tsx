@@ -1,14 +1,16 @@
-import Link from "next/link";
-
 import { googleAuthEnabled } from "@wonderhome/core/config/auth-providers";
 import { Field } from "@wonderhome/core/ui/field";
 import { PasswordField } from "@wonderhome/core/ui/password-field";
 
+import { keepNext, sameSitePath } from "@wonderhome/core/security/same-site-path";
+
 import { signInWithGoogle, signUp } from "../(auth)/actions";
 import { AuthForm } from "../_components/auth-form";
+import { afterSignUp } from "../_lib/after-sign-up";
 import { AuthLayout } from "../_components/auth-layout";
+import { TermsLine } from "../_components/terms-line";
 import { AuthDivider, GoogleButton } from "../_components/google-button";
-import { aroundLink, visitorLocale } from "../_lib/entry-locale";
+import { visitorLocale } from "../_lib/entry-locale";
 
 export const metadata = { title: "Create your account" };
 
@@ -18,31 +20,36 @@ export const metadata = { title: "Create your account" };
  * Google appears only where the deployment has it configured — the rule that
  * a "Continue with Google" button going nowhere is worse than none is now
  * enforced at runtime rather than by leaving the feature unbuilt.
+ *
+ * Somebody who came from an invitation goes back to it with their new account
+ * (`next`); everyone else goes on to set up a household, step 2 of 3.
  */
-export default async function SignUpPage() {
-  const locale = await visitorLocale();
+export default async function SignUpPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const [{ next }, locale] = await Promise.all([searchParams, visitorLocale()]);
+  const invited = sameSitePath(next)?.startsWith("/invite/") ?? false;
+  const after = afterSignUp(next);
   const { t } = locale;
   const google = googleAuthEnabled();
-  const [termsBefore, termsAfter] = aroundLink(t, "entry.signUp.terms");
 
   return (
     <AuthLayout
       locale={locale}
       title={t("entry.signUp.title")}
       lede={t("entry.signUp.lede")}
-      footer={{ prompt: t("entry.signUp.footerPrompt"), href: "/sign-in", label: t("entry.link.signIn") }}
-      step={{ current: 1, total: 3 }}
+      footer={{ prompt: t("entry.signUp.footerPrompt"), href: keepNext("/sign-in", next), label: t("entry.link.signIn") }}
+      step={invited ? undefined : { current: 1, total: 3 }}
       accent={t("entry.signUp.accent")}
     >
       <div className="space-y-4">
         {google ? (
           <>
-            <GoogleButton action={signInWithGoogle} label={t("entry.signUp.google")} pendingLabel={t("entry.google.pending")} next="/welcome" />
+            <GoogleButton action={signInWithGoogle} label={t("entry.signUp.google")} pendingLabel={t("entry.google.pending")} next={after} />
             <AuthDivider label={t("entry.google.or")} />
           </>
         ) : null}
 
         <AuthForm action={signUp} submitLabel={t("entry.signUp.submit")} pendingLabel={t("entry.signUp.pending")}>
+          <input type="hidden" name="next" value={after} />
           <Field
             label={t("entry.signUp.fullName")}
             name="displayName"
@@ -69,13 +76,7 @@ export default async function SignUpPage() {
             showLabel={t("entry.field.showPassword")}
             hideLabel={t("entry.field.hidePassword")}
           />
-          <p className="text-xs text-[var(--wh-foreground-subtle)]">
-            {termsBefore}
-            <Link href="/legal" className="font-medium text-[var(--wh-primary)] underline-offset-2 hover:underline">
-              {t("entry.signUp.termsLink")}
-            </Link>
-            {termsAfter}
-          </p>
+          <TermsLine t={t} />
         </AuthForm>
       </div>
     </AuthLayout>
