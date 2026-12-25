@@ -9,8 +9,8 @@ import { startHealthServer } from "./server";
  * The portal fetch worker (story 08-033). Runs on Fly, not Vercel. It polls the
  * Supabase job queue; for each job it signs into the connection's portal with the
  * real browser, reads the pages the household asked for, and files what it finds
- * through HomeSend (extraction + filing are the next slice). It holds only the
- * service-role key (a Fly secret) and decrypts each sign-in at job time.
+ * through HomeSend (extraction + filing are the next slice). It holds the
+ * service-role key and CONNECTION_SECRETS_KEY (Fly secrets) and decrypts each sign-in at job time.
  */
 
 const POLL_MS = Number(process.env.PORTAL_POLL_MS ?? 5_000);

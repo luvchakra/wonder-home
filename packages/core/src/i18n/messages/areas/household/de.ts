@@ -319,7 +319,7 @@ export const householdDe: AreaCatalog<typeof householdEn> = {
   "manage.setup.policies.title": "Die Regeln deines Haushalts",
   "manage.setup.policies.purpose": "Ausgabengrenzen, Datenschutz, Ruhezeiten. Regeln werden versioniert und jedes Mal auf dem Server geprüft, sodass weder ein Bildschirm noch der Assistent sie umgehen kann. Bis du sie festlegst, fragt WonderHome vor allem, was Folgen hat.",
   "manage.setup.connections.title": "Verbundene Konten",
-  "manage.setup.connections.purpose": "Kalender, Schulportale, E-Mail und Einkauf.",
+  "manage.setup.connections.purpose": "Kalender, Schule, E-Mail und Einkauf.",
   "manage.setup.connections.none": "Noch ist kein Anbieter live. Ein Anbieter gilt erst als live, wenn Zugangsdaten, Einwilligungsablauf und Integrationstests vorhanden sind – statt eines Knopfs, der ins Leere führt, sagt WonderHome das offen und arbeitet mit dem, was du ihm erzählst.",
   "manage.setup.connections.see": "Ansehen, was verbunden ist",
   "manage.setup.teach.title": "Oder sag es einfach",

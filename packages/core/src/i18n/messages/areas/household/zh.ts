@@ -319,7 +319,7 @@ export const householdZh: AreaCatalog<typeof householdEn> = {
   "manage.setup.policies.title": "你家的规则",
   "manage.setup.policies.purpose": "开支上限、隐私、免打扰时段。规则有版本记录，每次都在服务器上检查，所以任何页面或助手都绕不过去。在你设置之前，WonderHome 做任何重要的事都会先问你。",
   "manage.setup.connections.title": "已连接的账户",
-  "manage.setup.connections.purpose": "日历、学校平台、邮件和购物。",
+  "manage.setup.connections.purpose": "日历、学校、邮件和购物。",
   "manage.setup.connections.none": "目前还没有正式上线的服务商。只有在凭据、授权流程和集成测试都齐备后，服务商才算正式上线——所以 WonderHome 不会给你一个点了没用的按钮，而是直接说明，并根据你告诉它的信息工作。",
   "manage.setup.connections.see": "查看已连接的内容",
   "manage.setup.teach.title": "或者直接说",

@@ -9,6 +9,7 @@ import { createAdminClient } from "@wonderhome/core/db/admin";
 import { requireMembership } from "@wonderhome/core/identity/households";
 import { createConnection, deleteConnection, getConnection, readConnectionSecrets, updateConnection } from "@wonderhome/core/connections/repository";
 import { getConnectorType } from "@wonderhome/core/connectors/registry";
+import { connectorOffered, schoolPortalOffered } from "@wonderhome/core/connectors/offered";
 import { REST_METHODS, testRestRequest, type RestMethod, type RestTestResult } from "@wonderhome/core/connectors/rest-tester";
 import { addConnectionScrapeUrl, removePortalScrapeUrl, setPortalScrapeUrlEnabled, type PortalScrapeKind } from "@wonderhome/core/portals/scrape-url-repository";
 import { latestConnectionFetchJob, type PortalFetchJobStatus } from "@wonderhome/core/portals/job-repository";
@@ -58,7 +59,7 @@ export async function createConnectionAction(_previous: ActionState, formData: F
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check the details above." };
 
   const type = getConnectorType(parsed.data.connectorType);
-  if (!type) return { error: "That connection type isn't available." };
+  if (!type || !connectorOffered(type)) return { error: "That connection type isn't available." };
   if (type.creation.mode !== "params") return { error: "This connection type is set up a different way." };
 
   const { params, missing } = collectParams(parsed.data.connectorType, formData);
@@ -125,6 +126,7 @@ const connFetchSchema = z.object({ householdId: z.uuid(), connectionId: z.uuid()
 export async function testConnectionAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = connFetchSchema.safeParse({ householdId: field(formData, "householdId"), connectionId: field(formData, "connectionId") });
   if (!parsed.success) return { error: "Please try again." };
+  if (!schoolPortalOffered()) return { error: "Reading from a website isn't available just now." };
   try {
     const supabase = await createClient();
     await requireMembership(supabase, parsed.data.householdId);

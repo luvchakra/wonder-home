@@ -319,7 +319,7 @@ export const householdFr: AreaCatalog<typeof householdEn> = {
   "manage.setup.policies.title": "Les règles de votre foyer",
   "manage.setup.policies.purpose": "Plafonds de dépenses, confidentialité, heures calmes. Les règles sont versionnées et vérifiées sur le serveur à chaque fois : ni un écran ni l’assistant ne peuvent les contourner. Tant que vous ne les avez pas définies, WonderHome demande avant toute chose importante.",
   "manage.setup.connections.title": "Comptes connectés",
-  "manage.setup.connections.purpose": "Agendas, portails scolaires, e-mails et courses.",
+  "manage.setup.connections.purpose": "Agendas, école, e-mails et courses.",
   "manage.setup.connections.none": "Aucun fournisseur n’est encore actif. Un fournisseur n’est considéré comme actif qu’une fois ses identifiants, son processus de consentement et ses tests d’intégration en place — plutôt que d’afficher un bouton qui ne mène nulle part, WonderHome le dit et travaille à partir de ce que vous lui indiquez.",
   "manage.setup.connections.see": "Voir ce qui est connecté",
   "manage.setup.teach.title": "Ou dites-le simplement",

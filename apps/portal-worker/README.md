@@ -8,8 +8,13 @@ piece that drives a real browser.
 Polls the `portal_fetch_jobs` queue; for each job it signs into the connection's
 portal with Chromium (reusing a saved session, auto re-logging in on expiry),
 reads the pages the household listed, and files what it finds through HomeSend.
-It holds only the Supabase **service-role key** (a Fly secret) and decrypts each
-sign-in at job time.
+It holds the Supabase **service-role key** and **`CONNECTION_SECRETS_KEY`** (Fly
+secrets; the second is the same value Vercel has) and decrypts each sign-in at
+job time. Without that key it can neither read an encrypted sign-in nor keep a
+session.
+
+**Off since HOME-18 (2026-12-25):** households aren't offered the school portal
+while Platform admin → Integrations → "Connect a school's website" is off.
 
 > Extraction (HomeBrain) and filing (HomeSend) are the next slice — today the
 > worker proves live login, session reuse/self-heal and page rendering, and
@@ -36,7 +41,8 @@ The repo-root `Dockerfile` and `fly.toml` build and run **this** app. Secrets:
 fly secrets set -a wonder-home \
   NEXT_PUBLIC_SUPABASE_URL="https://<project>.supabase.co" \
   SUPABASE_SERVICE_ROLE_KEY="<service-role key>" \
-  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="<publishable key>"
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="<publishable key>" \
+  CONNECTION_SECRETS_KEY="<the same key as Vercel>"
 fly deploy
 ```
 Region `sin` (nearest available to Supabase ap-south-1), 2 GB, always-on

@@ -695,6 +695,18 @@ const entries = [
   },
   // School
   {
+    key: "WONDERHOME_SCHOOL_PORTAL",
+    label: "Connect a school's website",
+    group: "school",
+    kind: "config",
+    input: { type: "choice", options: onOff },
+    schema: choice("on", "off"),
+    defaultValue: "off",
+    description: "Shows signing in to a school's website on Connections. Off hides it everywhere and keeps what is saved. It has only ever read practice sites, never a real school.",
+    editableBy: "operator",
+    emptyWhen: "off",
+  },
+  {
     key: "WONDERHOME_SCHOOL_DEMO",
     label: "Demo school portal",
     group: "school",
@@ -1000,6 +1012,7 @@ export const STAYS_IN_VERCEL: readonly { key: string; why: string }[] = [
   { key: "NEXT_PUBLIC_SUPABASE_URL", why: "Needed to reach the database the portal's settings live in, and built into the pages." },
   { key: "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", why: "Needed to reach the database the portal's settings live in, and built into the pages." },
   { key: "SUPABASE_SERVICE_ROLE_KEY", why: "The server reads the settings store with it." },
+  { key: "CONNECTION_SECRETS_KEY", why: "It encrypts the passwords families save for other websites, so it is never kept in the database that holds them." },
   { key: "SUPABASE_ACCESS_TOKEN", why: "It controls the whole database project, so it is never kept inside that database." },
   { key: "WONDERHOME_PLATFORM_ADMINS", why: "Who may open Platform admin. It can't be decided inside Platform admin, or anyone who could write the settings store could make themselves staff. Optional." },
   { key: "CSP_MODE", why: "Read by the request proxy on every page, which can run before this server has read the store." },

@@ -299,6 +299,11 @@ export const SENSITIVE_ACTIONS: readonly SensitiveAction[] = [
     recordedIn: "apps/web/app/platform-admin/email-test-actions.ts",
   },
   {
+    event: "platform.saved_secrets_sealed",
+    because: "The platform owner encrypted the website passwords saved before the app did it itself. It names no household; the platform audit log reads it, with how many and never a value.",
+    recordedIn: "apps/web/app/platform-admin/seal-secrets-action.ts",
+  },
+  {
     event: "platform_admin.granted",
     because: "Someone was made platform staff from WONDERHOME_PLATFORM_ADMINS. It belongs to no household; the platform audit log reads it, with the email only as a fingerprint.",
     recordedIn: "packages/core/src/platform/admins-variable.ts",
@@ -924,6 +929,8 @@ export function describeAuditEvent(
       return { title: "WhatsApp was tested", detail: stringOr(metadata.summary, null) };
     case "platform.email_tested":
       return { title: "A test email was sent", detail: metadata.kind === "sign-in" ? "Password reset" : "Reminders and invitations" };
+    case "platform.saved_secrets_sealed":
+      return { title: "Saved website passwords were encrypted", detail: typeof metadata.sealed === "number" ? String(metadata.sealed) : null };
     case "platform_admin.granted":
       return { title: "Someone was made platform staff", detail: stringOr(metadata.role, null) };
     case "platform_admin.role_changed":

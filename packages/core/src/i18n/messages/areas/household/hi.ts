@@ -319,7 +319,7 @@ export const householdHi: AreaCatalog<typeof householdEn> = {
   "manage.setup.policies.title": "आपके घर के नियम",
   "manage.setup.policies.purpose": "ख़र्च की सीमाएँ, निजता, शांत घंटे। नियमों के संस्करण रखे जाते हैं और हर बार सर्वर पर जाँचे जाते हैं, इसलिए न कोई स्क्रीन और न सहायक किसी नियम को नज़रअंदाज़ कर सकता है। जब तक आप इन्हें तय नहीं करते, WonderHome किसी भी अहम काम से पहले पूछता है।",
   "manage.setup.connections.title": "जुड़े हुए खाते",
-  "manage.setup.connections.purpose": "कैलेंडर, स्कूल पोर्टल, मेल और ख़रीदारी।",
+  "manage.setup.connections.purpose": "कैलेंडर, स्कूल, मेल और ख़रीदारी।",
   "manage.setup.connections.none": "अभी कोई प्रदाता लाइव नहीं है। कोई प्रदाता तभी लाइव माना जाता है जब उसकी क्रेडेंशियल, सहमति की प्रक्रिया और इंटीग्रेशन टेस्ट मौजूद हों — इसलिए कहीं न ले जाने वाला बटन दिखाने की बजाय WonderHome साफ़ बताता है और आपकी बताई बातों से काम करता है।",
   "manage.setup.connections.see": "देखें क्या जुड़ा है",
   "manage.setup.teach.title": "या बस कह दें",

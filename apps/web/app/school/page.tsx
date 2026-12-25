@@ -7,6 +7,7 @@ import { isoDate } from "@wonderhome/core/home/assessment";
 import { isHouseholdAdmin, listMembers } from "@wonderhome/core/identity/households";
 import type { Translate } from "@wonderhome/core/i18n/translate";
 import type { Integration } from "@wonderhome/core/integrations/repository";
+import { schoolPortalOffered } from "@wonderhome/core/connectors/offered";
 import { describeSchoolHealth } from "@wonderhome/core/school/connector";
 import { upcomingSchoolItems, type SchoolItem } from "@wonderhome/core/school/items";
 import { listActivities, listTeachers } from "@wonderhome/core/school/activities";
@@ -135,9 +136,10 @@ export default async function SchoolPage({ searchParams }: { searchParams: Promi
 
   // A stale portal and "no homework" must never look alike (17-004): if a
   // connected school portal is not working, the screen says so up front.
+  const portalOffered = schoolPortalOffered();
   const portalHealth =
     integrations
-      .filter((integration) => integration.kind === "school")
+      .filter((integration) => portalOffered && integration.kind === "school")
       .map((integration) => {
         const health = describeSchoolHealth({ status: integration.status, lastSuccessAt: integration.lastSuccessAt });
         return { tone: health.tone, message: portalWords(integration, t) ?? health.message };
@@ -333,7 +335,7 @@ export default async function SchoolPage({ searchParams }: { searchParams: Promi
             Add homework starts on the picked child; a school portal is connected for the household. */}
         <div className="flex flex-wrap gap-2">
           {children.length > 0 ? <AddHomeworkButton householdId={householdId} kids={childOptions} labels={formLabels} defaultChildId={selected} /> : null}
-          <PillLink href="/settings/connections#school" tone="quiet"><Plug aria-hidden className="size-3.5" /> {t("school.connect")}</PillLink>
+          {portalOffered ? <PillLink href="/settings/connections#school" tone="quiet"><Plug aria-hidden className="size-3.5" /> {t("school.connect")}</PillLink> : null}
         </div>
 
         <SegmentedControl
@@ -412,7 +414,7 @@ export default async function SchoolPage({ searchParams }: { searchParams: Promi
                 tone="school"
                 title={agenda.checked === 0 ? t("school.empty.title") : t("school.underControl.title")}
                 description={agenda.checked === 0 ? t("school.empty.lede") : t("school.underControl.lede")}
-                action={agenda.checked === 0 ? <PillLink href="/settings/connections#school"><Plug aria-hidden className="size-3.5" /> {t("school.connect")}</PillLink> : null}
+                action={portalOffered && agenda.checked === 0 ? <PillLink href="/settings/connections#school"><Plug aria-hidden className="size-3.5" /> {t("school.connect")}</PillLink> : null}
               />
             ) : (
               <>

@@ -173,7 +173,8 @@ export function SchoolConnect({
   labels,
 }: {
   householdId: string;
-  connections: SchoolConnectionView[];
+  /** Null while connecting a school's website is switched off: only the forward path shows. */
+  connections: SchoolConnectionView[] | null;
   connectionsHref: string;
   forwardHref: string;
   labels: SchoolConnectLabels;
@@ -196,11 +197,11 @@ export function SchoolConnect({
         </div>
       </Card>
 
-      <section>
+      {connections ? <section>
         <p className="text-sm font-semibold">{labels.portalTitle}</p>
         <p className="mb-2 text-xs text-[var(--wh-foreground-muted)]">{labels.portalLede}</p>
         <PortalConnect householdId={householdId} connections={connections} connectionsHref={connectionsHref} labels={labels} />
-      </section>
+      </section> : null}
     </div>
   );
 }
