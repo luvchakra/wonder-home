@@ -10,7 +10,7 @@ import { escapeHtml, type OutgoingMail } from "../email/mailer";
  * is escaped — a household's or a person's name is text, never markup.
  *
  * It goes through the same frame as every WonderHome email
- * (`email/layout.ts`): a complete document, a preview line and a footer
+ * (`email/layout.ts`): a complete document and a footer
  * naming WonderHome, so a mail app reads it as the real thing it is.
  */
 export function inviteEmail(input: {
@@ -37,7 +37,6 @@ export function inviteEmail(input: {
   const { html, text } = renderEmailLayout({
     origin: new URL(input.link).origin,
     ...(input.lang ? { lang: input.lang } : {}),
-    preheader: input.message.slice(0, 120),
     bodyHtml,
     bodyText,
     reason: input.footer,

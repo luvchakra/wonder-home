@@ -133,9 +133,12 @@ reminders about real records, never lines of text fired and forgotten.
   hours except critical. Each attempt is a closed-word `notification_events` row. Never
   mail a notification from anywhere but `deliverNotification`.
   Every WonderHome email, an invitation included, goes through `email/layout.ts`'s
-  `renderEmailLayout`: a whole document with its language and charset, a preview line, a
+  `renderEmailLayout`: a whole document with its language and charset, a
   greeting by first name, and a footer naming WonderHome, why it came and where to change
-  that. A bare card from the same mailbox went to Gmail's spam (2026-10-23).
+  that. A bare card from the same mailbox went to Gmail's spam (2026-10-23). An email
+  loads nothing from the web and hides no text (2026-12-25): its pictures travel inside it
+  (`email/inline-art.ts`, made by `scripts/email-art.mjs`); `email/self-contained.test.ts` checks
+  every email, and a new writer must join it.
 - **What goes where** (story 27-002, `notifications/routing.ts`). A person keeps one
   kind of reminder off one channel (`notification_channel_mutes`, their own rows only);
   no row means allowed. `deliverNotification` is given the reminder's `category` and

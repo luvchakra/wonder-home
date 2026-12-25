@@ -149,7 +149,6 @@ export function platformKeyMail(alert: Pick<PlatformKeyAlert, "provider" | "kind
   ];
   const { html, text } = renderEmailLayout({
     origin,
-    preheader: headline,
     bodyHtml: `<h1 style="margin:0 0 12px;font-size:20px;">${escapeHtml(headline)}</h1>${lines.map((line) => `<p style="margin:0 0 10px;">${escapeHtml(line)}</p>`).join("")}`,
     bodyText: [headline, "", ...lines].join("\n"),
     reason: "You are getting this because you are a WonderHome platform owner or operator.",

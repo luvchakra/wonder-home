@@ -50,7 +50,6 @@ export function notificationMail(notification: ChannelNotification, to: string, 
   const { html, text } = renderEmailLayout({
     origin,
     lang: words.lang,
-    preheader: notification.body.slice(0, 120),
     bodyHtml,
     bodyText,
     reason: words.why,
