@@ -18,6 +18,8 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
+import { createJiti } from "jiti";
+
 import { startApp } from "./app.mjs";
 import { createFamily, requireLocal } from "./family.mjs";
 import { costOf, startMeter } from "./meter.mjs";
@@ -45,6 +47,13 @@ const { values: args } = parseArgs({
 function localDatabase() {
   const file = Object.fromEntries(readFileSync(args.env, "utf8").split("\n").filter((l) => /^[A-Z_0-9]+=/.test(l)).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).trim()]));
   return { url: requireLocal(file.E2E_SUPABASE_URL), publishable: file.E2E_SUPABASE_PUBLISHABLE_KEY, serviceRole: file.E2E_SUPABASE_SERVICE_ROLE_KEY };
+}
+
+/** The key for a paid run, taken the one way tooling may take it (`runtime-env.ts` `STORE_ONLY_KEYS`; refused on Vercel). */
+async function liveKey() {
+  const { allowAiSettingsFromEnvironment, runtimeEnv } = await createJiti(import.meta.url).import("../../packages/core/src/platform/settings/runtime-env.ts");
+  allowAiSettingsFromEnvironment();
+  return runtimeEnv().WONDERHOME_AI_KEY ?? "";
 }
 
 /** Rules for a reply: everything in `says` is there, nothing in `never` is. */
@@ -113,7 +122,7 @@ async function main() {
   const out = resolve(args.out);
   mkdirSync(out, { recursive: true });
 
-  const meter = await startMeter({ mode: args.live ? "live" : "count", budget: Number(args.budget ?? 0), key: process.env.WONDERHOME_AI_KEY ?? "" });
+  const meter = await startMeter({ mode: args.live ? "live" : "count", budget: Number(args.budget ?? 0), key: args.live ? await liveKey() : "" });
   let app;
   const results = [];
   try {
