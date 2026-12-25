@@ -32,8 +32,6 @@ export type DataUseFormLabels = {
   include: string;
   includeDetail: string;
   classes: Record<OptionalClass, { label: string; detail: string }>;
-  retention: string;
-  retentionDetail: string;
   googleVoice: string;
   googleVoiceDetail: string;
   /** "Default (from WonderHome): {value}" */
@@ -120,20 +118,6 @@ export function DataUseForm({
             it in the posted set, because the action takes what arrives as the
             whole truth rather than merging with what was there. */}
         <input type="hidden" name="allowedClasses" value="general" />
-
-        <label className="flex items-start gap-3">
-          <input
-            type="checkbox"
-            name="allowRetention"
-            value="on"
-            defaultChecked={policy.allowRetention}
-            className="mt-0.5 size-5 shrink-0 accent-[var(--wh-primary)]"
-          />
-          <span className="min-w-0">
-            <span className="block text-sm">{labels.retention}</span>
-            <span className="block text-xs text-[var(--wh-foreground-muted)]">{labels.retentionDetail}</span>
-          </span>
-        </label>
 
         {/* Voice to Google (owner, 2026-11-22): the household's own answer, or WonderHome's default
             until an Admin picks one. A choice is picked, not typed (rule 20). */}

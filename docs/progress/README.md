@@ -11,6 +11,7 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-25 | [Settings and Help promise only the privacy WonderHome gives](2026-12-25-privacy-wording.md) |
 | 2026-12-25 | [Sign-in emails go through the Platform admin mailbox, with test buttons](2026-12-25-sign-in-emails-one-mailbox.md) |
 | 2026-12-24 | [HomeSend: helpers and children see only what they sent; nothing goes to AI once sharing is off](2026-12-24-homesend-private.md) |
 | 2026-12-25 | [An owner nobody can take over from can have their data deleted](2026-12-25-close-home-with-sole-owner.md) |
