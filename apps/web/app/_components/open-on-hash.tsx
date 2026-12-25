@@ -58,9 +58,26 @@ export function OpenOnHash() {
     };
     open();
     window.addEventListener("hashchange", open);
+    // A `Link` to a fold on this same page changes the address without a `hashchange`, so "Add pet"
+    // scrolled to a closed card (2026-12-25). Look once the address has changed.
+    let tapped = 0;
+    const onTap = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href*='#']") : null;
+      if (!link || !link.hash || link.pathname !== window.location.pathname) return;
+      window.clearTimeout(tapped);
+      const until = Date.now() + 2_000;
+      const look = () => {
+        if (window.location.hash === link.hash) open();
+        else if (Date.now() < until) tapped = window.setTimeout(look, 50);
+      };
+      tapped = window.setTimeout(look, 0);
+    };
+    document.addEventListener("click", onTap);
     return () => {
       settled();
+      window.clearTimeout(tapped);
       window.removeEventListener("hashchange", open);
+      document.removeEventListener("click", onTap);
     };
   }, []);
   return null;

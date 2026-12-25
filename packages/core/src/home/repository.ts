@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ApiError } from "../api/errors";
 import type { HomeAssessment } from "./assessment";
 import { maintenanceAgenda, type AssetCategory, type HomeAsset } from "./assets";
+import { householdDay } from "./household-day";
 import { assessLaundry, type LaundryNeed, type LaundryState } from "./laundry";
 import { petAgenda, type Pet, type PetCareKind, type PetCareNeed } from "./pets";
 import { assessServiceRequest, openRequestAssetIds, transition, type ServiceRequest, type ServiceStatus } from "./services";
@@ -444,6 +445,7 @@ export async function homeAgenda(
     byAsset.set(signal.assetId, [...(byAsset.get(signal.assetId) ?? []), signal]);
   }
 
+  const today = householdDay(now);
   const checked = assets.length + requests.length + laundry.length + pets.length;
 
   return {
@@ -452,6 +454,7 @@ export async function homeAgenda(
     requests,
     maintenance: maintenanceAgenda(assets, {
       now,
+      today,
       signalsFor: (assetId) => byAsset.get(assetId) ?? [],
       hasOpenRequest: (assetId) => open.has(assetId),
     }),
@@ -460,7 +463,7 @@ export async function homeAgenda(
         assessLaundry(need, { now, conditions, someoneAvailable: options.someoneAvailable ?? true }),
       )
       .filter((assessment) => assessment.notable),
-    pets: petAgenda(pets, now),
+    pets: petAgenda(pets, today),
     services: requests
       .map((request) => assessServiceRequest(request, now))
       .filter((assessment) => assessment.notable),

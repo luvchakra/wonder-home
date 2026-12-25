@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { ApiError } from "../api/errors";
 import type { HomeAssessment } from "../home/assessment";
+import { householdDay } from "../home/household-day";
 import type {
   ExistingObligationImport,
   ImportedObligation,
@@ -259,6 +260,7 @@ export async function financeAgenda(
       .eq("status", "open"),
   ]);
 
+  const today = householdDay(now);
   const byId = new Map(
     obligations.map((obligation) => [obligation.id, obligation]),
   );
@@ -285,7 +287,7 @@ export async function financeAgenda(
     bills: obligations
       .map((obligation) =>
         assessObligation(obligation, {
-          now,
+          now: today,
           hasApprovedIntent: arranged.has(obligation.id),
         }),
       )

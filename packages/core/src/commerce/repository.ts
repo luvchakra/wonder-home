@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { ApiError } from "../api/errors";
 import type { HomeAssessment } from "../home/assessment";
+import { householdDay } from "../home/household-day";
 import {
   assessConsumable,
   mayCreateShoppingAction,
@@ -408,8 +409,9 @@ export async function shoppingAgenda(
     listOrders(supabase, householdId),
   ]);
 
+  const today = householdDay(now);
   const needed = consumables
-    .map((consumable) => assessConsumable(consumable, now))
+    .map((consumable) => assessConsumable(consumable, today))
     .filter((assessment) => assessment.notable);
 
   const lateOrders = orders
