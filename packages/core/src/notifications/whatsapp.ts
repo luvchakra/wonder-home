@@ -1,4 +1,5 @@
-import { rebrand, rebrandDeep } from "../brand/identity";
+import { rebrand } from "../brand/identity";
+import { rebrandDeep } from "../brand/words";
 import type { ChannelAdapter, ChannelError, ChannelNotification, ChannelSendResult } from "./channels";
 import { outboundAllowed } from "../platform/environment";
 import { runtimeEnv } from "../platform/settings/runtime-env";

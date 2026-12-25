@@ -10,7 +10,8 @@ import { overlayOf } from "../platform/settings/overlay";
 import { refreshRuntimeEnv, forgetRuntimeEnv, useSettingsLoader } from "../platform/settings/runtime-env";
 import { localAlexaResponse, ALEXA_WELCOME } from "../voicelink/alexa";
 import { geminiLiveConfig } from "../voicelink/gemini-live";
-import { brand, brandForBrowser, rebrand, rebrandDeep, unbrand } from "./identity";
+import { brand, rebrand } from "./identity";
+import { brandForBrowser, rebrandDeep, unbrand } from "./words";
 
 const use = async (saved: Record<string, string>) => {
   forgetRuntimeEnv();

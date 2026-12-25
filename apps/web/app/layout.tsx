@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Caveat, Sora } from "next/font/google";
 import { connection } from "next/server";
 
-import { brand, brandForBrowser } from "@wonderhome/core/brand/identity";
+import { brand } from "@wonderhome/core/brand/identity";
+import { brandDescription, brandForBrowser } from "@wonderhome/core/brand/words";
 import { brandColors, brandCss } from "@wonderhome/core/brand/palette";
 import { TEST_APP_SHORT_NAME } from "@wonderhome/core/brand/test-icons";
 import { isTestEnvironment } from "@wonderhome/core/platform/environment";
@@ -63,7 +64,8 @@ const SITE = new URL(
  */
 export function generateMetadata(): Metadata {
   runtimeEnv(); // Refreshes the saved settings behind itself when they are a minute old.
-  const { name, shortName, tagline, description, saved } = brand();
+  const { name, shortName, tagline, saved } = brand();
+  const description = brandDescription();
   const file = (own: string, branded: string) => (saved.files ? `/brand/${saved.files}/${branded}` : own);
   const headline = `${name} — ${tagline}`;
   return {

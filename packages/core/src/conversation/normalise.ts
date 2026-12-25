@@ -24,7 +24,7 @@
  * Pure: the same words always clean the same way.
  */
 
-import { unbrand } from "../brand/identity";
+import { unbrand } from "../brand/words";
 
 export type Normalised = {
   /** The sentence the rules, retrieval and the model read. */

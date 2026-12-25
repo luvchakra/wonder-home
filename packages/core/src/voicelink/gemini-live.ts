@@ -1,4 +1,5 @@
-import { rebrand, rebrandDeep } from "../brand/identity";
+import { rebrand } from "../brand/identity";
+import { rebrandDeep } from "../brand/words";
 import { Modality, Type, type FunctionDeclaration, type LiveConnectConfig } from "@google/genai";
 
 import type { KeySource, ModelProvider } from "../ai/model-key";

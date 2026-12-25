@@ -1,4 +1,4 @@
-import { rebrandDeep } from "@wonderhome/core/brand/identity";
+import { rebrandDeep } from "@wonderhome/core/brand/words";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";

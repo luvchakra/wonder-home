@@ -25,8 +25,6 @@
 /** The product's own spelling: the word the code uses, and the name until another is saved. */
 export const PRODUCT_NAME = "WonderHome";
 export const PRODUCT_TAGLINE = "Less mental load. More family time!";
-export const PRODUCT_DESCRIPTION =
-  "WonderHome runs the admin of family life — what needs attention, what was handled, and what is coming — so your family can get on with living it.";
 
 export const BRAND_KEYS = {
   name: "WONDERHOME_BRAND_NAME",
@@ -50,7 +48,6 @@ export type Brand = {
   /** Under the icon on a home screen. */
   shortName: string;
   tagline: string;
-  description: string;
   saved: SavedBrand;
 };
 
@@ -63,7 +60,6 @@ function brandOf(saved: SavedBrand): Brand {
     name,
     shortName: saved.shortName || name,
     tagline: saved.tagline || PRODUCT_TAGLINE,
-    description: saved.description || replaceIn(PRODUCT_DESCRIPTION, name),
     saved,
   };
 }
@@ -83,7 +79,8 @@ let current: Brand = brandOf({});
 
 /** The brand now. Cheap enough to ask on every element: it is worked out again only when the settings change. */
 export function brand(): Brand {
-  if (typeof document !== "undefined") {
+  // `window`, because the build drops the other branch from each side by it.
+  if (typeof window !== "undefined") {
     if (seen === undefined) {
       const root = document.documentElement;
       // The crash page (`global-error.tsx`) replaces the document; keep what was read before it.
@@ -106,17 +103,8 @@ export function brand(): Brand {
   return current;
 }
 
-/**
- * What the browser is given on `<html data-brand>`: only what a client
- * component draws with, and nothing at all while the brand is untouched.
- */
-export function brandForBrowser(): string | undefined {
-  const { name, tagline, logo, files } = brand().saved;
-  const sent = { name, tagline, logo, files };
-  return Object.values(sent).some(Boolean) ? JSON.stringify(sent) : undefined;
-}
-
-const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** A name as a pattern that matches it exactly. */
+export const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * "WonderHome" → `name`. A capital straight after is part of an identifier
@@ -140,36 +128,4 @@ export function rebrand(text: string): string {
   const named = replaceIn(text, name);
   const tagline = saved.tagline;
   return tagline && named.includes("Less mental load.") ? named.replace(TAGLINE_TEXT, () => tagline) : named;
-}
-
-/** Every string inside a plain value (a message about to be sent), rebranded. */
-export function rebrandDeep<T>(value: T): T {
-  const { saved } = brand();
-  if (!saved.name && !saved.tagline) return value;
-  const walk = (item: unknown): unknown => {
-    if (typeof item === "string") return rebrand(item);
-    if (Array.isArray(item)) return item.map(walk);
-    if (item && typeof item === "object" && Object.getPrototypeOf(item) === Object.prototype) {
-      return Object.fromEntries(Object.entries(item).map(([key, inner]) => [key, walk(inner)]));
-    }
-    return item;
-  };
-  return walk(value) as T;
-}
-
-/**
- * What a person said, with the saved name put back to the product's own, which
- * is the one HomeTalk's rules and models know. A name nobody would say for
- * anything else ("HappyNest", "Our Place") is recognised anywhere; one that
- * may be an ordinary word ("Nest") only where they are calling it by name:
- * "Hey Nest, add milk", "thanks Nest".
- */
-export function unbrand(said: string): string {
-  const { name, saved } = brand();
-  if (!saved.name) return said;
-  const word = escaped(name).replace(/ /g, "\\s*");
-  if (/[a-z][A-Z]| /.test(name)) return said.replace(new RegExp(`(?<![\\p{L}\\p{N}])${word}(?![\\p{L}\\p{N}])`, "giu"), PRODUCT_NAME);
-  return said
-    .replace(new RegExp(`^(\\s*(?:(?:hey|hi|hello|ok|okay|so|thanks|thank you|please|namaste)[,\\s]+)?)${word}(?=[\\s,.!?:]|$)`, "iu"), `$1${PRODUCT_NAME}`)
-    .replace(new RegExp(`^(\\s*(?:thanks|thank you|bye|goodbye|good night|good morning|hello|hi|hey)[,\\s]+(?:.{0,20}[,\\s])?)${word}(?=\\s*[.!?]*\\s*$)`, "iu"), `$1${PRODUCT_NAME}`);
 }
