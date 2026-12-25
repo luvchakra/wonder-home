@@ -2,6 +2,8 @@
 
 import { useId, useState } from "react";
 
+import { useGrown } from "@wonderhome/core/ui/use-grown";
+
 /**
  * Monthly spend as lines (the owner, 2026-10-20: "show line graph for each
  * type, show data points on x and y axis"): the household's total first, then
@@ -16,6 +18,10 @@ import { useId, useState } from "react";
  * owner, 2026-10-21: "make the line charts touch enabled, showing numbers as
  * per touch"); the newest is labelled otherwise. The same numbers are in the
  * table below the charts.
+ *
+ * The total's chart comes with the page; each bill's chart and the table are
+ * drawn straight after it, in room already kept for them, so a home with many
+ * bills opens as fast as one with few.
  */
 export type SpendSeries = {
   key: string;
@@ -169,44 +175,47 @@ function Chart({ series, months, monthWords }: { series: SpendSeries; months: st
 
 export function SpendLines({ months, monthWords, series, tableLabel, monthHeading }: { months: string[]; monthWords: string[]; series: SpendSeries[]; tableLabel: string; monthHeading: string }) {
   const [total, ...bills] = series;
+  const whole = useGrown(0)(0);
   return (
     <div className="space-y-4">
       {total ? <Chart series={total} months={months} monthWords={monthWords} /> : null}
       {bills.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2">
-          {bills.map((entry) => (
-            <Chart key={entry.key} series={entry} months={months} monthWords={monthWords} />
-          ))}
+          {bills.map((entry) =>
+            whole ? <Chart key={entry.key} series={entry} months={months} monthWords={monthWords} /> : <div key={entry.key} aria-hidden className="pt-6" style={{ aspectRatio: `${W} / ${H}`, boxSizing: "content-box" }} />,
+          )}
         </div>
       ) : null}
       <details className="text-sm">
         <summary className="cursor-pointer py-2 font-medium text-[var(--wh-primary)]">{tableLabel}</summary>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs tabular-nums">
-            <thead>
-              <tr className="text-[var(--wh-foreground-subtle)]">
-                <th scope="col" className="py-1 pe-3 font-medium">{monthHeading}</th>
-                {series.map((entry) => (
-                  <th key={entry.key} scope="col" className="py-1 pe-3 font-medium">
-                    {entry.name}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {months.map((month, index) => (
-                <tr key={month} className="border-t border-[var(--wh-border)]">
-                  <th scope="row" className="py-1 pe-3 font-medium">{monthWords[index]}</th>
+        {whole ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs tabular-nums">
+              <thead>
+                <tr className="text-[var(--wh-foreground-subtle)]">
+                  <th scope="col" className="py-1 pe-3 font-medium">{monthHeading}</th>
                   {series.map((entry) => (
-                    <td key={entry.key} className="py-1 pe-3">
-                      {entry.texts[index] ?? "—"}
-                    </td>
+                    <th key={entry.key} scope="col" className="py-1 pe-3 font-medium">
+                      {entry.name}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {months.map((month, index) => (
+                  <tr key={month} className="border-t border-[var(--wh-border)]">
+                    <th scope="row" className="py-1 pe-3 font-medium">{monthWords[index]}</th>
+                    {series.map((entry) => (
+                      <td key={entry.key} className="py-1 pe-3">
+                        {entry.texts[index] ?? "—"}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
       </details>
     </div>
   );

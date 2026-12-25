@@ -6,8 +6,11 @@ import { useState, useSyncExternalStore, type ComponentType } from "react";
 import { IconTile, type IconTone } from "@wonderhome/core/ui/icon-tile";
 import { Sheet } from "@wonderhome/core/ui/sheet";
 
+import { fill } from "../groceries/_components/amounts";
+
 export type RecipeShareLabels = {
   share: string;
+  /** With `{name}`, the recipe's own; so is `title`. */
   shareLabel: string;
   title: string;
   lede: string;
@@ -34,8 +37,9 @@ const noSubscription = () => () => {};
  * message still goes to WhatsApp and the picture can be saved. Nothing about
  * the household travels with it — only the recipe.
  */
-export function RecipeShareButton({ name, message, cardPath, labels }: { name: string; message: string; cardPath: string; labels: RecipeShareLabels }) {
+export function RecipeShareButton({ name, message: write, cardPath, labels }: { name: string; /** Written once the sheet is opened. */ message: () => string; cardPath: string; labels: RecipeShareLabels }) {
   const [open, setOpen] = useState(false);
+  const message = open ? write() : "";
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const canShare = useSyncExternalStore(noSubscription, () => typeof navigator.share === "function", () => false);
@@ -104,7 +108,7 @@ export function RecipeShareButton({ name, message, cardPath, labels }: { name: s
     <>
       <button
         type="button"
-        aria-label={labels.shareLabel}
+        aria-label={fill(labels.shareLabel, { name })}
         title={labels.share}
         onClick={() => {
           setCopied(false);
@@ -114,7 +118,7 @@ export function RecipeShareButton({ name, message, cardPath, labels }: { name: s
       >
         <Share2 aria-hidden className="size-4" />
       </button>
-      <Sheet open={open} onOpenChange={setOpen} title={labels.title} description={labels.lede}>
+      <Sheet open={open} onOpenChange={setOpen} title={fill(labels.title, { name })} description={labels.lede}>
         <ul className="divide-y divide-[var(--wh-border)]">
           {options.map((option) => (
             <li key={option.key}>

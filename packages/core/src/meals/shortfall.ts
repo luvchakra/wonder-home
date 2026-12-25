@@ -26,6 +26,17 @@ import type { IngredientNeed } from "./meals";
  * and the server works it out again before anything is written.
  */
 
+/** What working out a shortfall reads of a grocery item, and all a screen needs to send for it. */
+export type ShortfallItem = Pick<GroceryItem, "id" | "name" | "aliases" | "unit" | "step"> & { stock: Amount | null; toBuy: Amount | null };
+
+/** What working out a shortfall reads of an ingredient; whether it is essential, or what replaced it, is not part of it. */
+export type ShortfallNeed = Pick<IngredientNeed, "name" | "consumableId" | "quantity" | "unit" | "status">;
+
+export function shortfallItem(item: GroceryItem): ShortfallItem {
+  const amount = (of: Amount | null): Amount | null => (of ? { quantity: of.quantity, unit: of.unit } : null);
+  return { id: item.id, name: item.name, aliases: item.aliases, unit: item.unit, step: item.step, stock: amount(item.stock), toBuy: amount(item.toBuy) };
+}
+
 export type ShortfallBasis = "measured" | "estimate" | "unmeasured";
 
 export type ShortfallLine = {
@@ -60,7 +71,7 @@ export function servingScale(planned: number | null | undefined, recipeServes: n
 }
 
 /** The household's item for an ingredient: by its link, else by name or alias, exactly. */
-export function itemFor(need: Pick<IngredientNeed, "name" | "consumableId">, groceries: readonly GroceryItem[]): GroceryItem | null {
+export function itemFor<Item extends Pick<ShortfallItem, "id" | "name" | "aliases">>(need: Pick<IngredientNeed, "name" | "consumableId">, groceries: readonly Item[]): Item | null {
   if (need.consumableId) {
     const linked = groceries.find((item) => item.id === need.consumableId);
     if (linked) return linked;
@@ -80,7 +91,7 @@ function measured(need: Pick<IngredientNeed, "quantity" | "unit">): Amount | nul
   return { quantity: need.quantity, unit };
 }
 
-export function mealShortfalls(input: { ingredients: readonly IngredientNeed[]; scale: number; groceries: readonly GroceryItem[] }): MealShortfalls {
+export function mealShortfalls(input: { ingredients: readonly ShortfallNeed[]; scale: number; groceries: readonly ShortfallItem[] }): MealShortfalls {
   const short: ShortfallLine[] = [];
   const covered: ShortfallLine[] = [];
   for (const need of input.ingredients) {
@@ -91,7 +102,7 @@ export function mealShortfalls(input: { ingredients: readonly IngredientNeed[]; 
   return { short, covered, scale: input.scale };
 }
 
-function lineFor(need: IngredientNeed, scale: number, groceries: readonly GroceryItem[]): ShortfallLine {
+function lineFor(need: ShortfallNeed, scale: number, groceries: readonly ShortfallItem[]): ShortfallLine {
   const item = itemFor(need, groceries);
   const amount = measured(need);
   const scaled = amount ? { quantity: roundQuantity(amount.quantity * scale), unit: amount.unit } : null;
@@ -143,7 +154,7 @@ export type MealIngredientState = {
   plan: MealShortfalls;
 };
 
-export function mealIngredientState(input: { ingredients: readonly IngredientNeed[]; scale: number; groceries: readonly GroceryItem[] }): MealIngredientState {
+export function mealIngredientState(input: { ingredients: readonly ShortfallNeed[]; scale: number; groceries: readonly ShortfallItem[] }): MealIngredientState {
   const plan = mealShortfalls(input);
   const byName = new Map<string, ShortfallLine>();
   for (const line of [...plan.short, ...plan.covered]) byName.set(line.name, line);
