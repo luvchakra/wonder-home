@@ -37,4 +37,12 @@ describe("sending through the mail server", () => {
     server.sendMail.mockRejectedValueOnce(new Error("ETIMEDOUT"));
     expect(await smtpMailer(config).send(mail)).toEqual({ ok: false, reason: "unreachable" });
   });
+
+  it("tells our own settings from the person's address: a refused sign-in or sender is never their fault", async () => {
+    vi.spyOn(log, "warn").mockImplementation(() => undefined);
+    server.sendMail.mockRejectedValueOnce(Object.assign(new Error("Invalid login"), { code: "EAUTH", command: "AUTH PLAIN", responseCode: 535 }));
+    expect(await smtpMailer(config).send(mail)).toEqual({ ok: false, reason: "login" });
+    server.sendMail.mockRejectedValueOnce(Object.assign(new Error("no sender"), { code: "EENVELOPE", command: "MAIL FROM", responseCode: 550 }));
+    expect(await smtpMailer(config).send(mail)).toEqual({ ok: false, reason: "sender" });
+  });
 });
