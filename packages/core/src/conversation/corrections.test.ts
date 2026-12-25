@@ -123,3 +123,19 @@ describe("\"make that 2 litres\" corrects an amount (story 25-005)", () => {
     expect(describeCorrection(subject, applyCorrection({ kind: "value", to: "2 litres" }, subject, context)!)).toBe("milk → 2 litres milk");
   });
 });
+
+describe("one time for another (paid run, 2026-12-25, HT-03)", () => {
+  const reminder = (time: string) => pending({ actionType: "set_reminder", outcomeKey: "reminders", status: "executed", result: { eventId: "e-1" }, parameters: { what: "call the plumber", when: "Tuesday", time } });
+
+  it("\"and 6, not 5\" moves the reminder to 6pm and carries the one it replaces", () => {
+    const correction = readCorrection("and 6, not 5")!;
+    expect(correction).toEqual({ kind: "replace", from: "5", to: "6" });
+    const corrected = applyCorrection(correction, reminder("5pm"), context);
+    expect(corrected).toMatchObject({ action: "set_reminder", parameters: { what: "call the plumber", when: "Tuesday", time: "18:00", corrects: { actionId: "a-1" } } });
+  });
+
+  it("is not forced onto a reminder at another time, or onto people", () => {
+    expect(applyCorrection({ kind: "replace", from: "5", to: "6" }, reminder("8pm"), context)).toBeNull();
+    expect(readCorrection("Kabir, not Meera")).toBeNull();
+  });
+});

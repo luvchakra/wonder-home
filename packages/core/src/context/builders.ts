@@ -1369,7 +1369,7 @@ export function buildContextItems(records: ContextRecords, options: BuildOptions
         entityId: item.id,
         summary: item.householdNote
           ? `A household note, sent to HomeSend on ${dateOf(new Date(item.createdAt))}${title ? `: ${title}` : ""}${item.understanding?.contentSummary ? ` (${item.understanding.contentSummary.slice(0, 200)})` : ""}.`
-          : `Something sent to HomeSend on ${dateOf(new Date(item.createdAt))} was read as ${kind}${title ? `: ${title}` : ""}${saidDay}${item.status === "routed" ? ", and added" : item.status === "dismissed" || item.status === "archived" ? ", and set aside" : item.status === "undone" ? ", and later undone" : ", and is waiting for someone to confirm it"}.`,
+          : `Something sent to HomeSend on ${dateOf(new Date(item.createdAt))} was read as ${kind}${title ? `: ${title}` : ""}${saidDay}${item.status === "routed" ? ", and added" : item.status === "dismissed" || item.status === "archived" ? ", and set aside" : item.status === "undone" ? ", and later undone" : ", and is waiting for someone to confirm it"}.${saidIn(item)}`,
         need: "what was sent in to HomeSend",
         privacyClass: homeSendClass(item.classifiedKind),
         subjectMemberIds: [item.createdByMemberId],
@@ -1510,6 +1510,17 @@ export function classForSubject(subjectKey: string): PrivacyClass {
   if (/^(?:school|homework|child)/i.test(subjectKey)) return "child";
   if (/^(?:health|appointment|checkup|vital)/i.test(subjectKey)) return "health";
   return "general";
+}
+
+/**
+ * What was sent, in a line, so "what did the teacher's message say?" is answered from the message and not only from the
+ * records it became. Never a health document's, nor anything that tried to give WonderHome orders.
+ */
+function saidIn(item: HomeSendItem): string {
+  const said = item.understanding?.contentSummary?.trim();
+  if (!said || item.classifiedKind === "health_document" || item.understanding?.safety?.instructionsIgnored || item.householdNote) return "";
+  if (item.status === "dismissed" || item.status === "undone" || item.status === "archived") return "";
+  return ` It said: ${said.slice(0, 400)}${/[.!?।]$/.test(said) ? "" : "."}`;
 }
 
 function homeSendClass(kind: string | null): PrivacyClass {

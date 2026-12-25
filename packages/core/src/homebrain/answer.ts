@@ -261,7 +261,11 @@ export function heldForAdultsAnswer(reading: BrainReading, viewerMemberId: strin
   return `You have ${what} coming up. The adults in your family can see the details, so ask one of them.`;
 }
 
-export function unknownAnswer(reading: BrainReading): string {
+export function unknownAnswer(reading: BrainReading, partView = false): string {
+  // Said the same whether or not there is something: it never gives away that there is.
+  if (partView && (reading.focus.has("bills") || reading.focus.has("health"))) {
+    return `I can't show you anything about ${reading.focus.has("bills") ? "bills or money" : "anyone's health"} here. Please ask one of the adults at home.`;
+  }
   const who = reading.people.map((person) => person.displayName.split(/\s+/)[0]).join(" and ");
   const about = [who ? `for ${who}` : "", reading.time ? reading.time.label : ""].filter(Boolean).join(" ");
   return `WonderHome does not have anything on record about that${about ? ` ${about}` : ""} yet. If you tell me, I will keep track of it.`;

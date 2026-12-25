@@ -57,6 +57,12 @@ const PATTERNS: readonly { pattern: RegExp; read: (match: RegExpExecArray) => Fo
   { pattern: new RegExp(`\\bevery (?:few |${COUNT} )?(?:hours?|hrs?|minutes?|mins?)\\b|\\bhourly\\b`, "i"), read: () => ({ freq: "daily", several: true }) },
   { pattern: /\b(?:every (?:other|second|alternate) day|(?:on )?alternate days?)\b/i, read: () => ({ freq: "daily", interval: 2 }) },
   {
+    // "Every alternate Sunday", "alternate Sundays", "every other Monday": that day, every second week.
+    pattern: new RegExp(`\\b(?:every (?:other|second|alternate)|(?:on )?alternate) (${DAY_NAME}s?)(?![\\w'’])(?: (morning|afternoon|evening|night)\\b)?`, "i"),
+    read: (match) => ({ freq: "weekly", interval: 2, byWeekday: daysIn(match[1]!), part: partOf(match[2]) }),
+  },
+  { pattern: /\b(?:every (?:other|second|alternate) week|(?:on )?alternate weeks)\b/i, read: () => ({ freq: "weekly", interval: 2 }) },
+  {
     pattern: new RegExp(`\\bevery (${COUNT}) (day|week|month)s\\b`, "i"),
     read: (match) => {
       const interval = count(match[1]!);

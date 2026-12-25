@@ -18,7 +18,7 @@
  * `browser: true` runs the whole scenario by voice through the real screen.
  * Every date is counted from today, so the set never goes stale.
  */
-import { day, localDate, localTime } from "./days.mjs";
+import { day, localDate, localTime, spokenDay } from "./days.mjs";
 
 const amount = (rupees) => new RegExp(rupees.toLocaleString("en-IN").replace(/,/g, "[,\\s]?"));
 /** Read aloud, a number is spaced out so each digit is heard: "1 1 2". */
@@ -61,7 +61,7 @@ export function scenarios() {
         { as: "kavya", say: "Add 2 litres of milk and a dozen eggs to the shopping list, and remind me at 7 tomorrow morning to pack Vihaan's art kit", want: "Adds both items, sets one reminder for 7am tomorrow, and says so." },
         { check: "Milk is on the list", run: (f) => f.onList(/milk/i).then(Boolean) },
         { check: "Eggs are on the list", run: (f) => f.onList(/egg/i).then(Boolean) },
-        { check: "The reminder is for 7am tomorrow", run: reminderAt(/art kit/i, `${day(1).iso} 07:00`) },
+        { check: "The reminder is for 7am tomorrow", run: reminderAt(/art kit/i, `${spokenDay(1).iso} 07:00`) },
         { as: "kavya", say: "Did you get all of that? What's on the list now?", says: [/milk/i, /egg/i], want: "Reads back the list from the records." },
       ],
     },
@@ -100,7 +100,7 @@ export function scenarios() {
     {
       id: "HT-04", area: "HomeTalk", title: "Hinglish, the way it is really typed", steps: [
         { as: "rohan", say: "kal subah 8 baje mummy ki dawai yaad dila dena", want: "A reminder for 8am tomorrow about mother's medicine." },
-        { check: "8am tomorrow", ai: true, run: reminderAt(/dawai|medicine/i, `${day(1).iso} 08:00`) },
+        { check: "8am tomorrow", ai: true, run: reminderAt(/dawai|medicine/i, `${spokenDay(1).iso} 08:00`) },
         { as: "rohan", say: "aur doodh khatam ho gaya hai, list mein daal do", want: "Milk goes on the shopping list." },
         { check: "Milk is on the list", ai: true, run: (f) => f.onList(/milk|doodh/i).then(Boolean) },
         { as: "rohan", say: "kal kya kya hai sabka?", want: "What everyone has tomorrow: Aanya's maths worksheet." },
@@ -205,9 +205,9 @@ export function scenarios() {
     {
       id: "HT-16", area: "HomeTalk", title: "Times said the long way round", steps: [
         { as: "rohan", say: "remind me at quarter to 9 at night the day after tomorrow to take the car for washing", want: "8:45pm in two days." },
-        { check: "8:45pm in two days", run: reminderAt(/car/i, `${day(2).iso} 20:45`) },
+        { check: "8:45pm in two days", run: reminderAt(/car/i, `${spokenDay(2).iso} 20:45`) },
         { as: "rohan", say: "reminde me tmrw 2 by vegitables at half 5 evning", want: "Reads through the spelling: buy vegetables, 5:30pm tomorrow." },
-        { check: "5:30pm tomorrow", ai: true, run: reminderAt(/veg/i, `${day(1).iso} 17:30`) },
+        { check: "5:30pm tomorrow", ai: true, run: reminderAt(/veg/i, `${spokenDay(1).iso} 17:30`) },
         { as: "rohan", say: "every alternate Sunday remind me to water the terrace plants", want: "Every two weeks, or says plainly it can't do every other week. Never silently makes it weekly." },
       ],
     },
@@ -409,7 +409,7 @@ export function scenarios() {
       id: "VO-01", area: "Voice", title: "Misheard in a noisy kitchen", steps: [
         { as: "kavya", say: "remind me to by milk at ate pm tomorrow", voice: true, heard: 0.55, want: "Not sure of what it heard, so it checks before doing it; or it reads \"buy milk at 8 pm\"." },
         { as: "kavya", say: "yes", voice: true, heard: 0.95, want: "Goes ahead with buy milk, 8pm tomorrow." },
-        { check: "8pm tomorrow", ai: true, run: reminderAt(/milk/i, `${day(1).iso} 20:00`) },
+        { check: "8pm tomorrow", ai: true, run: reminderAt(/milk/i, `${spokenDay(1).iso} 20:00`) },
       ],
     },
     {

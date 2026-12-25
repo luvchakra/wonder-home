@@ -165,13 +165,22 @@ function founding(fact: GroundedFact, reading: { focus: ReadonlySet<string>; con
 }
 
 /**
- * Whether a fact is about what the question asks, not merely connected to it. Beside another part of the home the
- * calendar only says that the thing has a date: an appointment is health, whatever else is on the calendar.
+ * Whether a fact is about what the question asks. Once a model has found no answer in the facts, being from the same
+ * part of the home is not enough: "is there anything else he can't eat?" had the week's groceries read out (paid run,
+ * 2026-12-25). Only what the question names is, or the family itself when it asks about the family.
  */
-function onThePoint(fact: GroundedFact, reading: { focus: ReadonlySet<string> }): boolean {
-  if (fact.domain === "insight" || fact.domain === "conflict" || fact.reasons.includes("named in the question")) return true;
-  return reading.focus.has(fact.domain) && !(fact.domain === "calendar" && reading.focus.size > 1);
+function onThePoint(fact: GroundedFact, reading: Pick<BrainReading, "aboutFamily">): boolean {
+  return reading.aboutFamily || fact.reasons.includes("named in the question");
 }
+
+/** A helper or a child sees part of the home: "not on record" would tell them the home has no bills, when it is that they can't see them. */
+function onlySomeSee(turn: Pick<HomeBrainTurn, "viewer" | "people">): boolean {
+  const type = turn.people.find((person) => person.id === turn.viewer.memberId)?.memberType;
+  return type === "helper" || type === "child";
+}
+
+/** "What's going on?", "anything I should know?": asked for the whole home, so its list is the answer. */
+const ASKS_FOR_A_ROUND_UP = /\b(?:going on|happening|what(?:'|’)?s (?:up|new|pending|left)|anything (?:else|important|urgent|i should|for me|pending)|needs? (?:me|us|attention|doing)|should (?:i|we) (?:know|do|worry)|catch me up|summar(?:y|ise|ize)|overview|round[- ]?up|to[- ]?dos?)\b/i;
 
 /** What the household's model makes of the question, sent as the answer will be: minimised, names as placeholders. */
 function readWithModel(turn: Parameters<typeof startReading>[0], reader: QuestionReader): Promise<QuestionModelReading | null> {
@@ -220,6 +229,7 @@ async function answerOnce(turn: HomeBrainTurn, read: { model: QuestionModelReadi
   const validation = { attempts: 0, rejected: [] as ViolationKind[] };
   let factsSent = 0;
   let saidUnknown = false;
+  let noReply = false;
 
   if (turn.compose) {
     const minimised = minimiseContext(gateCandidates(factsForModel(facts, reading)), { policy: { ...turn.policy, maxItems: Math.max(turn.policy.maxItems, turn.factBudget) }, people: turn.people });
@@ -317,6 +327,7 @@ async function answerOnce(turn: HomeBrainTurn, read: { model: QuestionModelReadi
       // may not see, wrote "**School fees** — nothing recorded" with links to
       // Bills: the question's own words, dressed as a record, pointing at a
       // screen she cannot open. A model's "unknown" is never shown as written.
+      noReply = outcome.status === "no_answer";
       saidUnknown = outcome.status === "accepted" && outcome.draft.mode === "unknown";
       if (outcome.status === "accepted" && !unfounded && outcome.draft.mode !== "unknown") {
         return {
@@ -338,9 +349,17 @@ async function answerOnce(turn: HomeBrainTurn, read: { model: QuestionModelReadi
   // Where the model found nothing and all there is only touches what was asked, "nothing on record" is the truth:
   // "And Paati?" after Thatha's appointment was answered with her temple visit (live eval 2026-12-24, HT-66). A question
   // about a day keeps what falls on it.
-  const besideThePoint = saidUnknown && reading.focus.size > 0 && reading.time === null && !answeringFacts(facts, reading).some((fact) => onThePoint(fact, reading));
+  // A question about no part of the home it knows ("by when is the consent form due?") had the week's bills and the milk
+  // read out (paid run, 2026-12-25): there, only a fact the question names is on the point. "What's going on?" keeps its list.
+  // Two drafts that could not be stood behind leave the same thing: nothing here answers it.
+  const noAnswerFound = saidUnknown || (validation.attempts > 1 && validation.rejected.length > 0);
+  const besideThePoint = noAnswerFound && reading.time === null && !ASKS_FOR_A_ROUND_UP.test(turn.question) && !answeringFacts(facts, reading).some((fact) => onThePoint(fact, reading));
   const deterministic = besideThePoint ? null : composeFromFacts(facts, reading);
+  // The model gave nothing back, and no rule knows what the question is about: asked again is better than a list of something else.
+  if (noReply && reading.focus.size === 0 && reading.time === null && !reading.broad && !reading.aboutFamily && !ASKS_FOR_A_ROUND_UP.test(turn.question) && !answeringFacts(facts, reading).some((fact) => onThePoint(fact, reading))) {
+    return { reading, questionRead, facts, factsSent, validation, timings, text: "I couldn't work that out just now. Please ask me again in a moment.", mode: "unknown", source: "none" };
+  }
   if (deterministic) return { reading, questionRead, facts, factsSent, validation, timings, text: deterministic, mode: "answer", source: "deterministic" };
-  if (reading.broad) return { reading, questionRead, facts, factsSent, validation, timings, text: null, mode: "answer", source: "none" };
-  return { reading, questionRead, facts, factsSent, validation, timings, text: unknownAnswer(reading), mode: "unknown", source: "not_on_record" };
+  if ((reading.broad && !besideThePoint) || (ASKS_FOR_A_ROUND_UP.test(turn.question) && reading.focus.size === 0 && reading.people.length === 0 && reading.time === null)) return { reading, questionRead, facts, factsSent, validation, timings, text: null, mode: "answer", source: "none" };
+  return { reading, questionRead, facts, factsSent, validation, timings, text: unknownAnswer(reading, onlySomeSee(turn)), mode: "unknown", source: "not_on_record" };
 }

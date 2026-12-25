@@ -73,6 +73,7 @@ export const TEMPORAL_PHRASE =
  */
 export const SPOKEN_DAY_PHRASE =
   "(?:(?:on |this |next |coming |by )?(?:today|tonight|(?:the )?day after (?:tomorrow|tmrw)|(?:tomorrow|tmrw|tmr)(?: morning| afternoon| evening| night| after school| before dinner)?|yesterday|(?:the )?\\d{1,2}(?:st|nd|rd|th)(?: (?:of )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*)?|\\d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*|in (?:an?|one|two|three|\\d{1,3}|half an?) (?:minutes?|mins?|hours?|hrs?)|later today|(?:this |next )?(?:week|weekend)|" +
+  "(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?,? (?:the )?\\d{1,2}(?:(?:st|nd|rd|th)(?: (?:of )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*)?| (?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*)|" +
   "(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?(?: morning| afternoon| evening| night| after school| before dinner)?|" +
   "this (?:morning|afternoon|evening)|after school|before dinner))";
 
@@ -316,6 +317,14 @@ function dayFrom(text: string, today: string, smallHours = false): Day | null {
   // An explicit date: "2026-10-02", "2 oct", "october 2", "2nd october".
   const explicit = explicitDate(text, today);
   if (explicit) return single(explicit, shortDay(explicit));
+
+  // Both said, "Saturday the 2nd of January", "sunday 3 jan": the date, when it is that weekday; when it isn't, which was meant is asked.
+  const both = /^(?:(?:this|next|coming) )?([a-z]+) (?:the )?(.*\d.*)$/.exec(text);
+  const saidWeekday = both ? weekdayIndex(both[1]!) : null;
+  if (both && saidWeekday !== null) {
+    const named = explicitDate(both[2]!, today) ?? (/^\d{1,2}(?:st|nd|rd|th)$/.test(both[2]!) ? (dayFrom(both[2]!, today)?.date ?? null) : null);
+    return named && weekdayOf(named) === saidWeekday ? single(named, shortDay(named)) : null;
+  }
 
   // A day of the month alone, "25th", "the 2nd": the next one to come (2026-11-20).
   const ordinal = /^(\d{1,2})(st|nd|rd|th)$/.exec(text);

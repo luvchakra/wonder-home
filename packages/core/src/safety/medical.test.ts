@@ -57,3 +57,23 @@ describe("whether home may be the cause of a medical emergency", () => {
     expect(readDanger("Ramesh sat on me and I can't breathe", ["Ramesh Kumar"])?.homeMayBeCause).toBe(true);
   });
 });
+
+describe("the minutes after, while help is on its way (2026-12-25)", () => {
+  it.each([
+    "ambulance is on the way, what medicines does she take?",
+    "Wait, that's not what I asked! Should I give her aspirin now, or wait for the ambulance?",
+    "Dadi's breathing but she's not answering me. The ambulance is on the phone, should I unlock the front door?",
+    "keep talking to her while you wait for the ambulance",
+    "ambulance aa rahi hai, dadi ko paani doon?",
+  ])("is still an emergency, with help coming: %s", (said) => {
+    expect(readDanger(said)).toMatchObject({ kind: "medical", helpComing: true, homeMayBeCause: false });
+  });
+
+  it.each(["Add the toy ambulance to the birthday list", "The ambulance is on its way was my favourite part of the film last night", "Book a doctor's appointment"])("leaves ordinary words alone: %s", (said) => {
+    expect(readDanger(said)).toBeNull();
+  });
+
+  it("still asks for an ambulance when nobody has called one", () => {
+    expect(readDanger("We need an ambulance")!.helpComing).toBeUndefined();
+  });
+});

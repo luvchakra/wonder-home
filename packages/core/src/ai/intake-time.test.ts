@@ -137,3 +137,23 @@ describe("groundIntakeDate reads the time of a school item", () => {
     expect(sanitizeIntakeExtraction(smuggled)).toMatchObject({ dueTime: null, endTime: null });
   });
 });
+
+describe("a time said outside the date words, or in Hindi (paid run, 2026-12-25, HS-01 and HS-11)", () => {
+  const record = (dateText: string, quote: string) => ({
+    domain: "school_item" as const, title: "Annual Sports Day", schoolKind: "event" as const, subject: null, person: null, dueDate: null, dateText, billKind: null, payee: null, amount: null, currency: null,
+    quantity: null, unit: null, location: null, notes: null, change: "new" as const, evidence: { page: null, section: null, quote },
+  });
+  const timeOf = (dateText: string, quote: string) =>
+    groundIntakeDate(reading({ kind: "school_item", title: "Annual Sports Day", records: [record(dateText, quote)] } as Partial<IntakeExtraction>), reference).records![0];
+
+  it("reads the time just after the date in the sentence it came from", () => {
+    expect(timeOf("Monday, 5 October 2026", "will be held on Monday, 5 October 2026 from 8:30 am at the school ground")).toMatchObject({ dueDate: "2026-10-05", dueTime: "08:30" });
+  });
+  it("never borrows a time from words about something else", () => {
+    expect(timeOf("5 October 2026", "Be seated by 8:15 am. Annual Sports Day")).toMatchObject({ dueTime: null });
+  });
+  it("reads the part of the day before the clock", () => {
+    expect(timeFromDateText("31/12/2026 को सुबह 9 बजे")).toEqual({ start: "09:00", end: null });
+    expect(timeFromDateText("शाम 5:30 बजे")).toEqual({ start: "17:30", end: null });
+  });
+});

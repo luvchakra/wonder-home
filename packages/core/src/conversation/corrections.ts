@@ -88,6 +88,10 @@ export function readCorrection(utterance: string): Correction | null {
   const replace = /^(?:no[,.!]?\s+|sorry[,.!]?\s+|oops[,.!]?\s+)?not\s+(?:the\s+)?(.+?)(?:\s*,\s*|\s+but\s+)(?:the\s+)?(.+)$/i.exec(text);
   if (replace) return { kind: "replace", from: replace[1]!.trim(), to: replace[2]!.trim() };
 
+  // "And 6, not 5", "no, 6 not 5": one time for another. Only times: "Kabir, not Meera" is read elsewhere.
+  const swapped = /^(?:(?:and|no|sorry|oops|wait|actually)[,.!]?\s+)*(?:(?:at|it'?s|make it)\s+)*(.+?)\s*,?\s+not\s+(?:at\s+)?(.+)$/i.exec(text);
+  if (swapped && readTimeOfDay(swapped[1]!) && readTimeOfDay(swapped[2]!)) return { kind: "replace", from: swapped[2]!.trim(), to: swapped[1]!.trim() };
+
   const meant = /^(?:no[,.!]?\s+|sorry[,.!]?\s+|oops[,.!]?\s+)?i\s+(?:meant|mean)\s+(.+)$/i.exec(text);
   if (meant) return { kind: "value", to: meant[1]!.trim() };
 
@@ -139,6 +143,14 @@ export function applyCorrection(
   const currentTarget: IntentTarget = { kind: targetKind, ...(targetReference(subject) ? { reference: targetReference(subject)! } : {}) };
 
   if (correction.kind === "replace") {
+    if (subject.actionType === "set_reminder" || subject.actionType === "record_health_appointment") {
+      const had = typeof subject.parameters.time === "string" ? readTimeOfDay(subject.parameters.time) : null;
+      const [from, to] = [readTimeOfDay(correction.from), readTimeOfDay(correction.to)];
+      if (!had || !from || !to || had.hour % 12 !== from.hour % 12 || had.minute !== from.minute) return null;
+      // "6" said of 5pm is 6pm: the half of the day it had, unless a new one was said.
+      const hour = to.assumed ? (to.hour % 12) + (had.hour >= 12 ? 12 : 0) : to.hour;
+      return finish(currentTarget, { ...parameters, time: `${String(hour).padStart(2, "0")}:${String(to.minute).padStart(2, "0")}` });
+    }
     if (subject.actionType !== "add_to_list" && subject.actionType !== "order_items") return null;
     const items = itemsOf(subject.parameters);
     const index = items.findIndex((item) => sameThing(item, correction.from));

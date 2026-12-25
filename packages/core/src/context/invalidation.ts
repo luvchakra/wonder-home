@@ -15,7 +15,21 @@
 export const CONTEXT_TTL_MS = 45_000;
 
 type CacheEntry = { at: number; value: Promise<unknown> };
-const cache = new Map<string, CacheEntry>();
+
+/**
+ * On `globalThis`: Next builds `instrumentation.ts`, which reads the stored
+ * context, and each route, which writes, as separate module graphs. With a map
+ * in each, a write forgot only its own, and HomeTalk went on answering from
+ * before the change ("I didn't add anything") for `CONTEXT_TTL_MS` (2026-12-25).
+ */
+const MEMORY_KEY = Symbol.for("wonderhome.contextMemory");
+type ContextMemory = { cache: Map<string, CacheEntry>; changedAt: Map<string, number> };
+const { cache, changedAt } = ((globalThis as Record<symbol, unknown>)[MEMORY_KEY] ??= { cache: new Map(), changedAt: new Map() }) as ContextMemory;
+
+/** When this server last changed the household, or 0: the stored context's own mark may not have landed yet. */
+export function householdChangedAt(householdId: string): number {
+  return changedAt.get(householdId) ?? 0;
+}
 
 /**
  * The Household Context Store's ear (HomeBrain 3.0 phase A): told the
@@ -35,6 +49,7 @@ export function setContextWriteListener(listener: ((householdId: string) => void
 /** Forgets everything read about this household. Call after any successful write. */
 export function invalidateHouseholdContext(householdId: string): void {
   const prefix = `${householdId}:`;
+  changedAt.set(householdId, Date.now());
   for (const key of cache.keys()) if (key.startsWith(prefix)) cache.delete(key);
   try {
     (globalThis as WithListener)[WRITE_LISTENER]?.(householdId);

@@ -77,7 +77,7 @@ export function wantsPlan(understanding: IntakeUnderstanding | null): boolean {
 export async function planFor(
   supabase: SupabaseClient,
   membership: HouseholdMembership,
-  item: { understanding: IntakeUnderstanding | null; createdAt?: string | null },
+  item: { understanding: IntakeUnderstanding | null; createdAt?: string | null; rawText?: string | null },
   options: { answers?: Record<string, string>; people?: HouseholdContextItem[]; edit?: (records: DocumentReading["records"]) => DocumentReading["records"] } = {},
 ): Promise<DocumentPlan | null> {
   const reading = item.understanding?.document;
@@ -94,6 +94,7 @@ export async function planFor(
     people,
     receivedAt: item.createdAt ?? null,
     answers: options.answers,
+    sourceText: item.rawText ?? null,
   });
 }
 
@@ -301,7 +302,7 @@ export async function prepareReview(
   const directAdd = area && settings ? settings.directAdd : NO_DIRECT_ADD;
   // A document with several records is reviewed as a plan (DDU 2.0), and
   // never applied on its own: every record in it waits for a person.
-  const plan = wantsPlan(understanding) ? await planFor(supabase, membership, { understanding, createdAt: item.createdAt }, { people }).catch(() => null) : null;
+  const plan = wantsPlan(understanding) ? await planFor(supabase, membership, { understanding, createdAt: item.createdAt, rawText: item.rawText }, { people }).catch(() => null) : null;
   const confirmation = plan
     ? { mode: "prepare" as const, reason: "A document with several things in it waits for you to check each one.", question: null }
     : confirm(subject, reconciliation, understanding, autonomy, autoAddPercent, onShoppingList, directAdd, false, settings ? recordFirstFor(settings) : undefined);
