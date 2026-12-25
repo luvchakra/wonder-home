@@ -164,7 +164,10 @@ export type AddedRow = { created_by_member_id: string | null; created_at: string
 /** An item HomeSend set aside on its own (`home_send_items`, archived by a rule or a default, not by a person). */
 export type SetAsideRow = { created_by_member_id: string | null; archived_at: string | null; archive_reason: string | null };
 /** An open "Needs you" question (`needs_you_items`); null recipient: the Admins. */
-export type NeedsYouRow = { recipient_member_id: string | null };
+export type NeedsYouRow = { recipient_member_id: string | null; source?: string | null; kind?: string | null };
+
+/** A question about a health document is only for whoever was asked: an Admin can't open it, so is never told of it. */
+const aboutHealth = (row: NeedsYouRow) => row.kind === "health_document" || row.source === "homesend_health_for";
 
 /** The household's hour (24 h clock) from which the day's summary is sent: once a day, in the evening. */
 export const SUMMARY_HOUR = 19;
@@ -225,7 +228,7 @@ export function homesendSummaryNotices(
   }
   const needsFor = new Map<string, number>();
   for (const row of needs) {
-    const recipient = row.recipient_member_id && reachable(directory, row.recipient_member_id, true) ? row.recipient_member_id : admin;
+    const recipient = row.recipient_member_id && reachable(directory, row.recipient_member_id, true) ? row.recipient_member_id : aboutHealth(row) ? null : admin;
     if (recipient) needsFor.set(recipient, (needsFor.get(recipient) ?? 0) + 1);
   }
   const recipients = new Set([...(evening ? days.keys() : []), ...needsFor.keys()]);

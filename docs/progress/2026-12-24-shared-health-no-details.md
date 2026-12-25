@@ -14,7 +14,7 @@ The golden case HT-66 (a follow-up question) relied on a son reading his father'
 
 **Safe in either order.** The old code reads fewer rows. The new code treats a missing function as nobody being unavailable.
 
-**Left as it was.** `health_profiles` holds settings, not health information. Admins can still read every "Needs you" item of their household.
+**Left as it was.** `health_profiles` holds settings, not health information. (Admins reading every "Needs you" item was closed on 2026-12-25: `2026-12-25-needs-you-health-private.md`.)
 
 **Tests.** `scripts/test-shared-health-rls.mjs` reads each path as another member, and the seven existing health suites now expect the row to be refused.
 

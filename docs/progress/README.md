@@ -11,6 +11,7 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-25 | ["Needs you" questions about health are only for whoever is asked](2026-12-25-needs-you-health-private.md) |
 | 2026-12-25 | [Change password while signed in, on proof of the current one](2026-12-25-change-password.md) |
 | 2026-12-25 | [Emails load nothing from the web](2026-12-25-emails-load-nothing.md) |
 | 2026-12-25 | [Each promised reminder seen going out, and days counted by the calendar](2026-12-25-each-reminder-seen.md) |
