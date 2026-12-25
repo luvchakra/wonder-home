@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, Languages, LogOut, MapPin, ShieldCheck, UserRound } from "lucide-react";
+import { Bell, ChevronRight, KeyRound, Languages, LogOut, MapPin, ShieldCheck, UserRound } from "lucide-react";
 import Link from "next/link";
 import type { ComponentType } from "react";
 
@@ -12,6 +12,7 @@ import { formatPhone } from "@wonderhome/core/identity/member-phone";
 import { AppShell } from "@wonderhome/core/shell/app-shell";
 import { Avatar } from "@wonderhome/core/ui/avatar";
 import { Button } from "@wonderhome/core/ui/button";
+import { Card } from "@wonderhome/core/ui/card";
 import { CollapsibleSection } from "@wonderhome/core/ui/collapsible-section";
 import { IconTile, type IconTone } from "@wonderhome/core/ui/icon-tile";
 import { PrivacyNote } from "@wonderhome/core/ui/privacy-note";
@@ -64,7 +65,8 @@ function SettingsRows({ rows }: { rows: Row[] }) {
  * Laid out as a short stack of collapsible chevron cards (the owner, 2026-10-29),
  * ordered most-personal first: "You" (the identity card, open), then
  * "Preferences" (Language & Region, Notifications) and "Privacy" (Privacy &
- * security, Location sharing), each folded closed, then Sign out.
+ * security, Location sharing), each folded closed, then the account:
+ * Change password and Log out.
  */
 export default async function ProfilePage() {
   const session = await requireSession("/settings/profile");
@@ -222,6 +224,9 @@ export default async function ProfilePage() {
 
         <section id="account" className="scroll-mt-20">
           <SectionHeader title={t("settingsHome.group.account")} />
+          <Card className="mb-3 p-2">
+            <SettingsRows rows={[{ icon: KeyRound, tone: "primary", title: t("changePassword.title"), meta: t("changePassword.meta"), href: "/settings/password" }]} />
+          </Card>
           <form action={signOut}>
             <Button type="submit" variant="secondary" className="w-full gap-2">
               <LogOut aria-hidden className="size-4" /> {t("nav.logout")}

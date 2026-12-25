@@ -81,8 +81,8 @@ const SECTIONS: readonly SectionShape[] = [
   {
     id: "accounts",
     group: "Getting started",
-    updated: "2026-10-21",
-    keywords: ["sign in", "login", "password", "forgot", "reset", "google", "account", "locked out", "log out", "sign out", "about", "version", "release"],
+    updated: "2026-12-25",
+    keywords: ["sign in", "login", "password", "change password", "current password", "forgot", "reset", "google", "account", "locked out", "log out", "sign out", "about", "version", "release"],
   },
   {
     id: "language",

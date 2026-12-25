@@ -79,6 +79,7 @@ export const settingsSearchZh: AreaCatalog<typeof settingsSearchEn> = {
   "settingsSearch.kw.profile": "我, 我的资料, 账户, 个人",
   "settingsSearch.kw.profile-you": "姓名, 昵称, 生日, 出生日期, 电话, 邮箱, 职业",
   "settingsSearch.kw.profile-photo": "头像, 照片, 图片, 更换照片",
+  "settingsSearch.kw.change-password": "密码, 修改密码, 新密码, 安全",
   "settingsSearch.kw.sign-out": "退出登录, 登出, 切换账户",
   "settingsSearch.kw.language-region": "语言, 国家, 货币, 时区, 单位",
   "settingsSearch.kw.language": "应用语言, 翻译, 中文",

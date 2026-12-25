@@ -95,6 +95,8 @@ export const RATE_LIMITS = {
    * Supabase Auth keeps its own limits behind this one.
    */
   "auth.attempt": { max: 30, windowSeconds: 600 },
+  /** "Change password", per account: each checks the current password, so an open session is no place to guess it. */
+  "auth.password_change": { max: 5, windowSeconds: 900 },
   /** Job applications sent from the careers pages, per hashed client address: a person applying, not a script. */
   "careers.apply": { max: 10, windowSeconds: 3600 },
   /** Status looks and withdrawals on the careers pages, per hashed client address. */
@@ -148,6 +150,7 @@ export const RATE_LIMIT_SCOPES: Record<RateLimitBucket, Scope> = {
   "household.export": "member",
   "places.find": "household",
   "auth.attempt": "ip",
+  "auth.password_change": "member",
   "careers.apply": "ip",
   "careers.status": "ip",
   "partner.request": "key",

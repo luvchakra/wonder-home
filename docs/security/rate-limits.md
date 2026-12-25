@@ -46,6 +46,7 @@ Per-household buckets marked ★ were added by SEC-06; they sit beside the membe
 | `event.reply` | hashed IP | 20 / 10 min |
 | `household.export` | member | 5 / hour |
 | `auth.attempt` | hashed IP | 30 / 10 min |
+| `auth.password_change` | account | 5 / 15 min |
 | `careers.apply` / `careers.status` | hashed IP | 10 / 1 h, 30 / 1 h |
 | `partner.request` | API key | 120 / 60 s |
 | `instamart.match` / `instamart.cart` | member | 6 / 15 min, 30 / 15 min |
