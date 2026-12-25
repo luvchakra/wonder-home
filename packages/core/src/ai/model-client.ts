@@ -1058,15 +1058,17 @@ export function createReplyTranslator(provider: ModelProvider, apiKey: string): 
   switch (provider) {
     case "anthropic": {
       const client = anthropicClient(apiKey, "translate");
-      return async ({ text, language }) => {
+      return async ({ text, language, onWritten }) => {
         try {
-          const response = await client.messages.create({
+          const stream = client.messages.stream({
             model: CLAUDE_ANSWER_MODEL,
             max_tokens: 1024,
             system: translationSystemFor(language),
             messages: [{ role: "user", content: text }],
             output_config: { effort: "low" },
           });
+          if (onWritten) stream.on("text", (_delta, written) => onWritten(written));
+          const response = await stream.finalMessage();
           if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") return null;
           return response.content.find((block) => block.type === "text")?.text ?? null;
         } catch (thrown) {

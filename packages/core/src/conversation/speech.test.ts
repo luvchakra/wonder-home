@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { pickVoice } from "../components/ui/use-live-voice";
-import { speakable, speechChunks, voiceQuality, spokenSummary } from "./speech";
+import { openingToSay, restToSay, sayOpening, speakable, speechChunks, voiceQuality, spokenSummary } from "./speech";
 
 describe("a reply said out loud", () => {
   it("gives directions through screens instead of reading the arrow", () => {
@@ -89,5 +89,52 @@ describe("a long reply is heard as a short summary", () => {
   it("never speaks a word the reply did not have, apart from the tail", () => {
     const said = spokenSummary(long, { language: "en" });
     for (const word of said.replace(/[.,:]/g, "").split(/\s+/).filter((w) => w !== "and")) expect(long).toContain(word);
+  });
+});
+
+describe("the opening sentence, said while the rest is written (14-057)", () => {
+  const short = "🧾 You have two bills due this month.\n\n- **Water**, ₹450\n- **Power**, ₹2,430";
+  const long = `Here is what I know about Asmi. She goes to school.\n\n${Array.from({ length: 12 }, (_, i) => `- **Thing ${i}** — some words about it here`).join("\n")}`;
+
+  it("is where both the whole reading and the summary begin, so nothing is said twice or lost", () => {
+    for (const reply of [short, long]) {
+      const opening = openingToSay(reply)!;
+      const whole = spokenSummary(reply, { language: "en", tail: "The rest is on screen." });
+      const rest = restToSay(whole, opening);
+      expect(whole.startsWith(opening)).toBe(true);
+      expect(`${opening} ${rest}`).toBe(whole);
+    }
+  });
+
+  it("says a line above a list early too, whichever way the settled reply is read out", () => {
+    const list = "🧾 You have two bills due:\n\n- **Water**, ₹450\n- **Power**, ₹2,430";
+    const opening = openingToSay("🧾 You have two bills due:")!;
+    expect(opening).toBe("You have two bills due:");
+    expect(restToSay(spokenSummary(list), opening)).toBe("Water, ₹450. Power, ₹2,430.");
+    const longer = `${list}\n${Array.from({ length: 14 }, (_, i) => `- **Bill ${i}**, due some day this month`).join("\n")}`;
+    const summary = spokenSummary(longer, { language: "en", tail: "The rest is on screen." });
+    expect(summary.startsWith("You have two bills due:")).toBe(true);
+    expect(restToSay(summary, opening)).toBe(summary.slice("You have two bills due: ".length));
+  });
+
+  it("waits for a whole sentence of some length, and never stops at a title", () => {
+    for (const partial of ["", "You have two bills", "Yes.", "On Monday Asmi sees Dr.", "- **Water**, ₹450", `${"word ".repeat(40)}end.`]) expect(openingToSay(partial)).toBeNull();
+    expect(openingToSay("On Monday Asmi sees Dr. Sharma at 4:30pm.")).toBeNull();
+    expect(openingToSay("इस महीने दो बिल बाकी हैं।")).toBe("इस महीने दो बिल बाकी हैं।");
+  });
+
+  it("is said once, however often more of the reply arrives", () => {
+    const said: string[] = [];
+    const listen = sayOpening((text) => said.push(text));
+    listen("Yes.");
+    listen("Yes. More words are still coming here.");
+    listen("You have two bills due.");
+    listen("You have two bills due. Water is first of them.");
+    expect(said).toEqual(["You have two bills due."]);
+  });
+
+  it("does not take a longer sentence with the same first words for the one already said", () => {
+    expect(restToSay("You have two bills due.5 more.", "You have two bills due.")).not.toBe("5 more.");
+    expect(restToSay("Something else entirely.", "You have two bills due.")).toBe("Something else entirely.");
   });
 });

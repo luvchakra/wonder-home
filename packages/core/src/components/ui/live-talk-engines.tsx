@@ -45,7 +45,7 @@ export default function LiveTalkEngines({
   lang: string;
   server: { householdId: string } | null;
   householdId: string;
-  onUtterance: (transcript: string, confidence: number) => Promise<string>;
+  onUtterance: (transcript: string, confidence: number, sayNow: (opening: string) => void) => Promise<string>;
   onTranscript: (entry: { role: "member" | "assistant"; text: string; id?: string }) => void;
   onTranscriptRevised: (entry: { id: string; text: string }) => void;
   /** `kind` is set by WonderHome's own loop; Gemini Live's messages come without one. */

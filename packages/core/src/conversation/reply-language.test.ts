@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkTranslation, englishNoticeKey, EVERY_SENSITIVE_CLASS, localizeReply, mayTranslate, protectForTranslation, replyClassesFor, type ReplyTranslator } from "./reply-language";
+import { checkedLines, checkTranslation, englishNoticeKey, EVERY_SENSITIVE_CLASS, localizeReply, mayTranslate, protectForTranslation, replyClassesFor, type ReplyTranslator } from "./reply-language";
 
 /** A translator that swaps the words it knows and keeps every token where it was. */
 function fakeHindi(map: Record<string, string>): ReplyTranslator {
@@ -142,5 +142,45 @@ describe("englishNoticeKey", () => {
     expect(englishNoticeKey("no_model")).toBe("hometalk.english.noModel");
     expect(englishNoticeKey("model_failed")).toBe("hometalk.english.noModel");
     expect(englishNoticeKey("missing_token")).toBe("hometalk.english.unchecked");
+  });
+});
+
+describe("a translation shown a line at a time (14-057)", () => {
+  const english = "You have two bills due:\n\n- **Water** on 24 Sep\n- **Power** on 26 Sep";
+  const source = protectForTranslation(english, []);
+  // ⟦1⟧ Water, ⟦2⟧ 24 Sep, ⟦3⟧ Power, ⟦4⟧ 26 Sep
+  const hindi = "आपके दो बिल बाकी हैं:\n\n- ⟦1⟧ ⟦2⟧ को\n- ⟦4⟧ को ⟦3⟧";
+
+  it("shows finished lines only, with every name and date put back", () => {
+    expect(checkedLines(source, "आपके दो बिल")).toBe("");
+    expect(checkedLines(source, "आपके दो बिल बाकी हैं:\n\n- ⟦1")).toBe("आपके दो बिल बाकी हैं:");
+    expect(checkedLines(source, hindi)).toBe("आपके दो बिल बाकी हैं:\n\n- **Water** 24 Sep को");
+    expect(checkedLines(source, `${hindi}\n`)).toBe("आपके दो बिल बाकी हैं:\n\n- **Water** 24 Sep को\n- 26 Sep को **Power**");
+  });
+
+  it("stops at the first line that isn't a checked translation of the line beside it", () => {
+    const opening = "आपके दो बिल बाकी हैं:";
+    for (const line of ["- ⟦1⟧ ⟦4⟧ को", "- ⟦1⟧ को", "- ⟦1⟧ ⟦2⟧ ⟦2⟧ को", "- ⟦1⟧ ⟦2⟧ को 5 बजे", "- ⟦1⟧ ⟦2⟧ **को**", "- ⟦1⟧ ⟦2⟧ ⟦9⟧", ""]) {
+      expect(checkedLines(source, `${opening}\n\n${line}\n- ⟦3⟧ ⟦4⟧ को\n`)).toBe(opening);
+    }
+    // Run together or split differently, the lines no longer sit side by side.
+    expect(checkedLines(source, `${opening} ⟦1⟧ ⟦2⟧\n- ⟦3⟧ ⟦4⟧\n`)).toBe("");
+    expect(checkedLines(source, `${opening}\n- ⟦1⟧ ⟦2⟧\n`)).toBe(opening);
+  });
+
+  it("passes on each longer part once, and the settled reply is still the whole check's", async () => {
+    const shown: string[] = [];
+    const reply = await localizeReply(english, {
+      language: "Hindi",
+      names: [],
+      onWords: (text) => shown.push(text),
+      translate: async ({ onWritten }) => {
+        for (let end = 1; end <= hindi.length; end += 1) onWritten!(hindi.slice(0, end));
+        return hindi;
+      },
+    });
+    expect(shown).toEqual(["आपके दो बिल बाकी हैं:", "आपके दो बिल बाकी हैं:\n\n- **Water** 24 Sep को"]);
+    expect(reply.localized).toBe(true);
+    expect(reply.text.startsWith(shown.at(-1)!)).toBe(true);
   });
 });

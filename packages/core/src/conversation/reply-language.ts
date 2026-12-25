@@ -125,8 +125,48 @@ export function checkTranslation(source: ProtectedText, translated: string | nul
   return { ok: true, text: restored };
 }
 
-/** Puts one protected reply into another language: the model's part, behind a seam. */
-export type ReplyTranslator = (input: { text: string; language: string }) => Promise<string | null>;
+/**
+ * The part of a translation still being written that may already be shown
+ * (14-057): its finished lines, each held to the line it translates. A line
+ * must carry exactly that line's tokens and pass every check the whole reply
+ * does; the first that doesn't ends what is shown. A one-line reply is shown
+ * when it is whole. Returns the restored text, or "" when nothing can be.
+ */
+export function checkedLines(source: ProtectedText, written: string): string {
+  const from = source.text.trim().split("\n");
+  const lines = written.trimStart().split("\n").slice(0, -1);
+  const shown: string[] = [];
+  for (const [index, line] of lines.entries()) {
+    const original = from[index];
+    // More lines than the reply has, or a blank line where there was none: the two no longer sit side by side.
+    if (original === undefined || Boolean(original.trim()) !== Boolean(line.trim())) break;
+    if (!line.trim()) {
+      shown.push("");
+      continue;
+    }
+    const checked = checkTranslation(lineOf(source, original), renumbered(line, original));
+    if (!checked.ok) break;
+    shown.push(checked.text);
+  }
+  return shown.join("\n").trimEnd();
+}
+
+const TOKEN = /⟦(\d+)⟧/g;
+
+/** One line of a protected reply, as a protected text of its own. */
+function lineOf(source: ProtectedText, line: string): ProtectedText {
+  const spans = [...line.matchAll(TOKEN)].map((match) => source.spans[Number(match[1]) - 1]!);
+  return { text: renumbered(line, line), spans };
+}
+
+/** A line's tokens numbered from 1 in the order `original` has them; one that isn't in `original` becomes ⟦0⟧, which no check passes. */
+function renumbered(line: string, original: string): string {
+  const order = [...original.matchAll(TOKEN)].map((match) => match[1]);
+  return line.replace(TOKEN, (_, token: string) => `⟦${order.indexOf(token) + 1}⟧`);
+}
+
+/** Puts one protected reply into another language: the model's part, behind a seam. `onWritten` hears all of it so far, unchecked, from a provider that streams. */
+export type ReplyTranslator = (input: { text: string; language: string; onWritten?: (soFar: string) => void }) => Promise<string | null>;
 
 /** Why the validated English was shown instead, in closed words. */
 export type TranslationFallback = "no_model" | "model_failed" | "not_permitted" | TranslationFailure;
@@ -145,14 +185,24 @@ export type LocalizedReply = {
  */
 export async function localizeReply(
   text: string,
-  options: { language: string; names: readonly string[]; translate: ReplyTranslator | null },
+  options: { language: string; names: readonly string[]; translate: ReplyTranslator | null; /** The reply so far while it is translated: checked lines only. */ onWords?: (text: string) => void },
 ): Promise<LocalizedReply> {
   if (options.language === "en" || !text.trim()) return { text, localized: false };
   if (!options.translate) return { text, localized: false, fallback: "no_model" };
   const source = protectForTranslation(text, options.names);
   let translated: string | null = null;
   try {
-    translated = await options.translate({ text: source.text, language: options.language });
+    let shown = "";
+    const onWords = options.onWords;
+    const onWritten = onWords
+      ? (soFar: string) => {
+          const lines = checkedLines(source, soFar);
+          if (lines.length <= shown.length) return;
+          shown = lines;
+          onWords(lines);
+        }
+      : undefined;
+    translated = await options.translate({ text: source.text, language: options.language, ...(onWritten ? { onWritten } : {}) });
   } catch {
     translated = null;
   }

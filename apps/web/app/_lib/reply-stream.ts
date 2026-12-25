@@ -1,6 +1,6 @@
 import { NO_STORE } from "@wonderhome/core/security/cache-policy";
 
-import { REPLY_STREAM_TYPE } from "@/app/ai/reply-stream-client";
+import { REPLY_STREAM_TYPE } from "@wonderhome/core/conversation/reply-stream-client";
 
 /**
  * A HomeTalk reply sent as it is written (14-057): one JSON object a line.

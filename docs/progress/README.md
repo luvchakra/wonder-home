@@ -12,6 +12,7 @@ decision that shapes later work each earns a note, written before moving on.
 | Date | Note |
 |---|---|
 | 2026-12-25 | ["Needs you" questions about health are only for whoever is asked](2026-12-25-needs-you-health-private.md) |
+| 2026-12-25 | [HomeTalk speed leftovers: voice starts early, live words in other languages](2026-12-25-hometalk-speed-leftovers.md) |
 | 2026-12-25 | [Playbook settings that count, and two taken off the form](2026-12-25-playbook-fields.md) |
 | 2026-12-25 | [Change password while signed in, on proof of the current one](2026-12-25-change-password.md) |
 | 2026-12-25 | [Emails load nothing from the web](2026-12-25-emails-load-nothing.md) |
