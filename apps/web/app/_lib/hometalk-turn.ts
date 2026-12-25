@@ -903,12 +903,35 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
 
       carry(speaking, replyClassesFor(turn.intent.action, turn.intent.parameters));
       let text = turn.text;
+      // "Move the dentist to 6, and is anything else on that evening?": the question is answered by HomeBrain like
+      // any other, from records read after the earlier parts were written. The engine only says it was a question.
+      const asks = asksHomeBrain(part, turn);
+      const told = asks
+        ? await askHomeBrain({
+            routing: { ...routing, sentUtterance: part },
+            question: part,
+            previousQuestion: parts[index - 1] ?? previousQuestion,
+            people,
+            view,
+            membership,
+            read: earlier.some((entry) => entry.outcome === "done") ? readBrain() : (brainRead ?? readBrain()),
+            supabase,
+            limits,
+          })
+        : null;
+      if (told?.text) {
+        text = told.text;
+        noteHomeBrain(householdId, told);
+        carry(speaking, classesOf(told));
+      } else if (asks && turn.proposal.kind === "answer") {
+        text = PART_NOT_ANSWERED;
+      }
       // "Open the grocery list and add milk": the screen opens, and the add is its own part.
       const opened = turn.intent.action === "open_screen" ? screenReply(turn.intent, view, source) : null;
       if (opened) text = opened.text;
       let outcome: { status: "executed" | "failed"; result: Record<string, unknown> } | null = null;
       let partOutcome: PartOutcome =
-        turn.proposal.kind === "clarify" ? "asked" : turn.proposal.kind === "answer" ? "answered" : turn.proposal.kind === "executed" ? "done" : turn.proposal.kind === "refused" ? "failed" : "waiting";
+        told?.text ? "answered" : turn.proposal.kind === "clarify" ? "asked" : turn.proposal.kind === "answer" ? "answered" : turn.proposal.kind === "executed" ? "done" : turn.proposal.kind === "refused" ? "failed" : "waiting";
       const focus: FocusEntity[] = [...(turn.focus ?? [])];
       if (turn.record) {
         focus.push(...focusFromProposal({ actionType: turn.intent.action, parameters: turn.intent.parameters, targetReference: turn.intent.target.reference ?? null, at: new Date().toISOString() }));
@@ -927,7 +950,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
         }
       }
 
-      const partHedge = turn.proposal.kind !== "clarify" ? confidenceLead(turn.intent) : null;
+      const partHedge = turn.proposal.kind !== "clarify" && !asks ? confidenceLead(turn.intent) : null;
       if (partHedge) text = `${partHedge} ${text}`;
       text = warmReply(text, { action: turn.intent.action, proposal: turn.proposal.kind, ok: outcome?.status !== "failed" && !turn.intent.understanding?.failure });
 
@@ -1814,6 +1837,16 @@ async function askHomeBrain(input: {
     console.error("[conversation] HomeBrain failed", { error: thrown instanceof Error ? thrown.name : "unknown" });
     return null;
   }
+}
+
+/** Said for a question inside a longer request that could not be looked up: honest, never a list of something else. */
+const PART_NOT_ANSWERED = "I couldn't look that up just now. Please ask me that part again.";
+
+/** Whether one part of a longer request is a question for HomeBrain: one the engine read as a question, or one it could not place. */
+function asksHomeBrain(part: string, turn: Extract<Awaited<ReturnType<typeof converse>>, { kind: "reply" }>): boolean {
+  if (turn.intent.understanding?.failure) return false;
+  if (turn.intent.action === "ask_status") return turn.proposal.kind === "answer" && typeof turn.intent.parameters.explain !== "string";
+  return turn.intent.action === "unknown" && turn.proposal.kind === "clarify" && typeof turn.intent.parameters.clarify !== "string" && looksLikeQuestion(part);
 }
 
 /** What an answer the turn used leaves behind; one started early and dropped leaves nothing. */

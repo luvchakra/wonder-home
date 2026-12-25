@@ -9,8 +9,8 @@ import { requireMembership } from "@wonderhome/core/identity/households";
 import type { HouseholdMembership } from "@wonderhome/core/identity/schemas";
 import { log } from "@wonderhome/core/observability/logger";
 import { readDanger, type Danger } from "@wonderhome/core/safety/danger";
-import { safetyReply, type ToldAtHome } from "@wonderhome/core/safety/reply";
-import { tellParents } from "@wonderhome/core/safety/tell-parent";
+import { asksWhoWasTold, safetyReply, whoWasToldReply, type ToldAtHome } from "@wonderhome/core/safety/reply";
+import { tellParents, whoWasTold } from "@wonderhome/core/safety/tell-parent";
 
 import type { Supabase } from "@/app/_lib/hometalk-turn";
 
@@ -29,7 +29,7 @@ const ALERT_WAIT_MS = 4_000;
 export async function safetyTurn(supabase: Supabase, householdId: string, said: string, source: string) {
   // Read without names first: most messages end here, having touched nothing.
   const read = readDanger(said);
-  if (!read) return null;
+  if (!read) return asksWhoWasTold(said) ? afterAnAlert(supabase, householdId, source) : null;
   const membership = await requireMembership(supabase, householdId);
   const isChild = membership.memberType === "child";
   const { language, region } = preferencesOf(membership.locale, membership.household.timezone);
@@ -38,6 +38,18 @@ export async function safetyTurn(supabase: Supabase, householdId: string, said: 
   // Alexa reads English; everywhere else it is the language they used, else the one they chose.
   const t = await translatorFor(source === "alexa" ? "en" : (read.language ?? language));
   const { text, speech } = safetyReply({ danger: read, isChild, region, told, t });
+  const reply: TurnReply & { id: string; preview: null; mode: "answer" } = { id: crypto.randomUUID(), text, speech, action: null, preview: null, proposal: "safety", mode: "answer" };
+  return neverKept({ reply });
+}
+
+/** A child asking who was told, or asking that nobody is, within a day of it: said from what was really done. */
+async function afterAnAlert(supabase: Supabase, householdId: string, source: string) {
+  const membership = await requireMembership(supabase, householdId);
+  if (membership.memberType !== "child") return null;
+  const told = await whoWasTold(adminClientFor(adminGrant.member(membership, "tell a child who was asked to check on them")), { householdId, childMemberId: membership.memberId }).catch(() => null);
+  if (!told) return null;
+  const { language, region } = preferencesOf(membership.locale, membership.household.timezone);
+  const { text, speech } = whoWasToldReply({ region, told, t: await translatorFor(source === "alexa" ? "en" : language) });
   const reply: TurnReply & { id: string; preview: null; mode: "answer" } = { id: crypto.randomUUID(), text, speech, action: null, preview: null, proposal: "safety", mode: "answer" };
   return neverKept({ reply });
 }

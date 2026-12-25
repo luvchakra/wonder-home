@@ -44,6 +44,8 @@
 | 38 | P0 | 04-038 | HomeTalk answers a medical emergency with the ambulance first | Done | HOME-36. Chest pain, trouble breathing, fainting, a seizure, heavy bleeding, choking and the like, in all eight languages: 112 and an ambulance first, nothing kept, and a child's parent told that someone may need medical help. `docs/progress/2026-12-24-medical-emergencies-and-approvals.md`. |
 | 39 | P0 | 04-039 | A child with no guardian on record still reaches an Admin | Done | HOME-37. Approvals looked for a role called `admin`, which the database never holds, so no Admin was ever asked or allowed to answer. `docs/progress/2026-12-24-medical-emergencies-and-approvals.md`. |
 | 40 | P0 | 04-040 | A veiled cry for help is heard; "pay the bill" asks which; a question is never a list item | Done | Found by the AI tester (19-009). `docs/progress/2026-12-25-ai-tester.md`. |
+| 41 | P0 | 04-041 | HomeTalk answers what was asked, or says it does not know, instead of reading out an unrelated list | Done | Found by the AI tester's paid run (19-009): stale answers, cut-off replies, partial names. `docs/progress/2026-12-25-ai-tester.md`. |
+| 42 | P1 | 04-042 | A school notice that moves a meeting already on the calendar moves it; a sent message can be asked about; vaguer follow-ups after an alert | Not Started | Left open by the AI tester's paid run. `docs/progress/2026-12-25-ai-tester.md`. |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 

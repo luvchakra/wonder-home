@@ -25,6 +25,7 @@ describe("how often, read from the sentence", () => {
     ["remind me at 9 every night to lock the door", { what: "lock the door", words: "every day", time: "9pm", first: "2026-12-25" }],
     ["remind me every other day at 6pm to call mum", { what: "call mum", words: "every other day", time: "6pm", first: "2026-12-25" }],
     ["remind me to water the plants every Sunday at 8am", { what: "water the plants", words: "every Sunday", time: "8am", first: "2026-12-27" }],
+    ["every alternate Sunday remind me to water the terrace plants at 8am", { what: "water the terrace plants", words: "every 2 weeks on Sunday", time: "8am", first: "2026-12-27" }],
     ["remind me every monday and thursday at 7pm to put the bins out", { what: "put the bins out", words: "every Monday and Thursday", time: "7pm", first: "2026-12-28" }],
     ["remind me on weekdays at 7am to pack lunch", { what: "pack lunch", words: "every weekday", time: "7am", first: "2026-12-25" }],
     ["remind me to pay the maid on the 1st of every month at 10am", { what: "pay the maid", words: "every month on the 1st", time: "10am", first: "2027-01-01" }],

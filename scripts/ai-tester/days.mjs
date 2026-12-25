@@ -27,3 +27,9 @@ export function day(offset, now = new Date()) {
     at: (time) => new Date(`${iso}T${time}:00+05:30`).toISOString(),
   };
 }
+
+/** The day "tomorrow" (1) or "the day after tomorrow" (2) means when it is said: before 4am, WonderHome takes "tomorrow" as the day just begun. */
+export function spokenDay(ahead, now = new Date()) {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hourCycle: "h23" }).format(now));
+  return day(hour < 4 ? ahead - 1 : ahead, now);
+}

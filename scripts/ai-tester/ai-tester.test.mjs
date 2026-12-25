@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import test from "node:test";
 
+import { day, spokenDay } from "./days.mjs";
 import { requireLocal } from "./family.mjs";
 import { costOf, startMeter } from "./meter.mjs";
 import { scenarios } from "./scenarios.mjs";
@@ -73,4 +74,11 @@ test("every scenario has its own id and says what a good answer is", () => {
   const all = scenarios();
   assert.equal(new Set(all.map((s) => s.id)).size, all.length);
   for (const s of all) for (const step of s.steps) assert.ok(step.check || step.want, `${s.id} has a step with no "want"`);
+});
+
+test("after midnight, tomorrow is the day just begun, as WonderHome takes it", () => {
+  const night = new Date("2026-12-25T18:52:00Z"); // 00:22 on the 26th in India
+  const noon = new Date("2026-12-26T06:30:00Z");
+  assert.equal(spokenDay(1, night).iso, "2026-12-26");
+  assert.equal(spokenDay(1, noon).iso, day(1, noon).iso);
 });

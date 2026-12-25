@@ -10,7 +10,7 @@ import { runtimeEnv } from "../platform/settings/runtime-env";
 import { buildContextItems, type ContextRecords } from "../context/builders";
 import { isoDateIn } from "../context/format";
 import { applyFreshness } from "../context/freshness";
-import { householdMemory, setContextWriteListener } from "../context/invalidation";
+import { householdChangedAt, householdMemory, setContextWriteListener } from "../context/invalidation";
 import { filterForViewer } from "../context/privacy";
 import { attachLinks, type LinkKind } from "./sleep/links";
 import { attachHomeSendEvidence } from "../context/provenance";
@@ -408,6 +408,11 @@ function drainAfterWrite(householdId: string, schedule: Schedule | null): void {
 /** How the app runs work after the response, as `enableContextStore` was given it; null rebuilds every stale row inline. */
 let afterResponse: Schedule | null = null;
 
+/** Whether this server has changed the household since the row began to be built. */
+export function builtBeforeChange(stored: Pick<StoredContext, "builtAt">, householdId: string): boolean {
+  return stored.builtAt.getTime() <= householdChangedAt(householdId);
+}
+
 /**
  * The stored context as it is, rebuilt first when it is missing or behind —
  * once per household at a time on this instance. A row behind only by age
@@ -416,6 +421,13 @@ let afterResponse: Schedule | null = null;
 async function currentStoredContext(admin: SupabaseClient, scope: BuildScope): Promise<StoredContext | null> {
   const stored = await readStoredContext(admin, scope.householdId);
   if (stored === "unavailable") return null;
+  // This server changed the household after the row was built: its mark may still be on its way, and a rebuild already
+  // running may have begun before the change, so one that did is followed by another.
+  if (stored && builtBeforeChange(stored, scope.householdId)) {
+    const rebuild = () => runRebuild(scope.householdId, () => rebuildStoredContext(admin, { ...scope, now: new Date() }));
+    const rebuilt = await rebuild();
+    return rebuilt && builtBeforeChange(rebuilt, scope.householdId) ? rebuild() : rebuilt;
+  }
   // A row from before events carried who may see them is rebuilt, never read: it cannot say which are private.
   if (stored && !saysWhoMaySeeEvents(stored.items)) return runRebuild(scope.householdId, () => rebuildStoredContext(admin, scope));
   if (stored && storeIsCurrent(stored, scope.now, scope.timezone)) return stored;

@@ -301,3 +301,26 @@ describe("the document reading", () => {
     expect(documentReading(extraction()).issuedOn).toBe("2026-09-20");
   });
 });
+
+describe("whose it is, from the class a notice names (paid run, 2026-12-25, HS-06)", () => {
+  const withClasses = (grades: Record<string, string[]>) =>
+    people([PARENT, ASMI, MANAN]).map((item) => (grades[item.entityId] ? { ...item, attributes: { ...item.attributes, schoolGrades: grades[item.entityId] } } : item));
+  const planned = (records: DocumentRecord[], sourceText: string, grades: Record<string, string[]>) =>
+    buildDocumentPlan(reading(records), {}, { householdId: "hh", timezone: TZ, now: NOW, viewerMemberId: "kunal", people: withClasses(grades), receivedAt: NOW.toISOString(), sourceText });
+  const books = record("r1", { domain: "school_item", title: "Library books back", date: "2026-10-02" });
+
+  it("\"Dear parents of 2A\" is for the one child in class 2", () => {
+    const result = planned([books], "Dear parents of 2A, quick reminders", { asmi: ["8"], manan: ["2"] });
+    expect(outcome(result, "r1")).toMatchObject({ action: "create", person: { memberId: "manan" } });
+  });
+
+  it("two children in that class, or none, is still asked", () => {
+    expect(outcome(planned([books], "Dear parents of 2A", { asmi: ["2"], manan: ["2"] }), "r1").action).toBe("needs_answer");
+    expect(outcome(planned([books], "Dear parents of 5B", { asmi: ["8"], manan: ["2"] }), "r1").action).toBe("needs_answer");
+  });
+
+  it("a name the household doesn't have is asked about, whatever the class", () => {
+    const named = record("r1", { domain: "school_item", title: "Library books back", date: "2026-10-02", person: "Kabir" });
+    expect(outcome(planned([named], "Kabir of class 2A", { asmi: ["8"], manan: ["2"] }), "r1").action).toBe("needs_answer");
+  });
+});

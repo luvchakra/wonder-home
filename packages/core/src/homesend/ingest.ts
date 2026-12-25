@@ -12,6 +12,7 @@ import { fetchLinkSafely, LINK_FAILURE_COPY, type LinkContent } from "./link-fet
 import { platformMalwareScanConfig, scanForMalware, type MalwareScanOutcome } from "./malware-scan";
 import { asLoneUrl, audioDurationSeconds, contentHash, decodeTextFile, detectIntakeFile, MAX_AUDIO_SECONDS, MAX_BYTES, MAX_PDF_PAGES, normalizeText, pdfPageCount, type IntakeFileType } from "./normalize";
 import { createHomeSendItem, findByExternalId, findPendingByContentHash, markHomeSendFailed, setAsideAsSuspectedScam, setHomeSendClassification } from "./repository";
+import { currencyCode } from "../commerce/receipts";
 import { recordModelUnavailable } from "./model-unavailable";
 
 export type { ClassifyResult, TranscribeResult };
@@ -100,7 +101,7 @@ function toStoredExtraction(extraction: IntakeExtraction): HomeSendExtraction {
     billKind: extraction.billKind,
     payee: extraction.payee,
     amount: extraction.amount,
-    currency: extraction.currency,
+    currency: currencyCode(extraction.currency) ?? extraction.currency,
     dueDate: extraction.dueDate,
     dueTime: extraction.dueTime ?? null,
     endTime: extraction.endTime ?? null,
@@ -314,7 +315,9 @@ export async function understand(
   // it (`readPaymentProof`, which also supplies the amount and payee, never the model's). With no decision from the model
   // (an older reading, or none) the rules read the words alone, as before.
   const modelDecided = (reading.operations ?? []).length > 0;
-  const modelSaysPaid = (reading.operations ?? []).some((op) => op.capability === "payment");
+  // Or it kept it as a note it calls a payment itself ("payment confirmation"): that is not a "no", so the words may still prove it.
+  const callsItPayment = result.kind === "unknown" && /\b(?:payment (?:confirmation|receipt|alert|message|notification|made|done|successful)|(?:upi|bank|bill|card) (?:payment|debit)|debit (?:alert|message|notification))\b/i.test(`${reading.newKind ?? ""} ${reading.whatIs ?? ""}`);
+  const modelSaysPaid = callsItPayment || (reading.operations ?? []).some((op) => op.capability === "payment");
   const paid = injection.flagged || (result.kind !== "receipt" && result.kind !== "bill" && result.kind !== "unknown") || (modelDecided && !modelSaysPaid)
     ? null
     : readPaymentProof(input.context?.subject, sentText, reading.title, reading.summary, reading.notes, ...reading.facts.map((fact) => fact.evidence)).proof;

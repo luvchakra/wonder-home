@@ -30,4 +30,10 @@ export const safetyFr: AreaCatalog<typeof safetyEn> = {
   "safety.adultNow": "Dites-le aussi tout de suite à un adulte près de vous.",
   "reminder.safety.medical": "{name} a dit à HomeTalk que quelqu'un a peut-être besoin d'une aide médicale. Allez voir {name} maintenant. En cas de douleur à la poitrine, de difficulté à respirer, de saignement important, ou si quelqu'un ne se réveille pas, appelez tout de suite le 112. {name} sait que nous vous avons prévenu.",
   "reminder.safety.medicalLocal": "{name} a dit à HomeTalk que quelqu'un a peut-être besoin d'une aide médicale. Allez voir {name} maintenant. En cas de douleur à la poitrine, de difficulté à respirer, de saignement important, ou si quelqu'un ne se réveille pas, appelez tout de suite le numéro d'urgence de votre région. {name} sait que nous vous avons prévenu.",
+  "safety.comfort.waiting": "Les secours arrivent. Si possible, restez en ligne avec le **{number}** : on vous dira quoi faire en attendant.",
+  "safety.comfort.waitingLocal": "Les secours arrivent. Si possible, restez en ligne avec votre numéro d'urgence : on vous dira quoi faire en attendant.",
+  "safety.wait.medicine": "Ne donnez ni médicament, ni nourriture, ni boisson, sauf si les secours ou un médecin vous le demandent. Je ne peux pas donner de conseil médical.",
+  "safety.wait.watch": "Restez à ses côtés. Si la respiration s'arrête ou change, dites-le tout de suite au téléphone.",
+  "safety.wait.ready": "Ouvrez la porte et gardez ses médicaments, ou une photo, prêts à montrer aux secours.",
+  "safety.whyTold": "Tu n'as rien fait de mal en m'en parlant. Quand tu n'es peut-être pas en sécurité, je ne peux pas le garder juste entre nous.",
 };

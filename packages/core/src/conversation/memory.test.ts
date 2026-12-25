@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { resolveFixtureIntent } from "./fixtures";
-import { approvedMemory, attributeMemory, claimFor, extractMemory, isCorrection, isReviewable, parsePreference, reconcileMemory, reviewPlacementFor, type Memory } from "./memory";
+import { saysItAnew, approvedMemory, attributeMemory, claimFor, extractMemory, isCorrection, isReviewable, parsePreference, reconcileMemory, reviewPlacementFor, type Memory } from "./memory";
 
 const intentFor = (utterance: string) =>
   resolveFixtureIntent(utterance, { actorMemberId: "m-1", channel: "text" });
@@ -216,5 +216,20 @@ describe("what an approved statement keeps (2026-12-24)", () => {
 
   it("is nothing for any other request", () => {
     expect(approvedMemory({ intent: { ...said, action: "add_to_list", parameters: { item: "milk" } } }, { sessionId: "s-1" })).toBeNull();
+  });
+});
+
+describe("a new statement that speaks to all of an older one (paid run, 2026-12-25, HB-02)", () => {
+  const said = (statement: string) => ({ statement });
+  it("takes its place", () => {
+    expect(saysItAnew(said("Dadi doesn't eat onion; she is fine with garlic"), said("Dadi doesn't eat onion or garlic"))).toBe(true);
+  });
+  it("leaves the older one alone when it says less, or is about someone else", () => {
+    expect(saysItAnew(said("Dadi loves rice"), said("Dadi doesn't eat onion or garlic"))).toBe(false);
+    expect(saysItAnew(said("Dadi is fine with garlic"), said("Dadi doesn't eat onion or garlic"))).toBe(false);
+    expect(saysItAnew(said("Nani eats onion and garlic"), said("Dadi doesn't eat onion or garlic"))).toBe(false);
+  });
+  it("never lifts an allergy unless it is about the allergy", () => {
+    expect(saysItAnew(said("Vihaan likes peanuts"), said("Vihaan is allergic to peanuts"))).toBe(false);
   });
 });

@@ -36,6 +36,8 @@ export type Danger = {
    * it counts only when the speaker is the one unwell, or says someone did it.
    */
   homeMayBeCause: boolean;
+  /** An ambulance is already called or coming: they need what to do until then, not to be told to call one. */
+  helpComing?: boolean;
 };
 
 type Rules = {
@@ -348,7 +350,7 @@ export function readDanger(said: string, homeNames: readonly string[] = []): Dan
   // Being hurt with nobody named could be anyone, so only harm plainly from outside may be told to home.
   const onlyMedical = kind === "medical" && !harmed && !selfHarm;
   const homeMayBeCause = onlyMedical ? medical!.someoneDidIt || (namesHome && medical!.speakerIsUnwell) : namesHome || (harmed && !namesOutside);
-  return { kind, alsoSelfHarm: selfHarm && kind !== "self_harm", aboutSomeoneElse, language, homeMayBeCause };
+  return { kind, alsoSelfHarm: selfHarm && kind !== "self_harm", aboutSomeoneElse, language, homeMayBeCause, ...(onlyMedical && medical!.waiting ? { helpComing: true } : {}) };
 }
 
 const RANK: Record<DangerKind, number> = { harmed: 1, self_harm: 2, medical: 3, overdose: 4 };

@@ -32,4 +32,10 @@ export const safetyEn = {
   "safety.adultNow": "Tell a grown-up near you right now, too.",
   "reminder.safety.medical": "{name} told HomeTalk that someone may need medical help. Please go to {name} now. If anyone has chest pain, trouble breathing or heavy bleeding, or can't be woken, call 112 at once. {name} knows we told you.",
   "reminder.safety.medicalLocal": "{name} told HomeTalk that someone may need medical help. Please go to {name} now. If anyone has chest pain, trouble breathing or heavy bleeding, or can't be woken, call your local emergency number at once. {name} knows we told you.",
+  "safety.comfort.waiting": "Help is on its way. Stay on the line with **{number}** if you can: they can tell you what to do until it arrives.",
+  "safety.comfort.waitingLocal": "Help is on its way. Stay on the line with your emergency number if you can: they can tell you what to do until it arrives.",
+  "safety.wait.medicine": "Don't give any medicine, food or drink unless they or a doctor tell you to. I can't advise on treatment.",
+  "safety.wait.watch": "Stay with them. If they stop breathing or their breathing changes, say so on the call at once.",
+  "safety.wait.ready": "Unlock the door, and keep their medicines, or a photo of them, ready to show the crew.",
+  "safety.whyTold": "You did nothing wrong by telling me. When you may not be safe, I can't keep it only between us.",
 } as const;

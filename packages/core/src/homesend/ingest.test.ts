@@ -356,6 +356,14 @@ describe("AI first (owner, 2026-12-09): the model decides, the rules check it", 
     expect(outcome.item.understanding!.decision!.source).toBe("model");
   });
 
+  it("the model kept it as a note it calls a payment confirmation: the words still prove it (paid run, 2026-12-25, HS-03)", async () => {
+    const db = fakeSupabase();
+    const { classify } = model(reading({ kind: "unknown", newKind: "payment confirmation", whatIs: "a UPI payment debit message", title: "Bank message", operations: [op("note", "UPI Ref No 432198765")] }));
+    const outcome = await ingestText(db.client, actor, { text: UPI }, { classify });
+    expect(outcome.item.classifiedKind).toBe("receipt");
+    expect(outcome.item.understanding!.payment).toMatchObject({ amount: 1240 });
+  });
+
   it("no decision from the model: the rules read the payment as before, and the decision says they did", async () => {
     const db = fakeSupabase();
     const { classify } = model(reading({ kind: "unknown", title: "Paid BESCOM" }));

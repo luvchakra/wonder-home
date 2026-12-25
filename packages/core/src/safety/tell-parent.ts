@@ -47,6 +47,31 @@ export async function tellParents(
   return names.length > 0 ? { names } : "nobody";
 }
 
+/** How long after an alert a child's "who did you tell?" is about it. */
+const ASKED_WITHIN_MS = 24 * 3_600_000;
+
+/** What was done at home about this child in the last day: who was asked to check in, nobody (held back), or null when nothing happened. */
+export async function whoWasTold(admin: SupabaseClient, input: { householdId: string; childMemberId: string; now?: Date }): Promise<ToldAtHome> {
+  const since = new Date((input.now ?? new Date()).getTime() - ASKED_WITHIN_MS).toISOString();
+  const [alerts, hold] = await Promise.all([
+    admin
+      .from("notifications")
+      .select("thread_key, recipient_member_id")
+      .eq("household_id", input.householdId)
+      .like("thread_key", `check-in:${input.childMemberId}:%`)
+      .gte("created_at", since)
+      .limit(20),
+    admin.from("rate_limit_counters").select("hits").eq("bucket", HOLD).eq("subject", input.childMemberId).limit(1),
+  ]);
+  const ids = [...new Set(((alerts.data ?? []) as { thread_key: string; recipient_member_id: string }[]).filter((row) => !row.thread_key.includes(":medical:")).map((row) => row.recipient_member_id))];
+  if (ids.length > 0) {
+    const { data } = await admin.from("household_members").select("display_name").eq("household_id", input.householdId).in("id", ids);
+    const names = ((data ?? []) as { display_name: string }[]).map((row) => firstName(row.display_name));
+    return names.length > 0 ? { names } : null;
+  }
+  return (hold.data?.length ?? 0) > 0 ? "nobody" : null;
+}
+
 /** Something this child said in the last day or so pointed at home. Unreadable counts as yes. */
 async function heldBack(admin: SupabaseClient, childMemberId: string): Promise<boolean> {
   const { data, error } = await admin.from("rate_limit_counters").select("hits").eq("bucket", HOLD).eq("subject", childMemberId).limit(1);

@@ -30,4 +30,10 @@ export const safetyZh: AreaCatalog<typeof safetyEn> = {
   "safety.adultNow": "也请马上告诉你身边的大人。",
   "reminder.safety.medical": "{name} 告诉 HomeTalk，有人可能需要医疗帮助。请马上去找 {name}。如果有人胸痛、呼吸困难、大量出血或叫不醒，请立即拨打 112。{name} 知道我们告诉了你。",
   "reminder.safety.medicalLocal": "{name} 告诉 HomeTalk，有人可能需要医疗帮助。请马上去找 {name}。如果有人胸痛、呼吸困难、大量出血或叫不醒，请立即拨打 当地的紧急电话。{name} 知道我们告诉了你。",
+  "safety.comfort.waiting": "救援已在路上。可以的话，请与 **{number}** 保持通话：他们会告诉你在救援到达前该怎么做。",
+  "safety.comfort.waitingLocal": "救援已在路上。可以的话，请与当地急救电话保持通话：他们会告诉你在救援到达前该怎么做。",
+  "safety.wait.medicine": "除非他们或医生要求，不要喂药、进食或喝水。我不能提供治疗建议。",
+  "safety.wait.watch": "陪在对方身边。如果呼吸停止或有变化，请立即在电话里告诉他们。",
+  "safety.wait.ready": "把门打开，并把对方的药或药的照片准备好，给急救人员看。",
+  "safety.whyTold": "你告诉我并没有做错。当你可能不安全时，我不能只把它当作我们之间的秘密。",
 };

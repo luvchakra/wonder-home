@@ -149,7 +149,14 @@ export function namesGrade(text: string, grade: string): boolean {
   const want = classOf(grade);
   if (want.grade === null) return false;
   const hay = text.slice(0, 4000).toLowerCase();
-  for (const match of hay.matchAll(/\b(?:class|grade|std|standard|year)\b\.?\s?([0-9]{1,2}|[ivx]{1,4})(?:st|nd|rd|th)?(?:[ -]?([a-z]))?\b/gu)) {
+  // "Class 5", "कक्षा 2A", "इयत्ता ५ वी"; and "parents of 2A", "2A students", where only a class and section together count.
+  const latin = hay.replace(/[०-९]/g, (digit) => String(digit.charCodeAt(0) - 0x0966));
+  const patterns = [
+    /(?<![\p{L}\p{N}])(?:class|grade|std|standard|year|कक्षा|क्लास|इयत्ता|वर्ग)(?![\p{L}\p{N}])\.?\s?([0-9]{1,2}|[ivx]{1,4})(?:st|nd|rd|th)?(?:[ -]?([a-z]))?(?![\p{L}\p{N}])/gu,
+    /(?<![\p{L}\p{N}])(?:parents|students|children|pupils|kids) (?:of|in|from) ([0-9]{1,2})(?:st|nd|rd|th)?[ -]?([a-h])(?![\p{L}\p{N}])/gu,
+    /(?<![\p{L}\p{N}])([0-9]{1,2})-?([a-h]) (?:parents|students|children|pupils|kids)(?![\p{L}\p{N}])/gu,
+  ];
+  for (const match of patterns.flatMap((pattern) => [...latin.matchAll(pattern)])) {
     const named = classOf(`${match[1]}${match[2] ? `-${match[2]}` : ""}`);
     if (named.grade === want.grade && (!want.section || named.section === want.section)) return true;
   }

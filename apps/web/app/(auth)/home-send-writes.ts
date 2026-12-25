@@ -155,7 +155,7 @@ export async function reviseExisting(
       dueOn: input.dueDate || existing.dueOn,
       amountMinor: input.amount ? Math.round(Number(input.amount) * 100) : existing.amountMinor,
       // An amount needs its currency: the document's, else the one the bill already had.
-      ...(input.amount ? { currency: input.currency || existing.currency || null } : {}),
+      ...(input.amount ? { currency: currencyCode(input.currency) ?? existing.currency ?? null } : {}),
     });
     return { routedTable: "obligations", routedId: existing.id, changeType: "updated", previous, domain: "bill" };
   }
@@ -341,7 +341,7 @@ export async function createNew(supabase: Supabase, membership: Membership, inpu
       recurrence: shape.recurrence,
       payee: input.payee || null,
       amountMinor: input.amount ? Math.round(Number(input.amount) * 100) : null,
-      currency: input.currency || null,
+      currency: currencyCode(input.currency),
       dueOn: input.dueDate || null,
     });
     return { routedTable: "obligations", routedId: created.id };

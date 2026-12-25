@@ -952,8 +952,15 @@ export function groundIntakeDate(reading: IntakeExtraction, context: Pick<Intake
 function groundRecordDate<R extends NonNullable<IntakeExtraction["records"]>[number]>(record: R, options: { timezone: string; now: Date }): R {
   if (!record.dateText) return { ...record, dueTime: null, endTime: null };
   const day = dayFromDateText(record.dateText, options) ?? record.dueDate;
-  const time = record.domain === "school_item" && day ? timeFromDateText(record.dateText) : null;
+  // The date words may leave the time out ("Monday, 4 January 2027") where the sentence they came from has it.
+  const time = record.domain === "school_item" && day ? (timeFromDateText(record.dateText) ?? timeBeside(record.dateText, record.evidence.quote)) : null;
   return { ...record, dueDate: day, dueTime: time?.start ?? null, endTime: time?.end ?? null };
+}
+
+/** The time in the words quoted for a record, only where the quote holds its date words too: another day's time is never borrowed. */
+function timeBeside(dateText: string, quote: string | null | undefined): { start: string; end: string | null } | null {
+  const at = quote ? quote.toLowerCase().indexOf(dateText.toLowerCase().trim()) : -1;
+  return at < 0 ? null : timeFromDateText(quote!.slice(at + dateText.trim().length, at + dateText.trim().length + 40));
 }
 
 function groundHeadlineDate(extraction: IntakeExtraction, context: Pick<IntakeContext, "now" | "timezone">): IntakeExtraction {
@@ -1011,6 +1018,9 @@ export function timeFromDateText(dateText: string): { start: string; end: string
     .replace(/\b(?:12\s*)?noon\b|\bmidday\b/gi, "12:00 pm")
     .replace(/(\d)\s*(?:o'?clock\s*)?(?:in the\s+)?morning\b/gi, "$1 am")
     .replace(/(\d)\s*(?:o'?clock\s*)?(?:in the\s+|at\s+)?(?:afternoon|evening|night)\b/gi, "$1 pm")
+    // "सुबह 9 बजे", "शाम 5:30 बजे", "subah 9 baje": the part of the day comes first.
+    .replace(/(?:सुबह|सकाळी|\bsubah)\s*(\d{1,2}(?:[:.]\d{2})?)/gi, "$1 am")
+    .replace(/(?:दोपहर|दुपारी|शाम|संध्याकाळी|सायंकाळी|रात|रात्री|\bdopahar|\bshaam|\bsham|\braat)\s*(\d{1,2}(?:[:.]\d{2})?)/gi, "$1 pm")
     .replace(/\b(\d{1,2})[.:](\d{2})\s*hrs?\b/gi, "$1:$2");
   const range = CLOCK_RANGE.exec(text);
   if (range) {

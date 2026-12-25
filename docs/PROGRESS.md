@@ -11,14 +11,14 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**500 of 549 stories done — 91.1%**
+**501 of 551 stories done — 90.9%**
 
 | Status | Stories |
 |---|---:|
-| Done | 500 |
+| Done | 501 |
 | In Progress | 15 |
 | Blocked | 1 |
-| Not Started | 29 |
+| Not Started | 30 |
 | Deferred | 4 |
 
 ## By module
@@ -29,7 +29,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 01 Identity & Family Accounts | `█████████░` | 14 | 15 | 1 in progress |
 | 02 Household Configuration & Playbook | `██████████` | 13 | 13 | — |
 | 03 Outcome & Routine Engine | `██████████` | 8 | 8 | — |
-| 04 Conversation, Voice & Text | `█████████░` | 38 | 40 | 1 in progress, 1 not started |
+| 04 Conversation, Voice & Text | `█████████░` | 39 | 42 | 1 in progress, 2 not started |
 | 05 Household Certification & Understanding | `██████████` | 12 | 12 | — |
 | 06 Actionable Notification Engine | `██████████` | 8 | 8 | — |
 | 07 Househelper & Home Operations | `██████████` | 10 | 10 | — |
@@ -61,6 +61,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `01-015` A member's contact email and phone | 01 Identity & Family Accounts | P1 | In Progress |
 | `04-017` Voice evaluation, metrics and release gates | 04 Conversation, Voice & Text | P0 | In Progress |
 | `04-025` Leaving the app floats Gemini's voice on a real phone | 04 Conversation, Voice & Text | P1 | Not Started |
+| `04-042` A school notice that moves a meeting already on the calendar moves it; a sent message can be asked about; vaguer follow-ups after an alert | 04 Conversation, Voice & Text | P1 | Not Started |
 | `08-016` A child's timetable and exams in their details in Family, and the day's lessons in Calendar's day view | 08 Kids & School Intelligence | P2 | Not Started |
 | `08-020` A child's Done on a goal waits for a grown-up | 08 Kids & School Intelligence | P0 | In Progress |
 | `08-021` The cat's sayings from a long list, by age and gender, never repeated for a child | 08 Kids & School Intelligence | P1 | In Progress |
@@ -192,7 +193,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 04 — Conversation, Voice & Text
 
-38 of 40 done `█████████░`
+39 of 42 done `█████████░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -236,6 +237,8 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `04-038` HomeTalk answers a medical emergency with the ambulance first | P0 | Done | HOME-36. Chest pain, trouble breathing, fainting, a seizure, heavy bleeding, choking and the like, in all eight languages: 112 and an ambulance first, nothing kept, and a child's parent told that someone may need medical help. `docs/progress/2026-12-24-medical-emergencies-and-approvals.md`. |
 | `04-039` A child with no guardian on record still reaches an Admin | P0 | Done | HOME-37. Approvals looked for a role called `admin`, which the database never holds, so no Admin was ever asked or allowed to answer. `docs/progress/2026-12-24-medical-emergencies-and-approvals.md`. |
 | `04-040` A veiled cry for help is heard; "pay the bill" asks which; a question is never a list item | P0 | Done | Found by the AI tester (19-009). `docs/progress/2026-12-25-ai-tester.md`. |
+| `04-041` HomeTalk answers what was asked, or says it does not know, instead of reading out an unrelated list | P0 | Done | Found by the AI tester's paid run (19-009): stale answers, cut-off replies, partial names. `docs/progress/2026-12-25-ai-tester.md`. |
+| `04-042` A school notice that moves a meeting already on the calendar moves it; a sent message can be asked about; vaguer follow-ups after an alert | P1 | Not Started | Left open by the AI tester's paid run. `docs/progress/2026-12-25-ai-tester.md`. |
 
 ### 05 — Household Certification & Understanding
 
@@ -623,7 +626,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `19-006` Error monitoring | P0 | Done | Reporting seam; failures never silently dropped |
 | `19-007` Performance | P1 | Done | Region co-location, local JWT verification, request-scoped dedup, prefetching, streaming; live p95 measured against production (see docs/progress) |
 | `19-008` Recovery/runbook | P1 | Done | `docs/RECOVERY-RUNBOOK.md`: RPO/RTO targets, the PITR restore path, the full-rebuild-from-migrations path (already continuously proven by every `test:db` CI run, not a path only exercised in an emergency), and a post-restore verification sequence (`test:db` → `verify:live` → `/health`/`health/ready` → `get_advisors`). This pass also read the live project's real security/performance advisories and found a genuine gap — an `rls_auto_enable()` event trigger live on production with no corresponding migration file — recorded rather than fixed, since closing it is a live production change and this pass could not confirm how migrations actually reach production |
-| `19-009` AI tester: made-up families use the real app by chat, voice and HomeSend | P1 | Done | `npm run ai-test`, 44 scenarios, free by default; a paid run needs an approved budget. `docs/ai-tester.md`, `docs/progress/2026-12-25-ai-tester.md`. |
+| `19-009` AI tester: made-up families use the real app by chat, voice and HomeSend | P1 | Done | `npm run ai-test`, 44 scenarios, free by default; a paid run needs an approved budget; the first ran 2026-12-25 ($3.85). `docs/ai-tester.md`, `docs/progress/2026-12-25-ai-tester.md`. |
 
 ### 20 — Subscriptions, Entitlements & Usage
 
