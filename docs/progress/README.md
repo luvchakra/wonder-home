@@ -11,6 +11,7 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-26 | [Free to use until 31 March 2027 (20-012)](2026-12-26-free-until-march-2027.md) |
 | 2026-12-25 | [Send feedback is easy to notice, and can be turned off (16-015)](2026-12-25-feedback-prominent-and-switch.md) |
 | 2026-12-25 | [The AI tester: made-up families that talk to WonderHome](2026-12-25-ai-tester.md) |
 | 2026-12-25 | [Reminders go to whoever each child's and pet's responsibility names](2026-12-25-own-responsibilities.md) |

@@ -17,6 +17,7 @@ import { QuoteCard } from "@wonderhome/core/ui/quote-card";
 import { SectionHeader } from "@wonderhome/core/ui/section-header";
 import { SegmentedControl } from "@wonderhome/core/ui/segmented-control";
 
+import { FreeNotice } from "../../_components/free-notice";
 import { CancelPlanButton } from "../../_components/cancel-plan-button";
 import { PlanForm } from "../../_components/plan-form";
 import { cancelPlanLabels, planFormLabels, planPriceNote, planPriceText } from "../../_lib/plan-labels";
@@ -87,6 +88,8 @@ export default async function PlanSettingsPage({ searchParams }: { searchParams:
 
         {/* Back from the payment provider without paying (story 20-006). */}
         {checkout === "cancelled" ? <Alert tone="info">{t("settingsPage.plan.checkoutCancelled")}</Alert> : null}
+
+        <FreeNotice t={t} language={session.locale.preferences.language} feedback={session.feedbackOn} />
 
         {/* The plan the household is on, and what it costs — the primary card (rule 19). */}
         <Card id="plan-card" className="flex scroll-mt-20 gap-3.5 p-4">

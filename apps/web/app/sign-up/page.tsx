@@ -8,6 +8,7 @@ import { signInWithGoogle, signUp } from "../(auth)/actions";
 import { AuthForm } from "../_components/auth-form";
 import { afterSignUp } from "../_lib/after-sign-up";
 import { AuthLayout } from "../_components/auth-layout";
+import { FreeNotice } from "../_components/free-notice";
 import { TermsLine } from "../_components/terms-line";
 import { AuthDivider, GoogleButton } from "../_components/google-button";
 import { visitorLocale } from "../_lib/entry-locale";
@@ -41,6 +42,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
       accent={t("entry.signUp.accent")}
     >
       <div className="space-y-4">
+        <FreeNotice t={t} language={locale.language} />
         {google ? (
           <>
             <GoogleButton action={signInWithGoogle} label={t("entry.signUp.google")} pendingLabel={t("entry.google.pending")} next={after} />

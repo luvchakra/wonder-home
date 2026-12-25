@@ -10,6 +10,11 @@ export const entryZh: AreaCatalog<typeof entryEn> = {
   "entry.script.together": "一起努力，家更顺心。",
   "entry.script.lessLoad": "少些操心，多些家庭时光。",
 
+  // Free until a date (`billing/free-period.ts`): landing page, sign-up, Home and Your plan.
+  "entry.free.title": "{date}前免费使用（含当日）",
+  "entry.free.body": "在此之前不收取任何费用。付费套餐将在该日期之后公布。",
+  "entry.free.invite": "在此期间，请尽情使用，并告诉我们你的想法。",
+
   "entry.field.email": "电子邮箱",
   "entry.field.emailAddress": "电子邮箱地址",
   "entry.field.emailPlaceholder": "you@example.com",

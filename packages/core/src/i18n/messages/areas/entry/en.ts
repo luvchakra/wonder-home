@@ -14,6 +14,11 @@ export const entryEn = {
   "entry.script.together": "Home runs smoother. Together.",
   "entry.script.lessLoad": "Less mental load. More family time.",
 
+  // Free until a date (`billing/free-period.ts`): landing page, sign-up, Home and Your plan.
+  "entry.free.title": "Free to use until {date}",
+  "entry.free.body": "Nothing is charged before then. Payment plans will be published after that date.",
+  "entry.free.invite": "Until then, enjoy it and tell us what you think.",
+
   // Fields the credential forms share.
   "entry.field.email": "Email",
   "entry.field.emailAddress": "Email address",
