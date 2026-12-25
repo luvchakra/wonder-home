@@ -69,11 +69,11 @@ export function dataUseLines(t: Translate, policy: DataUsePolicy): string[] {
   const beyondGeneral = policy.allowedClasses.filter((entry) => entry !== "general");
   const className = (entry: ContentClass) => t(`settingsPage.dataUse.class.${entry}`);
   return [
-    t("settingsPage.dataUse.maxItems", { count: policy.maxItems }),
+    t("settingsPage.dataUse.needed"),
     beyondGeneral.length === 0
       ? t("settingsPage.dataUse.generalOnly")
       : t("settingsPage.dataUse.alsoAgreed", { classes: beyondGeneral.map(className).join(t("settingsPage.listSeparator")) }),
-    policy.allowRetention ? t("settingsPage.dataUse.retentionOn") : t("settingsPage.dataUse.retentionOff"),
+    t("settingsPage.dataUse.kept"),
     t("settingsPage.dataUse.keys"),
     t("settingsPage.dataUse.names"),
   ];
@@ -96,8 +96,6 @@ export function dataUseFormLabels(t: Translate): DataUseFormLabels {
       location: option("location"),
       private_message: option("private_message"),
     },
-    retention: t("settingsPage.dataUseForm.retention"),
-    retentionDetail: t("settingsPage.dataUseForm.retentionDetail"),
     googleVoice: t("settingsPage.dataUseForm.googleVoice"),
     googleVoiceDetail: t("settingsPage.dataUseForm.googleVoiceDetail"),
     // The placeholder is filled in the form, which knows WonderHome's default.

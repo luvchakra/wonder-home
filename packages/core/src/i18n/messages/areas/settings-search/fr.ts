@@ -40,7 +40,6 @@ export const settingsSearchFr: AreaCatalog<typeof settingsSearchEn> = {
   "settingsSearch.kw.ai-share": "utilisation des données, confidentialité, partage, enfants, santé",
   "settingsSearch.kw.ai-share-allow": "fournisseur du modèle, envoyer des données, autoriser, consentement",
   "settingsSearch.kw.ai-share-include": "enfants, santé, montants, position, messages privés",
-  "settingsSearch.kw.ai-share-retention": "conserver, rétention, stocker, supprimer",
   "settingsSearch.kw.ai-share-google-voice": "voix, google, gemini, partager la voix, parler",
   "settingsSearch.kw.voice": "voix, parler, écouter, micro",
   "settingsSearch.kw.voice-talking": "en direct, conversation, moteur",
