@@ -11,11 +11,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**494 of 544 stories done — 90.8%**
+**495 of 545 stories done — 90.8%**
 
 | Status | Stories |
 |---|---:|
-| Done | 494 |
+| Done | 495 |
 | In Progress | 15 |
 | Blocked | 1 |
 | Not Started | 30 |
@@ -40,7 +40,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 12 Family Time & Social Activities | `██████████` | 9 | 9 | — |
 | 13 Maintenance, Laundry & Pet Care | `█████████░` | 10 | 11 | 1 in progress |
 | 14 AI Orchestration & Learning | `████████░░` | 75 | 84 | 2 in progress, 4 not started, 3 deferred |
-| 15 Privacy, Security & Governance | `█████████░` | 15 | 16 | 1 not started |
+| 15 Privacy, Security & Governance | `█████████░` | 16 | 17 | 1 not started |
 | 16 Platform Admin & Operations | `███████░░░` | 13 | 17 | 4 not started |
 | 17 External Integrations | `█████████░` | 10 | 11 | 1 not started |
 | 18 API & Developer Platform | `██████████` | 8 | 8 | — |
@@ -528,7 +528,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 15 — Privacy, Security & Governance
 
-15 of 16 done `█████████░`
+16 of 17 done `█████████░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -548,6 +548,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `15-014` Reset home and Download full data (Settings → Danger zone) | P0 | Done | The owner, 2026-11-20: "in settings give option to reset home … mark it as danger zone, give option to download full data before reset". Owner only (`household/reset-policy.ts`; never another Admin, a child, voice, HomeTalk, WhatsApp or an agent), home's name typed, step-up (password, or a Google sign-in in the last ten minutes). One transaction (`public.reset_household`, service role only, re-checks the owner): every member but the owner and every household table's rows go, except plan/billing history, metering, step-up attempts and the audit trail (one `household.reset` entry); Storage after the commit, retried, leftovers audited; onboarding restarts. "Download full data": one streamed ZIP (a JSON per table by area, uploaded files, README), read as the owner (`public.household_export_rows`, security invoker) so others' private health records and HomeTalk chats stay out. Table list from the schema (`household/reset-tables.json`, held to the catalog by `scripts/test-household-reset-rls.mjs`). Migration `20261121010000_household_reset.sql` is applied by the owner. `docs/progress/2026-11-20-reset-home.md`. Follow-up (owner, 2026-11-20, "for health record ask for password and encrypt with that password"): the health tables and files the owner can see go into `health-records-protected.zip` inside the download, each entry WinZip AES-256 with a password of at least 12 characters typed at download time and never kept; `docs/progress/2026-11-20-reset-home-health-password.md`. And (owner, 2026-11-20, "everyone should have similar option to download the data"): every adult and helper gets "Download my data" in Settings → Privacy & security (never a child), the same component and route, holding exactly what that person can see (proved table by table in the DB test), 5 an hour. |
 | `15-015` Privacy wording in Settings and Help says only what is true | P1 | Done | HOME-31 (2026-12-25). Names, provider retention, AI training, saved keys and voice are described as the app works; the "provider may keep what is sent" tick box, which did nothing, is gone. `docs/progress/2026-12-25-privacy-wording.md` |
 | `15-016` Legal name and address set in Platform admin | P1 | Done | The owner, 2026-12-25 (HOME-03): "Give the option to set these values in platform admin console … For now, keep the legal name as Wonder Apps." Configuration → Legal pages; the address shows only once saved. `docs/progress/2026-12-25-legal-name-and-address.md` |
+| `15-017` WhatsApp messages and feedback are deleted, on times staff set | P1 | Done | HOME-33. The owner, 2026-12-25, to 2 months for messages and 1 year for feedback: "agreed. also make these values configurable in platform admin page". Platform admin → Configuration → Old data (`WONDERHOME_WHATSAPP_RETENTION_DAYS` 60, `WONDERHOME_FEEDBACK_RETENTION_DAYS` 365), the same for every household; what a message added stays; the Privacy Centre shows the times in force. No migration. `docs/data-retention.md` §11; `docs/progress/2026-12-25-whatsapp-and-feedback-retention.md`. |
 
 ### 16 — Platform Admin & Operations
 

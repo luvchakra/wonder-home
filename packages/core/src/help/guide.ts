@@ -165,7 +165,7 @@ const SECTIONS: readonly SectionShape[] = [
   {
     id: "feedback",
     group: "Everyday use",
-    updated: "2026-12-23",
+    updated: "2026-12-25",
     keywords: ["feedback", "send feedback", "idea", "suggestion", "feature request", "report a problem", "bug", "issue", "complaint", "comment", "contact", "team", "reply", "planned"],
   },
   {
@@ -214,7 +214,7 @@ const SECTIONS: readonly SectionShape[] = [
     id: "privacy",
     group: "Privacy and trust",
     updated: "2026-12-25",
-    keywords: ["privacy", "data", "security", "training", "delete", "export", "download", "gdpr", "consent", "retention", "cleanup", "old data", "delete old", "keep everything", "reset home", "danger zone", "download full data", "start over", "wipe", "remove all members", "zip", "health password", "encrypted", "aes-256", "7-zip", "download my data", "my copy"],
+    keywords: ["privacy", "data", "security", "training", "delete", "export", "download", "gdpr", "consent", "retention", "cleanup", "old data", "delete old", "whatsapp messages", "keep everything", "reset home", "danger zone", "download full data", "start over", "wipe", "remove all members", "zip", "health password", "encrypted", "aes-256", "7-zip", "download my data", "my copy"],
   },
   {
     id: "ai-key",

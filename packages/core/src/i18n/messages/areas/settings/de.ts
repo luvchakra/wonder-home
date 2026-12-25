@@ -348,6 +348,11 @@ export const settingsDe: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.retention.integration_events": "Protokolle der Synchronisation mit verbundenen Konten und Gerätemesswerte",
   "settingsPage.privacy.retention.integration_events.because":
     "Sie dienen dazu, eine fehlgeschlagene Synchronisation zu untersuchen, und ein Gerätemesswert ist nach wenigen Tagen bedeutungslos. Eine zwei Monate alte Synchronisation untersucht niemand mehr.",
+  "settingsPage.privacy.retention.whatsapp": "WhatsApp-Nachrichten, die Sie an WonderHome geschickt haben",
+  "settingsPage.privacy.retention.whatsapp.because":
+    "Was eine Nachricht in Ihrem Zuhause hinzugefügt hat, bleibt. Die Nachricht selbst ist nur nützlich, solange Sie noch darauf antworten könnten.",
+  "settingsPage.privacy.retention.feedback": "Feedback, das Sie dem WonderHome-Team geschickt haben",
+  "settingsPage.privacy.retention.feedback.because": "Lange genug, damit das Team darauf reagieren und antworten kann. Sie können Ihres auch früher entfernen.",
   "settingsPage.privacy.retention.usage": "Zählungen dessen, was Ihr Tarif verbraucht hat",
   "settingsPage.privacy.retention.usage.because": "Ein volles Jahr plus der Rest eines Abrechnungszeitraums, damit ein Jahrestarif immer abgeglichen werden kann.",
   "settingsPage.privacy.retention.audit": "Das Protokoll, wer was geändert hat",
