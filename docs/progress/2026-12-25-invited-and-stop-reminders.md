@@ -6,7 +6,7 @@ Two tickets from the owner's list (HOME-30, HOME-38), following `2026-12-25-dail
 A reminder about an event went to its owner, else one Admin. Mum added dinner for everyone and only Mum was reminded.
 - `notifications/plan.ts` `chooseReminderRecipients`: the owner, and each member on the event (`event_participants`) whose answer is not "no". Each has their own row, timing and quiet hours, a child with an account included. Somebody without an account cannot be reached.
 - With no owner, those invited hear and the Admin no longer stands in. An event kept private stays its owner's. If who is invited can't be read, open reminders are left as they are.
-- Migration `20261225060000`: a change to who is on an event is followed at once, as for the other records. One trigger; no stored value changes.
+- Migration `20261225070000`: a change to who is on an event is followed at once, as for the other records. One trigger; no stored value changes.
 
 ## "Stop reminding me to take pills" (HOME-38, story 23-021)
 - New action `stop_reminder`, on every channel that can set one. The rules read the usual English ways of saying it; the model has one line for the rest.
