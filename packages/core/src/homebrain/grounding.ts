@@ -139,6 +139,8 @@ export function groundFacts(items: readonly HouseholdContextItem[], reading: Bra
   // What a thing the question names was read from: the circular says what to bring and when to be there, the record only the day.
   const namedNow = new Set(ranked.filter(({ item, reasons }) => isUsable(item) && item.tier <= 2 && item.entityType !== "member" && (reasons.includes("named in the question") || namedByAPhrase(item, plainQuestion))).map(({ item }) => item.entityId));
 
+  const messagesAsked = messagesAskedAbout(items, reading.retrievalText);
+
   const drafts: Omit<GroundedFact, "contextId">[] = [];
   for (const entry of ranked) {
     const { item } = entry;
@@ -149,6 +151,10 @@ export function groundFacts(items: readonly HouseholdContextItem[], reading: Bra
     if (item.entityType === "homesend_item" && item.attributes.status === "routed" && typeof item.attributes.routedId === "string" && namedNow.has(item.attributes.routedId)) {
       score = Math.max(score, 0.7);
       reasons.push("the message it was read from");
+    }
+    if (messagesAsked.has(item.id)) {
+      score = 0.95;
+      reasons.push("named in the question");
     }
     // A replaced or out-of-date fact is not a candidate at all — the same line Wave 1 draws.
     if (!usable && score <= 0) continue;
@@ -523,6 +529,21 @@ function namedByAPhrase(item: HouseholdContextItem, plainQuestion: string): bool
     if (next === undefined || (!tells(word) && !tells(next)) || COMMON.has(word) || COMMON.has(next)) return false;
     return word.length >= 3 && next.length >= 3 && plainQuestion.includes(` ${word} ${next} `);
   });
+}
+
+/** "What did the teacher's message say?", "the circular says what?": about something that was sent, not about the records. */
+const ASKS_WHAT_IT_SAID =
+  /\b(?:message|msg|circular|notice|letter|e-?mail|note|document|pdf|photo|forward)\b[^.?!]{0,40}\b(?:says?|said|asks?|asked|wants?|wanted|mentions?|mentioned|tells?|told|about|mean)\b|\b(?:says?|said|written|mentioned|asked)\b[^.?!]{0,20}\b(?:in|by) (?:the |that |this |her |his |their )?(?:\w+ ){0,2}(?:message|msg|circular|notice|letter|e-?mail|note|document|pdf|photo)\b|\b(?:check|read|see|look at|open)\b[^.?!]{0,30}\b(?:message|msg|circular|notice|letter|e-?mail)\b/i;
+
+/** The sent things a question about "the message" can mean: the ones sharing its telling words, else the latest one. */
+function messagesAskedAbout(items: readonly HouseholdContextItem[], question: string): Set<string> {
+  if (!ASKS_WHAT_IT_SAID.test(question)) return new Set();
+  const sent = items
+    .filter((item) => item.entityType === "homesend_item" && item.attributes.status !== "undone" && item.attributes.status !== "dismissed" && item.attributes.status !== "archived")
+    .sort((a, b) => Date.parse(b.source.capturedAt ?? "") - Date.parse(a.source.capturedAt ?? ""));
+  const asked = new Set(meaningfulWords(question).filter((word) => !/^(?:message|msg|circular|notice|letter|email|mail|note|document|pdf|photo|forward|says?|said|asked|sent|homesend)$/.test(word)));
+  const sharing = sent.filter((item) => meaningfulWords(item.summary).some((word) => asked.has(word))).slice(0, 3);
+  return new Set((sharing.length > 0 ? sharing : sent.slice(0, 1)).map((item) => item.id));
 }
 
 /** Words too common to say what a sentence is about. */

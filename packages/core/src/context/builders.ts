@@ -589,6 +589,7 @@ export function buildContextItems(records: ContextRecords, options: BuildOptions
           visibility: event.visibility ?? "household",
           ownerMemberId: event.ownerMemberId,
           ...(event.allDay ? { allDay: true, lastDate: lastDay } : {}),
+          ...(event.repeats || event.sourceSubscriptionId ? { fixed: true } : {}),
           ...(guests.length > 0 ? { guests: guests.map((guest) => ({ name: guest.name, response: guest.response, partySize: guest.partySize })), coming } : {}),
         },
         source: { type: "family_events" },
@@ -1369,9 +1370,10 @@ export function buildContextItems(records: ContextRecords, options: BuildOptions
         entityId: item.id,
         summary: item.householdNote
           ? `A household note, sent to HomeSend on ${dateOf(new Date(item.createdAt))}${title ? `: ${title}` : ""}${item.understanding?.contentSummary ? ` (${item.understanding.contentSummary.slice(0, 200)})` : ""}.`
-          : `Something sent to HomeSend on ${dateOf(new Date(item.createdAt))} was read as ${kind}${title ? `: ${title}` : ""}${saidDay}${item.status === "routed" ? ", and added" : item.status === "dismissed" || item.status === "archived" ? ", and set aside" : item.status === "undone" ? ", and later undone" : ", and is waiting for someone to confirm it"}.${saidIn(item)}`,
+          : `Something sent to HomeSend on ${dateOf(new Date(item.createdAt))} was read as ${kind}${title ? `: ${title}` : ""}${saidDay}${item.status === "routed" ? ", and added" : item.status === "dismissed" || item.status === "archived" ? ", and set aside" : item.status === "undone" ? ", and later undone" : ", and is waiting for someone to confirm it"}.${saidIn(item, dateOf)}`,
         need: "what was sent in to HomeSend",
-        privacyClass: homeSendClass(item.classifiedKind),
+        // A circular that also asks for a fee is held to the money rules, since its line now says the amount.
+        privacyClass: item.classifiedKind === "school_item" && item.understanding?.document?.records.some((record) => record.amount !== null) ? "financial" : homeSendClass(item.classifiedKind),
         subjectMemberIds: [item.createdByMemberId],
         attributes: { title, kind: item.classifiedKind, status: item.status, routedTable: item.routedTable, routedId: item.routedId, date: item.extracted?.dueDate ?? null },
         source: { type: `homesend (${item.source})`, sourceId: item.id, capturedAt: item.createdAt },
@@ -1516,11 +1518,13 @@ export function classForSubject(subjectKey: string): PrivacyClass {
  * What was sent, in a line, so "what did the teacher's message say?" is answered from the message and not only from the
  * records it became. Never a health document's, nor anything that tried to give WonderHome orders.
  */
-function saidIn(item: HomeSendItem): string {
-  const said = item.understanding?.contentSummary?.trim();
+function saidIn(item: HomeSendItem, dateOf: (date: Date) => string): string {
+  // A message with several things in it is read into records: each is said, so "what do I have to do?" misses none.
+  const things = (item.understanding?.document?.records ?? []).slice(0, 8).map((record) => [record.title, record.date ? `on ${dateOf(new Date(`${record.date.slice(0, 10)}T12:00:00Z`))}` : null, record.time ? `at ${record.time}` : null, record.amount !== null ? `${record.currency ?? "INR"} ${record.amount}` : null, record.notes?.slice(0, 80)].filter(Boolean).join(" "));
+  const said = [item.understanding?.contentSummary?.trim(), things.length > 1 ? things.join("; ") : null].filter(Boolean).join(": ");
   if (!said || item.classifiedKind === "health_document" || item.understanding?.safety?.instructionsIgnored || item.householdNote) return "";
   if (item.status === "dismissed" || item.status === "undone" || item.status === "archived") return "";
-  return ` It said: ${said.slice(0, 400)}${/[.!?।]$/.test(said) ? "" : "."}`;
+  return ` It said: ${said.slice(0, 700)}${/[.!?।]$/.test(said) ? "" : "."}`;
 }
 
 function homeSendClass(kind: string | null): PrivacyClass {

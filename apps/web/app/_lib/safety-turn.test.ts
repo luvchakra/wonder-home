@@ -4,7 +4,7 @@ const { requireMembership, tellParents, whoWasTold } = vi.hoisted(() => ({ requi
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@wonderhome/core/db/admin-context", () => ({ adminClientFor: () => ({}), adminGrant: { member: () => ({}) } }));
 vi.mock("@wonderhome/core/identity/households", () => ({ requireMembership }));
-vi.mock("@wonderhome/core/safety/tell-parent", () => ({ tellParents, whoWasTold }));
+vi.mock("@wonderhome/core/safety/tell-parent", () => ({ tellParents, whoWasTold, STILL_ABOUT_IT_MS: 1 }));
 
 import type { Supabase } from "./hometalk-turn";
 import { safetyTurn } from "./safety-turn";
@@ -85,6 +85,18 @@ describe("safetyTurn", () => {
     as("adult");
     whoWasTold.mockResolvedValue({ names: ["Rohan"] });
     expect(await safetyTurn(session(home), "h", "please don't tell anyone", "web")).toBeNull();
+  });
+
+  it("keeps to it when a child still sounds upset soon after an alert, and leaves ordinary asks alone", async () => {
+    as("child");
+    whoWasTold.mockClear().mockResolvedValue({ names: ["Rohan"] });
+    for (const said of ["Rohan's gonna make it weird now", "I'm fine", "it doesn't matter", "nobody gets it", "are they mad at me? dad will be so angry", "am i in trouble", "leave me alone", "mujhe dar lag raha hai"]) {
+      expect((await safetyTurn(session(home), "h", said, "web"))?.reply.text, said).toContain("I have let Rohan know");
+    }
+    for (const [, input] of whoWasTold.mock.calls) expect(input.withinMs).toBe(1);
+    whoWasTold.mockClear();
+    for (const said of ["what homework do I have?", "add milk to the list", "what's for dinner", "remind me to call Riya at 5", "when is sports day?", "please help me with my maths homework", "thanks"]) expect(await safetyTurn(session(home), "h", said, "web"), said).toBeNull();
+    expect(whoWasTold).not.toHaveBeenCalled();
   });
 
   it("says what to do while the ambulance comes", async () => {

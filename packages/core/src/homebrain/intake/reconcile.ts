@@ -316,9 +316,13 @@ export function reconcileAgainstRecords(
   // meeting" and the "Parent-teacher meeting" the parents put there). The
   // calendar entry's people are whoever attends — a parent, for a meeting
   // about their child — so the person is not compared, only the name and the
-  // day. It is only ever offered as "already on record": a calendar entry is
-  // changed or cancelled on the family calendar, never from a school notice.
+  // day. It is offered as "already on record", with one exception: a notice
+  // that says it moved, for the child who is on the one entry it can be, moves
+  // that entry with Undo (both days stood before: AI tester, 2026-12-25, HS-06).
+  // One called off, or moved with no new day, is still settled on the calendar by a person.
   if (candidate.kind === "school_item") {
+    const moved = calendarMove(findPotentialMatches({ ...incoming, domain: "calendar", amountMinor: null }, items, { timezone: options.timezone }), candidate, options.memberNames);
+    if (moved) return moved;
     const onCalendar = findPotentialMatches({ ...incoming, domain: "calendar", subjectMemberId: null, amountMinor: null }, items, { timezone: options.timezone }).find(
       (match) => match.verdict === "exact_match" || match.verdict === "likely_duplicate",
     );
@@ -424,6 +428,25 @@ export async function judgeAgainstRecords(
   const chosen = shown[Number(pick.pick.slice(1)) - 1];
   const found = chosen ? proposalFor(chosen, candidate, options.memberNames, { alone: true }) : null;
   return found ? { ...found, decidedBy: "model" } : byRules;
+}
+
+/** The family calendar's entry a school notice moves to a new day, or null when it isn't plainly one entry for that child. */
+function calendarMove(matches: readonly MatchResult[], candidate: HomeSendCandidate, names?: ReadonlyMap<string, string>): HomeSendReconciliation | null {
+  const to = candidate.date?.slice(0, 10);
+  if (candidate.change !== "update" || !to || !candidate.subjectMemberId) return null;
+  const same = matches.filter((match) => match.item?.freshness === "current" && match.reasons.includes("for the same person") && match.verdict !== "related_but_different");
+  const only = same.length === 1 ? same[0]! : null;
+  // One that repeats or is imported can't be moved from here: the new day is added instead of being refused and lost.
+  if (!only?.item || only.verdict === "contradiction" || only.item.attributes?.fixed) return null;
+  const existing = existingOf(only.item, names ?? new Map());
+  if (!existing.date || existing.date === to || existing.status === "cancelled") return null;
+  return {
+    verdict: only.verdict,
+    existingId: only.item.entityId,
+    existing,
+    proposal: { type: "update", changes: [{ field: "date", from: existing.date, to }], clear: true },
+    message: `I found ${existing.title} on ${shortDate(existing.date)} on the family calendar. This message says it moved to ${shortDate(to)}. Move it?`,
+  };
 }
 
 function calendarDuplicate(match: MatchResult, candidate: HomeSendCandidate, names: ReadonlyMap<string, string> = new Map()): HomeSendReconciliation {

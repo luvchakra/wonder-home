@@ -19,6 +19,8 @@ import { OBLIGATION_KINDS } from "@wonderhome/core/finance/payments";
 import { cancelObligation, createObligation, listObligations, updateObligation } from "@wonderhome/core/finance/repository";
 import { createRecord, RECORD_TYPES } from "@wonderhome/core/health/records";
 import { auditChange } from "@wonderhome/core/api/audit";
+import { ApiError } from "@wonderhome/core/api/errors";
+import { listMovableEvents, moveEvent } from "@wonderhome/core/family/event-detail";
 import { adminClientFor, adminGrant } from "@wonderhome/core/db/admin-context";
 import { loadHealthFilers } from "@wonderhome/core/household/direct-add-repository";
 import { mayFileForOthers } from "@wonderhome/core/homebrain/intake/health-filers";
@@ -121,10 +123,12 @@ export async function reviseExisting(
   supabase: Supabase,
   membership: Membership,
   input: RouteInput & { existingId: string; decision: "update" | "cancel" },
-): Promise<{ routedTable: string; routedId: string; changeType: "updated" | "cancelled"; previous: Record<string, unknown>; domain: "bill" | "school_item" }> {
+): Promise<{ routedTable: string; routedId: string; changeType: "updated" | "cancelled"; previous: Record<string, unknown>; domain: "bill" | "school_item" | "event" }> {
   const householdId = input.householdId;
   if (input.kind === "school_item") {
     const existing = (await listSchoolItems(supabase, householdId, { id: input.existingId }))[0];
+    // A notice that moves something the family put on its own calendar: that entry is the record (`reconcile.ts` `calendarMove`).
+    if (!existing && input.decision === "update") return moveOnCalendar(supabase, membership, input);
     if (!existing) throw new Error("existing school item not found");
     const previous = { dueAt: existing.dueAt?.toISOString() ?? null, dueTimeKnown: existing.dueTimeKnown, endsAt: existing.endsAt?.toISOString() ?? null, status: existing.status };
     if (input.decision === "cancel") {
@@ -160,6 +164,20 @@ export async function reviseExisting(
     return { routedTable: "obligations", routedId: existing.id, changeType: "updated", previous, domain: "bill" };
   }
   throw new Error("only a bill or a school item can be updated or cancelled from HomeSend");
+}
+
+/** A family calendar entry moved to a notice's new day, keeping its time and length unless the notice gives a time. Never one that repeats, is imported, or stands for a health appointment. */
+async function moveOnCalendar(supabase: Supabase, membership: Membership, input: RouteInput & { existingId: string }): Promise<{ routedTable: string; routedId: string; changeType: "updated"; previous: Record<string, unknown>; domain: "event" }> {
+  const event = (await listMovableEvents(supabase, input.householdId, new Date())).find((one) => one.id === input.existingId);
+  if (!event || !input.dueDate || event.repeats || event.imported || event.healthAppointment) throw ApiError.badRequest("That one can only be moved on the Calendar.");
+  const timezone = membership.household.timezone;
+  const kept = movedSchoolWhen({ dueAt: new Date(event.startsAt), dueTimeKnown: true, endsAt: new Date(event.endsAt) }, input.dueDate, timezone);
+  const startsAt = (event.allDay || !input.dueTime ? null : schoolWhen({ date: input.dueDate, time: input.dueTime, timezone }).dueAt) ?? kept.dueAt;
+  if (!startsAt) throw ApiError.badRequest("That one can only be moved on the Calendar.");
+  const endsAt = new Date(Date.parse(startsAt) + Date.parse(event.endsAt) - Date.parse(event.startsAt)).toISOString();
+  const moved = await moveEvent(supabase, { householdId: input.householdId, eventId: event.id, from: event.startsAt, to: { startsAt, endsAt, allDay: event.allDay } });
+  if (!moved) throw ApiError.badRequest("It was changed on the Calendar a moment ago, so it was left as it is.");
+  return { routedTable: "family_events", routedId: event.id, changeType: "updated", previous: { startsAt: event.startsAt, endsAt: event.endsAt, allDay: event.allDay }, domain: "event" };
 }
 
 export async function addChildFromNotice(supabase: Supabase, input: RouteInput): Promise<{ memberId: string } | { error: string }> {
