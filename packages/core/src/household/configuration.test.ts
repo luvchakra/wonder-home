@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  canDependOn,
   conditionMatches,
   detectConflicts,
   downstreamOf,
@@ -110,7 +109,6 @@ describe("a playbook entry", () => {
     outcomeKey: "laundry.ready",
     name: "Laundry ready",
     outcomeDefinition: "Clean uniforms ready by Sunday evening.",
-    operatingWindow: { startHour: 8, endHour: 20 },
     escalateAfterHours: 12,
   };
 
@@ -126,24 +124,19 @@ describe("a playbook entry", () => {
     expect(validatePlaybookItem({ ...item, outcomeDefinition: "clean" }).ok).toBe(false);
   });
 
-  it("refuses a window that starts and ends at the same hour", () => {
-    const result = validatePlaybookItem({ ...item, operatingWindow: { startHour: 9, endHour: 9 } });
-
-    expect(result.ok).toBe(false);
-    expect(result.problems[0]?.message).toContain("not a window");
-  });
-
-  it("accepts a window that wraps past midnight", () => {
-    // 10pm to 6am is a real household window — the overnight wash.
-    expect(validatePlaybookItem({ ...item, operatingWindow: { startHour: 22, endHour: 6 } }).ok).toBe(true);
-  });
-
   it("refuses escalating before any time has passed", () => {
     expect(validatePlaybookItem({ ...item, escalateAfterHours: 0 }).ok).toBe(false);
   });
 
-  it("accepts no window and no escalation at all", () => {
-    expect(validatePlaybookItem({ ...item, operatingWindow: null, escalateAfterHours: null }).ok).toBe(true);
+  it("refuses a wait longer than a day, or a part of an hour", () => {
+    expect(validatePlaybookItem({ ...item, escalateAfterHours: 24 }).ok).toBe(true);
+    expect(validatePlaybookItem({ ...item, escalateAfterHours: 25 }).ok).toBe(false);
+    expect(validatePlaybookItem({ ...item, escalateAfterHours: 1.5 }).ok).toBe(false);
+  });
+
+  it("accepts no wait, cleared or left out", () => {
+    expect(validatePlaybookItem({ ...item, escalateAfterHours: null }).ok).toBe(true);
+    expect(validatePlaybookItem({ ...item, escalateAfterHours: undefined }).ok).toBe(true);
   });
 });
 
@@ -170,42 +163,6 @@ describe("naming an outcome without also having to key it", () => {
 
   it("gives the same name back the same key, so re-saving it updates rather than duplicates", () => {
     expect(slugifyOutcomeKey("Laundry ready")).toBe(slugifyOutcomeKey("Laundry ready"));
-  });
-});
-
-describe("one outcome waiting for another", () => {
-  const edges = [
-    { itemKey: "meals.dinner_ready", dependsOnKey: "groceries.stocked" },
-    { itemKey: "groceries.stocked", dependsOnKey: "finance.bills_paid" },
-  ];
-
-  it("accepts a dependency that does not loop back", () => {
-    expect(canDependOn("laundry.ready", "groceries.stocked", edges).ok).toBe(true);
-  });
-
-  it("refuses an outcome waiting for itself", () => {
-    expect(canDependOn("laundry.ready", "laundry.ready", edges).ok).toBe(false);
-  });
-
-  it("refuses a direct loop", () => {
-    const result = canDependOn("groceries.stocked", "meals.dinner_ready", edges);
-
-    expect(result.ok).toBe(false);
-    expect(result.problems[0]?.message).toContain("waiting for each other");
-  });
-
-  it("refuses a loop several steps long", () => {
-    // finance → meals → groceries → finance
-    expect(canDependOn("finance.bills_paid", "meals.dinner_ready", edges).ok).toBe(false);
-  });
-
-  it("terminates on a graph that already contains a cycle", () => {
-    const looped = [
-      { itemKey: "a", dependsOnKey: "b" },
-      { itemKey: "b", dependsOnKey: "a" },
-    ];
-
-    expect(canDependOn("c", "a", looped).ok).toBe(true);
   });
 });
 
@@ -264,27 +221,17 @@ describe("what a change will actually do", () => {
     expect(lines.join(" ")).toContain("neither a screen nor the assistant");
   });
 
-  it("says a playbook window in hours a person recognises", () => {
-    const lines = downstreamOf({
-      kind: "playbook",
-      name: "Laundry ready",
-      window: { startHour: 8, endHour: 20 },
-    });
-
-    expect(lines.join(" ")).toContain("8am to 8pm");
-  });
-
-  it("says plainly when there is no window", () => {
-    const lines = downstreamOf({ kind: "playbook", name: "Laundry ready", window: null });
-
-    expect(lines.join(" ")).toContain("any time of day");
+  it("promises only what the playbook does: the backup's wait, where one is set", () => {
+    expect(downstreamOf({ kind: "playbook", name: "Bills paid", escalateAfterHours: 2 }).join(" ")).toContain("unanswered for 2 hours, its backup is told");
+    expect(downstreamOf({ kind: "playbook", name: "Bills paid", escalateAfterHours: 1 }).join(" ")).toContain("for 1 hour,");
+    expect(downstreamOf({ kind: "playbook", name: "Laundry ready" }).join(" ")).not.toMatch(/scheduled|Planning|backup/);
   });
 
   it("never returns an empty explanation for any change", () => {
     const changes = [
       { kind: "responsibility", outcomeKey: "a.b", aiMode: "prepare", owned: true },
       { kind: "policy", category: "privacy", name: "Kids", version: 1 },
-      { kind: "playbook", name: "X", window: null },
+      { kind: "playbook", name: "X" },
     ] as const;
 
     for (const change of changes) {

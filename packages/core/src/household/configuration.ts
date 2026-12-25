@@ -1,4 +1,5 @@
 import type { MemberType } from "../identity/schemas";
+import { MAX_BACKUP_WAIT_HOURS } from "../notifications/backup-wait";
 import { AUTONOMY_MODES, type AutonomyMode } from "./autonomy";
 
 /**
@@ -212,9 +213,8 @@ export type PlaybookInput = {
   outcomeKey: string;
   name: string;
   outcomeDefinition: string;
-  /** Hours in the household's own day, 0–23. */
-  operatingWindow: { startHour: number; endHour: number } | null;
-  escalateAfterHours: number | null;
+  /** How long an unanswered reminder waits before the backup is told (`notifications/backup-wait.ts`). Null clears it; left out, what is saved stays. */
+  escalateAfterHours?: number | null;
 };
 
 /**
@@ -261,79 +261,12 @@ export function validatePlaybookItem(input: PlaybookInput): Validation {
     });
   }
 
-  const window = input.operatingWindow;
-  if (window) {
-    const bounded = [window.startHour, window.endHour].every(
-      (hour) => Number.isInteger(hour) && hour >= 0 && hour <= 23,
-    );
-    if (!bounded) {
-      problems.push({ field: "operatingWindow", message: "Hours run from 0 to 23." });
-    } else if (window.startHour === window.endHour) {
-      problems.push({
-        field: "operatingWindow",
-        message: "A window that starts and ends at the same hour is not a window.",
-      });
-    }
-  }
-
-  if (input.escalateAfterHours !== null && input.escalateAfterHours <= 0) {
-    problems.push({
-      field: "escalateAfterHours",
-      message: "Escalate after some time has passed, not immediately.",
-    });
+  const wait = input.escalateAfterHours;
+  if (wait != null && !(Number.isInteger(wait) && wait >= 1 && wait <= MAX_BACKUP_WAIT_HOURS)) {
+    problems.push({ field: "escalateAfterHours", message: `Tell the backup after 1 to ${MAX_BACKUP_WAIT_HOURS} whole hours.` });
   }
 
   return { ok: problems.length === 0, problems };
-}
-
-/**
- * Whether one outcome may be made to depend on another (02-001).
- *
- * The database refuses an item depending on itself. This refuses the next
- * case up: a pair that would wait for each other forever. Detecting cycles
- * across the whole graph is story 03-006's job; what must not be possible
- * *here* is creating one two clicks into a setup wizard.
- */
-export function canDependOn(
-  itemKey: string,
-  dependsOnKey: string,
-  existing: readonly { itemKey: string; dependsOnKey: string }[],
-): Validation {
-  if (itemKey === dependsOnKey) {
-    return {
-      ok: false,
-      problems: [{ field: "dependsOn", message: "An outcome cannot wait for itself." }],
-    };
-  }
-
-  // Walk upstream from the proposed dependency. If we arrive back at the item
-  // we are configuring, the new edge would close a loop.
-  const upstream = new Map<string, string[]>();
-  for (const edge of existing) {
-    upstream.set(edge.itemKey, [...(upstream.get(edge.itemKey) ?? []), edge.dependsOnKey]);
-  }
-
-  const seen = new Set<string>();
-  const queue = [dependsOnKey];
-  while (queue.length > 0) {
-    const current = queue.shift()!;
-    if (current === itemKey) {
-      return {
-        ok: false,
-        problems: [
-          {
-            field: "dependsOn",
-            message: "Those two outcomes would end up waiting for each other. Choose another.",
-          },
-        ],
-      };
-    }
-    if (seen.has(current)) continue;
-    seen.add(current);
-    queue.push(...(upstream.get(current) ?? []));
-  }
-
-  return { ok: true, problems: [] };
 }
 
 export const POLICY_CATEGORIES = [
@@ -467,7 +400,7 @@ const MEMBER_TYPE_PLURAL: Record<MemberType, string> = {
 export type ConfigChange =
   | { kind: "responsibility"; outcomeKey: string; aiMode: AutonomyMode; owned: boolean }
   | { kind: "policy"; category: PolicyCategory; name: string; version: number; condition?: PolicyCondition | null }
-  | { kind: "playbook"; name: string; window: { startHour: number; endHour: number } | null };
+  | { kind: "playbook"; name: string; escalateAfterHours?: number | null };
 
 /**
  * What a change will actually do (02-001).
@@ -502,11 +435,8 @@ export function downstreamOf(change: ConfigChange): string[] {
 
     case "playbook":
       return [
-        "Planning uses this outcome to decide what needs doing and when.",
-        change.window
-          ? `Nothing for it will be scheduled outside ${formatHour(change.window.startHour)} to ${formatHour(change.window.endHour)}.`
-          : "With no operating window, it can be planned at any time of day.",
-        "It stays silent while it is on track. You hear about it when it is at risk.",
+        "Responsibilities can name who looks after this, and who covers.",
+        ...(change.escalateAfterHours ? [`If its reminder goes unanswered for ${change.escalateAfterHours === 1 ? "1 hour" : `${change.escalateAfterHours} hours`}, its backup is told.`] : []),
       ];
   }
 }

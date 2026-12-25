@@ -453,6 +453,7 @@ export const helpEn = {
     "Policies hold your household's spending limits. Every grocery order needs a person's OK; one above your limit asks a second time before it is placed. Quiet hours, privacy and what WonderHome does on its own each have their own page in Settings.",
   "help.guide.outcomes.body.4": "Share the load, on Responsibilities, shows how many times a week each person's responsibilities come round. When one person carries far more than another, it can suggest that the backup already named takes one over; nothing changes until an Admin accepts.",
   "help.guide.outcomes.body.5": "On Responsibilities, \"Group by\" sorts the list by \"Person\" or by \"Outcome\". Each group is a card: tap its name to see its responsibilities. The card's dropdown shows how much WonderHome does on its own for that group, and an Admin can choose there to set every responsibility in the group at once.",
+  "help.guide.outcomes.body.6": "For bills, homework, the school bag and pet care, the playbook entry has \"Tell the backup after (hours)\": how long the last reminder may go unanswered before the backup named in Responsibilities is told, once. Leave it empty for WonderHome's usual time.",
 
   // Your plan
   "help.guide.plan.title": "Your plan",

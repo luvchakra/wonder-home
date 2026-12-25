@@ -291,7 +291,7 @@ export async function acceptSuggestion(
   await savePlaybookItem(supabase, {
     householdId: input.householdId,
     actorMemberId: input.actorMemberId,
-    item: { outcomeKey: input.suggestion.key, name: input.suggestion.title.slice(0, 120), outcomeDefinition: input.suggestion.definition, operatingWindow: null, escalateAfterHours: null },
+    item: { outcomeKey: input.suggestion.key, name: input.suggestion.title.slice(0, 120), outcomeDefinition: input.suggestion.definition },
   });
   await saveResponsibility(supabase, {
     householdId: input.householdId,

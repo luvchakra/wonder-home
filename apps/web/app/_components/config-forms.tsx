@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 
+import { MAX_BACKUP_WAIT_HOURS, reachesBackup } from "@wonderhome/core/notifications/backup-wait";
 import { Alert } from "@wonderhome/core/ui/alert";
 import { Button } from "@wonderhome/core/ui/button";
 import { Field } from "@wonderhome/core/ui/field";
@@ -48,14 +49,10 @@ export type ConfigFormLabels = {
   definition: string;
   definitionPlaceholder: string;
   definitionHint: string;
-  moreDetail: string;
   fromHour: string;
   toHour: string;
   escalate: string;
   escalateHint: string;
-  dependsOn: string;
-  dependsOnNothing: string;
-  dependsOnHint: string;
   savePlaybook: string;
   nextVersion: string;
   /** Policy categories by their stored value. */
@@ -209,28 +206,22 @@ export type PlaybookInitial = {
   outcomeKey: string;
   name: string;
   outcomeDefinition: string;
-  startHour: number | null;
-  endHour: number | null;
   escalateAfterHours: number | null;
 };
 
 export function PlaybookForm({
   action,
   householdId,
-  existing,
   initial,
   labels,
 }: {
   action: (state: ActionState, formData: FormData) => Promise<ActionState>;
   householdId: string;
   labels: ConfigFormLabels;
-  /** Outcomes already in this household's playbook, offered as dependencies. */
-  existing: { key: string; label: string }[];
   /** Editing an existing entry: its key stays put even if the name is reworded. */
   initial?: PlaybookInitial;
 }) {
   const [state, formAction] = useActionState(action, {});
-  const dependencies = existing.filter((outcome) => outcome.key !== initial?.outcomeKey);
 
   return (
     <form action={formAction} className="space-y-3">
@@ -248,37 +239,18 @@ export function PlaybookForm({
         defaultValue={initial?.outcomeDefinition}
       />
 
-      <details open={Boolean(initial && (initial.startHour !== null || initial.escalateAfterHours !== null))} className="space-y-3 rounded-[var(--wh-radius-sm)] bg-[var(--wh-surface-muted)] p-4">
-        <summary className="cursor-pointer text-sm font-medium">
-          {labels.moreDetail}
-        </summary>
-        <div className="mt-3 space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={labels.fromHour} name="startHour" type="number" min={0} max={23} placeholder="8" defaultValue={initial?.startHour ?? undefined} />
-            <Field label={labels.toHour} name="endHour" type="number" min={0} max={23} placeholder="20" defaultValue={initial?.endHour ?? undefined} />
-          </div>
-          <Field
-            label={labels.escalate}
-            name="escalateAfterHours"
-            type="number"
-            min={1}
-            placeholder="12"
-            hint={labels.escalateHint}
-            defaultValue={initial?.escalateAfterHours ?? undefined}
-          />
-          {dependencies.length > 0 ? (
-            <Select
-              label={labels.dependsOn}
-              name="dependsOnKey"
-              options={[
-                { value: "", label: labels.dependsOnNothing },
-                ...dependencies.map((outcome) => ({ value: outcome.key, label: outcome.label })),
-              ]}
-              hint={labels.dependsOnHint}
-            />
-          ) : null}
-        </div>
-      </details>
+      {/* Offered only where a reminder can reach a backup; anywhere else it would change nothing. */}
+      {initial && reachesBackup(initial.outcomeKey) ? (
+        <Field
+          label={labels.escalate}
+          name="escalateAfterHours"
+          type="number"
+          min={1}
+          max={MAX_BACKUP_WAIT_HOURS}
+          hint={labels.escalateHint}
+          defaultValue={initial.escalateAfterHours ?? undefined}
+        />
+      ) : null}
 
       <Submit label={initial ? labels.saveChanges : labels.savePlaybook} pendingLabel={labels.saving} />
     </form>
