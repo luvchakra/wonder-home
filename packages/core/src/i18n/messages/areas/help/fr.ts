@@ -372,7 +372,7 @@ export const helpFr: AreaCatalog<typeof helpEn> = {
 
   "help.guide.feedback.title": "Envoyer un avis",
   "help.guide.feedback.summary": "Dites à l'équipe WonderHome ce qui marche, ce qui ne marche pas et ce que vous aimeriez.",
-  "help.guide.feedback.body.1": "Ouvrez Plus → Envoyer un avis, ou Envoyer un avis dans le menu de votre compte. Choisissez s'il s'agit d'une fonctionnalité, d'une idée, d'un problème ou d'un commentaire, choisissez la partie de WonderHome concernée, puis écrivez avec vos mots. Tout le monde dans le foyer peut en envoyer, jusqu'à 20 par jour.",
+  "help.guide.feedback.body.1": "Ouvrez Envoyer un avis : sur téléphone, sur l'accueil et en bas du menu Plus ; sur ordinateur, dans le menu latéral. Choisissez s'il s'agit d'une fonctionnalité, d'une idée, d'un problème ou d'un commentaire, choisissez la partie de WonderHome concernée, puis écrivez avec vos mots. Tout le monde dans le foyer peut en envoyer, jusqu'à 20 par jour.",
   "help.guide.feedback.body.2": "Il parvient à l'équipe WonderHome avec votre nom. Personne d'autre dans votre foyer ne peut le voir, pas même un Admin. N'y mettez ni mot de passe, ni numéro de carte, ni détail de santé.",
   "help.guide.feedback.body.3": "« Ce que vous avez envoyé », sur la même page, montre l'état de chacun (Envoyé, En cours d'examen, Prévu, Terminé ou Non prévu) et toute réponse. Vous pouvez le modifier tant qu'il indique Envoyé, et en supprimer un définitivement quand vous voulez. Un avis est supprimé définitivement un an après son envoi, sauf si l'équipe de WonderHome fixe une autre durée.",
 

@@ -7,6 +7,7 @@ import { createClient, getVerifiedUser } from "@wonderhome/core/db/server";
 import { FEEDBACK_AREAS, FEEDBACK_KINDS, feedbackMessage, type FeedbackArea } from "@wonderhome/core/feedback/feedback";
 import { editFeedback, removeFeedback, sendFeedback, type FeedbackRefusal } from "@wonderhome/core/feedback/repository";
 import { requireMembership } from "@wonderhome/core/identity/households";
+import { feedbackOpen } from "@wonderhome/core/platform/settings";
 
 /**
  * Send feedback (story 16-015): a member's own words to the WonderHome team.
@@ -14,7 +15,7 @@ import { requireMembership } from "@wonderhome/core/identity/households";
  * whose row it is and whether it may still change. The browser gets a reason
  * code back, never a database error.
  */
-export type FeedbackResult = { ok: true } | { ok: false; reason: FeedbackRefusal | "kind" | "message" | "locked" };
+export type FeedbackResult = { ok: true } | { ok: false; reason: FeedbackRefusal | "kind" | "message" | "locked" | "closed" };
 
 const wordsSchema = z.object({
   kind: z.enum(FEEDBACK_KINDS),
@@ -42,7 +43,9 @@ export async function sendFeedbackAction(householdId: string, input: FeedbackInp
   try {
     const [supabase, user] = await Promise.all([createClient(), getVerifiedUser()]);
     if (!user) return { ok: false, reason: "failed" };
-    await requireMembership(supabase, household.data);
+    // Off in Platform admin means nothing new is taken, whatever an open page still shows.
+    const [open] = await Promise.all([feedbackOpen(supabase), requireMembership(supabase, household.data)]);
+    if (!open) return { ok: false, reason: "closed" };
     const sent = await sendFeedback(supabase, { ...read.words, householdId: household.data, profileId: user.id });
     if (!sent.ok) return sent;
   } catch {
@@ -57,7 +60,9 @@ export async function editFeedbackAction(id: string, input: FeedbackInput): Prom
   const read = readWords(input);
   if (!read.ok) return read;
   try {
-    const changed = await editFeedback(await createClient(), id, read.words);
+    const supabase = await createClient();
+    if (!(await feedbackOpen(supabase))) return { ok: false, reason: "closed" };
+    const changed = await editFeedback(supabase, id, read.words);
     if (!changed) return { ok: false, reason: "locked" };
   } catch {
     return { ok: false, reason: "failed" };

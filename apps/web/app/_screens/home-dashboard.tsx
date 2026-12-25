@@ -40,6 +40,7 @@ import { Badge, PillLink, type BadgeTone } from "@wonderhome/core/ui/pill";
 import { QuoteCard } from "@wonderhome/core/ui/quote-card";
 import { SetupProgressCard } from "@wonderhome/core/ui/setup-progress";
 
+import { FeedbackCard } from "../_components/feedback-card";
 import { OnboardingResumeCard } from "../_components/onboarding-resume-card";
 import { PersonalizeCard } from "../_components/personalize-card";
 import { HeroCatFigure, HeroCatThought } from "../_components/hero-cat";
@@ -567,6 +568,9 @@ async function DashboardBody({ session, now }: { session: Session; now: Date }) 
           )}
         </Card>
       </div>
+
+      {/* A phone has no sidebar to keep Send feedback in sight, so Home says it (owner, 2026-12-25). */}
+      {session.feedbackOn ? <FeedbackCard title={t("feedback.nav")} body={t("feedback.hint")} /> : null}
 
       {handled.length > 0 ? (
         <Card

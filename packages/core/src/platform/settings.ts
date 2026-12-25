@@ -14,6 +14,7 @@ import { keptPerServer, forgetPlatformData } from "../lib/platform-cache";
  */
 export const PLATFORM_SETTINGS = {
   "landing.variant": { values: ["new", "classic"], fallback: "new" },
+  "feedback.enabled": { values: ["on", "off"], fallback: "on" },
 } as const;
 
 export type PlatformSettingKey = keyof typeof PLATFORM_SETTINGS;
@@ -46,7 +47,25 @@ export async function landingVariant(supabase: SupabaseClient): Promise<LandingV
 /** Saves the landing variant (service-role client, after a platform-staff check). Returns false on failure. */
 export async function saveLandingVariant(admin: SupabaseClient, actorProfileId: string, variant: unknown): Promise<boolean> {
   if (!isLandingVariant(variant)) return false;
-  const { error } = await admin.rpc("platform_setting_set", { p_key: "landing.variant", p_value: variant, p_actor: actorProfileId });
+  return saveSetting(admin, actorProfileId, "landing.variant", variant);
+}
+
+/** Whether people can send feedback (owner, 2026-12-25). On unless staff turned it off; any problem reading it means on. */
+export async function feedbackOpen(supabase: SupabaseClient): Promise<boolean> {
+  try {
+    return (await allSettings(supabase))["feedback.enabled"] !== "off";
+  } catch {
+    return true;
+  }
+}
+
+/** Turns Send feedback on or off everywhere (service-role client, after a platform-staff check). Returns false on failure. */
+export async function saveFeedbackOpen(admin: SupabaseClient, actorProfileId: string, open: boolean): Promise<boolean> {
+  return saveSetting(admin, actorProfileId, "feedback.enabled", open ? "on" : "off");
+}
+
+async function saveSetting(admin: SupabaseClient, actorProfileId: string, key: PlatformSettingKey, value: string): Promise<boolean> {
+  const { error } = await admin.rpc("platform_setting_set", { p_key: key, p_value: value, p_actor: actorProfileId });
   if (error) return false;
   forgetPlatformData("platform_settings");
   return true;

@@ -372,7 +372,7 @@ export const helpEs: AreaCatalog<typeof helpEn> = {
 
   "help.guide.feedback.title": "Enviar comentarios",
   "help.guide.feedback.summary": "Cuéntale al equipo de WonderHome qué funciona, qué no y qué te gustaría que hiciera.",
-  "help.guide.feedback.body.1": "Abre Más → Enviar comentarios, o Enviar comentarios en el menú de tu cuenta. Elige si trata de una función, una idea, un problema o un comentario, elige la parte de WonderHome y escríbelo con tus palabras. Todos en el hogar pueden enviarlos, hasta 20 al día.",
+  "help.guide.feedback.body.1": "Abre Enviar comentarios: en el móvil está en Inicio y al final del menú Más; en el ordenador, en el menú lateral. Elige si trata de una función, una idea, un problema o un comentario, elige la parte de WonderHome y escríbelo con tus palabras. Todos en el hogar pueden enviarlos, hasta 20 al día.",
   "help.guide.feedback.body.2": "Llega al equipo de WonderHome con tu nombre. Nadie más de tu hogar puede verlo, ni siquiera un Admin. No incluyas contraseñas, números de tarjeta ni datos de salud.",
   "help.guide.feedback.body.3": "«Lo que has enviado», en la misma página, muestra el estado de cada uno (Enviado, En revisión, Previsto, Hecho o No previsto) y cualquier respuesta. Puedes editarlo mientras ponga Enviado, y eliminar cualquiera para siempre cuando quieras. Los comentarios se eliminan definitivamente un año después de enviarlos, salvo que el equipo de WonderHome fije otro plazo.",
 

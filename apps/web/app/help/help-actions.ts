@@ -1,9 +1,10 @@
 "use server";
 
-import { getVerifiedUser } from "@wonderhome/core/db/server";
+import { createClient, getVerifiedUser } from "@wonderhome/core/db/server";
 import { answerQuestionIn, type Answer } from "@wonderhome/core/help/search";
 import { helpWords } from "@wonderhome/core/help/words";
 import { DEFAULT_LANGUAGE, isLanguage } from "@wonderhome/core/i18n/locales";
+import { feedbackOpen } from "@wonderhome/core/platform/settings";
 import { z } from "zod";
 
 /**
@@ -33,5 +34,6 @@ export async function askTheGuide(language: string, question: string): Promise<A
 
   const code = isLanguage(language) ? language : DEFAULT_LANGUAGE;
   const words = helpWords(code);
-  return answerQuestionIn(question, words, code);
+  const feedbackOn = await feedbackOpen(await createClient());
+  return answerQuestionIn(question, words, code, feedbackOn ? [] : ["feedback"]);
 }

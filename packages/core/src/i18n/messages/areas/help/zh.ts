@@ -351,7 +351,7 @@ export const helpZh: AreaCatalog<typeof helpEn> = {
 
   "help.guide.feedback.title": "发送反馈",
   "help.guide.feedback.summary": "告诉 WonderHome 团队哪些好用、哪些不好用，以及您希望它做什么。",
-  "help.guide.feedback.body.1": "打开“更多”→“发送反馈”，或账户菜单中的“发送反馈”。选择它是关于某项功能、一个想法、一个问题还是一条评论，选择相关的 WonderHome 部分，然后用自己的话写下来。家中每个人都可以发送，每天最多 20 条。",
+  "help.guide.feedback.body.1": "打开“发送反馈”：手机上在首页和“更多”菜单底部，电脑上在侧边菜单中。选择它是关于某项功能、一个想法、一个问题还是一条评论，选择相关的 WonderHome 部分，然后用自己的话写下来。家中每个人都可以发送，每天最多 20 条。",
   "help.guide.feedback.body.2": "它会连同您的名字发给 WonderHome 团队。家里其他人都看不到，Admin 也看不到。请不要写密码、银行卡号或健康信息。",
   "help.guide.feedback.body.3": "同一页面的“您发送过的反馈”会显示每条的进展（已发送、正在查看、已计划、已完成或暂无计划）以及回复。状态仍为“已发送”时可以修改，任何一条都可以随时永久移除。反馈会在发送一年后永久删除，除非 WonderHome 团队另行设置。",
 

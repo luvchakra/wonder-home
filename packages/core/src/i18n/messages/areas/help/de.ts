@@ -372,7 +372,7 @@ export const helpDe: AreaCatalog<typeof helpEn> = {
 
   "help.guide.feedback.title": "Feedback senden",
   "help.guide.feedback.summary": "Sag dem WonderHome-Team, was gut läuft, was nicht und was noch fehlt.",
-  "help.guide.feedback.body.1": "Öffne Mehr → Feedback senden oder Feedback senden in deinem Kontomenü. Wähle, ob es um eine Funktion, eine Idee, ein Problem oder einen Kommentar geht, wähle den Teil von WonderHome und schreib es in deinen eigenen Worten. Alle im Haushalt können Feedback senden, bis zu 20 am Tag.",
+  "help.guide.feedback.body.1": "Öffne Feedback senden: auf dem Handy auf der Startseite und unten im Menü Mehr, am Computer im Seitenmenü. Wähle, ob es um eine Funktion, eine Idee, ein Problem oder einen Kommentar geht, wähle den Teil von WonderHome und schreib es in deinen eigenen Worten. Alle im Haushalt können Feedback senden, bis zu 20 am Tag.",
   "help.guide.feedback.body.2": "Es geht mit deinem Namen an das WonderHome-Team. Niemand sonst in deinem Haushalt kann es sehen, auch kein Admin. Lass Passwörter, Kartennummern und Gesundheitsangaben weg.",
   "help.guide.feedback.body.3": "„Was du gesendet hast“ auf derselben Seite zeigt den Stand – Gesendet, Wird angesehen, Geplant, Erledigt oder Nicht geplant – und jede Antwort. Solange „Gesendet“ dort steht, kannst du es bearbeiten, und entfernen kannst du jedes jederzeit endgültig. Feedback wird ein Jahr nach dem Senden endgültig gelöscht, sofern das WonderHome-Team keine andere Zeit festlegt.",
 
