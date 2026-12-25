@@ -33,6 +33,8 @@ measurements have nothing to be compared with.
 - Browser at 360 px and 1280 px on the production build, with a stand-in turn, recogniser and voice. The opening was
   said about 0.35 s into a reply that settled at 1.8 s, then only the rest. A pause cut it off and nothing more was said.
   Another screen behaved the same. Hindi lines appeared one at a time.
+- After that check, the talk bar on other screens was changed to load the speech and stream code with the first spoken turn,
+  which keeps Bills and HomeSend inside their page-weight budget. That last step was type-checked and built, not driven again.
 
 ## Open
 

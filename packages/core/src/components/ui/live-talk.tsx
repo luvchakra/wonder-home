@@ -6,8 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { plainText } from "../../conversation/reply-format";
-import { readReply, REPLY_STREAM_TYPE } from "../../conversation/reply-stream-client";
-import { sayOpening } from "../../conversation/speech";
 import { cn } from "../../lib/cn";
 import { setTalkActivity } from "../shell/talk-activity";
 import { FRAME_HEIGHT, FRAME_RATE, FRAME_WIDTH, drawLiveFrame, floatSupport, liveFrame, readFloatEnvironment, readPalette, shouldArmFloat, type FloatMode, type FloatPalette } from "./live-float";
@@ -141,14 +139,16 @@ async function liveTurnHere(
   householdId: string,
   utterance: string,
   confidence: number,
-  onWords: (text: string) => void,
+  sayNow: (opening: string) => void,
 ): Promise<{ text: string; navigate: string | null; changed: boolean; memberMessageId: string | null }> {
+  // Loaded with the first spoken turn: this file is on every screen, and most never speak.
+  const [{ readReply, REPLY_STREAM_TYPE }, { sayOpening }] = await Promise.all([import("../../conversation/reply-stream-client"), import("../../conversation/speech")]);
   const response = await fetch(`/api/v1/households/${householdId}/conversation`, {
     method: "POST",
     headers: { "content-type": "application/json", accept: REPLY_STREAM_TYPE, "idempotency-key": `live-${Date.now()}-${Math.random().toString(36).slice(2)}` },
     body: JSON.stringify({ utterance, channel: "voice", transcriptConfidence: confidence }),
   });
-  const answer = await readReply(response, onWords).catch(() => ({ ok: false, payload: null }));
+  const answer = await readReply(response, sayOpening(sayNow)).catch(() => ({ ok: false, payload: null }));
   const payload = answer.payload as {
     memberMessageId?: string;
     reply?: LiveReply;
@@ -410,7 +410,7 @@ export function LiveTalkProvider({ children }: { children: ReactNode }) {
       const current = configRef.current;
       if (!current) return "";
       try {
-        const { text, navigate: href, changed, memberMessageId } = await liveTurnHere(current.householdId, transcript, confidence, sayOpening(sayNow));
+        const { text, navigate: href, changed, memberMessageId } = await liveTurnHere(current.householdId, transcript, confidence, sayNow);
         if (memberMessageId && !startMessageId.current) startMessageId.current = memberMessageId;
         // Somewhere to go, or a change to show where the person already is.
         if (href) navigate(href);
