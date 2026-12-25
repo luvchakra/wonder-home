@@ -1,5 +1,7 @@
 "use server";
 
+import { z } from "zod";
+
 import { recordAuditEvent } from "@wonderhome/core/api/audit";
 import { adminClientFor, adminGrant } from "@wonderhome/core/db/admin-context";
 import { authEmailHookSecret, testMail } from "@wonderhome/core/email/auth-email";
@@ -13,6 +15,8 @@ import { platformStaff } from "../_lib/platform-staff";
 
 export type EmailTestState = { ok: boolean | null; message: string | null };
 
+const formSchema = z.object({ email: z.string().trim().max(254), kind: z.enum(["mailbox", "sign-in"]) });
+
 const no = (message: string): EmailTestState => ({ ok: false, message });
 
 /**
@@ -24,9 +28,10 @@ const no = (message: string): EmailTestState => ({ ok: false, message });
 export async function testEmailAction(_previous: EmailTestState, formData: FormData): Promise<EmailTestState> {
   const staff = await platformStaff("settings.manage");
   if (!staff) return no("Your role can't send test emails.");
-  const to = singleRecipient(String(formData.get("email") ?? ""));
-  if (!to) return no("Enter one email address.");
-  const kind = formData.get("kind") === "sign-in" ? "sign-in" : "mailbox";
+  const parsed = formSchema.safeParse({ email: formData.get("email"), kind: formData.get("kind") });
+  const to = parsed.success ? singleRecipient(parsed.data.email) : null;
+  if (!parsed.success || !to) return no("Enter one email address.");
+  const { kind } = parsed.data;
 
   const admin = adminClientFor(adminGrant.platformAdmin(staff, "send a test email"));
   if (!(await hitRateLimit(admin, "platform.email_test", staff.profileId))) return no(rateLimitMessage("platform.email_test"));
