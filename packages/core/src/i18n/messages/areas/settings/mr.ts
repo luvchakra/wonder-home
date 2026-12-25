@@ -49,6 +49,10 @@ export const settingsMr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.ai.recordFirst.outsideSenders.detail": "घराबाहेरील कोणाकडून तुमच्या घराच्या HomeSend पत्त्यावर आलेले मेल. एकदा विचारा: Admins ना विचारले जाते “या पाठवणाऱ्यावर विश्वास ठेवायचा?”, मेल न वाचता वाट पाहते, आणि विश्वासू पाठवणाऱ्याचे मेल यापुढे थेट येते. फक्त Admin ने जोडलेले: बाकी सर्व न वाचता सोडले जातात.",
   "settingsPage.ai.recordFirst.outsideSenders.ask_once": "एकदा विचारा (शिफारस)",
   "settingsPage.ai.recordFirst.outsideSenders.review": "फक्त Admin ने जोडलेले",
+  "settingsPage.ai.aiWords.title": "प्रत्येक उत्तर AI च्या शब्दांत",
+  "settingsPage.ai.aiWords.on": "चालू: HomeTalk चे AI प्रत्येक उत्तर देते, छोटी उत्तरे आणि पुष्टीसुद्धा. उत्तरांना काही सेकंद जास्त लागू शकतात.",
+  "settingsPage.ai.aiWords.off": "बंद: छोटी उत्तरे आणि पुष्टी लगेच WonderHome च्या स्वतःच्या शब्दांत येतात; मोठी उत्तरे AI देते.",
+  "settingsPage.ai.aiWords.detail": "AI चे प्रत्येक उत्तर WonderHome ला मिळालेल्या माहितीशी तपासले जाते: प्रत्येक नाव, तारीख आणि रक्कम राहायला हवी, नाहीतर WonderHome चे स्वतःचे शब्द वापरले जातात. नकार, अडचणी आणि “का?” नेहमी साधेच राहतात.",
   "settingsPage.ai.homesendTidy.title": "आता लागू नसलेले बाजूला ठेवा",
   "settingsPage.ai.homesendTidy.on": "चालू: दिवसातून एकदा HomeSend वाट पाहणाऱ्या अशा गोष्टी संग्रहात ठेवते ज्यांचा दिवस होऊन गेला, ज्या आधीच नोंदल्या आहेत किंवा ज्यांची जागा नव्याने घेतली. काहीही हटवले जात नाही.",
   "settingsPage.ai.homesendTidy.off": "बंद: वाट पाहणाऱ्या गोष्टी तुम्ही हाताळेपर्यंत किंवा 30 दिवस न हाताळल्या जाईपर्यंत राहतात.",
@@ -125,7 +129,7 @@ export const settingsMr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.ai.source.household.title": "तुमच्या घराची स्वतःची की",
   "settingsPage.ai.source.household.detail": "विनंत्यांचे बिल तुमच्या प्रदाता खात्यावर जाते आणि त्या त्यांच्याशी असलेल्या तुमच्या करारात येतात, आमच्या नाही.",
   "settingsPage.ai.source.platform.title": "WonderHome ची की",
-  "settingsPage.ai.source.platform.detail": "तुमच्या प्लॅनमध्ये समाविष्ट. तुमच्या घराचा डेटा कधीही मॉडेल प्रशिक्षित करण्यासाठी वापरला जात नाही.",
+  "settingsPage.ai.source.platform.detail": "तुमच्या प्लॅनमध्ये समाविष्ट. WonderHome तुमच्या घराचा डेटा AI मॉडेल प्रशिक्षित करण्यासाठी वापरत नाही.",
   "settingsPage.ai.source.platform.unavailable": "सध्या WonderHome ची key त्याच्या मॉडेलपर्यंत पोहोचत नाही, म्हणून सहाय्यक स्वतःच्या नियमांवर काम करत आहे. काहीही हरवलेलं नाही: पाठवलेलं सर्व ठेवलं आहे आणि मॉडेल परत येताच वाचलं जाईल.",
   "settingsPage.ai.source.none.title": "कोणतेही मॉडेल सेट केलेले नाही",
   "settingsPage.ai.source.none.detail":
@@ -144,9 +148,9 @@ export const settingsMr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.ai.voiceKey.removeFallsBack": "ती काढली तर Gemini व्हॉइस पुन्हा WonderHome च्या कीवर चालेल.",
   "settingsPage.ai.share.googleVoice.default": "WonderHome चे डिफॉल्ट: व्हॉइस संभाषणात जे बोलले जाते ते Google (Gemini Live) कडे जाते. एखादा Admin हे खाली बंद करू शकतो.",
   "settingsPage.ai.share.googleVoice.on": "व्हॉइस संभाषणात जे बोलले जाते ते Google (Gemini Live) कडे जाते, जसे एका Admin ने निवडले.",
-  "settingsPage.ai.share.googleVoice.off": "व्हॉइस संभाषणात बोललेले काहीही Google कडे जात नाही.",
+  "settingsPage.ai.share.googleVoice.off": "व्हॉइस संभाषणे Gemini Live कडे जात नाहीत. तरीही तुमचा फोन, ब्राउझर किंवा निवडलेली स्पीच सेवा तुमचे बोलणे शब्दांत बदलते, आणि ती सेवा Google ची असू शकते.",
   "settingsPage.dataUseForm.googleVoice": "व्हॉइस संभाषणे Google सोबत शेअर करा",
-  "settingsPage.dataUseForm.googleVoiceDetail": "Gemini Live, Google च्या सर्व्हरवर, लाइव्ह व्हॉइस संभाषणात बोललेले आणि वाचून दाखवलेले प्रत्येक उत्तर ऐकतो. बंद: लाइव्ह व्हॉइस WonderHome चा स्वतःचा लूप वापरतो आणि बोललेले काहीही Google कडे जात नाही. पैसे भरणे आणि ऑर्डर करणे कधीही आवाजाने होत नाही.",
+  "settingsPage.dataUseForm.googleVoiceDetail": "लाइव्ह व्हॉइस संभाषणात जे बोलले जाते आणि वाचून दाखवलेले प्रत्येक उत्तर Gemini Live Google च्या सर्व्हरवर ऐकते. बंद असताना: लाइव्ह आवाज WonderHome च्या स्वतःच्या पद्धतीने चालतो आणि Gemini Live कडे काहीही जात नाही. तरीही तुमचा फोन, ब्राउझर किंवा निवडलेली स्पीच सेवा तुमचे बोलणे ऐकते, आणि ती सेवा Google ची असू शकते. पैसे देणे आणि ऑर्डर करणे कधीही आवाजाने होत नाही.",
   "settingsPage.dataUseForm.googleVoice.default": "डिफॉल्ट (WonderHome कडून): {value}",
   "settingsPage.dataUseForm.googleVoice.on": "शेअर करा",
   "settingsPage.dataUseForm.googleVoice.off": "शेअर करू नका",
@@ -159,15 +163,13 @@ export const settingsMr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.aiKey.newKey": "नवी की",
   "settingsPage.aiKey.newKeyPlaceholder": "बदलण्यासाठी नवी की पेस्ट करा",
   "settingsPage.aiKey.remove": "त्याऐवजी WonderHome ची की वापरा",
+  "settingsPage.dataUse.needed": "HomeTalk तुम्हाला उत्तर देते तेव्हा तुमच्या प्रश्नाशी संबंधित वाटणाऱ्या नोंदीच पाठवल्या जातात.",
   "settingsPage.dataUse.nothing": "तुमच्या घराबद्दल काहीही कोणत्याही मॉडेल प्रदात्याला पाठवले जात नाही. सहाय्यक फक्त स्वतःच्या नियमांतून उत्तर देतो.",
-  "settingsPage.dataUse.maxItems#one": "उत्तर देण्यासाठी आवश्यक तेवढेच, आणि एका वेळी कधीही {count} पेक्षा जास्त गोष्ट नाही.",
-  "settingsPage.dataUse.maxItems#other": "उत्तर देण्यासाठी आवश्यक तेवढेच, आणि एका वेळी कधीही {count} पेक्षा जास्त गोष्टी नाहीत.",
   "settingsPage.dataUse.generalOnly": "फक्त घरातील सामान्य गोष्टी. मूल, आरोग्य, पैसे, कोण कुठे आहे किंवा खाजगी संदेश यांबद्दलची कोणतीही गोष्ट इथेच राहते.",
   "settingsPage.dataUse.alsoAgreed": "तुम्ही हेही पाठवण्यास संमती दिली आहे: {classes}.",
-  "settingsPage.dataUse.retentionOn": "प्रदाता पाठवलेले त्यांच्या स्वतःच्या अटींनुसार ठेवू शकतो.",
-  "settingsPage.dataUse.retentionOff": "प्रदात्याला उत्तर दिल्यानंतर पाठवलेले न ठेवण्यास सांगितले जाते.",
-  "settingsPage.dataUse.keys": "की आणि टोकन कधीही पाठवले जात नाहीत, तुम्ही इतर कशालाही संमती दिली तरी.",
-  "settingsPage.dataUse.names": "काहीही बाहेर जाण्यापूर्वी नावे बदलली जातात, त्यामुळे प्रदात्याला तुमचे कुटुंब नव्हे तर भूमिका दिसतात.",
+  "settingsPage.dataUse.kept": "AI कंपनी पाठवलेली माहिती तिच्या स्वतःच्या अटींनुसार मर्यादित काळ ठेवू शकते. WonderHome ते बंद करू शकत नाही.",
+  "settingsPage.dataUse.keys": "WonderHome च्या सेटिंग्जमध्ये जतन केलेले पासवर्ड आणि की कधीही पाठवल्या जात नाहीत, तुम्ही इतर कशालाही संमती दिली तरी.",
+  "settingsPage.dataUse.names": "HomeTalk तुम्हाला उत्तर देते तेव्हा नोंदीतील कुटुंबातील सदस्यांच्या नावांच्या जागी “मूल A” सारख्या भूमिका लिहिल्या जातात. HomeSend मधून पाठवलेल्या फाइल्स, फोटो आणि संदेश आहेत तसेच, नावांसह वाचले जातात, आणि Gemini Live तुम्ही बोलता तशीच नावे ऐकते.",
   "settingsPage.dataUse.class.child": "तुमच्या मुलांबद्दलची माहिती",
   "settingsPage.dataUse.class.health": "आरोग्य माहिती",
   "settingsPage.dataUse.class.financial": "रक्कम आणि बिले",
@@ -176,10 +178,10 @@ export const settingsMr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.dataUse.class.general": "घरातील सामान्य गोष्टी",
   "settingsPage.dataUse.class.credential": "की आणि टोकन",
   "settingsPage.dataUseForm.allow": "सहाय्यकाला मॉडेल प्रदात्याला विचारू द्या",
-  "settingsPage.dataUseForm.allowDetail": "हे बंद केल्यास तुमच्या घराबद्दल काहीही बाहेर जात नाही. सहाय्यक तरीही स्वतःच्या नियमांनी काम करतो.",
+  "settingsPage.dataUseForm.allowDetail": "हे बंद केले तर तुमच्या घराबद्दल काहीही AI कंपनीकडे जात नाही. सहाय्यक तरीही स्वतःच्या नियमांनी काम करतो.",
   "settingsPage.dataUseForm.include": "त्यात काय समाविष्ट असू शकते",
   "settingsPage.dataUseForm.includeDetail":
-    "घरातील सामान्य गोष्टी — आज काय आहे, कोण काय करते, याद्या — सहाय्यक विचारतो तेव्हा नेहमी समाविष्ट असतात. या अशा गोष्टी आहेत ज्या तो तुम्ही सांगितल्यासच पाठवतो.",
+    "घरातील सामान्य गोष्टी — आज काय आहे, कोण काय करते, याद्या — सहाय्यक विचारतो तेव्हा नेहमी समाविष्ट असतात. या अशा गोष्टी आहेत ज्या तो तुम्ही सांगितल्यासच पाठवतो. फोटो किंवा संदेशात काय आहे हे वाचल्याशिवाय HomeSend ला कळत नाही, म्हणून हे सर्व चालू असतील तेव्हाच तो AI ने वाचतो. नाहीतर ती गोष्ट तुम्ही भरण्यासाठी ठेवतो.",
   "settingsPage.dataUseForm.child": "तुमच्या मुलांबद्दल काहीही",
   "settingsPage.dataUseForm.child.detail": "शाळा, उपक्रम, त्यांचे कसे चालले आहे.",
   "settingsPage.dataUseForm.health": "आरोग्य",
@@ -190,10 +192,7 @@ export const settingsMr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.dataUseForm.location.detail": "कोण कुठे आहे, आणि ते कधी परत येतील.",
   "settingsPage.dataUseForm.private_message": "लोकांनी एकमेकांना काय लिहिले",
   "settingsPage.dataUseForm.private_message.detail": "घरातील सदस्यांमधील संदेश.",
-  "settingsPage.dataUseForm.retention": "प्रदाता पाठवलेले ठेवू शकतो",
-  "settingsPage.dataUseForm.retentionDetail": "डीफॉल्टनुसार बंद. चालू असल्यास ते आमच्या नव्हे, त्यांच्या अटींनुसार ठेवले जाते.",
-  "settingsPage.dataUseForm.footer":
-    "की आणि टोकन कधीही पाठवले जात नाहीत, आणि ही सेटिंग नाही. काहीही बाहेर जाण्यापूर्वी नावांच्या जागी भूमिका लिहिल्या जातात, त्यामुळे प्रदात्याला “मूल A” दिसते, तुमचे मूल कधीच नाही.",
+  "settingsPage.dataUseForm.footer": "WonderHome च्या सेटिंग्जमध्ये जतन केलेले पासवर्ड आणि की कधीही पाठवल्या जात नाहीत, आणि ही सेटिंग नाही. HomeTalk उत्तर देते तेव्हा नावांच्या जागी “मूल A” सारख्या भूमिका येतात, पण HomeSend मधून पाठवलेली फाइल, फोटो किंवा संदेश त्यातील नावांसह वाचला जातो.",
   "settingsPage.dataUseForm.submit": "तुम्ही ज्याला संमती देता ते सेव्ह करा",
   "settingsPage.notifications.title": "सूचना",
   "settingsPage.notifications.heading": "WonderHome कडून तुम्हाला कसे कळते",
@@ -326,11 +325,12 @@ export const settingsMr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.section.retention": "आम्ही गोष्टी किती काळ ठेवतो",
   "settingsPage.privacy.cleanup.title": "होऊन गेलेल्या नोंदी काढून टाका",
   "settingsPage.privacy.cleanup.detail":
-    "आठवणी आणि योजना अशासाठी असतात की येणारी गोष्ट कुणी विसरू नये. त्या बऱ्याच जुन्या झाल्यावर WonderHome त्या लपवते आणि नंतर काढून टाकते, म्हणजे लोकांबद्दलची जुनी माहिती कुणाला गरज नसताना साठवली जात नाही. आरोग्य, पैसे आणि सुरक्षेच्या नोंदी कधीही काढल्या जात नाहीत.",
+    "आठवणी आणि योजना अशासाठी असतात की येणारी गोष्ट कुणी विसरू नये. त्या होऊन इतका काळ गेल्यावर WonderHome त्या लपवते आणि 30 दिवसांनी कायमच्या हटवते. तुम्ही हाताळलेल्या सूचना आणि HomeSend ने बाजूला ठेवलेल्या गोष्टीही हटवल्या जातात. आरोग्य, पैसे, शाळा आणि सुरक्षेच्या नोंदी कधीही काढल्या जात नाहीत.",
+  "settingsPage.privacy.cleanup.recommended": "{option} (शिफारस केलेले)",
   "settingsPage.privacy.cleanup.option.off": "सर्व काही ठेवा",
   "settingsPage.privacy.cleanup.option.30": "30 दिवसांनंतर",
   "settingsPage.privacy.cleanup.option.60": "60 दिवसांनंतर",
-  "settingsPage.privacy.cleanup.option.90": "90 दिवसांनंतर (शिफारस केलेले)",
+  "settingsPage.privacy.cleanup.option.90": "90 दिवसांनंतर",
   "settingsPage.privacy.cleanup.option.180": "180 दिवसांनंतर",
   "settingsPage.privacy.cleanup.option.365": "एक वर्षानंतर",
   "settingsPage.privacy.retention.household_content": "तुमचे प्लेबुक, जबाबदाऱ्या, नियम आणि याद्या",
@@ -346,6 +346,11 @@ export const settingsMr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.retention.integration_events": "जोडलेल्या खात्यांशी सिंक आणि डिव्हाइस रीडिंगच्या नोंदी",
   "settingsPage.privacy.retention.integration_events.because":
     "त्या चुकलेला सिंक दुरुस्त करण्यासाठी असतात, आणि डिव्हाइसचे रीडिंग काही दिवसांतच निरर्थक होते. दोन महिने जुना सिंक कोणी तपासत नाही.",
+  "settingsPage.privacy.retention.whatsapp": "तुम्ही WonderHome ला पाठवलेले WhatsApp संदेश",
+  "settingsPage.privacy.retention.whatsapp.because":
+    "संदेशामुळे तुमच्या घरात जे जोडले गेले ते राहते. संदेश स्वतः तुम्ही त्याला उत्तर देऊ शकता तोपर्यंतच उपयोगी असतो.",
+  "settingsPage.privacy.retention.feedback": "तुम्ही WonderHome टीमला पाठवलेला अभिप्राय",
+  "settingsPage.privacy.retention.feedback.because": "टीमला त्यावर काम करून उत्तर देता येईल इतका काळ. तुम्ही तुमचा अभिप्राय आधीही काढू शकता.",
   "settingsPage.privacy.retention.usage": "तुमच्या प्लॅनने किती वापरले त्याची मोजणी",
   "settingsPage.privacy.retention.usage.because": "पूर्ण एक वर्ष आणि बिलिंग चक्राचा उरलेला भाग, जेणेकरून वार्षिक प्लॅनचा हिशोब नेहमी जुळवता येईल.",
   "settingsPage.privacy.retention.audit": "कोणी काय बदलले याची नोंद",
@@ -397,13 +402,55 @@ export const settingsMr: AreaCatalog<typeof settingsEn> = {
     "तुम्ही सांगताच काहीही काढले जात नाही. तुम्हाला विचार बदलण्यासाठी {count} दिवस मिळतो, आणि त्या काळात कधीही तुम्ही ते थांबवू शकता.",
   "settingsPage.privacy.delete.grace#other":
     "तुम्ही सांगताच काहीही काढले जात नाही. तुम्हाला विचार बदलण्यासाठी {count} दिवस मिळतात, आणि त्या काळात कधीही तुम्ही ते थांबवू शकता.",
-  "settingsPage.privacy.delete.shared":
-    "घराने मिळून जे ठरवले — प्लेबुक, नियम, जे भरले गेले — ते राहते, कारण ते इथे राहणाऱ्या सर्वांचे आहे. जे तुमचे आहे ते जाते.",
+  "settingsPage.privacy.delete.goes":
+    "काय जाते: तुमचे नाव, फोटो आणि वाढदिवस, तुमचा फोन आणि ईमेल, तुमच्या आरोग्याच्या नोंदी आणि फाइल्स, HomeTalk सोबतची तुमची संभाषणे, तुम्ही लिहिलेले चॅट संदेश, तुमच्या शाळा, उपक्रम आणि ठिकाणांच्या नोंदी, तुमची स्मरणपत्रे, आणि तुम्ही HomeSend ला पाठवलेले सर्व. तुम्ही दुसऱ्या घरात नसाल तर तुमचे साइन-इनही जाते.",
+  "settingsPage.privacy.delete.stays":
+    "काय राहते, कारण ते इथे राहणाऱ्या सर्वांचे आहे: प्लेबुक आणि नियम, सामायिक योजना आणि याद्या, आणि बिले व जे भरले गेले, बिलाच्या स्वतःच्या कागदपत्रासह. या सर्वांवरून तुमचे नाव निघते, पण इतरांनी लिहिलेल्या शब्दांत, जसे एखादी नोंद किंवा कार्यक्रमाचे नाव, तुमचा उल्लेख राहू शकतो. तुम्ही हे मागितले होते हे क्रियाकलाप नोंदीत राहते.",
   "settingsPage.privacy.delete.dueOn": "तुमचा डेटा {date} रोजी काढला जाणार आहे.",
   "settingsPage.privacy.delete.due": "तुमचा डेटा काढला जाणार आहे.",
   "settingsPage.privacy.delete.canStop": "तोपर्यंत तुम्ही हे थांबवू शकता, आणि काहीही काढले गेलेले नसेल.",
   "settingsPage.privacy.delete.owner":
-    "तुम्ही या घराचे मालक आहात. तुमचा डेटा काढल्यास घर चालवायला कोणी उरणार नाही, म्हणून आधी ही भूमिका दुसऱ्या प्रौढाकडे सोपवा — मग हा पर्याय इथे असेल.",
+    "तुम्ही या घराचे मालक आहात, म्हणून आधी वर मालकी सोपवा. मग तुम्ही इथे याची विनंती करू शकता.",
+  "settingsPage.privacy.delete.closesGoes":
+    "इथे दुसरे कोणी मालक होऊ शकत नाही, म्हणून तुमचा डेटा हटवल्यास हे घर कायमचे बंद होईल. त्यातील सर्व काही, सर्वांसाठी जाईल: सदस्य, बिले, कॅलेंडर, आरोग्याच्या नोंदी, शाळा, संभाषणे आणि फाइल्स. तुमची प्रोफाइल आणि साइन-इनही जातील, आणि मुलाचे साइन-इनही, ते दुसऱ्या घरात नसतील तर. इतरांचे साइन-इन त्यांचेच राहते.",
+  "settingsPage.privacy.delete.closesStays":
+    "काय राहते: प्लॅनचा बिलिंग इतिहास आणि क्रियाकलाप नोंद, तुमच्या नावाशिवाय. तुम्हाला तुमच्या डेटाची प्रत हवी असल्यास, आधी वरून डाउनलोड करा.",
+  "settingsPage.privacy.delete.closesWaits":
+    "तोपर्यंत या घरात साइन इन करणारे दुसरे प्रौढ असतील, किंवा सशुल्क प्लॅन सुरू असेल, तर तुम्ही मालकी सोपवेपर्यंत किंवा प्लॅन रद्द करेपर्यंत काहीही हटवले जाणार नाही.",
+  "settingsPage.privacy.delete.closesUnderstand":
+    "मला समजते की यामुळे उलटी गणती सुरू होते, आणि ती संपल्यावर हे घर आणि त्यातील सर्व काही सर्वांसाठी जाईल.",
+  "settingsPage.privacy.delete.paidPlan":
+    "तुमचे घर सशुल्क प्लॅनवर आहे. आधी तो रद्द करा, म्हणजे नसलेल्या घरासाठी तुमच्याकडून पैसे घेतले जाणार नाहीत. मग तुम्ही इथे याची विनंती करू शकता.",
+  "settingsPage.privacy.delete.paidPlanLink":
+    "तुमच्या प्लॅनवर जा",
+  "settingsPage.privacy.ownership.title":
+    "मालकी सोपवा",
+  "settingsPage.privacy.ownership.body":
+    "मालक नेहमी ॲडमिन राहतो, आणि फक्त तोच घर रीसेट करू शकतो. तुम्ही निवडलेली व्यक्ती लगेच मालक होते आणि तुम्ही ॲडमिन राहता. त्यानंतर फक्त तीच व्यक्ती ती परत सोपवू शकते.",
+  "settingsPage.privacy.ownership.who":
+    "नवीन मालक",
+  "settingsPage.privacy.ownership.choose":
+    "कोणाला तरी निवडा",
+  "settingsPage.privacy.ownership.submit":
+    "यांना मालक करा",
+  "settingsPage.privacy.ownership.submitting":
+    "सोपवत आहे…",
+  "settingsPage.privacy.ownership.none":
+    "अजून कोणी जबाबदारी घेऊ शकत नाही. त्यासाठी या घरातील दुसरी प्रौढ व्यक्ती हवी, जी स्वतः WonderHome मध्ये साइन इन करते आणि जिचा स्वतःचा डेटा काढला जात नाही.",
+  "settingsPage.privacy.ownership.invite":
+    "प्रौढ व्यक्तीला आमंत्रित करा",
+  "settingsPage.privacy.ownership.done":
+    "झाले. मालकी सोपवली गेली आहे, आणि तुम्ही ॲडमिन राहता.",
+  "settingsPage.privacy.ownership.error.reauth":
+    "आधी Google ने पुष्टी करा, मग दहा मिनिटांत सोपवा. काहीही बदलले नाही.",
+  "settingsPage.privacy.ownership.error.not_owner":
+    "फक्त घराचे मालक ती सोपवू शकतात. काहीही बदलले नाही.",
+  "settingsPage.privacy.ownership.error.not_eligible":
+    "ही व्यक्ती आत्ता जबाबदारी घेऊ शकत नाही. काहीही बदलले नाही.",
+  "settingsPage.privacy.ownership.error.not_available":
+    "सोपवणे अजून उपलब्ध नाही. काहीही बदलले नाही.",
+  "settingsPage.privacy.ownership.error.failed":
+    "हे झाले नाही, त्यामुळे काहीही बदलले नाही. कृपया पुन्हा प्रयत्न करा.",
   "settingsPage.privacy.delete.understand": "मला समजते की यामुळे उलटी गणती सुरू होते, आणि ती संपल्यावर माझा डेटा निघून जाईल.",
   "settingsPage.privacy.delete.submit": "माझा डेटा काढून टाकण्याची विनंती करा",
   "settingsPage.privacy.delete.recording": "नोंद होत आहे…",

@@ -7,6 +7,7 @@ import { isoDate } from "@wonderhome/core/home/assessment";
 import { isHouseholdAdmin, listMembers } from "@wonderhome/core/identity/households";
 import type { Translate } from "@wonderhome/core/i18n/translate";
 import type { Integration } from "@wonderhome/core/integrations/repository";
+import { schoolPortalOffered } from "@wonderhome/core/connectors/offered";
 import { describeSchoolHealth } from "@wonderhome/core/school/connector";
 import { upcomingSchoolItems, type SchoolItem } from "@wonderhome/core/school/items";
 import { listActivities, listTeachers } from "@wonderhome/core/school/activities";
@@ -48,8 +49,9 @@ import { ChildClasses } from "../_components/child-classes";
 import { ChildSchoolWeek } from "../_components/child-school-week";
 import { StandDownButton, TeacherSheet } from "./child-details";
 import { ChildSchoolActions, type ChildSchoolLabels } from "./child-school";
-import { GoalsTab } from "./goals-tab";
+import { GoalsTab, SchoolWorkWaiting } from "./goals-tab";
 import { formatDate, formatTime, requireSession } from "../_lib/session";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 export const metadata = { title: "Kids & School" };
 export const dynamic = "force-dynamic";
@@ -134,9 +136,10 @@ export default async function SchoolPage({ searchParams }: { searchParams: Promi
 
   // A stale portal and "no homework" must never look alike (17-004): if a
   // connected school portal is not working, the screen says so up front.
+  const portalOffered = schoolPortalOffered();
   const portalHealth =
     integrations
-      .filter((integration) => integration.kind === "school")
+      .filter((integration) => portalOffered && integration.kind === "school")
       .map((integration) => {
         const health = describeSchoolHealth({ status: integration.status, lastSuccessAt: integration.lastSuccessAt });
         return { tone: health.tone, message: portalWords(integration, t) ?? health.message };
@@ -176,7 +179,7 @@ export default async function SchoolPage({ searchParams }: { searchParams: Promi
   const canChangeSchool = view.tone === "adult";
   const detailWords = childDetailWords(t, locale.preferences.language);
   const weekWords = schoolWeekWords(t, locale.preferences.language, examTypes);
-  const clock = new Intl.DateTimeFormat(locale.preferences.language, { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
+  const clock = dateTimeFormat(locale.preferences.language, { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
   const clockOf = (time: string) => clock.format(Date.UTC(2026, 0, 1, Number(time.slice(0, 2)), Number(time.slice(3, 5))));
   const childOptions = children.map((kid) => ({ id: kid.id, displayName: kid.displayName }));
   // The child picker says first names (the owner, 2026-10-20); two children who share one keep their full names.
@@ -332,7 +335,7 @@ export default async function SchoolPage({ searchParams }: { searchParams: Promi
             Add homework starts on the picked child; a school portal is connected for the household. */}
         <div className="flex flex-wrap gap-2">
           {children.length > 0 ? <AddHomeworkButton householdId={householdId} kids={childOptions} labels={formLabels} defaultChildId={selected} /> : null}
-          <PillLink href="/settings/connections#school" tone="quiet"><Plug aria-hidden className="size-3.5" /> {t("school.connect")}</PillLink>
+          {portalOffered ? <PillLink href="/settings/connections#school" tone="quiet"><Plug aria-hidden className="size-3.5" /> {t("school.connect")}</PillLink> : null}
         </div>
 
         <SegmentedControl
@@ -340,7 +343,7 @@ export default async function SchoolPage({ searchParams }: { searchParams: Promi
           active={active}
           segments={[
             { key: "overview", label: t("school.tab.overview"), href: `/school${selected ? `?child=${selected}` : ""}`, count: needsYou },
-            { key: "homework", label: t("school.tab.homework"), href: `/school?tab=homework${selected ? `&child=${selected}` : ""}`, count: live.length },
+            { key: "homework", label: t("school.tab.homework"), href: `/school?tab=homework${selected ? `&child=${selected}` : ""}`, count: live.length + items.filter((item) => item.status === "submitted").length },
             { key: "calendar", label: t("school.tab.calendar"), href: `/school?tab=calendar${selected ? `&child=${selected}` : ""}` },
             { key: "goals", label: t("school.tab.goals"), href: `/school?tab=goals${selected ? `&child=${selected}` : ""}` },
           ]}
@@ -411,7 +414,7 @@ export default async function SchoolPage({ searchParams }: { searchParams: Promi
                 tone="school"
                 title={agenda.checked === 0 ? t("school.empty.title") : t("school.underControl.title")}
                 description={agenda.checked === 0 ? t("school.empty.lede") : t("school.underControl.lede")}
-                action={agenda.checked === 0 ? <PillLink href="/settings/connections#school"><Plug aria-hidden className="size-3.5" /> {t("school.connect")}</PillLink> : null}
+                action={portalOffered && agenda.checked === 0 ? <PillLink href="/settings/connections#school"><Plug aria-hidden className="size-3.5" /> {t("school.connect")}</PillLink> : null}
               />
             ) : (
               <>
@@ -471,6 +474,17 @@ export default async function SchoolPage({ searchParams }: { searchParams: Promi
               </section>
             ) : null}
           </>
+        ) : null}
+
+        {active === "homework" && canChangeSchool && selected ? (
+          <SchoolWorkWaiting
+            householdId={householdId}
+            name={nameOf(selected)}
+            items={items}
+            timezone={timezone}
+            formatDay={(day) => formatDate("UTC", new Date(`${day}T00:00:00.000Z`), "long")}
+            t={t}
+          />
         ) : null}
 
         {active === "homework" ? (

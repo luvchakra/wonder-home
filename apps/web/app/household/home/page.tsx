@@ -30,6 +30,7 @@ import {
 import { AgendaExpandableRow } from "../../_components/agenda-expandable-row";
 import { requireSession } from "../../_lib/session";
 import { upkeepFormLabels } from "../../_lib/upkeep-form-labels";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 export const metadata = { title: "Home & Upkeep" };
 export const dynamic = "force-dynamic";
@@ -133,7 +134,7 @@ export default async function HomeUpkeepPage({ searchParams }: { searchParams: P
   const upcoming = comingUp(inUse, now, 60, flagged);
   const assetName = new Map(assets.map((asset) => [asset.id, asset.name]));
   const date = (value: string | Date) => format.date(typeof value === "string" ? value : dayOf(value));
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(now);
+  const today = dateTimeFormat("en-CA", { timeZone: timezone }).format(now);
 
   const datedLine = (item: UpkeepDate) => {
     const overdue = item.on.getTime() < now.getTime() - 86_400_000;

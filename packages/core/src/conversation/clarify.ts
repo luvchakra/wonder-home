@@ -7,6 +7,7 @@ import type { HouseholdIntent, IntentTarget } from "./intent";
 import { isLeaveIt } from "./leave-it";
 import { readItemAmount } from "./quantity";
 import { chooseCandidate, readFocus } from "./references";
+import { readRepeat } from "./repeat-phrase";
 
 /**
  * Answering the question WonderHome just asked (story 04-011).
@@ -462,6 +463,9 @@ function answerGroundingQuestion(
   // An answer names someone, a day or one of the choices. A whole new request
   // ("Sunita is away next Friday") is somebody moving on, and must be read
   // as that request — never swallowed as the answer to the last question.
+  // "When?" answered with "every Monday and Thursday at 8": longer than a day, and still its answer (HOME-19).
+  const often = pending.action === "set_reminder" && pending.parameters.awaiting === "day" && !NEW_REQUEST.test(answer) ? readRepeat(answer) : null;
+  if (often) return { actorMemberId: context.actorMemberId, channel: context.channel, utterance, action: pending.action, confidence: 0.9, target: pending.target, parameters: { ...withoutGroundingState(pending.parameters), repeat: often.phrase } };
   if (!answer || answer.split(/\s+/).length > (awaitingWordLimit[String(pending.parameters.awaiting)] ?? 4) || NEW_REQUEST.test(answer)) return null;
   const { awaiting, candidates } = pending.parameters;
   const rest = withoutGroundingState(pending.parameters);
@@ -473,15 +477,30 @@ function answerGroundingQuestion(
     return { ...base, target: { kind: "member", reference: reference.toLowerCase() }, parameters: { ...rest, ...(choice?.entityId ? { memberId: choice.entityId } : {}) } };
   }
   if (awaiting === "day") {
+    // For a move, the day asked for is the one it moves to.
+    if (pending.action === "adjust_schedule") return { ...base, target: pending.target, parameters: { ...rest, to: answer } };
     return { ...base, target: pending.target, parameters: { ...rest, when: answer } };
   }
   // "What time?" answered: the time, with the day already said kept (2026-11-20).
   if (awaiting === "time") {
     return { ...base, target: pending.target, parameters: { ...rest, time: answer.replace(/^(?:at|around)\s+/i, "") } };
   }
+  // "What is it called there?" answered with its name: looked up again, never taken as found.
+  if (awaiting === "item" && pending.action === "adjust_schedule") {
+    return { ...base, target: { kind: "event", reference: answer.toLowerCase() }, parameters: { ...rest, what: answer } };
+  }
+  if (awaiting === "item" && pending.action === "assign_responsibility") {
+    return { ...base, target: pending.target, parameters: { ...rest, outcomeKey: answer } };
+  }
   // A choice between named candidates.
-  const choice = chooseCandidate(answer, readFocus(candidates));
+  const choice = chooseCandidate(answer, readFocus(candidates)) ?? (pending.action === "stop_reminder" ? candidateNamed(answer, readFocus(candidates)) : null);
   if (!choice) return null;
+  if (pending.action === "assign_responsibility") {
+    return { ...base, target: pending.target, parameters: { ...rest, outcomeKey: choice.entityId ?? choice.label } };
+  }
+  if (pending.action === "adjust_schedule" && choice.entityId && choice.entityType !== "school_item") {
+    return { ...base, target: pending.target, parameters: { ...rest, title: choice.label, eventId: choice.entityId } };
+  }
   if (pending.action === "make_payment" || pending.action === "record_bill_payment" || pending.action === "set_bill_amount") {
     return { ...base, target: { kind: "bill", reference: choice.label }, parameters: { ...rest, billLabel: choice.label, ...(choice.entityId ? { billId: choice.entityId } : {}) } };
   }
@@ -489,6 +508,9 @@ function answerGroundingQuestion(
   // checks again against what is actually open before anything is done.
   if (pending.action === "complete_school_item" || pending.action === "adjust_schedule") {
     return { ...base, target: pending.target, parameters: { ...rest, title: choice.label, ...(choice.entityId ? { schoolItemId: choice.entityId } : {}) } };
+  }
+  if (pending.action === "stop_reminder") {
+    return { ...base, target: pending.target, parameters: { ...rest, what: choice.label, ...(choice.entityId ? { reminderId: choice.entityId } : {}) } };
   }
   if (pending.action === "raise_service_request") {
     return { ...base, target: pending.target, parameters: { ...rest, asset: choice.label } };
@@ -499,6 +521,14 @@ function answerGroundingQuestion(
     return { ...base, target: pending.target, parameters: { ...withoutDiet, what: choice.label, mealName: choice.label, ...(choice.entityId ? { recipeId: choice.entityId } : {}) } };
   }
   return { ...base, target: pending.target, parameters: { ...rest, item: choice.label } };
+}
+
+/** "The bins one", "the 9pm one": the only choice whose words hold every word said. */
+function candidateNamed(answer: string, candidates: ReturnType<typeof readFocus>): ReturnType<typeof readFocus>[number] | null {
+  const words = (text: string) => text.toLowerCase().split(/[^\p{L}\p{N}:]+/u).filter((word) => word && !/^(?:the|my|one|to|about|at|reminder)$/.test(word));
+  const said = words(answer);
+  const named = said.length === 0 ? [] : candidates.filter((candidate) => said.every((word) => words(candidate.label).includes(word)));
+  return named.length === 1 ? named[0]! : null;
 }
 
 /**

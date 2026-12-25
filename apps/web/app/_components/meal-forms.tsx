@@ -15,9 +15,12 @@ import { Sheet } from "@wonderhome/core/ui/sheet";
 import type { RecipeForEdit } from "@wonderhome/core/meals/repository";
 
 import type { ActionState } from "../(auth)/actions";
+import { AllergyCheck, type AllergyLabels } from "./allergy-check";
 import { DishIdeas, type DishIdeaLabels } from "./dish-ideas";
+import { useKeptForm } from "./use-kept-form";
 import { PhotoPickField, type PhotoPickLabels } from "./photo-pick-field";
 import { RecipePicker, type RecipePickerLabels } from "./recipe-picker";
+import type { AllergyRule } from "@wonderhome/core/meals/allergy";
 import type { Diet } from "@wonderhome/core/meals/diet";
 import type { PickerDish } from "@wonderhome/core/meals/recipe-picker";
 import {
@@ -30,6 +33,7 @@ import {
   retireRecipeAction,
   suggestMealAction,
   updateRecipeAction,
+  type MealActionState,
   type RecipeActionState,
   type SuggestMealState, catalogDishLinesAction, searchIngredientChoicesAction } from "../(auth)/meal-actions";
 
@@ -45,6 +49,7 @@ const PREFERENCE_KINDS = ["preference", "dislike", "allergy", "medical", "ethica
  */
 export type MealFormLabels = {
   slots: Record<(typeof SLOTS)[number], string>;
+  allergy: AllergyLabels;
   preferenceKinds: Record<(typeof PREFERENCE_KINDS)[number], string>;
   plan: string;
   planDescription: string;
@@ -157,14 +162,17 @@ function fill(template: string, values: Record<string, string | number>): string
 function Submit({
   label,
   pendingLabel,
+  pending = false,
 }: {
   label: string;
   pendingLabel: string;
+  pending?: boolean;
 }) {
-  const { pending } = useFormStatus();
+  const status = useFormStatus();
+  const waiting = pending || status.pending;
   return (
-    <Button type="submit" disabled={pending} className="w-full">
-      {pending ? pendingLabel : label}
+    <Button type="submit" disabled={waiting} className="w-full">
+      {waiting ? pendingLabel : label}
     </Button>
   );
 }
@@ -189,6 +197,7 @@ export function PlanMealButton({
   dishes = [],
   familyDiet = null,
   people = [],
+  allergies = [],
   pickerLabels,
   labels,
   onDate,
@@ -210,6 +219,8 @@ export function PlanMealButton({
   dishes?: PickerDish[];
   familyDiet?: Diet | null;
   people?: { name: string; diet: Diet }[];
+  /** What nobody here may be given without a yes. */
+  allergies?: AllergyRule[];
   pickerLabels: RecipePickerLabels;
   recipes?: {
     id: string;
@@ -221,7 +232,8 @@ export function PlanMealButton({
   }[];
 }) {
   const [open, setOpen] = useState(false);
-  const [state, formAction] = useActionState<ActionState, FormData>(createMealAction, {});
+  const [state, formAction, pending] = useActionState<MealActionState, FormData>(createMealAction, {});
+  const submit = useKeptForm(formAction);
   const today = new Date().toISOString().slice(0, 10);
   // The recipe comes first (the owner, 2026-10-18): picking one fills in the
   // meal's name and what it needs, and everything stays editable.
@@ -264,7 +276,7 @@ export function PlanMealButton({
       )}
 
       <Sheet open={open} onOpenChange={setOpen} title={labels.plan} description={labels.planDescription}>
-        <form action={formAction} className="space-y-3">
+        <form onSubmit={submit} className="space-y-3">
           {state.error ? <Alert>{state.error}</Alert> : null}
           {state.notice ? <Alert tone="info">{state.notice}</Alert> : null}
           <input type="hidden" name="householdId" value={householdId} />
@@ -275,6 +287,8 @@ export function PlanMealButton({
             value={pickedKey}
             familyDiet={familyDiet}
             people={people}
+            allergies={allergies}
+            allergyLabels={labels.allergy}
             labels={pickerLabels}
             onChange={async (key) => {
               const own = key.startsWith("recipe:") ? (recipes.find((choice) => `recipe:${choice.id}` === key) ?? null) : null;
@@ -368,7 +382,8 @@ export function PlanMealButton({
               ))}
             </select>
           </div>
-          <Submit label={labels.planSubmit} pendingLabel={labels.planning} />
+          {state.allergy ? <AllergyCheck allergy={state.allergy} labels={labels.allergy} /> : null}
+          <Submit label={labels.planSubmit} pendingLabel={labels.planning} pending={pending} />
         </form>
       </Sheet>
     </>
@@ -398,7 +413,8 @@ export function ChangeMealButton({
   labels: MealFormLabels;
 }) {
   const [open, setOpen] = useState(false);
-  const [state, formAction] = useActionState<ActionState, FormData>(updateMealAction, {});
+  const [state, formAction, pending] = useActionState<MealActionState, FormData>(updateMealAction, {});
+  const submit = useKeptForm(formAction);
   const [recipeId, setRecipeId] = useState(meal.recipeId ?? "");
   const [addingRecipe, setAddingRecipe] = useState(false);
   // A recipe made from here is picked at once, listed even before the page's own list refreshes with it.
@@ -443,7 +459,7 @@ export function ChangeMealButton({
       )}
       <Sheet open={open} onOpenChange={setOpen} title={fill(labels.changeTitle, { name: meal.name })} description={labels.changeDescription}>
         {open ? (
-          <form action={formAction} className="space-y-3">
+          <form onSubmit={submit} className="space-y-3">
             {state.error ? <Alert>{state.error}</Alert> : null}
             {removeError ? <Alert>{removeError}</Alert> : null}
             <input type="hidden" name="householdId" value={householdId} />
@@ -500,7 +516,8 @@ export function ChangeMealButton({
                 ))}
               </select>
             </div>
-            <Submit label={labels.save} pendingLabel={labels.saving} />
+            {state.allergy ? <AllergyCheck allergy={state.allergy} labels={labels.allergy} /> : null}
+            <Submit label={labels.save} pendingLabel={labels.saving} pending={pending} />
             <Button
               type="button"
               variant="quiet"
@@ -927,10 +944,11 @@ export function SuggestMealButton({ householdId, labels }: { householdId: string
     suggestMealAction,
     {},
   );
-  const [addState, addAction] = useActionState<ActionState, FormData>(
+  const [addState, addAction, adding] = useActionState<MealActionState, FormData>(
     addSuggestedMealAction,
     {},
   );
+  const submitAdd = useKeptForm(addAction);
   const today = new Date().toISOString().slice(0, 10);
   const [onDate, setOnDate] = useState(today);
 
@@ -999,7 +1017,7 @@ export function SuggestMealButton({ householdId, labels }: { householdId: string
                       {addState.notice}
                     </p>
                   ) : (
-                    <form action={addAction} className="mt-3 space-y-2">
+                    <form onSubmit={submitAdd} className="mt-3 space-y-2">
                       {addState.error ? <Alert>{addState.error}</Alert> : null}
                       <input
                         type="hidden"
@@ -1058,7 +1076,10 @@ export function SuggestMealButton({ householdId, labels }: { householdId: string
                           />
                         </div>
                       </div>
-                      <Submit label={labels.addToPlan} pendingLabel={labels.adding} />
+                      {addState.allergy ? <AllergyCheck allergy={addState.allergy} labels={labels.allergy} /> : null}
+                      <Button type="submit" disabled={adding} className="w-full">
+                        {adding ? labels.adding : labels.addToPlan}
+                      </Button>
                     </form>
                   )}
                 </>
@@ -1070,6 +1091,7 @@ export function SuggestMealButton({ householdId, labels }: { householdId: string
             householdId={householdId}
             onDate={onDate || today}
             labels={labels.ideas}
+            allergyLabels={labels.allergy}
             slotLabels={labels.slots}
             servesLabel={labels.serves}
             readyByLabel={labels.readyBy}

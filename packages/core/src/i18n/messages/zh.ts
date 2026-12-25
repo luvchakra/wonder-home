@@ -15,6 +15,7 @@ import { eventsZh } from "./areas/events/zh";
 import { calendarZh } from "./areas/calendar/zh";
 import { memberInviteZh } from "./areas/memberinvite/zh";
 import { whatsNewZh } from "./areas/whatsnew/zh";
+import { feedbackZh } from "./areas/feedback/zh";
 import { resetHomeZh } from "./areas/reset/zh";
 import { settingsSearchZh } from "./areas/settings-search/zh";
 import { todayZh } from "./areas/today/zh";
@@ -24,7 +25,9 @@ import { groceryZh } from "./areas/grocery/zh";
 import { loadingZh } from "./areas/loading/zh";
 import { welcomeZh } from "./areas/welcome/zh";
 import { whatsappZh } from "./areas/whatsapp/zh";
+import { safetyZh } from "./areas/safety/zh";
 import { choicesZh } from "./areas/choices/zh";
+import { startersZh } from "./areas/starters/zh";
 
 export const zh: Catalog = {
   "common.next": "下一步",
@@ -381,6 +384,12 @@ export const zh: Catalog = {
   "reminder.isTomorrow": "{title} 就在明天。",
   "reminder.isTodayAt": "{title} 在今天 {time}。",
   "reminder.isTomorrowAt": "{title} 在明天 {time}。",
+  "reminder.dueOn": "{title}应在{date}进行。",
+  "reminder.wasDueOn": "{title}原定于{date}。",
+  "reminder.asset.service": "{asset}保养",
+  "reminder.asset.warranty": "{asset}保修",
+  "reminder.asset.amc": "{asset}维保合同",
+  "reminder.asset.coverEnds": "{cover}于{date}到期。如有故障，请在此之前报修。",
   "reminder.dueToday": "{title} 今天到期。",
   "reminder.dueTomorrow": "{title} 明天到期。",
   "reminder.dueTodayBy": "{title} 需在今天 {time} 前完成。",
@@ -390,6 +399,8 @@ export const zh: Catalog = {
   "reminder.bill.dueTomorrow": "明天到期",
   "reminder.bill.dueToday": "今天到期",
   "reminder.bill.wasDueYesterday": "昨天已到期",
+  "reminder.bill.wasDueOn": "已于 {date} 到期",
+  "reminder.bill.earlierUnpaid": "{body} {date} 到期的那期也仍显示未支付。",
   "reminder.bill.body": "{when}。请在 {date} 前支付。",
   "reminder.bill.bodyAmount": "{when} · {amount}。请在 {date} 前支付。",
   "reminder.bill.unpaid": "{when}。目前仍显示未支付。",
@@ -447,6 +458,8 @@ export const zh: Catalog = {
   "reminder.pet.kind.exercise": "运动",
   "reminder.family.startsAt": "{time} 开始。",
   "reminder.family.startsTomorrowAt": "明天 {time} 开始。",
+  "reminder.occasion.birthday": "{name} 的生日",
+  "reminder.occasion.specialDay": "{name} 的特别日子",
 
   "notifications.title": "通知",
   "notifications.backHome": "返回首页",
@@ -488,6 +501,7 @@ export const zh: Catalog = {
   "notifications.done.done": "已标记为完成，相关提醒已清除。",
   "notifications.done.doneAll": "“孩子与学校”下的事项已全部标记为完成，相关提醒已清除。",
   "notifications.done.dismissed": "已忽略。如果之后还有相关提醒，仍会照常发送。",
+  "notifications.done.stopped": "已停止，该提醒不会再出现。",
   "notifications.done.snoozedToday": "已稍后提醒，将于今天 {time} 再次提醒。",
   "notifications.done.snoozedOn": "已稍后提醒，将于 {date} {time} 再次提醒。",
   "notifications.priority.high": "高",
@@ -572,6 +586,7 @@ export const zh: Catalog = {
   "notifications.section.today": "今天",
   "notifications.more": "更多选项",
   "notifications.dismissShort": "不需要",
+  "notifications.stopRepeating": "停止重复",
   "notifications.complete.paid": "标记为已支付",
   "notifications.complete.done": "标记为已完成",
   "notifications.complete.ready": "标记为已准备好",
@@ -590,12 +605,6 @@ export const zh: Catalog = {
   "hometalk.ui.helpQuestion": "今天我能帮你做些什么？",
   "hometalk.ui.intro": "用你自己的话问。我会查看家里的情况，按你说的去做，并告诉你如何撤销。付款和权限变更始终等你确认。",
   "hometalk.ui.suggestionsHeading": "你可以这样问我",
-  "hometalk.ui.suggestion.outing": "计划一次周末家庭出游",
-  "hometalk.ui.suggestion.coriander": "把香菜加到购物清单",
-  "hometalk.ui.suggestion.project": "Anaya 的项目作业进展如何？",
-  "hometalk.ui.suggestion.schedule": "给我看看明天的日程",
-  "hometalk.ui.suggestion.bill": "缴电费",
-  "hometalk.ui.suggestion.schoolRun": "从现在起由 Priya 负责接送孩子上下学",
   "hometalk.ui.confirm": "确认",
   "hometalk.ui.askAdult": "请大人确认",
   "hometalk.ui.waitingFor": "等待 {name} 同意",
@@ -806,6 +815,22 @@ export const zh: Catalog = {
   "family.fact.siblings": "兄弟姐妹",
   "family.fact.notes": "备注",
   "family.fact.species": "种类",
+  "family.petCare.title": "照护提醒",
+  "family.petCare.empty": "还没有照护提醒。可添加喂食、用药、看兽医或{name}需要的其他事项。",
+  "family.petCare.sheet": "{name}的照护",
+  "family.petCare.kind": "事项",
+  "family.petCare.often": "频率",
+  "family.petCare.next": "下次日期",
+  "family.petCare.often.0": "仅一次",
+  "family.petCare.often.1": "每天",
+  "family.petCare.often.7": "每周",
+  "family.petCare.often.14": "每两周",
+  "family.petCare.often.30": "每月",
+  "family.petCare.often.90": "每 3 个月",
+  "family.petCare.often.182": "每 6 个月",
+  "family.petCare.often.365": "每年",
+  "family.petCare.oftenDays": "每 {count} 天",
+  "family.petCare.nextOn": "下次 {date}",
   "family.petPrefs.title": "喜好与最爱",
   "family.petPrefs.empty": "还没有记录{name}喜欢什么。",
   "family.petPrefs.add": "添加",
@@ -1028,6 +1053,10 @@ export const zh: Catalog = {
   "mealForm.picker.proteinOnly": "每份 {protein} g 蛋白质",
   "mealForm.picker.notCounted": "热量和蛋白质尚未计算",
   "mealForm.picker.time": "{minutes} 分钟 · {serves} 人份",
+  "mealForm.allergy.notSafe": "对{name}不安全（{food}）：含有{ingredient}。",
+  "mealForm.allergy.notSafeHousehold": "对你家不安全（{food}）：含有{ingredient}。",
+  "mealForm.allergy.planAnyway": "仍然安排",
+  "meals.week.leftOut": "因过敏未复制：{names}。",
   "mealForm.picker.notFor": "不适合{name}（{diet}）：{reason}",
   "mealForm.picker.empty": "没有符合这些筛选条件的食谱。",
   "mealForm.picker.savedOnPlan": "安排后，{name}会保存到你的食谱中，你可以随意修改。",
@@ -1165,6 +1194,7 @@ export const zh: Catalog = {
   ...eventsZh,
   ...calendarZh,
   ...whatsNewZh,
+  ...feedbackZh,
   ...resetHomeZh,
   ...settingsSearchZh,
   ...todayZh,
@@ -1175,5 +1205,7 @@ export const zh: Catalog = {
   ...loadingZh,
   ...welcomeZh,
   ...whatsappZh,
+  ...safetyZh,
   ...choicesZh,
+  ...startersZh,
 };

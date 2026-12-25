@@ -2,6 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { loadNothingWaits } from "../household/nothing-waits-repository";
 import { unconfirmedEntityIds } from "../homesend/changes";
+import { sameTitledOnDay } from "../calendar/duplicates";
+import type { OccurrenceException } from "../calendar/recurrence";
+import { isPartRow } from "../finance/part-payment";
 import { formatterFor } from "../i18n/format";
 import { parseCopy, sameCopy } from "./message";
 import { NO_MEMBER_CHOICES, parseHouseholdSettings, resolvePreferences } from "../i18n/preferences";
@@ -12,7 +15,7 @@ import {
   buildDirectory,
   backupFor,
   isUnansweredForChannel,
-  chooseReminderRecipient,
+  chooseReminderRecipients,
   isUnanswered,
   nextReminderCheck,
   planEscalation,
@@ -28,9 +31,13 @@ import { HOUSEHOLD_NOTIFICATIONS_POLICY, QUIET_HOURS_POLICY, parseHouseholdNotif
 import { childQuietHours } from "./child-quiet";
 import { escalateAcrossChannels } from "./channel-escalation";
 import {
+  BILL_AHEAD_DAYS,
   RECONCILED_SOURCE_TYPES,
+  billDueToRemind,
   billSubject,
+  eventsToRemind,
   notYetConfirmed,
+  occasionSubjects,
   familySubject,
   grocerySubject,
   mealSubject,
@@ -39,15 +46,21 @@ import {
   examPaperSubject,
   schoolDaySubject,
   schoolSubject,
+  groceriesRunningLow,
+  assetSubjects,
+  type BillMonths,
   type BillRow,
   type FamilyEventRow,
+  type HomeAssetRow,
+  type StockedRow,
   type MealRow,
   type PetCareRow,
+  type ReminderSourceType,
   type ReminderSubject,
   type SchoolItemRow,
   type SourceContext,
 } from "./sources";
-import { localMoment, quietHoursFrom, type QuietHours } from "./timing";
+import { localMoment, quietHoursFrom, shiftDate, type QuietHours } from "./timing";
 
 /**
  * Keeping reminders true to the household (stories 23-001, 23-003, 23-004).
@@ -125,6 +138,22 @@ export function ownRemindersAbout(rows: readonly Pick<OpenRow, "recipient_member
   return covered;
 }
 
+/**
+ * Whether a person's own reminder already covers this subject. For one date of
+ * a repeating event it covers only the date it was set for: a reminder about
+ * this Saturday says nothing about next Saturday.
+ */
+function coveredByOwn(subject: ReminderSubject, memberId: string, covered: ReadonlySet<string>, rows: readonly OpenRow[]): boolean {
+  const about = `${memberId}|${subject.sourceType}:${subject.sourceId}`;
+  if (!covered.has(about)) return false;
+  const at = subject.occurrenceAt?.getTime();
+  if (at === undefined) return true;
+  return rows.some((row) => {
+    const set = Date.parse(row.scheduled_for);
+    return set <= at && set > at - 2 * 86_400_000 && ownRemindersAbout([row]).has(about);
+  });
+}
+
 export async function reconcileHouseholdReminders(
   admin: SupabaseClient,
   householdId: string,
@@ -166,7 +195,9 @@ async function claimReconcile(admin: SupabaseClient, householdId: string, now: D
     .update({ reconciled_at: now.toISOString() })
     .eq("household_id", householdId)
     .or(reconcileClaimFilter(now))
-    .select("household_id");
+    // The filtered columns are asked for too: PostgREST 12.2.8 answers 42703 to an
+    // update with an `or` on a column its select leaves out, so no pass would run.
+    .select("household_id, reconciled_at, next_due_at");
   if (updateError) return false;
   if (updated && updated.length > 0) return true;
 
@@ -208,14 +239,14 @@ async function reconcile(
   const horizon = (days: number) => new Date(now.getTime() + days * 86_400_000).toISOString();
   const since = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
 
-  const [bills, school, meals, groceries, pets, events, members, roles, responsibilities, guardians, reminderPrefs, channelPrefs, householdPolicies, open, closed, checking, nothingWaits, papers] =
+  const [bills, school, meals, groceries, pets, assets, serviceRequests, events, repeatingEvents, members, roles, responsibilities, guardians, reminderPrefs, channelPrefs, householdPolicies, open, closed, checking, nothingWaits, papers] =
     await Promise.all([
       admin
         .from("obligations")
-        .select("id, name, payee, amount_minor, currency, due_on, status, responsible_member_id")
+        .select("id, name, payee, amount_minor, currency, due_on, status, responsible_member_id, recurrence")
         .eq("household_id", householdId)
         .in("status", ["expected", "received", "scheduled", "overdue"])
-        .lte("due_on", horizon(8).slice(0, 10)),
+        .lte("due_on", horizon(BILL_AHEAD_DAYS).slice(0, 10)),
       admin
         .from("school_items")
         .select("id, child_member_id, kind, title, due_at, due_time_known, status")
@@ -231,22 +262,51 @@ async function reconcile(
         .gte("ready_by", now.toISOString())
         .lte("ready_by", horizon(2)),
       admin
-        .from("cart_suggestions")
-        .select("needed_by, consumables(name, category)")
+        .from("consumables")
+        .select(
+          "name, category, low_level, typical_quantity, days_per_unit, evidence_basis, last_purchased_on, last_purchased_quantity, inventory_balances(quantity, updated_at), shopping_list_entries(id, state)",
+        )
         .eq("household_id", householdId)
-        .eq("status", "suggested"),
+        .eq("active", true)
+        .eq("shopping_list_entries.state", "to_buy")
+        .limit(1000),
       admin
         .from("pet_care_needs")
-        .select("id, kind, due_on, last_done_on, interval_days, responsible_member_id, pets(name, active)")
+        .select("id, kind, due_on, last_done_on, interval_days, responsible_member_id, created_at, pets(name, active)")
         .eq("household_id", householdId),
       admin
+        .from("home_assets")
+        .select("id, name, service_interval_days, last_serviced_on, warranty_expires_on, amc_expires_on, responsible_member_id, created_at")
+        .eq("household_id", householdId)
+        .eq("status", "active")
+        .limit(500),
+      admin
+        .from("service_requests")
+        .select("asset_id")
+        .eq("household_id", householdId)
+        .in("status", ["requested", "scheduled", "in_progress", "awaiting_parts"])
+        .limit(500),
+      admin
         .from("family_events")
-        .select("id, title, kind, starts_at, status, owner_member_id")
+        .select(EVENT_COLUMNS)
         .eq("household_id", householdId)
         .in("status", ["proposed", "planned", "confirmed"])
-        .gte("starts_at", now.toISOString())
+        .is("soft_deleted_at", null)
+        .is("recurrence", null)
+        // From two days back: an all-day event started at midnight, and its reminder comes that morning.
+        .gte("starts_at", since(2))
         .lte("starts_at", horizon(2)),
-      admin.from("household_members").select("id, profile_id, member_type, status, display_name, nickname, date_of_birth").eq("household_id", householdId),
+      // A repeating event's row holds only its first date, however long ago; `eventsToRemind` works out the ones near now.
+      admin
+        .from("family_events")
+        .select(EVENT_COLUMNS)
+        .eq("household_id", householdId)
+        .in("status", ["proposed", "planned", "confirmed"])
+        .is("soft_deleted_at", null)
+        .not("recurrence", "is", null)
+        .lte("starts_at", horizon(2))
+        .limit(500),
+      admin.from("household_members").select("id, profile_id, member_type, status, display_name, nickname, date_of_birth, special_occasion_date, special_occasion_label").eq("household_id", householdId),
       admin.from("household_roles").select("member_id, role").eq("household_id", householdId),
       admin.from("responsibilities").select("outcome_key, primary_member_id, backup_member_id").eq("household_id", householdId),
       admin.from("member_guardians").select("child_member_id, guardian_member_id").eq("household_id", householdId),
@@ -293,6 +353,30 @@ async function reconcile(
         .limit(60),
     ]);
   const holdChecking = nothingWaits.remindChecking === false;
+  // A read that failed must not look like "everything there is done": its open reminders are left as they are.
+  const unread = new Set<ReminderSourceType>();
+  if (bills.error) unread.add("obligation");
+  if (school.error || papers.error) unread.add("school_item").add("school_day");
+  if (meals.error) unread.add("meal");
+  if (groceries.error) unread.add("grocery_list");
+  if (pets.error) unread.add("pet_care_need");
+  if (assets.error || serviceRequests.error) unread.add("home_asset");
+  if (events.error || repeatingEvents.error || members.error) unread.add("family_event");
+
+  const billRows = (bills.data ?? []) as BillRow[];
+  const repeatingRows = (repeatingEvents.data ?? []) as FamilyEventRow[];
+  const datedEvents = [...((events.data ?? []) as FamilyEventRow[]), ...repeatingRows];
+  const appointmentEvents = datedEvents.filter((row) => row.kind === "appointment");
+  const [billMonths, exceptions, healthLinked, invited] = await Promise.all([
+    monthsOnRecord(admin, householdId, billRows, localMoment(now, timeZone).dateKey),
+    eventExceptions(admin, householdId, repeatingRows.map((row) => row.id)),
+    healthLinkedEvents(admin, householdId, appointmentEvents.map((row) => row.id)),
+    invitedTo(admin, householdId, datedEvents.map((row) => row.id)),
+  ]);
+  for (const row of appointmentEvents) row.health_linked = healthLinked === null || healthLinked.has(row.id);
+  for (const row of datedEvents) row.invited = invited?.get(row.id) ?? [];
+  if (billMonths === null) unread.add("obligation");
+  if (exceptions === null || healthLinked === null || invited === null) unread.add("family_event");
 
   // 1. What the records say deserves a reminder.
   const memberRows = (members.data ?? []) as {
@@ -303,16 +387,19 @@ async function reconcile(
     display_name: string;
     nickname: string | null;
     date_of_birth: string | null;
+    special_occasion_date?: string | null;
+    special_occasion_label?: string | null;
   }[];
   const displayNames = new Map(memberRows.map((row) => [row.id, row.nickname || row.display_name]));
 
   const subjects: ReminderSubject[] = [];
   const schoolRows = new Map<ReminderSubject, SchoolItemRow>();
-  for (const row of (bills.data ?? []) as BillRow[]) {
-    if (!checking.has(row.id)) push(subjects, billSubject(row, context));
-    else if (!holdChecking) push(subjects, notYetConfirmed(billSubject(row, context), true, context.format));
+  for (const row of billMonths ? billRows : []) {
+    const subject = billSubject(row, context, billMonths!.get(row.id));
+    if (!checking.has(row.id)) push(subjects, subject);
+    else if (!holdChecking) push(subjects, notYetConfirmed(subject, true, context.format));
   }
-  const eventRows = (events.data ?? []) as FamilyEventRow[];
+  const eventRows = eventsToRemind([...((events.data ?? []) as FamilyEventRow[]), ...(exceptions ? repeatingRows : [])], exceptions ?? new Map(), context);
   type PaperRead = { id: string; exam_id: string; subject: string; on_date: string; starts_at: string | null; exam: { child_member_id: string; title: string | null; active: boolean } | null };
   for (const paper of ((papers.data ?? []) as unknown as PaperRead[])) {
     if (!paper.exam?.active) continue;
@@ -339,11 +426,24 @@ async function reconcile(
     const recipe = Array.isArray(row.recipes) ? row.recipes[0] : row.recipes;
     push(subjects, mealSubject({ ...row, recipe_total_minutes: recipe?.total_minutes ?? null }, context));
   }
-  const groceryNeeds = ((groceries.data ?? []) as { needed_by: string | null; consumables: { name: string; category: string } | { name: string; category: string }[] | null }[])
-    .map((row) => ({ needed_by: row.needed_by, item: Array.isArray(row.consumables) ? row.consumables[0] : row.consumables }))
-    .filter((row): row is { needed_by: string | null; item: { name: string; category: string } } => Boolean(row.item))
-    .map((row) => ({ name: row.item.name, category: row.item.category, needed_by: row.needed_by }));
-  push(subjects, grocerySubject(groceryNeeds, context));
+  type Balance = { quantity: number | string; updated_at: string };
+  type StockRead = Omit<StockedRow, "balance" | "listed"> & { inventory_balances: Balance | Balance[] | null; shopping_list_entries: { state: string }[] | null };
+  const numeric = (value: number | string | null) => (value === null || value === undefined ? null : Number(value));
+  const stocked = ((groceries.data ?? []) as unknown as StockRead[]).map((row): StockedRow => {
+    const balance = Array.isArray(row.inventory_balances) ? row.inventory_balances[0] : row.inventory_balances;
+    return {
+      ...row,
+      low_level: numeric(row.low_level),
+      typical_quantity: numeric(row.typical_quantity),
+      days_per_unit: numeric(row.days_per_unit),
+      last_purchased_quantity: numeric(row.last_purchased_quantity),
+      balance: balance ? { quantity: Number(balance.quantity), updated_at: balance.updated_at } : null,
+      listed: (row.shopping_list_entries ?? []).some((entry) => entry.state === "to_buy"),
+    };
+  });
+  push(subjects, grocerySubject(groceriesRunningLow(stocked, context), context));
+  const serviceAsked = new Set(((serviceRequests.data ?? []) as { asset_id: string | null }[]).map((row) => row.asset_id));
+  for (const row of serviceRequests.error ? [] : ((assets.data ?? []) as HomeAssetRow[])) subjects.push(...assetSubjects(row, serviceAsked.has(row.id), context));
   for (const row of (pets.data ?? []) as (Omit<PetCareRow, "pet_name"> & { pets: { name: string; active: boolean } | { name: string; active: boolean }[] | null })[]) {
     const pet = Array.isArray(row.pets) ? row.pets[0] : row.pets;
     if (pet?.active) push(subjects, petSubject({ ...row, pet_name: pet.name }, context));
@@ -352,6 +452,22 @@ async function reconcile(
   for (const row of eventRows) {
     if (!checking.has(row.id)) push(subjects, familySubject(row, context));
     else if (!holdChecking) push(subjects, notYetConfirmed(familySubject(row, context), false, context.format));
+  }
+  // Birthdays and special days, from the members' own dates; one the household also wrote down as an event is told once, by the event.
+  const occasionMembers = memberRows
+    .filter((row) => row.status !== "inactive")
+    .map((row) => ({
+      id: row.id,
+      name: row.nickname || row.display_name,
+      member_type: row.member_type,
+      date_of_birth: row.date_of_birth ?? null,
+      special_occasion_date: row.special_occasion_date ?? null,
+      special_occasion_label: row.special_occasion_label ?? null,
+    }));
+  const planned = eventRows.map((event) => ({ sourceId: event.id, title: event.title, start: new Date(event.starts_at) }));
+  for (const subject of occasionSubjects(occasionMembers, context)) {
+    const date = subject.anchor.kind === "day" ? subject.anchor.date : "";
+    if (!sameTitledOnDay(planned, { title: subject.text("today", now).title, date, timeZone })) subjects.push(subject);
   }
 
   // 2. Who is responsible, and how they like to be reminded.
@@ -388,9 +504,9 @@ async function reconcile(
   const routed: { subject: ReminderSubject; recipient: ChosenRecipient }[] = [];
   const ownReminder = ownRemindersAbout((open.data ?? []) as OpenRow[]);
   for (const subject of subjects) {
-    const recipient = chooseReminderRecipient(subject, directory);
-    // Someone who set their own reminder about it hears that one, not this one too.
-    if (recipient && !ownReminder.has(`${recipient.memberId}|${subject.sourceType}:${subject.sourceId}`)) routed.push({ subject, recipient });
+    for (const recipient of chooseReminderRecipients(subject, directory))
+      // Someone who set their own reminder about it hears that one, not this one too.
+      if (!coveredByOwn(subject, recipient.memberId, ownReminder, (open.data ?? []) as OpenRow[])) routed.push({ subject, recipient });
   }
   const assignments = REMINDER_POLICIES.school.batching ? batchSchoolDays(routed, schoolRows, displayNames, context) : routed;
 
@@ -452,7 +568,8 @@ async function reconcile(
       now,
     );
     if (!escalation) continue;
-    desired.set(backupKey, escalation);
+    // The backup is asked once: a later reminder to the responsible person rewords theirs, and never sends it again.
+    desired.set(backupKey, alreadyEscalated ? { ...escalation, reminderSeq: openByKey.get(backupKey)!.reminder_seq } : escalation);
     if (!alreadyEscalated) escalations.push({ primaryRowId: primaryOpen.id, backupId });
   }
 
@@ -482,6 +599,7 @@ async function reconcile(
     const key = `${row.recipient_member_id}|${row.thread_key}`;
     const want = desired.get(key);
     if (!want) {
+      if (unread.has(row.source_type as ReminderSourceType)) continue;
       // The source is done, the person turned this off, or it went to someone else.
       if (await setStatus(admin, row.id, "resolved", now)) result.resolved += 1;
       continue;
@@ -495,7 +613,7 @@ async function reconcile(
   }
 
   for (const [key, want] of desired) {
-    if (seen.has(key)) continue;
+    if (seen.has(key) || subjectOf.get(key)?.onlyIfOpen) continue;
     const { error } = await admin.from("notifications").insert(insertFor(householdId, want));
     // A unique violation is a concurrent pass that got there first.
     if (!error) result.created += 1;
@@ -542,6 +660,81 @@ async function recordNextCheck(admin: SupabaseClient, householdId: string, at: D
   if (data && data.length > 0) return;
   // A forced pass for a household no page has opened yet gets its row. A row a write moved to now keeps now (the insert conflicts).
   await admin.from("notification_reconciliations").insert({ household_id: householdId, reconciled_at: now.toISOString(), next_due_at: at.toISOString() });
+}
+
+const EVENT_COLUMNS = "id, title, kind, starts_at, ends_at, status, owner_member_id, all_day, timezone, recurrence, external_id, visibility";
+
+/**
+ * What the household has on record for the later months of a repeating bill
+ * that still has an old month open: paid ahead, skipped, or an amount given.
+ * Read only for those bills, which are few. Null when it can't be read.
+ */
+async function monthsOnRecord(admin: SupabaseClient, householdId: string, rows: readonly BillRow[], today: string): Promise<Map<string, BillMonths> | null> {
+  const behind = rows.filter((row) => row.due_on && billDueToRemind(row, today)?.dueOn !== row.due_on && row.recurrence).map((row) => row.id);
+  const months = new Map<string, { closed: Set<string>; given: Map<string, { amountMinor: number; currency: string }> }>();
+  if (behind.length === 0) return months;
+  // A year back holds every month that could be the one reminded about; the bill's own older months stay as they are.
+  const since = shiftDate(today, -366).slice(0, 7);
+  const [paid, skipped, given] = await Promise.all([
+    admin.from("obligation_history").select("obligation_id, period_label, amount_minor, due_minor").eq("household_id", householdId).in("obligation_id", behind).gte("period_label", since).limit(1000),
+    admin.from("obligation_skips").select("obligation_id, period_label").eq("household_id", householdId).in("obligation_id", behind).gte("period_label", since).limit(1000),
+    admin.from("obligation_periods").select("obligation_id, period_label, amount_minor, currency").eq("household_id", householdId).in("obligation_id", behind).gte("period_label", since).limit(1000),
+  ]);
+  if (paid.error || skipped.error || given.error) return null;
+  const of = (id: string) => {
+    const found = months.get(id) ?? { closed: new Set<string>(), given: new Map<string, { amountMinor: number; currency: string }>() };
+    months.set(id, found);
+    return found;
+  };
+  type Month = { obligation_id: string; period_label: string; amount_minor: number; currency: string };
+  // A month paid only in part is still owed.
+  for (const row of (paid.data ?? []) as (Pick<Month, "obligation_id" | "period_label">)[]) if (!isPartRow(row as never)) of(row.obligation_id).closed.add(row.period_label);
+  for (const row of (skipped.data ?? []) as Pick<Month, "obligation_id" | "period_label">[]) of(row.obligation_id).closed.add(row.period_label);
+  for (const row of (given.data ?? []) as Month[]) of(row.obligation_id).given.set(row.period_label, { amountMinor: Number(row.amount_minor), currency: row.currency });
+  return months;
+}
+
+/** Which of these calendar events a Health appointment stands behind, or null when that could not be read. */
+async function healthLinkedEvents(admin: SupabaseClient, householdId: string, eventIds: readonly string[]): Promise<Set<string> | null> {
+  if (eventIds.length === 0) return new Set();
+  const { data, error } = await admin.from("health_appointments").select("family_event_id").eq("household_id", householdId).in("family_event_id", [...eventIds]);
+  return error ? null : new Set(((data ?? []) as { family_event_id: string }[]).map((row) => row.family_event_id));
+}
+
+/** Who is on each event and has not declined, or null when that could not be read. */
+async function invitedTo(admin: SupabaseClient, householdId: string, eventIds: readonly string[]): Promise<Map<string, string[]> | null> {
+  const byEvent = new Map<string, string[]>();
+  if (eventIds.length === 0) return byEvent;
+  const { data, error } = await admin.from("event_participants").select("event_id, member_id").eq("household_id", householdId).neq("response", "no").in("event_id", [...eventIds]).limit(3000);
+  if (error) return null;
+  for (const row of (data ?? []) as { event_id: string; member_id: string }[]) byEvent.set(row.event_id, [...(byEvent.get(row.event_id) ?? []), row.member_id]);
+  return byEvent;
+}
+
+/** One date's own changes to a repeating event, by event. Null when they can't be read: a date called off must never remind. */
+async function eventExceptions(admin: SupabaseClient, householdId: string, eventIds: readonly string[]): Promise<Map<string, OccurrenceException[]> | null> {
+  const byEvent = new Map<string, OccurrenceException[]>();
+  if (eventIds.length === 0) return byEvent;
+  const { data, error } = await admin
+    .from("event_exceptions")
+    .select("event_id, occurrence_date, cancelled, title, starts_at, ends_at")
+    .eq("household_id", householdId)
+    .in("event_id", [...eventIds])
+    .limit(1000);
+  if (error) return null;
+  for (const row of (data ?? []) as { event_id: string; occurrence_date: string; cancelled: boolean; title: string | null; starts_at: string | null; ends_at: string | null }[]) {
+    byEvent.set(row.event_id, [
+      ...(byEvent.get(row.event_id) ?? []),
+      {
+        occurrenceDate: row.occurrence_date,
+        cancelled: row.cancelled === true,
+        title: row.title ?? null,
+        startsAt: row.starts_at ? new Date(row.starts_at) : null,
+        endsAt: row.ends_at ? new Date(row.ends_at) : null,
+      },
+    ]);
+  }
+  return byEvent;
 }
 
 function push(list: ReminderSubject[], subject: ReminderSubject | null): void {

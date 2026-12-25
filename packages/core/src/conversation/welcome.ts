@@ -1,5 +1,6 @@
 import type { Translate, TranslationKey } from "../i18n/translate";
 import type { Memory } from "./memory";
+import { listFormat } from "../lib/intl";
 
 /**
  * HomeTalk's welcome (task: the conversation after family setup is done).
@@ -28,19 +29,21 @@ export type WelcomeHousehold = {
 /** "Asmi, Manan and Kunal", in the reader's language. */
 export function listOf(names: readonly string[], language: string): string {
   try {
-    return new Intl.ListFormat(language, { type: "conjunction", style: "long" }).format(names);
+    return listFormat(language, { type: "conjunction", style: "long" }).format(names);
   } catch {
     return names.join(", ");
   }
 }
 
 /** The opening messages, in order: who we are and who you are, then how to talk, then the first question. */
-export function welcomeOpening(t: Translate, language: string, household: WelcomeHousehold): string[] {
+export function welcomeOpening(t: Translate, language: string, household: WelcomeHousehold, options: { asks: boolean } = { asks: true }): string[] {
   const about = [t("welcome.intro", { name: household.name })];
   if (household.people.length > 0) about.push(t("welcome.household", { people: listOf(household.people, language) }));
   if (household.pets.length > 0) about.push(t("welcome.pets", { pets: listOf(household.pets, language) }));
   if (household.helpers.length > 0) about.push(t("welcome.helpers", { helpers: listOf(household.helpers, language), count: household.helpers.length }));
   about.push(t("welcome.what"));
+  // Without the questions, nothing says they are coming.
+  if (!options.asks) return [about.join(" "), t("welcome.howTo")];
   return [about.join(" "), `${t("welcome.howTo")} ${t("welcome.getToKnow")}`, welcomeQuestion(t, language, "food", household)];
 }
 

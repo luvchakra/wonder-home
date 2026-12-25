@@ -48,6 +48,8 @@ export type UnderstandingReference = {
 
 export type IntakeUnderstanding = {
   readable: boolean;
+  /** Never read: the household doesn't share what it sends in with an AI provider (HOME-26). Kept for a person to fill in. */
+  notShared?: true;
   kind: HomeSendKind;
   contentSummary: string;
   confidence: ConfidenceWord;

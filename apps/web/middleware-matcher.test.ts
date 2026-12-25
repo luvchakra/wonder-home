@@ -13,7 +13,7 @@ describe("which requests the session middleware sees (audit B9)", () => {
   });
 
   it("skips built assets, public files by extension and the webhooks other services call", () => {
-    for (const path of ["/_next/static/chunks/a.js", "/_next/image", "/favicon.ico", "/sw.js", "/manifest.webmanifest", "/robots.txt", "/icon-192.png", "/brand/mark.svg", "/fonts/sora.woff2", "/api/v1/whatsapp/webhook", "/api/v1/billing/webhook", "/api/v1/billing/webhook/stripe", "/api/v1/homesend/email/webhook", "/api/v1/platform/webhook-delivery"]) {
+    for (const path of ["/_next/static/chunks/a.js", "/_next/image", "/favicon.ico", "/sw.js", "/manifest.webmanifest", "/robots.txt", "/icon-192.png", "/brand/mark.svg", "/fonts/sora.woff2", "/api/v1/whatsapp/webhook", "/api/v1/billing/webhook", "/api/v1/billing/webhook/stripe", "/api/v1/homesend/email/webhook", "/api/v1/auth/email-hook", "/api/v1/platform/webhook-delivery"]) {
       expect(runs(path), path).toBe(false);
     }
   });

@@ -49,6 +49,10 @@ export const settingsDe: AreaCatalog<typeof settingsEn> = {
   "settingsPage.ai.recordFirst.outsideSenders.detail": "Post an die HomeSend-Adresse Ihres Haushalts von jemandem außerhalb. Einmal fragen: Admins werden gefragt „Diesem Absender vertrauen?“, die Post wartet ungelesen, und ein vertrauter Absender kommt danach direkt durch. Nur von Admins hinzugefügte: Alles andere wird ungelesen verworfen.",
   "settingsPage.ai.recordFirst.outsideSenders.ask_once": "Einmal fragen (empfohlen)",
   "settingsPage.ai.recordFirst.outsideSenders.review": "Nur von Admins hinzugefügte",
+  "settingsPage.ai.aiWords.title": "Jede Antwort in den Worten der KI",
+  "settingsPage.ai.aiWords.on": "An: Die KI von HomeTalk formuliert jede Antwort, auch kurze und Bestätigungen. Antworten können ein paar Sekunden länger dauern.",
+  "settingsPage.ai.aiWords.off": "Aus: Kurze Antworten und Bestätigungen kommen sofort in WonderHomes eigenen Worten; längere Antworten formuliert die KI.",
+  "settingsPage.ai.aiWords.detail": "Jede KI-Antwort wird mit dem abgeglichen, was WonderHome gefunden hat: Jeder Name, jedes Datum und jeder Betrag muss bleiben, sonst gelten WonderHomes eigene Worte. Absagen, Fehler und „Warum?“ bleiben immer schlicht.",
   "settingsPage.ai.homesendTidy.title": "Aufräumen, was nicht mehr gilt",
   "settingsPage.ai.homesendTidy.on": "An: Einmal am Tag archiviert HomeSend wartende Sachen, deren Tag vorbei ist, die schon erfasst sind oder durch eine neuere ersetzt wurden. Nichts wird gelöscht.",
   "settingsPage.ai.homesendTidy.off": "Aus: Wartende Sachen bleiben, bis du sie erledigst oder sie 30 Tage unberührt sind.",
@@ -125,7 +129,7 @@ export const settingsDe: AreaCatalog<typeof settingsEn> = {
   "settingsPage.ai.source.household.title": "Der eigene Schlüssel Ihres Haushalts",
   "settingsPage.ai.source.household.detail": "Anfragen werden Ihrem Anbieterkonto berechnet und fallen unter Ihre Vereinbarung mit dem Anbieter, nicht unter unsere.",
   "settingsPage.ai.source.platform.title": "Der Schlüssel von WonderHome",
-  "settingsPage.ai.source.platform.detail": "In Ihrem Tarif enthalten. Die Daten Ihres Haushalts werden nie zum Trainieren von Modellen verwendet.",
+  "settingsPage.ai.source.platform.detail": "In Ihrem Tarif enthalten. WonderHome verwendet die Daten Ihres Haushalts nicht zum Trainieren von KI-Modellen.",
   "settingsPage.ai.source.platform.unavailable": "Gerade erreicht WonderHomes Schlüssel sein Modell nicht, deshalb arbeitet der Assistent mit seinen eigenen Regeln. Nichts geht verloren: Alles Gesendete wird aufbewahrt und gelesen, sobald das Modell wieder da ist.",
   "settingsPage.ai.source.none.title": "Kein Modell eingerichtet",
   "settingsPage.ai.source.none.detail":
@@ -144,9 +148,9 @@ export const settingsDe: AreaCatalog<typeof settingsEn> = {
   "settingsPage.ai.voiceKey.removeFallsBack": "Entfernen Sie ihn, und Gemini-Sprache nutzt wieder WonderHomes Schlüssel.",
   "settingsPage.ai.share.googleVoice.default": "WonderHomes Standard: Was in einem Sprachgespräch gesagt wird, geht an Google (Gemini Live). Ein Admin kann das unten ausschalten.",
   "settingsPage.ai.share.googleVoice.on": "Was in einem Sprachgespräch gesagt wird, geht an Google (Gemini Live), wie ein Admin es gewählt hat.",
-  "settingsPage.ai.share.googleVoice.off": "Nichts aus einem Sprachgespräch geht an Google.",
+  "settingsPage.ai.share.googleVoice.off": "Sprachgespräche gehen nicht an Gemini Live. Ihr Telefon, Ihr Browser oder der gewählte Sprachdienst wandelt Gesprochenes weiterhin in Text um, und dieser Dienst kann von Google sein.",
   "settingsPage.dataUseForm.googleVoice": "Sprachgespräche mit Google teilen",
-  "settingsPage.dataUseForm.googleVoiceDetail": "Gemini Live hört auf Googles Servern, was in einem Live-Sprachgespräch gesagt wird, und jede vorgelesene Antwort. Aus: Live-Sprache nutzt WonderHomes eigene Schleife, und nichts Gesprochenes geht an Google. Bezahlen und Bestellen gibt es nie per Sprache.",
+  "settingsPage.dataUseForm.googleVoiceDetail": "Gemini Live hört auf Googles Servern, was in einem Live-Sprachgespräch gesagt wird, und jede vorgelesene Antwort. Aus: Live-Sprache läuft über WonderHomes eigenes System, und nichts geht an Gemini Live. Ihr Telefon, Ihr Browser oder der gewählte Sprachdienst hört weiterhin, was Sie sagen, und dieser Dienst kann von Google sein. Bezahlen und Bestellen gibt es nie per Sprache.",
   "settingsPage.dataUseForm.googleVoice.default": "Standard (von WonderHome): {value}",
   "settingsPage.dataUseForm.googleVoice.on": "Teilen",
   "settingsPage.dataUseForm.googleVoice.off": "Nicht teilen",
@@ -159,16 +163,14 @@ export const settingsDe: AreaCatalog<typeof settingsEn> = {
   "settingsPage.aiKey.newKey": "Neuer Schlüssel",
   "settingsPage.aiKey.newKeyPlaceholder": "Neuen Schlüssel einfügen, um ihn zu ersetzen",
   "settingsPage.aiKey.remove": "Stattdessen den Schlüssel von WonderHome nutzen",
+  "settingsPage.dataUse.needed": "Wenn HomeTalk Ihnen antwortet, werden nur die Einträge gesendet, die zu Ihrer Frage zu passen scheinen.",
   "settingsPage.dataUse.nothing": "Nichts über Ihr Zuhause wird an einen Modellanbieter gesendet. Der Assistent antwortet nur nach seinen eigenen Regeln.",
-  "settingsPage.dataUse.maxItems#one": "Nur das, was für die Antwort nötig ist, und nie mehr als {count} Sache auf einmal.",
-  "settingsPage.dataUse.maxItems#other": "Nur das, was für die Antwort nötig ist, und nie mehr als {count} Dinge auf einmal.",
   "settingsPage.dataUse.generalOnly":
     "Nur alltägliche Haushaltsdinge. Alles über ein Kind, Gesundheit, Geld, den Aufenthaltsort oder eine private Nachricht bleibt hier.",
   "settingsPage.dataUse.alsoAgreed": "Sie haben außerdem zugestimmt, Folgendes zu senden: {classes}.",
-  "settingsPage.dataUse.retentionOn": "Der Anbieter darf Gesendetes nach seinen eigenen Bedingungen behalten.",
-  "settingsPage.dataUse.retentionOff": "Der Anbieter wird gebeten, Gesendetes nicht über die Antwort hinaus zu behalten.",
-  "settingsPage.dataUse.keys": "Schlüssel und Tokens werden nie gesendet, egal, wozu Sie sonst zustimmen.",
-  "settingsPage.dataUse.names": "Namen werden ersetzt, bevor etwas hinausgeht, sodass der Anbieter Rollen statt Ihrer Familie sieht.",
+  "settingsPage.dataUse.kept": "Das KI-Unternehmen darf Gesendetes nach seinen eigenen Bedingungen für begrenzte Zeit behalten. WonderHome kann das nicht abschalten.",
+  "settingsPage.dataUse.keys": "In den Einstellungen von WonderHome gespeicherte Passwörter und Schlüssel werden nie gesendet, egal, wozu Sie sonst zustimmen.",
+  "settingsPage.dataUse.names": "Wenn HomeTalk Ihnen antwortet, werden die eingetragenen Namen der Familienmitglieder durch Rollen wie „Kind A“ ersetzt. Dateien, Fotos und Nachrichten, die über HomeSend kommen, werden so gelesen, wie sie sind, mit allen Namen, und Gemini Live hört Namen so, wie Sie sie sagen.",
   "settingsPage.dataUse.class.child": "Informationen über Ihre Kinder",
   "settingsPage.dataUse.class.health": "Gesundheitsinformationen",
   "settingsPage.dataUse.class.financial": "Beträge und Rechnungen",
@@ -177,10 +179,10 @@ export const settingsDe: AreaCatalog<typeof settingsEn> = {
   "settingsPage.dataUse.class.general": "alltägliche Haushaltsdinge",
   "settingsPage.dataUse.class.credential": "Schlüssel und Tokens",
   "settingsPage.dataUseForm.allow": "Den Assistenten einen Modellanbieter fragen lassen",
-  "settingsPage.dataUseForm.allowDetail": "Wenn Sie das ausschalten, verlässt nichts über Ihr Zuhause das Haus. Der Assistent arbeitet trotzdem mit seinen eigenen Regeln.",
+  "settingsPage.dataUseForm.allowDetail": "Wenn Sie das ausschalten, geht nichts über Ihr Zuhause an ein KI-Unternehmen. Der Assistent arbeitet trotzdem mit seinen eigenen Regeln.",
   "settingsPage.dataUseForm.include": "Was es enthalten darf",
   "settingsPage.dataUseForm.includeDetail":
-    "Alltägliche Haushaltsdinge – was heute ansteht, wer was macht, die Listen – sind immer enthalten, wenn der Assistent fragt. Diese hier sendet er nur, wenn Sie es sagen.",
+    "Alltägliche Haushaltsdinge – was heute ansteht, wer was macht, die Listen – sind immer enthalten, wenn der Assistent fragt. Diese hier sendet er nur, wenn Sie es sagen. HomeSend kann nicht wissen, was ein Foto oder eine Nachricht enthält, bevor es gelesen wird. Deshalb liest es nur mit KI, solange alle diese Punkte eingeschaltet sind. Sonst bewahrt es die Sache auf, damit Sie sie ausfüllen.",
   "settingsPage.dataUseForm.child": "Alles über Ihre Kinder",
   "settingsPage.dataUseForm.child.detail": "Schule, Aktivitäten, wie es ihnen geht.",
   "settingsPage.dataUseForm.health": "Gesundheit",
@@ -191,10 +193,7 @@ export const settingsDe: AreaCatalog<typeof settingsEn> = {
   "settingsPage.dataUseForm.location.detail": "Wer wo ist und wann jemand zurückkommt.",
   "settingsPage.dataUseForm.private_message": "Was sich Personen gegenseitig geschrieben haben",
   "settingsPage.dataUseForm.private_message.detail": "Nachrichten zwischen Haushaltsmitgliedern.",
-  "settingsPage.dataUseForm.retention": "Der Anbieter darf Gesendetes behalten",
-  "settingsPage.dataUseForm.retentionDetail": "Standardmäßig aus. Wenn eingeschaltet, wird es nach seinen Bedingungen statt unseren aufbewahrt.",
-  "settingsPage.dataUseForm.footer":
-    "Schlüssel und Tokens werden nie gesendet, und das ist keine Einstellung. Namen werden durch Rollen ersetzt, bevor etwas hinausgeht, sodass ein Anbieter „Kind A“ sieht, nie Ihr Kind.",
+  "settingsPage.dataUseForm.footer": "In den Einstellungen von WonderHome gespeicherte Passwörter und Schlüssel werden nie gesendet, und das ist keine Einstellung. Namen werden zu Rollen wie „Kind A“, wenn HomeTalk Ihnen antwortet. Eine Datei, ein Foto oder eine Nachricht über HomeSend wird aber mit den Namen darin gelesen.",
   "settingsPage.dataUseForm.submit": "Speichern, wozu Sie zustimmen",
   "settingsPage.notifications.title": "Benachrichtigungen",
   "settingsPage.notifications.heading": "Wie WonderHome Sie erreicht",
@@ -327,11 +326,12 @@ export const settingsDe: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.section.retention": "Wie lange wir Dinge aufbewahren",
   "settingsPage.privacy.cleanup.title": "Vergangene Einträge aufräumen",
   "settingsPage.privacy.cleanup.detail":
-    "Erinnerungen und Pläne gibt es, damit niemand vergisst, was ansteht. Wenn sie lange vorbei sind, blendet WonderHome sie aus und entfernt sie später, damit keine alten Angaben über Personen aufbewahrt werden, die niemand mehr braucht. Gesundheits-, Geld- und Sicherheitsdaten werden nie aufgeräumt.",
+    "Erinnerungen und Pläne gibt es, damit niemand vergisst, was ansteht. Sind sie so lange vorbei, blendet WonderHome sie aus und löscht sie 30 Tage später endgültig. Auch erledigte Benachrichtigungen und von HomeSend beiseitegelegte Dinge werden gelöscht. Gesundheits-, Geld-, Schul- und Sicherheitsdaten werden nie aufgeräumt.",
+  "settingsPage.privacy.cleanup.recommended": "{option} (empfohlen)",
   "settingsPage.privacy.cleanup.option.off": "Alles behalten",
   "settingsPage.privacy.cleanup.option.30": "Nach 30 Tagen",
   "settingsPage.privacy.cleanup.option.60": "Nach 60 Tagen",
-  "settingsPage.privacy.cleanup.option.90": "Nach 90 Tagen (empfohlen)",
+  "settingsPage.privacy.cleanup.option.90": "Nach 90 Tagen",
   "settingsPage.privacy.cleanup.option.180": "Nach 180 Tagen",
   "settingsPage.privacy.cleanup.option.365": "Nach einem Jahr",
   "settingsPage.privacy.retention.household_content": "Ihr Handbuch, Ihre Verantwortlichkeiten, Regeln und Listen",
@@ -348,6 +348,11 @@ export const settingsDe: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.retention.integration_events": "Protokolle der Synchronisation mit verbundenen Konten und Gerätemesswerte",
   "settingsPage.privacy.retention.integration_events.because":
     "Sie dienen dazu, eine fehlgeschlagene Synchronisation zu untersuchen, und ein Gerätemesswert ist nach wenigen Tagen bedeutungslos. Eine zwei Monate alte Synchronisation untersucht niemand mehr.",
+  "settingsPage.privacy.retention.whatsapp": "WhatsApp-Nachrichten, die Sie an WonderHome geschickt haben",
+  "settingsPage.privacy.retention.whatsapp.because":
+    "Was eine Nachricht in Ihrem Zuhause hinzugefügt hat, bleibt. Die Nachricht selbst ist nur nützlich, solange Sie noch darauf antworten könnten.",
+  "settingsPage.privacy.retention.feedback": "Feedback, das Sie dem WonderHome-Team geschickt haben",
+  "settingsPage.privacy.retention.feedback.because": "Lange genug, damit das Team darauf reagieren und antworten kann. Sie können Ihres auch früher entfernen.",
   "settingsPage.privacy.retention.usage": "Zählungen dessen, was Ihr Tarif verbraucht hat",
   "settingsPage.privacy.retention.usage.because": "Ein volles Jahr plus der Rest eines Abrechnungszeitraums, damit ein Jahrestarif immer abgeglichen werden kann.",
   "settingsPage.privacy.retention.audit": "Das Protokoll, wer was geändert hat",
@@ -400,13 +405,55 @@ export const settingsDe: AreaCatalog<typeof settingsEn> = {
     "Nichts wird in dem Moment gelöscht, in dem Sie darum bitten. Sie haben {count} Tag Zeit, es sich anders zu überlegen, und können es in dieser Zeit jederzeit abbrechen.",
   "settingsPage.privacy.delete.grace#other":
     "Nichts wird in dem Moment gelöscht, in dem Sie darum bitten. Sie haben {count} Tage Zeit, es sich anders zu überlegen, und können es in dieser Zeit jederzeit abbrechen.",
-  "settingsPage.privacy.delete.shared":
-    "Was der Haushalt gemeinsam vereinbart hat – das Handbuch, die Regeln, was bezahlt wurde –, bleibt, weil es allen gehört, die hier wohnen. Was Ihnen gehört, wird gelöscht.",
+  "settingsPage.privacy.delete.goes":
+    "Was gelöscht wird: Ihr Name, Foto und Geburtstag, Ihre Telefonnummer und E-Mail, Ihre Gesundheitsdaten und Dateien, Ihre Gespräche mit HomeTalk, die von Ihnen geschriebenen Chatnachrichten, Einträge zu Ihrer Schule, Ihren Aktivitäten und Orten, Ihre Erinnerungen und was Sie an HomeSend geschickt haben. Auch Ihre Anmeldung wird gelöscht, außer Sie gehören zu einem weiteren Zuhause.",
+  "settingsPage.privacy.delete.stays":
+    "Was bleibt, weil es allen gehört, die hier wohnen: das Handbuch und die Regeln, gemeinsame Pläne und Listen sowie Rechnungen und was bezahlt wurde, samt dem Dokument einer Rechnung. Ihr Name wird überall entfernt, aber was andere geschrieben haben, etwa eine Notiz oder ein Termintitel, kann Sie noch erwähnen. Das Aktivitätsprotokoll hält fest, dass Sie dies verlangt haben.",
   "settingsPage.privacy.delete.dueOn": "Ihre Daten werden voraussichtlich am {date} gelöscht.",
   "settingsPage.privacy.delete.due": "Ihre Daten werden voraussichtlich gelöscht.",
   "settingsPage.privacy.delete.canStop": "Bis dahin können Sie das stoppen, und nichts wird entfernt worden sein.",
   "settingsPage.privacy.delete.owner":
-    "Sie sind der Eigentümer dieses Haushalts. Wenn Sie Ihre Daten löschen, hätte der Haushalt niemanden mehr, der ihn führt – übergeben Sie diese Rolle also zuerst einem anderen Erwachsenen, dann erscheint diese Option hier.",
+    "Sie sind der Eigentümer dieses Haushalts. Übergeben Sie zuerst oben die Eigentümerrolle, dann können Sie die Löschung hier beantragen.",
+  "settingsPage.privacy.delete.closesGoes":
+    "Niemand sonst hier kann die Eigentümerrolle übernehmen. Wenn Sie Ihre Daten löschen lassen, wird dieses Zuhause deshalb endgültig geschlossen. Alles darin wird für alle gelöscht: Mitglieder, Rechnungen, Kalender, Gesundheitsdaten, Schule, Gespräche und Dateien. Auch Ihr Profil und Ihre Anmeldung werden gelöscht, ebenso die Anmeldung eines Kindes, außer bei Zugehörigkeit zu einem weiteren Zuhause. Alle anderen behalten ihre Anmeldung.",
+  "settingsPage.privacy.delete.closesStays":
+    "Was bleibt: der Abrechnungsverlauf des Tarifs und das Aktivitätsprotokoll, ohne Ihren Namen. Wenn Sie eine Kopie Ihrer Daten möchten, laden Sie sie vorher oben herunter.",
+  "settingsPage.privacy.delete.closesWaits":
+    "Gehört dann ein anderer Erwachsener mit eigener Anmeldung zu diesem Zuhause oder läuft noch ein kostenpflichtiger Tarif, wird nichts gelöscht, bis Sie die Eigentümerrolle übergeben oder den Tarif kündigen.",
+  "settingsPage.privacy.delete.closesUnderstand":
+    "Ich verstehe, dass damit ein Countdown beginnt und dass danach dieses Zuhause mit allem darin für alle gelöscht ist.",
+  "settingsPage.privacy.delete.paidPlan":
+    "Ihr Zuhause hat einen kostenpflichtigen Tarif. Kündigen Sie ihn zuerst, damit Sie nicht für ein gelöschtes Zuhause zahlen. Danach können Sie die Löschung hier beantragen.",
+  "settingsPage.privacy.delete.paidPlanLink":
+    "Zu Ihrem Tarif",
+  "settingsPage.privacy.ownership.title":
+    "Eigentümerrolle übergeben",
+  "settingsPage.privacy.ownership.body":
+    "Der Eigentümer bleibt immer Admin und kann als Einziger das Zuhause zurücksetzen. Die gewählte Person wird sofort Eigentümer, Sie bleiben Admin. Danach kann nur sie die Rolle zurückgeben.",
+  "settingsPage.privacy.ownership.who":
+    "Neuer Eigentümer",
+  "settingsPage.privacy.ownership.choose":
+    "Person auswählen",
+  "settingsPage.privacy.ownership.submit":
+    "Zum Eigentümer machen",
+  "settingsPage.privacy.ownership.submitting":
+    "Wird übergeben…",
+  "settingsPage.privacy.ownership.none":
+    "Noch kann niemand übernehmen. Es muss ein anderer Erwachsener in diesem Zuhause sein, der sich selbst bei WonderHome anmeldet und dessen Daten nicht gerade gelöscht werden.",
+  "settingsPage.privacy.ownership.invite":
+    "Erwachsenen einladen",
+  "settingsPage.privacy.ownership.done":
+    "Fertig. Die Eigentümerrolle ist übergeben, Sie bleiben Admin.",
+  "settingsPage.privacy.ownership.error.reauth":
+    "Bestätigen Sie zuerst mit Google und übergeben Sie dann innerhalb von zehn Minuten. Es wurde nichts geändert.",
+  "settingsPage.privacy.ownership.error.not_owner":
+    "Nur der Eigentümer kann das Zuhause übergeben. Es wurde nichts geändert.",
+  "settingsPage.privacy.ownership.error.not_eligible":
+    "Diese Person kann gerade nicht übernehmen. Es wurde nichts geändert.",
+  "settingsPage.privacy.ownership.error.not_available":
+    "Die Übergabe ist noch nicht verfügbar. Es wurde nichts geändert.",
+  "settingsPage.privacy.ownership.error.failed":
+    "Das hat nicht geklappt, daher wurde nichts geändert. Bitte versuchen Sie es noch einmal.",
   "settingsPage.privacy.delete.understand": "Ich verstehe, dass damit ein Countdown beginnt und meine Daten nach dessen Ablauf weg sind.",
   "settingsPage.privacy.delete.submit": "Löschung meiner Daten beantragen",
   "settingsPage.privacy.delete.recording": "Wird erfasst…",

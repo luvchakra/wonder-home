@@ -13,8 +13,10 @@ import { SectionHeader } from "@wonderhome/core/ui/section-header";
 import { EmptyState } from "@wonderhome/core/ui/states";
 
 import { groceryWords } from "../../../_lib/grocery-words";
+import { allergyLabels } from "../../../_lib/meal-form-labels";
 import { requireSession } from "../../../_lib/session";
 import { CatalogRecipeActions } from "./catalog-actions";
+import { dateTimeFormat, numberFormat } from "@wonderhome/core/lib/intl";
 
 export const metadata = { title: "Recipe" };
 export const dynamic = "force-dynamic";
@@ -71,8 +73,8 @@ export default async function CatalogRecipePage({ params }: { params: Promise<{ 
   }
 
   const words = groceryWords(t, viewer.language);
-  const number = new Intl.NumberFormat(viewer.language, { maximumFractionDigits: 2 });
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: membership.household.timezone }).format(new Date());
+  const number = numberFormat(viewer.language, { maximumFractionDigits: 2 });
+  const today = dateTimeFormat("en-CA", { timeZone: membership.household.timezone }).format(new Date());
   const defaultSlot = dish.course === "breakfast" ? "breakfast" : dish.course === "snack" || dish.course === "sweet" ? "snack" : "dinner";
   const facts = [
     { icon: Clock, label: t("recipes.prep"), value: t("recipes.minutesShort", { minutes: dish.prepMinutes }) },
@@ -169,6 +171,7 @@ export default async function CatalogRecipePage({ params }: { params: Promise<{ 
                 dinner: t("reminder.meal.slot.dinner"),
               },
               date: t("mealForm.date"),
+              allergy: allergyLabels(t),
               readyBy: t("mealForm.readyBy"),
               save: t("recipes.save"),
               saving: t("recipes.saving"),

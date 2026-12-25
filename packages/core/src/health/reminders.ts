@@ -86,45 +86,48 @@ const REMINDER_MESSAGE: Record<ReminderKind, string> = {
 
 type Row = Record<string, unknown>;
 
-/** Who to tell about something concerning one member: themselves if they have an account, otherwise their guardians — the same resolution the appointment reminder sweep uses, reused by the specialist pipeline's own overdue-checkup notice (story 21-006). */
+/**
+ * Who to tell about something concerning one member. An adult with an account
+ * is told themselves, with their guardians behind them. A child is not: their
+ * parent takes them to the dentist, so the guardians are told, and the child
+ * only when no guardian is on record (2026-12-24: a child with their own
+ * sign-in got the reminder and the parent did not). Each person's own quiet
+ * hours come with them. Shared by the appointment and measurement sweeps and
+ * the overdue-checkup notice (story 21-006).
+ */
 export async function candidatesFor(admin: SupabaseClient, householdId: string, memberId: string): Promise<Candidate[]> {
-  const [memberRow, guardianRows, quietRow, householdRow] = await Promise.all([
+  const [memberRow, guardianRows, householdRow] = await Promise.all([
     admin.from("household_members").select("id, member_type, profile_id").eq("id", memberId).maybeSingle(),
     admin.from("member_guardians").select("guardian_member_id").eq("household_id", householdId).eq("child_member_id", memberId),
-    admin
-      .from("notification_preferences")
-      .select("quiet_from, quiet_until, quiet_from_minute, quiet_until_minute")
-      .eq("member_id", memberId)
-      .eq("channel", "in_app")
-      .maybeSingle(),
     admin.from("households").select("timezone").eq("id", householdId).maybeSingle(),
   ]);
+  const guardians = ((guardianRows.data as Row[] | null) ?? []).map((row) => row.guardian_member_id as string);
+  const { data: quietRows } = await admin
+    .from("notification_preferences")
+    .select("member_id, quiet_from, quiet_until, quiet_from_minute, quiet_until_minute")
+    .in("member_id", [memberId, ...guardians])
+    .eq("channel", "in_app");
 
-  const quietData = quietRow.data as Row | null;
-  const quiet = quietData
-    ? quietHoursFrom({
-        quietFrom: quietData.quiet_from as number | null,
-        quietUntil: quietData.quiet_until as number | null,
-        quietFromMinute: quietData.quiet_from_minute as number | null,
-        quietUntilMinute: quietData.quiet_until_minute as number | null,
-      })
-    : null;
   // Quiet hours are read on the household's clock, never UTC.
   const timeZone = ((householdRow.data as Row | null)?.timezone as string | undefined) ?? "Asia/Kolkata";
-  const availability = quiet ? { quiet, timeZone } : null;
+  const availabilityOf = (id: string): Candidate["availability"] => {
+    const row = ((quietRows as Row[] | null) ?? []).find((entry) => entry.member_id === id);
+    const quiet = row
+      ? quietHoursFrom({
+          quietFrom: row.quiet_from as number | null,
+          quietUntil: row.quiet_until as number | null,
+          quietFromMinute: row.quiet_from_minute as number | null,
+          quietUntilMinute: row.quiet_until_minute as number | null,
+        })
+      : null;
+    return quiet ? { quiet, timeZone } : null;
+  };
 
-  const hasOwnAccount = memberRow.data ? Boolean((memberRow.data as Row).profile_id) : false;
-  const candidates: Candidate[] = [];
-
-  if (hasOwnAccount) {
-    candidates.push({ memberId, role: "primary", canAct: true, availability });
-  }
-
-  for (const row of (guardianRows.data as Row[] | null) ?? []) {
-    candidates.push({ memberId: row.guardian_member_id as string, role: hasOwnAccount ? "backup" : "primary", canAct: true, availability: null });
-  }
-
-  return candidates;
+  const member = memberRow.data as Row | null;
+  const isChild = member?.member_type === "child";
+  const own: Candidate[] = member?.profile_id ? [{ memberId, role: isChild && guardians.length > 0 ? "backup" : "primary", canAct: true, availability: availabilityOf(memberId) }] : [];
+  const theirs = guardians.map((id): Candidate => ({ memberId: id, role: isChild || own.length === 0 ? "primary" : "backup", canAct: true, availability: availabilityOf(id) }));
+  return [...own, ...theirs];
 }
 
 export type ReminderSweepSummary = { checked: number; sent: number; skipped: number };

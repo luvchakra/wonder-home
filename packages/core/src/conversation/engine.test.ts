@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CONFIRM_TRANSCRIPT_BELOW, converse, pendingFrom, replyFor, type TurnInput } from "./engine";
+import { canExecute } from "./executor";
 import { groundIntent } from "./grounding";
 import { NO_REFERENCES } from "./references";
 
@@ -93,12 +94,28 @@ describe("one turn of conversation", () => {
   });
 
   it("remembers a stated preference as confirmed, for an Admin to remove later (the owner, 2026-10-19)", async () => {
-    const result = await converse(turn({ utterance: "We prefer dinner at 8." }));
+    const result = await converse(turn({ utterance: "We prefer dinner at 8.", executable: canExecute }));
 
     expect(result.kind).toBe("reply");
     if (result.kind !== "reply") return;
     expect(result.memory?.status).toBe("confirmed");
     expect(result.memory?.sourceType).toBe("conversation");
+  });
+
+  it("keeps nothing a child or a helper says about the family until a grown-up has said yes (2026-12-24)", async () => {
+    for (const memberType of ["child", "helper"] as const) {
+      const result = await converse(turn({ utterance: "We prefer dinner at 8.", executable: canExecute, actor: { memberId: memberType, roles: [memberType], memberType } }));
+      expect(result.kind).toBe("reply");
+      if (result.kind !== "reply") return;
+      expect(result.proposal.kind).toBe("needs_approval");
+      expect(result.memory).toBeNull();
+    }
+  });
+
+  it("keeps nothing of a grown-up's either while the household asks first", async () => {
+    const result = await converse(turn({ utterance: "We prefer dinner at 8.", executable: canExecute, confirmRequestedChanges: true }));
+    expect(result.kind === "reply" && result.proposal.kind).toBe("needs_approval");
+    expect(result.kind === "reply" && result.memory).toBeNull();
   });
 
   it("refuses in plain words when the plan does not cover it", async () => {
@@ -333,9 +350,36 @@ describe("the model leads a question the rules also answer", () => {
     expect(result.kind === "reply" && result.intent.parameters.scope).toBe("people");
   });
 
+  it("never answers \"who is Asmi's class teacher?\" with how the family is related (live run, 2026-12-24, HT-141)", async () => {
+    const understand: TurnInput["understand"] = async (utterance, context) => ({ action: "ask_status", actorMemberId: context.actorMemberId, target: { kind: "member", reference: "Asmi" }, parameters: { scope: "relations" }, confidence: 0.4, channel: context.channel, utterance, understanding: { source: "model", provider: "anthropic" } });
+    const asked = await converse(turn({ utterance: "Who is Asmi's class teacher?", understand }));
+    expect(asked.kind === "reply" && asked.intent.parameters.scope).toBe("home");
+  });
+
+  it("answers about the one person a \"people\" reading names (live run, 2026-12-12, HT-117)", async () => {
+    const understand: TurnInput["understand"] = async (utterance, context) => ({ action: "ask_status", actorMemberId: context.actorMemberId, target: { kind: "member", reference: "Asmi" }, parameters: { scope: "people" }, confidence: 0.9, channel: context.channel, utterance, understanding: { source: "model", provider: "anthropic" } });
+    const about = await converse(turn({ utterance: "What do you know about Asmi?", understand }));
+    expect(about.kind === "reply" && about.intent.parameters.scope).toBe("home");
+    const roster = await converse(turn({ utterance: "who is in the family?", understand }));
+    expect(roster.kind === "reply" && roster.intent.parameters.scope).toBe("people");
+  });
+
   it("reads the person a likes question names as its subject", async () => {
     const understand: TurnInput["understand"] = async (utterance, context) => ({ action: "ask_status", actorMemberId: context.actorMemberId, target: { kind: "member", reference: "Asmi" }, parameters: { scope: "likes" }, confidence: 0.9, channel: context.channel, utterance, understanding: { source: "model", provider: "anthropic" } });
     const result = await converse(turn({ utterance: "anything Asmi is keen on eating?", understand }));
     expect(result.kind === "reply" && result.intent.parameters.subject).toBe("Asmi");
+  });
+});
+
+describe("a reminder about something already on record (2026-12-23)", () => {
+  const party = { utterance: "Remind me about Asmi's birthday party on 21 November 2026 at 9am." };
+
+  it("writes a new dated thing down with its reminder, but never the record open on the screen a second time", async () => {
+    const fresh = await converse(turn(party));
+    const open = await converse(turn({ ...party, alreadyOnRecord: true }));
+    if (fresh.kind !== "reply" || open.kind !== "reply") throw new Error("expected replies");
+    expect(fresh.intent.parameters.recordsThing).toBe(true);
+    expect(open.intent.action).toBe("set_reminder");
+    expect(open.intent.parameters.recordsThing).toBeUndefined();
   });
 });

@@ -1,5 +1,6 @@
 import { englishCount } from "./bare-amount";
 import { compatible, roundQuantity, toBase, unitInfo, type Amount } from "./units";
+import { numberFormat } from "../lib/intl";
 
 /**
  * An amount said in another kind of unit than the item is counted in
@@ -58,7 +59,7 @@ export function unitName(unit: string, quantity = 2): string {
 /** "1 litre", "500 ml", "2 bottles" — an amount as said aloud, never a bare code like "l". */
 export function amountWords(amount: Amount): string {
   const key = unitInfo(amount.unit).key;
-  const number = new Intl.NumberFormat("en", { maximumFractionDigits: 3 }).format(amount.quantity);
+  const number = numberFormat("en", { maximumFractionDigits: 3 }).format(amount.quantity);
   if (key === "ml" || key === "g" || key === "kg") return `${number} ${key}`;
   return `${number} ${unitName(key, amount.quantity)}`;
 }

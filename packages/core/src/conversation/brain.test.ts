@@ -192,19 +192,24 @@ describe("the facts a household's brain holds", () => {
     expect(classOf("Annual physical")).toBe("health");
   });
 
-  it("is held back by the default consent to ordinary household matters and the children's", () => {
+  it("goes out whole under the default consent, and only what an Admin left ticked under a narrower one", () => {
     const people = snapshot.members.map((member) => ({ id: member.id, displayName: member.displayName, memberType: member.memberType }));
-    const minimised = minimiseContext(facts, { policy: DEFAULT_DATA_USE, people });
+    const minimised = minimiseContext(facts, { policy: { ...DEFAULT_DATA_USE, maxItems: 200 }, people });
     const sent = minimised.included.map((entry) => entry.text).join("\n");
-    // Children are on by default (2026-10-19); an Admin who unticks them keeps them home.
+    // Every kind is on by default (owner, 2026-12-10: "bring all data types under ai").
     expect(sent).toContain("Fractions worksheet");
+    expect(sent).toContain("Electricity (utility");
+    expect(sent).toContain("Milk (grocery): typically 1 litre lasts about 1 day.");
+    // An Admin who narrows it keeps the rest home.
+    const narrow = minimiseContext(facts, { policy: { ...DEFAULT_DATA_USE, allowedClasses: ["general", "child"] }, people });
+    const narrowSent = narrow.included.map((entry) => entry.text).join("\n");
+    expect(narrowSent).toContain("Fractions worksheet");
+    expect(narrowSent).not.toContain("Electricity (utility");
+    expect(narrowSent).not.toContain("is away on");
+    expect(narrowSent).not.toContain("dentist appointment");
+    expect(narrowSent).not.toContain("open health note");
     const unticked = minimiseContext(facts, { policy: { ...DEFAULT_DATA_USE, allowedClasses: ["general"] }, people });
     expect(unticked.included.map((entry) => entry.text).join("\n")).not.toContain("Fractions worksheet");
-    expect(sent).not.toContain("Electricity (utility");
-    expect(sent).not.toContain("is away on");
-    expect(sent).not.toContain("dentist appointment");
-    expect(sent).not.toContain("open health note");
-    expect(sent).toContain("Milk (grocery): typically 1 litre lasts about 1 day.");
     // Names never leave, whatever the class.
     expect(sent).not.toContain("Kunal");
     expect(sent).toContain("Adult");

@@ -157,7 +157,7 @@ export const VOICE_CAPABILITIES: readonly Capability[] = [
     id: "reminders",
     label: "Reminders for you",
     category: "low_risk",
-    actions: ["set_reminder"],
+    actions: ["set_reminder", "stop_reminder"],
     scope: "notifications.create",
     geminiTools: ["create_reminder"],
     policy: everywhere,

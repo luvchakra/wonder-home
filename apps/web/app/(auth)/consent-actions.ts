@@ -7,6 +7,7 @@ import { auditChange } from "@wonderhome/core/api/audit";
 import { toErrorBody } from "@wonderhome/core/api/errors";
 import { forgetLearnedDefaults } from "@wonderhome/core/homebrain/learning/learned-repository";
 import { saveConfirmRequested } from "@wonderhome/core/conversation/consent-repository";
+import { saveAiWords } from "@wonderhome/core/conversation/reply-words-repository";
 import { asAutoAddPercent, AUTO_ADD_PERCENTS } from "@wonderhome/core/homebrain/intake/auto-add";
 import { saveAutoAddPercent } from "@wonderhome/core/household/auto-add-repository";
 import { saveHealthFilers, saveRecordFirst } from "@wonderhome/core/household/direct-add-repository";
@@ -33,6 +34,27 @@ export async function saveConfirmRequestedAction(_previous: ActionState, formDat
     const supabase = await createClient();
     const membership = await requireHouseholdAdmin(supabase, parsed.data.householdId);
     await saveConfirmRequested(supabase, { householdId: parsed.data.householdId, actorMemberId: membership.memberId, confirm: parsed.data.confirm === "on" });
+  } catch (thrown) {
+    return { error: toErrorBody(thrown, "privacy").body.error.message };
+  }
+  revalidatePath("/settings/ai");
+  return { notice: "saved" };
+}
+
+/**
+ * "Every reply in the AI's words" (plan "AI for every decision", phase 4): an
+ * Admin decides whether HomeTalk's model says every reply, short ones and
+ * confirmations included, at the cost of a slower reply. Off by default.
+ */
+const aiWordsSchema = z.object({ householdId: z.uuid(), on: z.enum(["on", "off"]) });
+
+export async function saveAiWordsAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = aiWordsSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Please try again." };
+  try {
+    const supabase = await createClient();
+    const membership = await requireHouseholdAdmin(supabase, parsed.data.householdId);
+    await saveAiWords(supabase, { householdId: parsed.data.householdId, actorMemberId: membership.memberId, on: parsed.data.on === "on" });
   } catch (thrown) {
     return { error: toErrorBody(thrown, "privacy").body.error.message };
   }

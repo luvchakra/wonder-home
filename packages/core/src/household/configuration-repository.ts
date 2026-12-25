@@ -22,7 +22,9 @@ import {
   type PolicyCondition,
   type ResponsibilityInput,
 } from "./configuration";
+import { humanKey } from "../context/format";
 import { invalidatesContext } from "../context/invalidation";
+import { NEW_DUTY, type DutyRef } from "../conversation/duty";
 
 /**
  * Reading and writing the household's operating model (story 02-001).
@@ -243,16 +245,17 @@ async function removeResponsibilityImpl(
   });
 }
 
-/** Stands a policy down. Its versions stay on record; nothing is in force under that name afterwards. */
+/** Stands a policy down, inside the category the caller edits. Its versions stay on record; nothing is in force under that name afterwards. */
 async function retirePolicyImpl(
   supabase: SupabaseClient,
-  input: { householdId: string; actorMemberId: string; policyId: string },
+  input: { householdId: string; actorMemberId: string; policyId: string; category: PolicyCategory },
 ): Promise<void> {
   const { data, error } = await supabase
     .from("policies")
     .update({ active: false })
     .eq("household_id", input.householdId)
     .eq("id", input.policyId)
+    .eq("category", input.category)
     .eq("active", true)
     .select("id, name, category");
 
@@ -476,6 +479,19 @@ export async function listResponsibilities(
     aiMode: asAutonomyMode(row.ai_mode),
     priority: Number(row.priority),
   }));
+}
+
+/**
+ * Who looks after what, by the names Responsibilities shows (HomeTalk's "make
+ * Upasana responsible for groceries"): every outcome in the playbook, with its
+ * owner and backup where one is set.
+ */
+export async function listDuties(supabase: SupabaseClient, householdId: string): Promise<DutyRef[]> {
+  const [rows, outcomes] = await Promise.all([listResponsibilities(supabase, householdId), listPlaybookOutcomes(supabase, householdId)]);
+  const names = new Map(outcomes.map((outcome) => [outcome.key, outcome.name]));
+  const duties: DutyRef[] = rows.map((row) => ({ ...row, name: names.get(row.outcomeKey) ?? humanKey(row.outcomeKey) }));
+  const set = new Set(rows.map((row) => row.outcomeKey));
+  return [...duties, ...outcomes.filter((outcome) => !set.has(outcome.key)).map((outcome) => ({ outcomeKey: outcome.key, name: outcome.name, primaryMemberId: null, backupMemberId: null, ...NEW_DUTY }))];
 }
 
 /**

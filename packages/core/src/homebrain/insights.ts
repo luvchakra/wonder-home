@@ -1,5 +1,6 @@
 import { money } from "../context/format";
 import type { HouseholdContextItem, PrivacyClass } from "../context/types";
+import { dateTimeFormat } from "../lib/intl";
 
 /**
  * Inferences with evidence (HomeBrain 4.0 §3.5, story 14-029).
@@ -316,7 +317,7 @@ function shortDay(day: string): string {
 
 function localDay(date: Date, timezone: string): string {
   try {
-    return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: timezone }).format(date);
+    return dateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: timezone }).format(date);
   } catch {
     return date.toISOString().slice(0, 10);
   }
@@ -343,7 +344,7 @@ function firstName(full: string): string {
 
 function localHour(date: Date, timezone: string): number {
   try {
-    return Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: timezone }).format(date));
+    return Number(dateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: timezone }).format(date));
   } catch {
     return date.getUTCHours();
   }
@@ -366,7 +367,7 @@ function weekday(day: string): string {
 }
 
 function dayOfMonth(day: string): string {
-  return new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day.slice(0, 10)}T00:00:00Z`)).replace(/(\w+) (\d+)/, "$2 $1");
+  return dateTimeFormat("en-US", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day.slice(0, 10)}T00:00:00Z`)).replace(/(\w+) (\d+)/, "$2 $1");
 }
 
 /** "How much do I owe this month?" / "what do we owe in bills" / "total of the bills due". */

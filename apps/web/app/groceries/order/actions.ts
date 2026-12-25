@@ -19,8 +19,12 @@ import {
 import { listGroceries, markBought } from "@wonderhome/core/commerce/inventory";
 import { createAdminClient } from "@wonderhome/core/db/admin";
 import { createClient } from "@wonderhome/core/db/server";
+import { isOverLimit, loadSpendingLimit, type SpendingLimit } from "@wonderhome/core/household/spending-limit";
 import { requireMembership } from "@wonderhome/core/identity/households";
+import type { MemberType } from "@wonderhome/core/identity/schemas";
 import { hitRateLimit } from "@wonderhome/core/security/rate-limit";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
+import { localMoment } from "@wonderhome/core/notifications/timing";
 
 /**
  * Ordering the shopping list on Swiggy Instamart (story 25-032).
@@ -127,12 +131,21 @@ export async function matchListAction(input: { householdId: string; addressId: s
 
 // --- Reviewing and placing ---------------------------------------------------------
 
+/** The household's spending limit at this hour of its own clock. Instamart takes rupees only. */
+function limitNow(supabase: Awaited<ReturnType<typeof createClient>>, actor: Actor, timeZone: string): Promise<SpendingLimit | null> {
+  return loadSpendingLimit(supabase, actor.householdId, { hour: localMoment(new Date(), timeZone).hour, memberType: actor.memberType as MemberType, currency: "INR" });
+}
+
+function overBy(limit: SpendingLimit | null, cart: Pick<InstamartCart, "total">): number | null {
+  return limit && isOverLimit(limit, cart.total === null ? null : Math.round(cart.total * 100)) ? limit.limitMinor : null;
+}
+
 const picksSchema = z
   .array(z.object({ entryId: z.uuid(), spinId: z.string().min(1).max(120), skuId: z.string().min(1).max(120), packs: z.number().int().min(1).max(20) }))
   .min(1)
   .max(MAX_LINES);
 
-export type CartView = Omit<InstamartCart, "codId"> & { fingerprint: string; explained: ExplainedBill };
+export type CartView = Omit<InstamartCart, "codId"> & { fingerprint: string; explained: ExplainedBill; overLimitMinor: number | null };
 
 export type ReviewResult = { cart: CartView } | { problem: Problem } | { refused: string };
 
@@ -140,11 +153,12 @@ export async function reviewCartAction(input: { householdId: string; addressId: 
   const parsed = z.object({ householdId: z.uuid(), addressId: z.string().min(1).max(200), picks: picksSchema }).safeParse(input);
   if (!parsed.success) return { problem: "invalid" };
   try {
-    const { actor, supabase } = await actorFor(parsed.data.householdId);
+    const { actor, supabase, timeZone } = await actorFor(parsed.data.householdId);
     const admin = createAdminClient();
     if (!(await hitRateLimit(admin, "instamart.cart", actor.memberId))) return { problem: "busy" };
     // Only lines that are this household's and still to buy go into the cart.
-    const open = new Set((await listGroceries(supabase, actor.householdId)).flatMap((item) => (item.toBuy ? [item.toBuy.entryId] : [])));
+    const [groceries, limit] = await Promise.all([listGroceries(supabase, actor.householdId), limitNow(supabase, actor, timeZone)]);
+    const open = new Set(groceries.flatMap((item) => (item.toBuy ? [item.toBuy.entryId] : [])));
     const picks = parsed.data.picks.filter((pick) => open.has(pick.entryId));
     if (picks.length === 0) return { problem: "nothing" };
     const shop = await instamartFor(admin, actor);
@@ -155,7 +169,7 @@ export async function reviewCartAction(input: { householdId: string; addressId: 
     // Swiggy's cash id stays on the server: checkout reads it again itself.
     const { codId, ...shown } = cart;
     void codId;
-    return { cart: { ...shown, fingerprint: cartFingerprint(cart), explained: explainBill(cart) } };
+    return { cart: { ...shown, fingerprint: cartFingerprint(cart), explained: explainBill(cart), overLimitMinor: overBy(limit, cart) } };
   } catch (thrown) {
     if (thrown instanceof InstamartRefusal) return { refused: thrown.swiggyMessage };
     return { problem: problemOf(thrown) };
@@ -165,6 +179,7 @@ export async function reviewCartAction(input: { householdId: string; addressId: 
 export type PlaceResult =
   | { placed: { message: string | null; partial: boolean } }
   | { changed: true }
+  | { overLimitMinor: number }
   | { unknown: true }
   | { refused: string }
   | { problem: Problem };
@@ -175,21 +190,25 @@ export async function placeOrderAction(input: {
   payment: "COD" | "SwiggyPay";
   reviewed: string;
   picks: z.input<typeof picksSchema>;
+  /** The limit the person was shown and OKed going over; absent when none was. */
+  overLimitOk?: number;
 }): Promise<PlaceResult> {
   const parsed = z
-    .object({ householdId: z.uuid(), addressId: z.string().min(1).max(200), payment: z.enum(["COD", "SwiggyPay"]), reviewed: z.string().regex(/^[0-9a-f]{32}$/), picks: picksSchema })
+    .object({ householdId: z.uuid(), addressId: z.string().min(1).max(200), payment: z.enum(["COD", "SwiggyPay"]), reviewed: z.string().regex(/^[0-9a-f]{32}$/), picks: picksSchema, overLimitOk: z.number().int().min(0).optional() })
     .safeParse(input);
   if (!parsed.success) return { problem: "invalid" };
   try {
-    const { actor, supabase } = await actorFor(parsed.data.householdId);
+    const { actor, supabase, timeZone } = await actorFor(parsed.data.householdId);
     const admin = createAdminClient();
     if (!(await hitRateLimit(admin, "instamart.cart", actor.memberId))) return { problem: "busy" };
-    const list = new Map((await listGroceries(supabase, actor.householdId)).flatMap((item) => (item.toBuy ? [[item.toBuy.entryId, { itemId: item.id, ...item.toBuy }] as const] : [])));
+    // Read again here, so an order above the household's limit is never placed on the browser's word.
+    const [groceries, limit] = await Promise.all([listGroceries(supabase, actor.householdId), limitNow(supabase, actor, timeZone)]);
+    const list = new Map(groceries.flatMap((item) => (item.toBuy ? [[item.toBuy.entryId, { itemId: item.id, ...item.toBuy }] as const] : [])));
     const sources = parsed.data.picks.flatMap((pick) => {
       const entry = list.get(pick.entryId);
       return entry ? [{ spinId: pick.spinId, entryId: pick.entryId, itemId: entry.itemId, listQuantity: entry.quantity, listUnit: entry.unit }] : [];
     });
-    const result = await placeInstamartOrder(admin, actor, { addressId: parsed.data.addressId, payment: parsed.data.payment, reviewed: parsed.data.reviewed, sources });
+    const result = await placeInstamartOrder(admin, actor, { addressId: parsed.data.addressId, payment: parsed.data.payment, reviewed: parsed.data.reviewed, sources, limit: limit && parsed.data.overLimitOk === limit.limitMinor ? null : limit });
     revalidatePath("/groceries/order");
     switch (result.kind) {
       case "placed":
@@ -198,6 +217,8 @@ export async function placeOrderAction(input: {
         return { placed: { message: null, partial: false } };
       case "changed":
         return { changed: true };
+      case "over_limit":
+        return { overLimitMinor: result.limitMinor };
       case "refused":
         return { refused: result.swiggyMessage };
       case "unknown":
@@ -240,7 +261,7 @@ export async function stockOrderAction(formData: FormData): Promise<void> {
     const row = order as { id: string; status: string; stocked_at: string | null; provider: string } | null;
     if (!row || row.stocked_at || !["placed", "confirmed", "shipped", "delivered"].includes(row.status)) redirect("/groceries/order");
     const { data: items } = await supabase.from("order_items").select("id, consumable_id, list_entry_id, list_quantity, list_unit").eq("order_id", row.id).limit(50);
-    const today = new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date());
+    const today = dateTimeFormat("en-CA", { timeZone }).format(new Date());
     for (const item of (items ?? []) as { id: string; consumable_id: string | null; list_entry_id: string | null; list_quantity: number | null; list_unit: string | null }[]) {
       if (!item.consumable_id || !item.list_entry_id || !item.list_quantity || !item.list_unit) continue;
       try {

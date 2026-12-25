@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, BellRing, Clock, MessageCircleQuestion } from "lucide-react";
+import { Archive, BellRing, Clock, MessageCircleQuestion, Sparkles } from "lucide-react";
 import { startTransition, useActionState, useState } from "react";
 
 import { Alert } from "@wonderhome/core/ui/alert";
@@ -8,7 +8,7 @@ import { IconTile } from "@wonderhome/core/ui/icon-tile";
 import { Switch } from "@wonderhome/core/ui/switch";
 
 import type { ActionState } from "../(auth)/actions";
-import { saveHomeSendTidyAction, saveNothingWaitsAction } from "../(auth)/consent-actions";
+import { saveAiWordsAction, saveHomeSendTidyAction, saveNothingWaitsAction } from "../(auth)/consent-actions";
 
 /**
  * "Tidy up items that no longer apply" (the owner, 2026-11-03): whether
@@ -29,20 +29,23 @@ export function HomeSendTidySwitch({
   on: boolean;
   manages: boolean;
   labels: { title: string; on: string; off: string; detail: string; adminDecides: string };
-  /** The "Nothing waits" switches (2026-11-14) use the same row; absent, it is the daily tidy's. */
-  which?: "remind_checking" | "apply_defaults" | "ask_checking";
+  /**
+   * The "Nothing waits" switches (2026-11-14) and "Every reply in the AI's words" (2026-12-12, `ai_words`) use the
+   * same row; absent, it is the daily tidy's.
+   */
+  which?: "remind_checking" | "apply_defaults" | "ask_checking" | "ai_words";
   /** Inside a folding card (`CollapsibleSection`), which shows the tile and title itself. */
   folded?: boolean;
 }) {
   const [checked, setChecked] = useState(on);
-  const [state, save, saving] = useActionState<ActionState, FormData>(which ? saveNothingWaitsAction : saveHomeSendTidyAction, {});
-  const Icon = which === "remind_checking" ? BellRing : which === "apply_defaults" ? Clock : which === "ask_checking" ? MessageCircleQuestion : Archive;
+  const [state, save, saving] = useActionState<ActionState, FormData>(which === "ai_words" ? saveAiWordsAction : which ? saveNothingWaitsAction : saveHomeSendTidyAction, {});
+  const Icon = which === "ai_words" ? Sparkles : which === "remind_checking" ? BellRing : which === "apply_defaults" ? Clock : which === "ask_checking" ? MessageCircleQuestion : Archive;
 
   const flip = (next: boolean) => {
     setChecked(next);
     const data = new FormData();
     data.set("householdId", householdId);
-    if (which) data.set("which", which);
+    if (which && which !== "ai_words") data.set("which", which);
     data.set("on", next ? "on" : "off");
     startTransition(() => save(data));
   };

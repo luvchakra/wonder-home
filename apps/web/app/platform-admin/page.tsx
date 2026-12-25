@@ -28,7 +28,7 @@ export default async function PlatformAdminPage({ searchParams }: { searchParams
   const staff = await platformStaff("operations.read");
   if (!staff) return null; // the layout has already answered 404
 
-  const [{ period }, { snapshot, advisor, nothingWaits, decisions }, { totals, storeReady, statuses }, aiKey, clock, scheduler] = await Promise.all([
+  const [{ period }, { snapshot, advisor, nothingWaits, decisions, unreadFeedback }, { totals, storeReady, statuses }, aiKey, clock, scheduler] = await Promise.all([
     searchParams,
     platformOverview(staff),
     settingTotals(staff),
@@ -53,6 +53,7 @@ export default async function PlatformAdminPage({ searchParams }: { searchParams
         snapshot={snapshot}
         advisor={advisor}
         nothingWaits={nothingWaits}
+        unreadFeedback={unreadFeedback}
         decisions={decisions}
         settings={{ saved: totals.saved, environment: totals.environment, stillInVercel: totals.stillInVercel, storeReady }}
         services={SERVICES.map((service) => ({ name: service.name, href: service.href, ready: service.needs.every(isOn) }))}

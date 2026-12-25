@@ -102,6 +102,9 @@ export default defineConfig({
   // wait on the server, so CI's four cores all get a worker.
   workers: process.env.CI ? 4 : undefined,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : [["list"]],
+  // Against a real project these check that something happens, not how fast its
+  // small database is: a save there has taken longer than the usual 5 s.
+  expect: { timeout: isTestProject ? 15_000 : 5_000 },
   use: {
     baseURL,
     trace: "on-first-retry",
@@ -110,9 +113,11 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"], ...launch } },
     // The API-only specs never open a page, so a second viewport would run
     // the identical requests twice (164 of 432 tests). They run once, on mobile.
+    // So does household-roles, which asks who may see what, not how it looks:
+    // its 108 screen loads twice over are what a small test project feels most.
     {
       name: "desktop",
-      testIgnore: /(api-contract|domains)\.spec\.ts$/,
+      testIgnore: /(api-contract|domains|household-roles)\.spec\.ts$/,
       use: { ...devices["Desktop Chrome"], ...launch },
     },
   ],

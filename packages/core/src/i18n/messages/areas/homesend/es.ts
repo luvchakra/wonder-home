@@ -451,6 +451,7 @@ export const homesendEs: AreaCatalog<typeof homesendEn> = {
   "homesend.why.duplicate": "posible duplicado de {title}",
   "homesend.why.update": "podría cambiar {title}",
   "homesend.why.photo": "una foto o archivo",
+  "homesend.why.notShared": "sin leer: no se comparte con la IA",
   "homesend.why.untraced": "leyó algo que no está en lo enviado",
   "homesend.why.instructions": "traía instrucciones dirigidas a WonderHome",
   "homesend.why.byEmail": "llegó por correo",
@@ -650,4 +651,6 @@ export const homesendEs: AreaCatalog<typeof homesendEn> = {
   "homesend.setAside.deleteAllTitle#other": "¿Eliminar {count} elementos apartados para siempre?",
   "homesend.lead.needsYou#one": "1 cosa necesita una palabra tuya: está en «Te necesita», arriba en HomeTalk.",
   "homesend.lead.needsYou#other": "{count} cosas necesitan una palabra tuya: están en «Te necesita», arriba en HomeTalk.",
+  "homesend.lead.notShared#one": "1 cosa está guardada sin leer, porque no se comparte con la IA. Ábrela para completarla.",
+  "homesend.lead.notShared#other": "{count} cosas están guardadas sin leer, porque no se comparten con la IA. Abre cada una para completarla.",
 };

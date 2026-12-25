@@ -109,8 +109,6 @@ const HOMEBRAIN_QUESTIONS: HomeBrainCase[] = [
  */
 export const RULES_STILL_WEAK: Readonly<Record<string, string>> = {
   "HB-56": "a date in words (\"2 October\") is not read as a day by the question rules",
-  "HB-57": "a calendar entry months out is not among the facts HomeBrain reaches (the model reads the question right; retrieval misses it)",
-  "HB-61": "a trip is not found by the place it goes to (retrieval, not the reading)",
 };
 
 /** The questions the rules answer: a release gate, like every golden case. */

@@ -88,6 +88,7 @@ import {
 import { billFormLabels, billKindName } from "../_lib/bill-form-labels";
 import { BillTidyButton, type TidyGroup, type TidyRow } from "../_components/bill-tidy";
 import { formatDate, requireSession } from "../_lib/session";
+import { dateTimeFormat, listFormat } from "@wonderhome/core/lib/intl";
 
 export const metadata = { title: "Bills & Finance" };
 export const dynamic = "force-dynamic";
@@ -266,7 +267,7 @@ export default async function BillsPage({
     upcoming.map((bill) => ({ ...bill, amountMinor: remainingMinor(bill.amountMinor, partRowOf(bill)) })),
     today,
   );
-  const sums = (rows: { minor: number; currency: string }[]) => new Intl.ListFormat(viewer.language, { type: "conjunction" }).format(rows.map((row) => formatMoney(row.minor, row.currency)));
+  const sums = (rows: { minor: number; currency: string }[]) => listFormat(viewer.language, { type: "conjunction" }).format(rows.map((row) => formatMoney(row.minor, row.currency)));
   const totalLine = [
     total.due.length > 0 ? t("bills.total.due", { amount: sums(total.due) }) : null,
     total.overdue.length > 0 ? t("bills.total.overdue", { amount: sums(total.overdue) }) : null,
@@ -285,7 +286,7 @@ export default async function BillsPage({
       return category.typical ? t(`bills.type.${category.key}` as TranslationKey) : bill.name;
     };
     const longDate = (iso: string) => formatDate(timezone, new Date(iso), "long");
-    const list = (items: string[]) => new Intl.ListFormat(viewer.language, { type: "conjunction" }).format(items);
+    const list = (items: string[]) => listFormat(viewer.language, { type: "conjunction" }).format(items);
     const rows: TidyRow[] = bills.map((bill) => ({
       id: bill.id,
       name: bill.name,
@@ -358,7 +359,7 @@ export default async function BillsPage({
     members: transactionChoices.members,
     place: home.city ?? home.state,
   };
-  const monthName = new Intl.DateTimeFormat(viewer.language, { month: "long", year: "numeric", timeZone: "UTC" });
+  const monthName = dateTimeFormat(viewer.language, { month: "long", year: "numeric", timeZone: "UTC" });
   const periodLabels: BillPeriodLabels = {
     fill: t("bills.periods.fill", { month: "{month}" }),
     fillTitle: t("bills.periods.fillTitle", { name: "{name}", month: "{month}" }),
@@ -412,7 +413,7 @@ export default async function BillsPage({
   })();
   const spansYears = new Set(lineMonths.map((label) => label.slice(0, 4))).size > 1;
   const monthWords = lineMonths.map((label) =>
-    new Intl.DateTimeFormat(viewer.language, { month: "short", ...(spansYears ? { year: "2-digit" } : {}), timeZone: "UTC" }).format(new Date(`${label}-15T00:00:00Z`)),
+    dateTimeFormat(viewer.language, { month: "short", ...(spansYears ? { year: "2-digit" } : {}), timeZone: "UTC" }).format(new Date(`${label}-15T00:00:00Z`)),
   );
   const niceTicks = (values: (number | null)[]) => {
     const peak = Math.max(0, ...values.map((value) => value ?? 0));
@@ -1151,9 +1152,9 @@ function BillRow({
               {owner ? ` · ${owner}` : ""}
             </span>
           </span>
-          <span className="shrink-0">{action}</span>
         </>
       }
+      trailing={action ? <span className="shrink-0">{action}</span> : undefined}
     >
       <div className="space-y-4">
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5">
@@ -1182,7 +1183,7 @@ function BillRow({
           />
         </dl>
         {bill.status !== "paid" && bill.status !== "cancelled" ? (
-          <SnoozeBillReminder householdId={householdId} obligationId={bill.id} today={new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date())} labels={quickLabels} />
+          <SnoozeBillReminder householdId={householdId} obligationId={bill.id} today={dateTimeFormat("en-CA", { timeZone: timezone }).format(new Date())} labels={quickLabels} />
         ) : null}
         {split && split.length > 0 ? (
           <p className="text-sm">

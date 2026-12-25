@@ -24,6 +24,7 @@ import { isDiet, type Diet } from "@wonderhome/core/meals/diet";
 import { createFoodPreference, removeFoodPreference, setDiet } from "@wonderhome/core/meals/repository";
 import { saveActivity, saveTeacher, standDownActivity, standDownTeacher } from "@wonderhome/core/school/activities";
 import { endEnrolments, saveEnrolment, setSchoolHours } from "@wonderhome/core/school/enrolments";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 /**
  * Ask me about family (AMAF), on the server.
@@ -49,7 +50,7 @@ function languageOf(membership: HouseholdMembership): string {
 }
 
 function todayIn(timezone: string): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date());
+  return dateTimeFormat("en-CA", { timeZone: timezone }).format(new Date());
 }
 
 const hhmm = (time: unknown): string | null => (typeof time === "string" && time ? time.slice(0, 5) : null);
@@ -180,7 +181,7 @@ function storedWords(t: Translate, language: string, timezone: string, factKey: 
 
 function dayWords(language: string, timezone: string, iso: string): string {
   try {
-    return new Intl.DateTimeFormat(language, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
+    return dateTimeFormat(language, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
   } catch {
     return iso.slice(0, 10);
   }

@@ -56,7 +56,7 @@ describe("no shared cache ever keeps a page or API answer", () => {
 
   it("lets only cookie-free webhooks and cron calls skip the middleware", () => {
     const skipped = routes.filter(({ path }) => !runs(path)).map(({ path }) => path);
-    for (const path of skipped) expect(path, path).toMatch(/^\/api\/v1\/(whatsapp\/webhook|billing\/webhook|homesend\/email\/webhook|platform\/webhook-delivery)(\/|$)/);
+    for (const path of skipped) expect(path, path).toMatch(/^\/api\/v1\/(whatsapp\/webhook|billing\/webhook|homesend\/email\/webhook|auth\/email-hook|platform\/webhook-delivery)(\/|$)/);
   });
 
   it("holds each exception to the header its reason promises", () => {

@@ -202,6 +202,7 @@ export const REPLY_CLASSES: Readonly<Record<IntentAction, readonly ContentClass[
   plan_event: [],
   plan_meal: [],
   set_reminder: [],
+  stop_reminder: [],
   remove_from_list: [],
   set_stock: [],
   use_stock: [],
@@ -239,7 +240,9 @@ export const REPLY_CLASSES: Readonly<Record<IntentAction, readonly ContentClass[
   unknown: [],
 };
 
-export function replyClassesFor(action: string): readonly ContentClass[] {
+export function replyClassesFor(action: string, parameters?: Readonly<Record<string, unknown>>): readonly ContentClass[] {
+  // A planned dish that names someone's allergy is about their health (HOME-20).
+  if (action === "plan_meal" && parameters?.allergy) return ["health"];
   return (REPLY_CLASSES as Record<string, readonly ContentClass[] | undefined>)[action] ?? EVERY_SENSITIVE_CLASS;
 }
 

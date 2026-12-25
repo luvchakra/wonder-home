@@ -12,6 +12,7 @@ import { IconTile } from "@wonderhome/core/ui/icon-tile";
 import { Select } from "@wonderhome/core/ui/select";
 
 import { matchListAction, placeOrderAction, reviewCartAction, type CartView, type MatchedLine, type Problem } from "./actions";
+import { numberFormat } from "@wonderhome/core/lib/intl";
 
 /**
  * The Instamart order flow on one screen (story 25-032), in the order a
@@ -48,6 +49,8 @@ export type InstamartWords = {
   payWith: string;
   payments: Record<"COD" | "SwiggyPay", string>;
   noPayment: string;
+  overLimit: string;
+  overLimitOk: string;
   place: string;
   placing: string;
   placeNote: string;
@@ -79,13 +82,14 @@ export function InstamartOrder({
   const [lines, setLines] = useState<MatchedLine[] | null>(null);
   const [picks, setPicks] = useState<Record<string, Pick>>({});
   const [cart, setCart] = useState<CartView | null>(null);
+  const [overOk, setOverOk] = useState(false);
   const [payment, setPayment] = useState<"COD" | "SwiggyPay" | null>(null);
   const [message, setMessage] = useState<{ tone: "info" | "attention"; text: string } | null>(null);
   const [pending, start] = useTransition();
   const [busy, setBusy] = useState<"match" | "review" | "place" | null>(null);
 
   // Money is decimal and always shown to the paisa, so every line adds up (rules 9, 22).
-  const rupees = useMemo(() => new Intl.NumberFormat(language, { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }), [language]);
+  const rupees = useMemo(() => numberFormat(language, { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }), [language]);
   const paise = (minor: number) => rupees.format(minor / 100);
   const addressName = (address: { label: string | null }, index: number) => address.label ?? fill(words.addressFallback, { n: String(index + 1) });
   const chosenAddress = addresses.find((address) => address.id === addressId) ?? null;
@@ -127,13 +131,14 @@ export function InstamartOrder({
       if ("problem" in result) return setMessage({ tone: "attention", text: words.problems[result.problem] });
       if ("refused" in result) return setMessage({ tone: "attention", text: fill(words.refused, { message: result.refused }) });
       setCart(result.cart);
+      setOverOk(false);
       setPayment(result.cart.payments[0] ?? null);
     });
 
   const place = () =>
     run("place", async () => {
       if (!cart || !payment) return;
-      const result = await placeOrderAction({ householdId, addressId, payment, reviewed: cart.fingerprint, picks: chosen() });
+      const result = await placeOrderAction({ householdId, addressId, payment, reviewed: cart.fingerprint, picks: chosen(), ...(overOk && cart.overLimitMinor !== null ? { overLimitOk: cart.overLimitMinor } : {}) });
       if ("placed" in result) {
         setCart(null);
         setLines(null);
@@ -143,6 +148,11 @@ export function InstamartOrder({
       if ("changed" in result) {
         setCart(null);
         return setMessage({ tone: "info", text: words.changed });
+      }
+      if ("overLimitMinor" in result) {
+        // The limit changed since the review: shown, and asked for again.
+        setOverOk(false);
+        return setCart({ ...cart, overLimitMinor: result.overLimitMinor });
       }
       if ("unknown" in result) return setMessage({ tone: "attention", text: words.unknown });
       if ("refused" in result) return setMessage({ tone: "attention", text: fill(words.refused, { message: result.refused }) });
@@ -325,6 +335,7 @@ export function InstamartOrder({
           ) : cart.deliverTo ? (
             <p className="text-sm break-words">{fill(words.deliveredTo, { address: cart.deliverTo })}</p>
           ) : null}
+          {!blocked && cart.overLimitMinor !== null ? <Alert tone="attention">{fill(words.overLimit, { limit: paise(cart.overLimitMinor) })}</Alert> : null}
           {blocked ? null : cart.payments.length === 0 ? (
             // Instamart takes only UPI for this cart. The cart is already in the person's Swiggy
             // account, so the one thing to do is finish it there; WonderHome never pays.
@@ -353,8 +364,14 @@ export function InstamartOrder({
                   ))}
                 </div>
               </fieldset>
+              {cart.overLimitMinor !== null ? (
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
+                  <input type="checkbox" checked={overOk} onChange={(event) => setOverOk(event.target.checked)} className="size-5 accent-[var(--wh-primary)]" />
+                  {words.overLimitOk}
+                </label>
+              ) : null}
               <p className="text-xs text-[var(--wh-foreground-subtle)]">{words.placeNote}</p>
-              <Button type="button" onClick={place} disabled={pending || !payment} className="w-full sm:w-auto">
+              <Button type="button" onClick={place} disabled={pending || !payment || (cart.overLimitMinor !== null && !overOk)} className="w-full sm:w-auto">
                 {busy === "place" ? words.placing : words.place}
               </Button>
             </>
@@ -368,7 +385,7 @@ export function InstamartOrder({
 /** 1000 g as "1 kg", 2000 ml as "2 l": the list's own amount in the unit a person says. */
 function sayAmount(quantity: number, unit: string, language: string): string {
   const shown = displayAmount({ quantity, unit });
-  return `${new Intl.NumberFormat(language, { maximumFractionDigits: 3 }).format(shown.quantity)} ${shown.unit}`;
+  return `${numberFormat(language, { maximumFractionDigits: 3 }).format(shown.quantity)} ${shown.unit}`;
 }
 
 /** Swiggy's required attribution: the square Instamart logo before the exact words, kept together. */

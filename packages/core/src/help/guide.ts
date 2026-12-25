@@ -93,20 +93,20 @@ const SECTIONS: readonly SectionShape[] = [
   {
     id: "talk-to-wonderhome",
     group: "Everyday use",
-    updated: "2026-11-23",
-    keywords: ["pick an answer", "choices", "buttons", "tap to answer", "ask me about family", "amaf", "put it back", "redo", "interview", "questions about my family", "approve", "approval", "ask a grown-up", "child request", "helper request", "decline", "after school", "after work", "office hours", "school hours", "place book", "saved places", "ai", "assistant", "chat", "voice", "speak", "microphone", "ask", "command", "hometalk", "remind me", "reminder", "correct", "edit", "search messages", "places", "restaurant", "dinner", "park", "nearby", "map", "homeplaces", "welcome", "getting to know", "vacation", "getaway", "trip", "weekend", "holiday", "look again", "check again", "database", "how many", "guests coming", "should we", "noticed", "likes", "food preferences", "who likes what", "what do you know"],
+    updated: "2026-12-24",
+    keywords: ["helpline", "emergency", "suicide", "self-harm", "overdose", "poison", "being hurt", "bullied", "danger", "112", "1098", "14416", "safety", "what is this", "this bill", "this event", "suggestions", "suggested questions", "plan for", "looking ahead", "pick an answer", "choices", "buttons", "tap to answer", "ask me about family", "amaf", "put it back", "redo", "interview", "questions about my family", "approve", "approval", "ask a grown-up", "child request", "helper request", "decline", "after school", "after work", "office hours", "school hours", "place book", "saved places", "ai", "assistant", "chat", "voice", "speak", "microphone", "ask", "command", "hometalk", "remind me", "reminder", "correct", "edit", "search messages", "places", "restaurant", "dinner", "park", "nearby", "map", "homeplaces", "welcome", "getting to know", "vacation", "getaway", "trip", "weekend", "holiday", "look again", "check again", "database", "how many", "guests coming", "should we", "noticed", "likes", "food preferences", "who likes what", "what do you know"],
   },
   {
     id: "voice",
     group: "Everyday use",
-    updated: "2026-11-22",
+    updated: "2026-12-25",
     keywords: ["voice", "speech", "microphone", "hands-free", "live", "listen", "gemini live", "alexa", "speak out loud", "pause", "open a screen", "take me to", "go to", "navigate", "glow", "getting ready", "wait", "connecting", "speak now"],
   },
   {
     id: "home-send",
     group: "Everyday use",
-    updated: "2026-11-22",
-    keywords: ["scam", "suspected scam", "otp", "pin", "fraud", "society notice", "warranty card", "insurance renewal", "new kind", "learned rule", "confirmed three times", "rule paused", "kept as a note", "exam timetable", "timetable", "which class", "class column", "exam days", "circular", "several dates", "can't read it right now", "model unavailable", "read it as soon as i can", "ask me to confirm entries still checking", "evening summary", "wasn't sure of the amount", "no questions", "add this bill", "file health records for others", "amount not given", "date not given", "update the existing bill", "keep as is", "newer copy", "needs you", "default", "nobody answers", "after a day", "household note", "note", "set aside", "not household information", "web page", "advert", "newsletter", "send it again", "not yet confirmed", "check before paying", "daily summary", "remind about entries still checking", "apply a question's default", "moved date", "moved to its new day", "one question", "quick ones", "one an hour", "got it", "paste anywhere", "ctrl+v", "add to contacts", "contact card", "vcard", "share sheet", "learned", "what homesend has learned", "forget", "which child", "household rules", "set for each kind", "bar for each kind", "checked overnight", "unusual amount", "added twice", "who is this for", "remembers", "remove", "delete for good", "delete all set aside", "delete permanently", "swipe to remove", "archive all", "add all anyway", "clear everything", "clear all", "couldn't be read", "needs a word", "added recently", "send something", "identical", "tidy up", "tidy", "no longer applies", "past event", "duplicate", "archive reason", "checking", "looks right", "added directly", "questions waiting", "check question", "clarify", "answer on whatsapp", "unconfirmed", "add selected", "add all", "bulk", "select several", "review one by one", "archived", "archive", "restore", "try again", "retry", "still want", "grouped reminder", "homesend", "upload", "photo", "pdf", "screenshot", "forward", "email", "share", "paperclip", "school notice", "receipt", "whatsapp", "voice note", "link", "undo", "still needed", "missing", "quantity", "fill in", "offer", "shopping list", "top up", "why waiting", "bill", "health document", "approved senders", "allowlist", "allowed sender", "forwarding address", "block sender", "email privacy", "money and health entries", "record as checking", "wait for review", "wait for approval", "new sender", "trust this sender", "usual amount", "filled in", "every child", "pre-trusted", "trusted: in your contacts", "attachment", "not sure it heard", "payment message", "upi message", "bank message", "card message", "payment proof", "confirmed by receipt", "stronger reader"],
+    updated: "2026-12-24",
+    keywords: ["ai sharing", "not read", "kept unread", "who can see", "helper", "scam", "suspected scam", "otp", "pin", "fraud", "society notice", "warranty card", "insurance renewal", "new kind", "learned rule", "confirmed three times", "rule paused", "kept as a note", "exam timetable", "timetable", "which class", "class column", "exam days", "circular", "several dates", "can't read it right now", "model unavailable", "read it as soon as i can", "ask me to confirm entries still checking", "evening summary", "wasn't sure of the amount", "no questions", "add this bill", "file health records for others", "amount not given", "date not given", "update the existing bill", "keep as is", "newer copy", "needs you", "default", "nobody answers", "after a day", "household note", "note", "set aside", "not household information", "web page", "advert", "newsletter", "send it again", "not yet confirmed", "check before paying", "daily summary", "remind about entries still checking", "apply a question's default", "moved date", "moved to its new day", "one question", "quick ones", "one an hour", "got it", "paste anywhere", "ctrl+v", "add to contacts", "contact card", "vcard", "share sheet", "learned", "what homesend has learned", "forget", "which child", "household rules", "set for each kind", "bar for each kind", "checked overnight", "unusual amount", "added twice", "who is this for", "remembers", "remove", "delete for good", "delete all set aside", "delete permanently", "swipe to remove", "archive all", "add all anyway", "clear everything", "clear all", "couldn't be read", "needs a word", "added recently", "send something", "identical", "tidy up", "tidy", "no longer applies", "past event", "duplicate", "archive reason", "checking", "looks right", "added directly", "questions waiting", "check question", "clarify", "answer on whatsapp", "unconfirmed", "add selected", "add all", "bulk", "select several", "review one by one", "archived", "archive", "restore", "try again", "retry", "still want", "grouped reminder", "homesend", "upload", "photo", "pdf", "screenshot", "forward", "email", "share", "paperclip", "school notice", "receipt", "whatsapp", "voice note", "link", "undo", "still needed", "missing", "quantity", "fill in", "offer", "shopping list", "top up", "why waiting", "bill", "health document", "approved senders", "allowlist", "allowed sender", "forwarding address", "block sender", "email privacy", "money and health entries", "record as checking", "wait for review", "wait for approval", "new sender", "trust this sender", "usual amount", "filled in", "every child", "pre-trusted", "trusted: in your contacts", "attachment", "not sure it heard", "payment message", "upi message", "bank message", "card message", "payment proof", "confirmed by receipt", "stronger reader"],
   },
   {
     id: "today-and-home",
@@ -129,8 +129,8 @@ const SECTIONS: readonly SectionShape[] = [
   {
     id: "notifications",
     group: "Everyday use",
-    updated: "2026-11-22",
-    keywords: ["notification", "needs you", "bell", "alert", "reminder", "quiet hours", "push", "notify", "snooze", "remind me later", "summary", "timing", "email", "what goes where", "channel", "test", "why didn't", "unsubscribe", "stop emails", "delivery", "retry", "digest", "morning summary", "helper", "child", "weather", "order", "notification center", "household notifications", "admin", "everyone", "turn off for everyone", "default timing"],
+    updated: "2026-12-25",
+    keywords: ["notification", "needs you", "bell", "alert", "reminder", "quiet hours", "push", "notify", "snooze", "remind me later", "summary", "timing", "email", "what goes where", "channel", "test", "why didn't", "unsubscribe", "stop emails", "delivery", "retry", "digest", "morning summary", "helper", "child", "weather", "order", "notification center", "household notifications", "birthday", "anniversary", "repeating event", "unpaid bill", "every day", "daily reminder", "medicine", "pills", "stop repeating", "stop reminding", "cancel a reminder", "invited", "admin", "everyone", "turn off for everyone", "default timing"],
   },
   {
     id: "bills",
@@ -141,19 +141,19 @@ const SECTIONS: readonly SectionShape[] = [
   {
     id: "school",
     group: "Everyday use",
-    updated: "2026-11-08",
+    updated: "2026-12-25",
     keywords: ["trivia", "quiz", "did you know", "fun facts", "trivia topics", "read it to me", "too hard", "too easy", "goals", "goal", "stars", "streak", "badges", "reward", "level", "fun", "child home", "game", "school", "homework", "exam", "child", "study", "deadline", "portal", "teacher", "screenshot", "notice", "class teacher", "subject teacher", "activity", "class", "music", "piano", "karate", "competition", "medal", "award", "timetable", "time table", "period", "exam", "exams", "unit test", "mid-term", "finals", "syllabus", "study material", "cat", "companion", "pet", "cat name", "earn stars", "ways to earn stars", "score", "scores", "goal from class", "goal from homework", "start from", "rewards earned", "show me"],
   },
   {
     id: "meals-and-shopping",
     group: "Everyday use",
-    updated: "2026-11-30",
+    updated: "2026-12-24",
     keywords: ["servings", "shortfall", "ingredients", "amount", "quantity", "meal", "recipe", "grocery", "shopping", "list", "to buy", "in stock", "pantry", "food", "allergy", "use by", "bought", "nutrients", "receipt", "suggest", "preferences", "catalog", "search", "sort", "sort by", "order", "recently updated", "brand", "picture", "nutrition", "change meal", "remove meal", "ingredients", "no recipe", "plan a meal", "save as recipe", "new recipe", "ingredient search", "calories per serving", "work out nutrients", "ideas", "what to cook", "suggest dishes", "from what is at home", "recipe ideas", "indian recipes", "diet", "vegetarian", "vegan", "jain", "eggetarian", "non-veg", "calories", "protein", "filter recipes", "recipe catalog", "save my version", "plan this", "edit recipe", "remove recipe", "steps", "week", "weekly plan", "meal plan", "repeat last week", "veg", "non-veg", "week template", "template", "weekly menu", "choose again", "options", "rotate", "like", "dislike", "thumbs up", "not for me", "liked by", "instamart", "swiggy", "order groceries", "cart", "delivery", "place order", "cash on delivery", "upi", "swiggy app", "rounding", "tip", "delivery address", "recipe picture", "photo", "remove recipe", "cross"],
   },
   {
     id: "health",
     group: "Everyday use",
-    updated: "2026-11-21",
+    updated: "2026-12-24",
     keywords: ["health", "file health records for others", "who may file", "filed for someone else", "fitness", "vitals", "weight", "blood pressure", "checkup", "appointment", "prescription", "medical record", "routine", "private", "who can see", "people I choose", "share", "sharing", "report", "lab report", "attach report", "read the report", "test results", "reference range", "suggested next steps", "follow-up", "recheck"],
   },
   {
@@ -161,6 +161,12 @@ const SECTIONS: readonly SectionShape[] = [
     group: "Everyday use",
     updated: "2026-10-28",
     keywords: ["maintenance", "appliance", "repair", "service", "laundry", "pets", "weather", "upkeep", "device", "things", "requests", "warranty", "amc", "retire", "record a service", "serviced", "technician", "cancel request", "coming up"],
+  },
+  {
+    id: "feedback",
+    group: "Everyday use",
+    updated: "2026-12-25",
+    keywords: ["feedback", "send feedback", "idea", "suggestion", "feature request", "report a problem", "bug", "issue", "complaint", "comment", "contact", "team", "reply", "planned"],
   },
   {
     id: "household-and-roles",
@@ -183,7 +189,7 @@ const SECTIONS: readonly SectionShape[] = [
   {
     id: "outcomes",
     group: "Your household",
-    updated: "2026-10-28",
+    updated: "2026-12-24",
     keywords: ["outcome", "responsibility", "playbook", "routine", "policy", "owner", "who does what", "backup", "workload", "share the load", "fair", "balance"],
   },
   {
@@ -207,8 +213,8 @@ const SECTIONS: readonly SectionShape[] = [
   {
     id: "privacy",
     group: "Privacy and trust",
-    updated: "2026-11-20",
-    keywords: ["privacy", "data", "security", "training", "delete", "export", "download", "gdpr", "consent", "retention", "cleanup", "reset home", "danger zone", "download full data", "start over", "wipe", "remove all members", "zip", "health password", "encrypted", "aes-256", "7-zip", "download my data", "my copy"],
+    updated: "2026-12-25",
+    keywords: ["privacy", "data", "security", "training", "delete", "export", "download", "gdpr", "consent", "retention", "cleanup", "old data", "delete old", "whatsapp messages", "keep everything", "reset home", "danger zone", "download full data", "start over", "wipe", "remove all members", "zip", "health password", "encrypted", "aes-256", "7-zip", "download my data", "my copy"],
   },
   {
     id: "ai-key",
@@ -287,6 +293,7 @@ const FAQ_SHAPE: readonly Pick<FaqEntry, "id" | "section">[] = [
   { id: "budget", section: "bills" },
   { id: "other-apps", section: "connections" },
   { id: "activity-trail", section: "household-and-roles" },
+  { id: "send-feedback", section: "feedback" },
 ];
 
 /** The questions people ask first, in one person's language. */

@@ -296,6 +296,8 @@ export const groceryHi: AreaCatalog<typeof groceryEn> = {
   "instamart.bill.other": "Swiggy के अन्य बदलाव",
   "instamart.handoff.button": "Swiggy ऐप में पूरा करें",
   "instamart.cart.unserviceable": "Instamart ये चीज़ें इस पते पर नहीं पहुँचा सकता: {names}। इन्हें छोड़ें और कार्ट फिर से देखें।",
+  "instamart.cart.overLimit": "यह आपके घर की {limit} की ख़र्च सीमा से ऊपर है।",
+  "instamart.cart.overLimitOk": "फिर भी ऑर्डर करें",
   "instamart.place.button": "ऑर्डर करें",
   "instamart.place.working": "ऑर्डर हो रहा है…",
   "instamart.place.note": "इससे Swiggy Instamart पर असली ऑर्डर होता है। ऑर्डर रद्द करने के लिए Swiggy कस्टमर केयर को 080-67466729 पर कॉल करें।",

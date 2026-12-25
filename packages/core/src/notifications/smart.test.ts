@@ -208,9 +208,9 @@ describe("smart timing by type (§39)", () => {
     expect(planReminder(subject, owner, open, 0, TZ, at("2026-09-24T10:00"))!.scheduledFor).toEqual(at("2026-09-24T19:00"));
   });
 
-  it("appointments are left to Health's own reminders — never reminded twice", () => {
+  it("a Health appointment's calendar entry is left to Health's own reminders — never reminded twice", () => {
     expect(
-      familySubject({ id: "e2", title: "Dentist", kind: "appointment", starts_at: at("2026-09-24T20:00").toISOString(), status: "planned", owner_member_id: "kunal" }, ctx("2026-09-24T10:00")),
+      familySubject({ id: "e2", title: "Dentist", kind: "appointment", health_linked: true, starts_at: at("2026-09-24T20:00").toISOString(), status: "planned", owner_member_id: "kunal" }, ctx("2026-09-24T10:00")),
     ).toBeNull();
   });
 });
@@ -550,7 +550,8 @@ describe("escalation (§20, §22, story 23-010)", () => {
   });
 
   it("every policy has a maximum: its stages, and one backup at most", () => {
-    expect(maxRemindersFor("bills", null)).toBe(3);
+    // Two before or on the day, one follow-up while it is still unpaid, and the backup's one.
+    expect(maxRemindersFor("bills", null)).toBe(4);
     expect(maxRemindersFor("meals", null)).toBe(1);
     for (const category of TUNABLE_CATEGORIES) {
       for (const preset of REMINDER_POLICIES[category].presets) expect(maxRemindersFor(category, preset.key)).toBeLessThanOrEqual(10);

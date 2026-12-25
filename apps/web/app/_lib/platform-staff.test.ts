@@ -50,8 +50,10 @@ describe("no leakage to people who are not staff", () => {
     expect(menu).toContain("viewer.platformAdmin ?");
   });
 
-  it("the session adds the field only for staff", () => {
+  it("the session sends the row's address and label only for staff", () => {
     const session = readFileSync(new URL("session.ts", import.meta.url), "utf8");
-    expect(session).toContain("...(staff ? { platformAdmin:");
+    expect(session).toContain('platformAdmin: staff.then((is) => (is ? { href: "/platform-admin", label: t("nav.platformAdmin") } : null))');
+    expect(session.match(/"\/platform-admin"/g)).toHaveLength(1);
+    expect(session).toContain("isPlatformStaff().catch(() => false)");
   });
 });

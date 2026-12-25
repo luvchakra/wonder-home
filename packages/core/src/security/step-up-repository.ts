@@ -117,6 +117,15 @@ export async function verifyStepUp(
   return { ok: true, expiresAt };
 }
 
+/**
+ * Records the proof of an account with no password: it signed in with Google
+ * again in the last few minutes. The caller has checked that against the
+ * verified session (`stepUpFor`); a password account never gets here.
+ */
+export async function recordFreshSignIn(input: { householdId: string; memberId: string; purpose: StepUpPurpose }, now: Date = new Date()): Promise<void> {
+  await record(input.householdId, input.memberId, input.purpose, true, now, expiryFor(input.purpose, now));
+}
+
 async function record(
   householdId: string,
   memberId: string,

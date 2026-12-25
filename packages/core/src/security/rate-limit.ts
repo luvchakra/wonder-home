@@ -25,6 +25,11 @@ import { log } from "../observability/logger";
 export const RATE_LIMITS = {
   /** HomeTalk turns, per member: faster than anyone talks, slower than a script. */
   "hometalk.turn": { max: 30, windowSeconds: 60 },
+  /**
+   * Not a limit: marks for a day that nothing this member says may be passed on at home
+   * (`safety/tell-parent.ts`). Never refuses anything, and holds no words.
+   */
+  "hometalk.home_hold": { max: 100_000, windowSeconds: 86_400 },
   /** Model calls, per household per hour. Past it, turns use the rules, with a disclosure. */
   "ai.model": { max: 150, windowSeconds: 3600 },
   /** HomeSend uploads, pastes and shares, per member. */
@@ -69,10 +74,14 @@ export const RATE_LIMITS = {
   "trivia.topic": { max: 20, windowSeconds: 3600 },
   /** "Send a test" notification, per member: enough to check each channel, never a way to spam one (story 27-003). */
   "notification.test": { max: 8, windowSeconds: 600 },
+  /** Screens a member's browser says broke, per member: a bad evening's worth, never a way to fill the owner's inbox. */
+  "crash.report": { max: 10, windowSeconds: 3600 },
   /** Area searches for weather, per member (story 17-007): each is an outbound geocoding call. */
   "weather.search": { max: 30, windowSeconds: 600 },
   /** Platform admin's "Test WhatsApp", per staff member: each run makes four calls to Meta and one to the webhook. */
   "platform.whatsapp_test": { max: 6, windowSeconds: 600 },
+  /** Platform admin's test emails, per staff member: each sends a real email. */
+  "platform.email_test": { max: 6, windowSeconds: 600 },
   /** Address and school searches, per member: typing, debounced, each a provider call. */
   "places.search": { max: 120, windowSeconds: 600 },
   /** Replies through an event's invite link, per hashed client address: a guest list, not a flood. */
@@ -107,6 +116,7 @@ type Scope = "staff" | "member" | "household" | "ip" | "key" | "link" | "session
 
 export const RATE_LIMIT_SCOPES: Record<RateLimitBucket, Scope> = {
   "hometalk.turn": "member",
+  "hometalk.home_hold": "member",
   "ai.model": "household",
   "homesend.intake": "member",
   "homesend.link": "member",
@@ -128,9 +138,11 @@ export const RATE_LIMIT_SCOPES: Record<RateLimitBucket, Scope> = {
   "voice.tool": "session",
   "voice.transcribe": "member",
   "notification.test": "member",
+  "crash.report": "member",
   "trivia.topic": "member",
   "weather.search": "member",
   "platform.whatsapp_test": "staff",
+  "platform.email_test": "staff",
   "places.search": "member",
   "event.reply": "ip",
   "household.export": "member",

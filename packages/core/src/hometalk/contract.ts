@@ -40,6 +40,8 @@ export type HomeTalkResponse = {
   action?: { proposed: boolean; executed: boolean; actionId?: string };
   clarification?: { question: string };
   approval?: { approvalId: string; expiresAt?: string };
+  /** The helplines for someone who may be in danger: said whole, and never written down. */
+  safety?: true;
   /** A screen the reply opens ("take me to the grocery list"): a same-app path, for a surface that has screens. */
   navigate?: string;
 };
@@ -51,6 +53,8 @@ export type TurnReply = {
   proposal: string | null;
   action: { id: string; status: string; unchanged?: boolean; expiresAt?: string | Date | null } | null;
   navigate?: string;
+  /** Words for a voice that must be said whole, in place of the shortened reply: a safety answer's numbers (`safety/reply.ts`). */
+  speech?: string;
 };
 
 /**
@@ -66,7 +70,7 @@ export type TurnReply = {
  */
 export function toHomeTalkResponse(requestId: string, reply: TurnReply): HomeTalkResponse {
   const navigate = appPath(reply.navigate);
-  const base = { requestId, displayText: reply.text, speech: speechFrom(reply.text), ...(navigate ? { navigate } : {}) };
+  const base = { requestId, displayText: reply.text, speech: reply.speech ?? speechFrom(reply.text), ...(navigate ? { navigate } : {}), ...(reply.proposal === "safety" ? { safety: true as const } : {}) };
   const action = reply.action;
   switch (reply.proposal) {
     case "clarify":

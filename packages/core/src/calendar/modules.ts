@@ -189,7 +189,6 @@ export type AppointmentRecord = {
   memberId: string;
   appointmentType: string;
   status: string;
-  privacyScope: string;
   startsAt: Date;
   endsAt: Date | null;
   provider: string | null;
@@ -197,16 +196,17 @@ export type AppointmentRecord = {
   familyEventId: string | null;
 };
 
-/** Whether the viewer sees what an appointment is, or only that the person is busy (D4). */
-export function seesAppointment(appointment: Pick<AppointmentRecord, "memberId" | "privacyScope">, viewer: ModuleViewer): boolean {
-  return appointment.memberId === viewer.memberId || viewer.guardianOf.includes(appointment.memberId) || appointment.privacyScope === "household_operational";
+/** Whether the viewer sees what an appointment is, or only that the person is busy (D4). "The whole household" shares the time, never the details. */
+export function seesAppointment(appointment: Pick<AppointmentRecord, "memberId">, viewer: ModuleViewer): boolean {
+  return appointment.memberId === viewer.memberId || viewer.guardianOf.includes(appointment.memberId);
 }
 
 /**
- * Appointments RLS let through (`may_see_health`): the viewer's own, a child's
- * for their guardian, and what someone shared. Anyone else's reads "Busy",
- * with no kind, place or link. One already on the calendar as a family event
- * shows once, as that event.
+ * Appointments RLS let through: the viewer's own, a child's for their
+ * guardian, and what someone chose to show them; plus the bare times of those
+ * shared with the whole household (`shared_health_busy`). Anyone else's reads
+ * "Busy", with no kind, place, link or health mark. One already on the
+ * calendar as a family event shows once, as that event.
  */
 export function appointmentEntries(
   appointments: readonly AppointmentRecord[],
@@ -232,7 +232,7 @@ export function appointmentEntries(
       end: appointment.endsAt && appointment.endsAt > appointment.startsAt ? appointment.endsAt : new Date(appointment.startsAt.getTime() + HOUR),
       allDay: false,
       kind: "block",
-      category: "health",
+      category: sees ? "health" : "household",
       memberIds: [appointment.memberId],
       status: appointment.status === "proposed" ? "proposed" : "confirmed",
       visibility: sees ? "household" : "private",

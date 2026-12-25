@@ -38,7 +38,7 @@ export type ChosenRecipient = { memberId: string; role: "primary" | "backup" | "
  */
 export function chooseReminderRecipient(subject: ReminderSubject, directory: Directory): ChosenRecipient | null {
   const reachable = (id: string | null | undefined, allowChild = false): id is string => {
-    if (!id) return false;
+    if (!id || id === subject.notFor) return false;
     const member = directory.members.get(id);
     return Boolean(member && member.active && member.hasAccount && (allowChild || member.memberType !== "child"));
   };
@@ -60,7 +60,25 @@ export function chooseReminderRecipient(subject: ReminderSubject, directory: Dir
   const admins = [...directory.members.values()]
     .filter((member) => member.isAdmin && reachable(member.id))
     .sort((a, b) => Number(b.isHead) - Number(a.isHead));
-  return admins[0] ? { memberId: admins[0].id, role: "administrator" } : null;
+  if (admins[0]) return { memberId: admins[0].id, role: "administrator" };
+  // The only Admin is the person it is not for (their own birthday): another adult here.
+  const other = subject.notFor ? [...directory.members.values()].find((member) => member.memberType === "adult" && reachable(member.id)) : undefined;
+  return other ? { memberId: other.id, role: "primary" } : null;
+}
+
+/**
+ * Everyone a reminder goes to: the one person above, and for a family event
+ * also each person invited who has not declined (HOME-30). The Admin who would
+ * stand in for an event with no owner is left out once somebody invited hears.
+ */
+export function chooseReminderRecipients(subject: ReminderSubject, directory: Directory): ChosenRecipient[] {
+  const first = chooseReminderRecipient(subject, directory);
+  const invited = [...new Set(subject.invited ?? [])].filter((id) => {
+    const member = directory.members.get(id);
+    return id !== subject.notFor && Boolean(member?.active && member.hasAccount);
+  });
+  const lead = first && !(first.role === "administrator" && invited.length > 0) ? [first] : [];
+  return [...lead, ...invited.filter((id) => id !== lead[0]?.memberId).map((memberId) => ({ memberId, role: "primary" as const }))];
 }
 
 export type RecipientSettings = {
@@ -133,8 +151,10 @@ export function planReminder(
       ? withLearnedTime(policyPreset, settings.learnedMinute)
       : null;
   const preset = learnedPreset ?? policyPreset;
-  const allStages = planStages(preset, subject.anchor, timeZone);
-  const stages = allStages.filter((stage) => stage.seq > closedSeq);
+  const { followUp } = REMINDER_POLICIES[subject.category];
+  const allStages = planStages(followUp ? { ...preset, stages: [...preset.stages, followUp] } : preset, subject.anchor, timeZone);
+  // Dismissing the preset's last reminder is an answer: the follow-up is only for one nobody answered.
+  const stages = closedSeq >= preset.stages.length ? [] : allStages.filter((stage) => stage.seq > closedSeq);
   if (stages.length === 0) return null;
 
   const due = stages.filter((stage) => stage.idealAt <= now);
@@ -178,7 +198,8 @@ export function planReminder(
     storedPriority: storedPriority(text.priority),
     action: subject.action,
     placement: placement.moved,
-    finalStage: chosen.seq === allStages.length,
+    // The preset's last, whether or not the policy follows up later: that is the one that escalates.
+    finalStage: chosen.seq === preset.stages.length,
     // Only claim the learned time when it is the stage that moved (spec §23).
     timing: learnedPreset && chosen.key === preset.stages[0]?.key && chosen.seq === 1 ? "learned" : "policy",
     ...(subject.items ? { items: subject.items } : {}),

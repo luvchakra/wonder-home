@@ -49,6 +49,10 @@ export const settingsAr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.ai.recordFirst.outsideSenders.detail": "بريد إلى عنوان HomeSend لأسرتك من شخص خارجها. السؤال مرة واحدة: يُسأل المشرفون „هل تثق بهذا المرسل؟“، وينتظر البريد دون قراءة، ويمر المرسل الموثوق بعدها مباشرة. المرسلون الذين أضافهم مشرف فقط: يُتجاهل الباقي دون قراءة.",
   "settingsPage.ai.recordFirst.outsideSenders.ask_once": "السؤال مرة واحدة (موصى به)",
   "settingsPage.ai.recordFirst.outsideSenders.review": "فقط من أضافهم مشرف",
+  "settingsPage.ai.aiWords.title": "كل رد بكلمات الذكاء الاصطناعي",
+  "settingsPage.ai.aiWords.on": "مفعّل: يقول الذكاء الاصطناعي في HomeTalk كل رد، حتى القصيرة والتأكيدات. قد تتأخر الردود بضع ثوانٍ.",
+  "settingsPage.ai.aiWords.off": "متوقف: تصل الردود القصيرة والتأكيدات فورًا بكلمات WonderHome؛ أما الإجابات الأطول فيقولها الذكاء الاصطناعي.",
+  "settingsPage.ai.aiWords.detail": "يُتحقق من كل رد للذكاء الاصطناعي مقابل ما وجده WonderHome: يجب أن يبقى كل اسم وتاريخ ومبلغ، وإلا تُستخدم كلمات WonderHome نفسه. الرفض والإخفاق و«لماذا؟» تبقى دائمًا بسيطة.",
   "settingsPage.ai.homesendTidy.title": "رتّب ما لم يعد ينطبق",
   "settingsPage.ai.homesendTidy.on": "مفعّل: مرة في اليوم يؤرشف HomeSend العناصر المنتظرة التي مضى يومها أو المسجّلة مسبقًا أو التي حلّ محلها أحدث. لا يُحذف شيء.",
   "settingsPage.ai.homesendTidy.off": "متوقف: تبقى العناصر المنتظرة حتى تتعامل معها، أو 30 يومًا دون أن تُلمس.",
@@ -125,7 +129,7 @@ export const settingsAr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.ai.source.household.title": "مفتاح أسرتك الخاص",
   "settingsPage.ai.source.household.detail": "تُحتسب الطلبات على حسابك لدى المزوّد وتخضع لاتفاقك معهم، لا لاتفاقنا.",
   "settingsPage.ai.source.platform.title": "مفتاح WonderHome",
-  "settingsPage.ai.source.platform.detail": "مشمول في خطتك. لا تُستخدم بيانات أسرتك أبدًا لتدريب النماذج.",
+  "settingsPage.ai.source.platform.detail": "مشمول في خطتك. لا يستخدم WonderHome بيانات أسرتك لتدريب نماذج الذكاء الاصطناعي.",
   "settingsPage.ai.source.platform.unavailable": "حاليًا لا يصل مفتاح WonderHome إلى نموذجه، لذا يعمل المساعد بقواعده الخاصة. لن يضيع شيء: كل ما يُرسَل محفوظ وسيُقرأ فور عودة النموذج.",
   "settingsPage.ai.source.none.title": "لم يُهيّأ أي نموذج",
   "settingsPage.ai.source.none.detail":
@@ -144,9 +148,9 @@ export const settingsAr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.ai.voiceKey.removeFallsBack": "أزله فيعود صوت Gemini إلى مفتاح WonderHome.",
   "settingsPage.ai.share.googleVoice.default": "الإعداد الافتراضي في WonderHome: ما يُقال في محادثة صوتية يذهب إلى Google ‏(Gemini Live). يمكن لأي مسؤول إيقافه أدناه.",
   "settingsPage.ai.share.googleVoice.on": "ما يُقال في محادثة صوتية يذهب إلى Google ‏(Gemini Live)، كما اختار أحد المسؤولين.",
-  "settingsPage.ai.share.googleVoice.off": "لا يذهب أي شيء يُقال في محادثة صوتية إلى Google.",
+  "settingsPage.ai.share.googleVoice.off": "لا تذهب المحادثات الصوتية إلى Gemini Live. لكن هاتفك أو متصفحك أو خدمة الكلام المختارة ما زالت تحوّل كلامك إلى نص، وقد تكون هذه الخدمة تابعة لـ Google.",
   "settingsPage.dataUseForm.googleVoice": "مشاركة المحادثات الصوتية مع Google",
-  "settingsPage.dataUseForm.googleVoiceDetail": "يسمع Gemini Live على خوادم Google ما يُقال في محادثة صوتية مباشرة وكل إجابة تُقرأ. عند الإيقاف: يستخدم الصوت المباشر حلقة WonderHome الخاصة ولا يذهب أي كلام إلى Google. الدفع والطلب لا يتمّان بالصوت أبدًا.",
+  "settingsPage.dataUseForm.googleVoiceDetail": "يسمع Gemini Live على خوادم Google ما يُقال في محادثة صوتية مباشرة وكل إجابة تُقرأ. عند الإيقاف: يستخدم الصوت المباشر نظام WonderHome الخاص ولا يذهب شيء إلى Gemini Live. لكن هاتفك أو متصفحك أو خدمة الكلام المختارة ما زالت تسمع ما تقوله، وقد تكون هذه الخدمة تابعة لـ Google. الدفع والطلب لا يتمّان بالصوت أبدًا.",
   "settingsPage.dataUseForm.googleVoice.default": "افتراضي (من WonderHome): {value}",
   "settingsPage.dataUseForm.googleVoice.on": "مشاركة",
   "settingsPage.dataUseForm.googleVoice.off": "عدم المشاركة",
@@ -159,19 +163,13 @@ export const settingsAr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.aiKey.newKey": "مفتاح جديد",
   "settingsPage.aiKey.newKeyPlaceholder": "الصق مفتاحًا جديدًا لاستبداله",
   "settingsPage.aiKey.remove": "استخدم مفتاح WonderHome بدلًا منه",
+  "settingsPage.dataUse.needed": "عندما يجيبك HomeTalk، لا تُرسل إلا السجلات التي تبدو متصلة بسؤالك.",
   "settingsPage.dataUse.nothing": "لا يُرسل أي شيء عن منزلك إلى مزوّد نماذج. يجيب المساعد وفق قواعده الخاصة فقط.",
-  "settingsPage.dataUse.maxItems#zero": "فقط ما يلزم للإجابة، ولا شيء في المرة الواحدة.",
-  "settingsPage.dataUse.maxItems#one": "فقط ما يلزم للإجابة، وألا يتجاوز أبدًا شيئًا واحدًا في المرة الواحدة.",
-  "settingsPage.dataUse.maxItems#two": "فقط ما يلزم للإجابة، وألا يتجاوز أبدًا شيئين في المرة الواحدة.",
-  "settingsPage.dataUse.maxItems#few": "فقط ما يلزم للإجابة، وألا يتجاوز أبدًا {count} أشياء في المرة الواحدة.",
-  "settingsPage.dataUse.maxItems#many": "فقط ما يلزم للإجابة، وألا يتجاوز أبدًا {count} شيئًا في المرة الواحدة.",
-  "settingsPage.dataUse.maxItems#other": "فقط ما يلزم للإجابة، وألا يتجاوز أبدًا {count} شيء في المرة الواحدة.",
   "settingsPage.dataUse.generalOnly": "شؤون المنزل العادية فقط. كل ما يتعلق بطفل أو بالصحة أو بالمال أو بمكان وجود أحد أو برسالة خاصة يبقى هنا.",
   "settingsPage.dataUse.alsoAgreed": "وافقت أيضًا على إرسال: {classes}.",
-  "settingsPage.dataUse.retentionOn": "يجوز للمزوّد الاحتفاظ بما يُرسل، وفق شروطه الخاصة.",
-  "settingsPage.dataUse.retentionOff": "يُطلب من المزوّد ألا يحتفظ بما يُرسل بعد الإجابة.",
-  "settingsPage.dataUse.keys": "لا تُرسل المفاتيح والرموز المميزة أبدًا، مهما وافقت عليه غير ذلك.",
-  "settingsPage.dataUse.names": "تُستبدل الأسماء قبل أن يخرج أي شيء، فيرى المزوّد أدوارًا لا عائلتك.",
+  "settingsPage.dataUse.kept": "قد تحتفظ شركة الذكاء الاصطناعي بما يُرسل لمدة محدودة وفق شروطها الخاصة. ولا يستطيع WonderHome إيقاف ذلك.",
+  "settingsPage.dataUse.keys": "لا تُرسل أبدًا كلمات المرور والمفاتيح المحفوظة في إعدادات WonderHome، مهما وافقت عليه غير ذلك.",
+  "settingsPage.dataUse.names": "عندما يجيبك HomeTalk، تُستبدل أسماء أفراد العائلة المسجّلة بأدوار مثل «الطفل أ». أما الملفات والصور والرسائل المرسلة عبر HomeSend فتُقرأ كما هي، بما فيها من أسماء، ويسمع Gemini Live الأسماء كما تنطقها.",
   "settingsPage.dataUse.class.child": "معلومات عن أطفالك",
   "settingsPage.dataUse.class.health": "معلومات صحية",
   "settingsPage.dataUse.class.financial": "المبالغ والفواتير",
@@ -180,10 +178,10 @@ export const settingsAr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.dataUse.class.general": "شؤون المنزل العادية",
   "settingsPage.dataUse.class.credential": "المفاتيح والرموز المميزة",
   "settingsPage.dataUseForm.allow": "السماح للمساعد بسؤال مزوّد نماذج",
-  "settingsPage.dataUseForm.allowDetail": "إذا أوقفت هذا، فلن يخرج أي شيء عن منزلك. يظل المساعد يعمل وفق قواعده الخاصة.",
+  "settingsPage.dataUseForm.allowDetail": "إذا أوقفت هذا، فلن يذهب أي شيء عن منزلك إلى شركة ذكاء اصطناعي. يظل المساعد يعمل وفق قواعده الخاصة.",
   "settingsPage.dataUseForm.include": "ما يجوز أن يتضمنه",
   "settingsPage.dataUseForm.includeDetail":
-    "شؤون المنزل العادية — ما يجري اليوم، ومن يفعل ماذا، والقوائم — تُضمَّن دائمًا عندما يسأل المساعد. أما هذه فلا يرسلها إلا إذا سمحت بذلك.",
+    "شؤون المنزل العادية — ما يجري اليوم، ومن يفعل ماذا، والقوائم — تُضمَّن دائمًا عندما يسأل المساعد. أما هذه فلا يرسلها إلا إذا سمحت بذلك. لا يستطيع HomeSend معرفة ما في الصورة أو الرسالة قبل قراءتها، لذلك لا يقرأ بالذكاء الاصطناعي إلا عندما تكون كل هذه مفعّلة. وإلا فإنه يحتفظ بالعنصر لتعبّئه بنفسك.",
   "settingsPage.dataUseForm.child": "أي شيء عن أطفالك",
   "settingsPage.dataUseForm.child.detail": "المدرسة، والأنشطة، وكيف حالهم.",
   "settingsPage.dataUseForm.health": "الصحة",
@@ -194,10 +192,7 @@ export const settingsAr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.dataUseForm.location.detail": "من أين، ومتى سيعودون.",
   "settingsPage.dataUseForm.private_message": "ما كتبه الأشخاص بعضهم لبعض",
   "settingsPage.dataUseForm.private_message.detail": "الرسائل بين أفراد الأسرة.",
-  "settingsPage.dataUseForm.retention": "يجوز للمزوّد الاحتفاظ بما يُرسل",
-  "settingsPage.dataUseForm.retentionDetail": "متوقف افتراضيًا. عند تشغيله، يُحتفظ به وفق شروطهم لا شروطنا.",
-  "settingsPage.dataUseForm.footer":
-    "لا تُرسل المفاتيح والرموز المميزة أبدًا، وهذا ليس إعدادًا. تُستبدل الأسماء بأدوار قبل أن يخرج أي شيء، فيرى المزوّد «الطفل أ»، لا طفلك أبدًا.",
+  "settingsPage.dataUseForm.footer": "لا تُرسل أبدًا كلمات المرور والمفاتيح المحفوظة في إعدادات WonderHome، وهذا ليس إعدادًا. تتحول الأسماء إلى أدوار مثل «الطفل أ» عندما يجيبك HomeTalk، لكن الملف أو الصورة أو الرسالة المرسلة عبر HomeSend تُقرأ بما فيها من أسماء.",
   "settingsPage.dataUseForm.submit": "حفظ ما توافق عليه",
   "settingsPage.notifications.title": "الإشعارات",
   "settingsPage.notifications.heading": "كيف يصلك WonderHome",
@@ -329,11 +324,12 @@ export const settingsAr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.section.retention": "كم من الوقت نحتفظ بالأشياء",
   "settingsPage.privacy.cleanup.title": "تنظيف الإدخالات المنتهية",
   "settingsPage.privacy.cleanup.detail":
-    "التذكيرات والخطط موجودة حتى لا ينسى أحد ما هو قادم. وعندما تمضي عليها مدة طويلة، يخفيها WonderHome ثم يحذفها لاحقًا، حتى لا تبقى معلومات قديمة عن الأشخاص دون حاجة أحد إليها. أما سجلات الصحة والمال والسلامة فلا يتم تنظيفها أبدًا.",
+    "التذكيرات والخطط موجودة حتى لا ينسى أحد ما هو قادم. وبعد مرور هذه المدة على انتهائها، يخفيها WonderHome ثم يحذفها نهائيًا بعد 30 يومًا. وتُحذف أيضًا الإشعارات التي تعاملت معها وما وضعه HomeSend جانبًا. أما سجلات الصحة والمال والمدرسة والسلامة فلا يتم تنظيفها أبدًا.",
+  "settingsPage.privacy.cleanup.recommended": "{option} (موصى به)",
   "settingsPage.privacy.cleanup.option.off": "الاحتفاظ بكل شيء",
   "settingsPage.privacy.cleanup.option.30": "بعد 30 يومًا",
   "settingsPage.privacy.cleanup.option.60": "بعد 60 يومًا",
-  "settingsPage.privacy.cleanup.option.90": "بعد 90 يومًا (موصى به)",
+  "settingsPage.privacy.cleanup.option.90": "بعد 90 يومًا",
   "settingsPage.privacy.cleanup.option.180": "بعد 180 يومًا",
   "settingsPage.privacy.cleanup.option.365": "بعد سنة",
   "settingsPage.privacy.retention.household_content": "دليلك ومسؤولياتك وقواعدك وقوائمك",
@@ -348,6 +344,11 @@ export const settingsAr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.retention.integration_events": "سجلات المزامنة مع الحسابات المتصلة وقراءات الأجهزة",
   "settingsPage.privacy.retention.integration_events.because":
     "وُجدت لتتبّع خلل في مزامنة ما، وقراءة الجهاز تفقد معناها خلال أيام. لا أحد يتتبّع مزامنة عمرها شهران.",
+  "settingsPage.privacy.retention.whatsapp": "رسائل WhatsApp التي أرسلتها إلى WonderHome",
+  "settingsPage.privacy.retention.whatsapp.because":
+    "ما أضافته الرسالة إلى منزلك يبقى. أما الرسالة نفسها فلا تفيد إلا ما دام بإمكانك الرد عليها.",
+  "settingsPage.privacy.retention.feedback": "الملاحظات التي أرسلتها إلى فريق WonderHome",
+  "settingsPage.privacy.retention.feedback.because": "مدة تكفي ليعمل الفريق عليها ويرد. ويمكنك إزالة ملاحظاتك قبل ذلك.",
   "settingsPage.privacy.retention.usage": "إحصاءات ما استخدمته خطتك",
   "settingsPage.privacy.retention.usage.because": "سنة كاملة وما تبقّى من دورة فوترة، كي تمكن مطابقة الخطة السنوية دائمًا.",
   "settingsPage.privacy.retention.audit": "سجل من غيّر ماذا",
@@ -416,13 +417,55 @@ export const settingsAr: AreaCatalog<typeof settingsEn> = {
     "لا يُحذف شيء لحظة طلبك. أمامك {count} يومًا لتغيير رأيك، ويمكنك إلغاء الأمر في أي وقت خلالها.",
   "settingsPage.privacy.delete.grace#other":
     "لا يُحذف شيء لحظة طلبك. أمامك {count} يوم لتغيير رأيك، ويمكنك إلغاء الأمر في أي وقت خلالها.",
-  "settingsPage.privacy.delete.shared":
-    "ما اتفقت عليه الأسرة معًا — الدليل، والقواعد، وما دُفع — يبقى، لأنه ملك لكل من يعيش هنا. أما ما هو لك فيُحذف.",
+  "settingsPage.privacy.delete.goes":
+    "ما يُحذف: اسمك وصورتك وتاريخ ميلادك، وهاتفك وبريدك الإلكتروني، وسجلاتك الصحية وملفاتها، ومحادثاتك مع HomeTalk، ورسائل الدردشة التي كتبتها، وسجلات مدرستك وأنشطتك وأماكنك، وتذكيراتك، وما أرسلته إلى HomeSend. ويُحذف تسجيل دخولك أيضًا، إلا إذا كنت تنتمي إلى منزل آخر.",
+  "settingsPage.privacy.delete.stays":
+    "ما يبقى، لأنه ملك لكل من يعيش هنا: الدليل والقواعد، والخطط والقوائم المشتركة، والفواتير وما دُفع مع مستند الفاتورة نفسه. يُزال اسمك من ذلك كله، لكن ما كتبه الآخرون، كملاحظة أو عنوان مناسبة، قد يظل يذكرك. ويحتفظ سجل النشاط بأنك طلبت ذلك.",
   "settingsPage.privacy.delete.dueOn": "من المقرر حذف بياناتك في {date}.",
   "settingsPage.privacy.delete.due": "من المقرر حذف بياناتك.",
   "settingsPage.privacy.delete.canStop": "يمكنك إيقاف ذلك حتى ذلك الحين، ولن يكون قد حُذف أي شيء.",
   "settingsPage.privacy.delete.owner":
-    "أنت مالك هذه الأسرة. حذف بياناتك سيترك الأسرة بلا أحد يديرها، لذا انقل هذا الدور إلى شخص بالغ آخر أولًا — وعندها سيظهر هذا الخيار هنا.",
+    "أنت مالك هذه الأسرة، لذا انقل الملكية أعلاه أولًا. بعدها يمكنك طلب ذلك هنا.",
+  "settingsPage.privacy.delete.closesGoes":
+    "لا يوجد هنا من يستطيع تولي الملكية، لذا فإن حذف بياناتك يغلق هذا المنزل نهائيًا. يُحذف كل ما يحتفظ به، لكل من فيه: الأفراد والفواتير والتقويم والسجلات الصحية والمدرسة والمحادثات والملفات. ويُحذف أيضًا ملفك الشخصي وتسجيل دخولك، وكذلك تسجيل دخول الطفل، إلا لمن ينتمي إلى منزل آخر. ويبقى تسجيل دخول أي شخص آخر له.",
+  "settingsPage.privacy.delete.closesStays":
+    "ما يبقى: سجل فواتير الخطة وسجل النشاط، دون اسمك. إذا أردت نسخة من بياناتك، فنزّلها أعلاه أولًا.",
+  "settingsPage.privacy.delete.closesWaits":
+    "إذا كان في هذا المنزل حينها شخص بالغ آخر يسجّل الدخول، أو كانت خطة مدفوعة لا تزال سارية، فلن يُحذف شيء حتى تنقل الملكية أو تلغي الخطة.",
+  "settingsPage.privacy.delete.closesUnderstand":
+    "أفهم أن هذا يبدأ عدًّا تنازليًا، وأنه عند انتهائه يزول هذا المنزل وكل ما فيه، للجميع.",
+  "settingsPage.privacy.delete.paidPlan":
+    "منزلك على خطة مدفوعة. ألغِها أولًا حتى لا تُحاسَب على منزل لم يعد موجودًا. بعدها يمكنك طلب ذلك هنا.",
+  "settingsPage.privacy.delete.paidPlanLink":
+    "الانتقال إلى خطتك",
+  "settingsPage.privacy.ownership.title":
+    "نقل الملكية",
+  "settingsPage.privacy.ownership.body":
+    "يبقى المالك مشرفًا دائمًا، وهو وحده من يمكنه إعادة ضبط المنزل. يصبح الشخص الذي تختاره المالك فورًا، وتبقى أنت مشرفًا. وبعد ذلك هو وحده من يمكنه إعادتها إليك.",
+  "settingsPage.privacy.ownership.who":
+    "المالك الجديد",
+  "settingsPage.privacy.ownership.choose":
+    "اختر شخصًا",
+  "settingsPage.privacy.ownership.submit":
+    "اجعله المالك",
+  "settingsPage.privacy.ownership.submitting":
+    "جارٍ النقل…",
+  "settingsPage.privacy.ownership.none":
+    "لا يستطيع أحد تولي الملكية بعد. يلزم شخص بالغ آخر في هذا المنزل يسجّل الدخول إلى WonderHome بنفسه ولا تُحذف بياناته.",
+  "settingsPage.privacy.ownership.invite":
+    "دعوة شخص بالغ",
+  "settingsPage.privacy.ownership.done":
+    "تم. انتقلت الملكية، وتبقى أنت مشرفًا.",
+  "settingsPage.privacy.ownership.error.reauth":
+    "أكّد عبر Google أولًا، ثم انقل الملكية خلال عشر دقائق. لم يتغير شيء.",
+  "settingsPage.privacy.ownership.error.not_owner":
+    "مالك المنزل وحده يمكنه نقل الملكية. لم يتغير شيء.",
+  "settingsPage.privacy.ownership.error.not_eligible":
+    "لا يستطيع هذا الشخص تولي الملكية الآن. لم يتغير شيء.",
+  "settingsPage.privacy.ownership.error.not_available":
+    "نقل الملكية غير متاح بعد. لم يتغير شيء.",
+  "settingsPage.privacy.ownership.error.failed":
+    "لم يكتمل ذلك، لذا لم يتغير شيء. حاول مرة أخرى.",
   "settingsPage.privacy.delete.understand": "أفهم أن هذا يبدأ عدًّا تنازليًا، وأن بياناتي ستزول عند انتهائه.",
   "settingsPage.privacy.delete.submit": "طلب حذف بياناتي",
   "settingsPage.privacy.delete.recording": "جارٍ التسجيل…",

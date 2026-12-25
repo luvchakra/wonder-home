@@ -686,14 +686,21 @@ describe("A HomeBrain turn", () => {
     expect(seen[0]!.facts.every((fact) => /^F\d+$/.test(fact.id))).toBe(true);
   });
 
-  it("never lets a financial fact out under the default consent", async () => {
+  it("sends a bill to the model under the default consent, and never under one without money", async () => {
     let sent = "";
     await turn("Which bills are due this week?", async (input) => {
       sent = input.facts.map((fact) => fact.text).join("\n");
       return null;
     }, { policy: DEFAULT_DATA_USE });
-    expect(sent).not.toContain("₹");
-    expect(sent).not.toContain("Electricity");
+    // Money is on by default (owner, 2026-12-10: "bring all data types under ai").
+    expect(sent).toContain("Electricity");
+    let narrow = "";
+    await turn("Which bills are due this week?", async (input) => {
+      narrow = input.facts.map((fact) => fact.text).join("\n");
+      return null;
+    }, { policy: { ...DEFAULT_DATA_USE, allowedClasses: ["general", "child"] } });
+    expect(narrow).not.toContain("₹");
+    expect(narrow).not.toContain("Electricity");
   });
 
   it("regenerates once when a draft invents, then accepts a clean one", async () => {
@@ -1144,6 +1151,13 @@ describe("HomeBrain reads a question with the model first", () => {
     expect(answer.reading.connected.has("absences")).toBe(true);
   });
 
+  // Live, 2026-12-24: the domains only the model named were dropped, so a child's own day came back "nothing on record".
+  it("looks in every part of the home the model named, though no word of the question does", async () => {
+    const time = { label: "tomorrow", from: "2026-09-24", to: "2026-09-24" };
+    const school = groundFacts(itemsFor({ memberId: "kunal" }), { ...readBrainQuestion("Anything to bring tomorrow?", itemsFor({ memberId: "kunal" }), { viewerMemberId: "kunal", timezone: TZ, now: NOW }), readBy: "model", domains: new Set(["calendar", "school"]), focus: new Set(["calendar"]), connected: new Set(), time });
+    expect(school.some((fact) => fact.domain === "school" && fact.date === "2026-09-24" && fact.relevant && fact.score >= 0.5)).toBe(true);
+  });
+
   it("refuses a person the question never mentioned", async () => {
     const answer = await turn("What's on the calendar this week?", null, { readQuestion: async () => reading({ people: ["Child A"] }) });
     expect(answer.reading.people).toEqual([]);
@@ -1420,5 +1434,41 @@ describe("HomeBrain's model reading: no model, a failure or a slow model falls b
       },
     } as Partial<HomeBrainTurn>);
     expect(asked).toBe(1);
+  });
+});
+
+describe("An answer shown as it is written (14-057)", () => {
+  /** A model that writes its answer in pieces, telling the turn after each. */
+  const writing =
+    (pieces: string[], fact: string, mode: "answer" | "unknown" = "answer"): NonNullable<HomeBrainTurn["compose"]> =>
+    async (input) => {
+      const usedFacts = [input.facts.find((entry) => entry.text.includes(fact))!.id];
+      let text = "";
+      for (const piece of pieces) input.onDraft?.({ text: (text += piece), mode, usedFacts });
+      return { text, mode, grounded: mode === "answer", usedFacts };
+    };
+
+  it("shows whole sentences with names in place, and the last of them begins the answer it returns", async () => {
+    const shown: string[] = [];
+    const answer = await turn("Which bills are due this week?", writing(["Adult A has one bill", " due. Electricity is", " ₹2,400.\nIt is due on Friday."], "Electricity"), { onWords: (text) => shown.push(text) });
+    expect(shown).toEqual(["Kunal has one bill due.", "Kunal has one bill due. Electricity is ₹2,400."]);
+    expect(answer.source).toBe("model");
+    expect(answer.text!.startsWith(shown.at(-1)!)).toBe(true);
+  });
+
+  it("never shows a sentence the facts do not support, nor anything after it", async () => {
+    const shown: string[] = [];
+    const answer = await turn("Which bills are due this week?", writing(["Electricity is due on Friday. ", "I have paid ₹9,999 to Priya. ", "Electricity is ₹2,400. "], "Electricity"), { onWords: (text) => shown.push(text) });
+    expect(shown).toEqual(["Electricity is due on Friday."]);
+    expect(answer.validation.rejected).toContain("unsupported_action");
+    expect(answer.text).not.toContain("9,999");
+  });
+
+  it("shows nothing of a draft that says it does not know, or of a look asked for again", async () => {
+    const shown: string[] = [];
+    const onWords = (text: string) => shown.push(text);
+    await turn("Which bills are due this week?", writing(["There is nothing here. ", "Sorry. "], "Electricity", "unknown"), { onWords });
+    await turn("Which bills are due this week?", writing(["Electricity is ₹2,400. ", "Ok. "], "Electricity"), { onWords, deeper: true });
+    expect(shown).toEqual([]);
   });
 });

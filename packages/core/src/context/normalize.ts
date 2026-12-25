@@ -1,3 +1,5 @@
+import { dateTimeFormat } from "../lib/intl";
+
 /**
  * Text comparison the resolver and the matcher share — one definition of
  * "the same words", so HomeTalk and HomeSend can never disagree about whether
@@ -105,7 +107,7 @@ export function weekdayIndex(word: string): number | null {
 export function isoDay(value: Date | string, timezone: string): string {
   const date = typeof value === "string" ? new Date(value.length === 10 ? `${value}T12:00:00Z` : value) : value;
   try {
-    return new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+    return dateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
   } catch {
     return date.toISOString().slice(0, 10);
   }

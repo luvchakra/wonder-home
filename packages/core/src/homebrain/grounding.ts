@@ -3,7 +3,7 @@ import { findPotentialConflicts } from "../context/conflicts";
 import { freshnessQualifier, isUsable } from "../context/freshness";
 import { contentClassFor } from "../context/privacy";
 import { sourcesOf } from "../context/provenance";
-import { findRelevantFacts } from "../context/retrieval";
+import { DOMAIN_WORDS, findRelevantFacts } from "../context/retrieval";
 import type { ContextDomain, ContextTier, HouseholdContextItem, PrivacyClass } from "../context/types";
 import { hopsFor } from "./goal";
 import { placeOf, sayItem } from "./say";
@@ -128,8 +128,12 @@ export function groundFacts(items: readonly HouseholdContextItem[], reading: Bra
   // unmistakably about, what those connect to, and the calendar.
   // A domain the question only reached through a common word ("week") is
   // not one of them when something else is plainly what it asks about.
-  const inScope = new Set<ContextDomain>([...(reading.focus.size > 0 ? reading.focus : reading.domains), ...reading.connected]);
+  // A model reader names its domains on purpose, so all of them are.
+  const readByModel = reading.readBy === "model";
+  const inScope = new Set<ContextDomain>([...(reading.focus.size > 0 && !readByModel ? reading.focus : reading.domains), ...reading.connected]);
   const asked = new Set(meaningfulWords(reading.retrievalText));
+
+  const calledByAWord = reading.domains.has("calendar") ? eventsNamedByAWord(items, asked) : new Set<string>();
 
   const drafts: Omit<GroundedFact, "contextId">[] = [];
   for (const entry of ranked) {
@@ -152,6 +156,12 @@ export function groundFacts(items: readonly HouseholdContextItem[], reading: Bra
       }
     }
 
+    // "When are we going to Goa?" names the "Goa trip" by the one word that sets it apart (live eval 2026-12-24, HB-61).
+    if (usable && calledByAWord.has(item.id) && !reasons.includes("named in the question")) {
+      score = Math.max(score, 0.9);
+      reasons.push("named in the question");
+    }
+
     // Close in meaning, though not in words (HomeBrain Sleep): "pasta in pink sauce" for "pink pasta".
     const meaning = options.semantic?.get(item.id);
     if (usable && meaning !== undefined && meaning >= SEMANTIC_RELATED) {
@@ -167,7 +177,15 @@ export function groundFacts(items: readonly HouseholdContextItem[], reading: Bra
       reasons.push("connected to what the question is about");
     }
 
-    if (score > 0 && reading.focus.size > 0 && item.tier !== 1 && !inScope.has(item.domain) && !entry.reasons.includes("named in the question")) {
+    // The model reader understood which part of the home this is, though no
+    // word of the question says so: "what do the children need to bring on
+    // Saturday?" is school (live eval 2026-12-24, HT-39 and HT-140).
+    if (readByModel && usable && item.tier <= 2 && reading.domains.has(item.domain) && score < 0.6) {
+      score = 0.6;
+      reasons.push("in the part of the home the question was understood to be about");
+    }
+
+    if (score > 0 && reading.focus.size > 0 && item.tier !== 1 && !inScope.has(item.domain) && !reasons.includes("named in the question")) {
       score = 0;
       reasons.splice(0, reasons.length, "not in the part of the home the question is about");
     }
@@ -177,7 +195,7 @@ export function groundFacts(items: readonly HouseholdContextItem[], reading: Bra
     // low down, but never a lead fact in a deterministic answer.
     const weakOnly =
       entry.reasons.includes("in the part of the home the question is about") &&
-      !entry.reasons.includes("named in the question") &&
+      !reasons.includes("named in the question") &&
       !entry.reasons.includes("about someone or something named in the question") &&
       item.tier !== 1 &&
       !reading.focus.has(item.domain) &&
@@ -452,6 +470,30 @@ function followLinks(drafts: Omit<GroundedFact, "contextId">[], items: readonly 
 
 function statementOf(item: HouseholdContextItem): string {
   return `${item.summary.replace(/\.$/, "")}${freshnessQualifier(item)}.`.replace(/\.\.$/, ".");
+}
+
+/** Words in an event's title that say when or for whom, never which event. */
+const NOT_A_NAME = new Set([
+  "day", "days", "night", "evening", "morning", "afternoon", "date", "time", "start", "starts", "end", "ends", "next", "last", "long", "going", "coming", "new",
+  "home", "family", "children", "kids", "everyone", "month", "year", "weekend", "tonight",
+  "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+  "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december",
+]);
+
+/**
+ * The coming events the question calls by one telling word of their title: "Goa" for "Goa trip", "the Shahs" for
+ * "Dinner with the Shahs". A word that names a person or a part of the home, or that more than two events share, tells nothing.
+ */
+function eventsNamedByAWord(items: readonly HouseholdContextItem[], asked: ReadonlySet<string>): Set<string> {
+  const ordinary = new Set<string>([...NOT_A_NAME, ...Object.values(DOMAIN_WORDS).flat(), ...items.filter((item) => item.entityType === "member" || item.entityType === "pet").flatMap((item) => meaningfulWords(item.aliases.join(" ")))]);
+  const byWord = new Map<string, Set<string>>();
+  for (const item of items) {
+    if (item.entityType !== "event" || item.tier > 2 || !isUsable(item) || typeof item.attributes.title !== "string") continue;
+    for (const word of meaningfulWords(item.attributes.title)) {
+      if (asked.has(word) && !ordinary.has(word)) byWord.set(word, (byWord.get(word) ?? new Set<string>()).add(item.id));
+    }
+  }
+  return new Set([...byWord.values()].filter((ids) => ids.size <= 2).flatMap((ids) => [...ids]));
 }
 
 /** Words too common to say what a sentence is about. */

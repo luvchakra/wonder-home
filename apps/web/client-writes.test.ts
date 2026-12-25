@@ -19,6 +19,7 @@ const CHANGES_NOTHING_SHOWN: Record<string, string> = {
   "apps/web/app/_components/checkout-button.tsx": "Leaves the app for the payment page with a full navigation, which drops every kept screen.",
   "apps/web/app/_components/privacy-forms.tsx": "Downloads an export built in the reply; nothing is stored.",
   "apps/web/app/_components/voice-forms.tsx": "Plays a voice preview; settings themselves save through a Server Action.",
+  "apps/web/app/_lib/report-broken-screen.ts": "Tells the platform's owner a screen broke; the household's records don't change.",
   "apps/web/app/ai/welcome-voice.tsx": "Speaks a greeting aloud.",
   "packages/core/src/components/ui/use-live-voice.tsx": "Speaks a reply aloud.",
   "packages/core/src/components/ui/use-speech-to-text.tsx": "Turns speech into text; nothing is stored.",

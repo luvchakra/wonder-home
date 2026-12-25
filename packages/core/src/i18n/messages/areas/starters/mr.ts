@@ -1,0 +1,33 @@
+import type { AreaCatalog } from "../types";
+import type { startersEn } from "./en";
+
+export const startersMr: AreaCatalog<typeof startersEn> = {
+  "hometalk.starter.needs": "आज मला काय पाहायचे आहे?",
+  "hometalk.starter.tomorrow": "उद्या काय काय आहे?",
+  "hometalk.starter.week": "या आठवड्यात काय काय आहे?",
+  "hometalk.starter.ahead": "आपण कशाची तयारी करावी?",
+  "hometalk.starter.outing": "या आठवड्यात कुटुंबासोबत फिरायला जाण्याचे नियोजन करा",
+  "hometalk.starter.billsDue": "या महिन्यात कोणती बिले भरायची आहेत?",
+  "hometalk.starter.billWhen": "{name} कधीपर्यंत भरायचे आहे?",
+  "hometalk.starter.shopping": "खरेदीच्या यादीत काय आहे?",
+  "hometalk.starter.runningLow": "काय संपत आले आहे?",
+  "hometalk.starter.coriander": "किराणा यादीत कोथिंबीर जोडा",
+  "hometalk.starter.dinner": "आज रात्री जेवणात काय आहे?",
+  "hometalk.starter.cook": "उद्या काय बनवता येईल?",
+  "hometalk.starter.childDue": "{name}चे शाळेत पुढे काय आहे?",
+  "hometalk.starter.appointment": "माझी पुढची अपॉइंटमेंट कधी आहे?",
+  "hometalk.starter.duties": "घरात कोण काय सांभाळते?",
+  "hometalk.starter.goOut": "या वीकेंडला आपण कुठे जाऊ शकतो?",
+  "hometalk.starter.family": "तुम्हाला आमच्याबद्दल काय माहीत आहे?",
+  "hometalk.starter.canDo": "तुम्ही काय करू शकता?",
+  "hometalk.starter.remindBefore": "एक दिवस आधी आठवण करा",
+  "hometalk.starter.clash": "त्याच वेळी दुसरे काही आहे का?",
+  "hometalk.starter.lastBought": "आपण हे शेवटचे कधी घेतले?",
+  "hometalk.starter.addThis": "हे खरेदीच्या यादीत जोडा",
+  "hometalk.starter.planThis": "हे उद्या रात्रीच्या जेवणासाठी ठेवा",
+  "hometalk.starter.planDish": "{name} नियोजनात ठेवा",
+  "hometalk.starter.undo": "पूर्ववत करा",
+  "hometalk.starter.about": "“हे” म्हणजे {name}",
+  "hometalk.starter.aboutClear": "{name}बद्दल बोलणे थांबवा",
+  "hometalk.starter.next": "पुढे तुम्ही काय करू शकता",
+};

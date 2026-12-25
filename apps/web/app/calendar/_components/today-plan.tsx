@@ -39,8 +39,12 @@ import { groceryWords } from "../../_lib/grocery-words";
 import { mealFormLabels, recipePickerLabels } from "../../_lib/meal-form-labels";
 import { agendaReads, householdAgenda, type AgendaRows } from "../../_lib/agenda";
 import { formatTime, type Session } from "../../_lib/session";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 export type TodayLens = "mine" | "family" | "household";
+
+/** The Day view and the household's needs look at open work; finished work only as far back as the calendar shows it. */
+const SCHOOL_DONE_DAYS = 31;
 
 /** Where each lens lives: the Calendar's Day view on today, with `lens` for the two that are not the default. */
 export function todayLensHref(lens: TodayLens): string {
@@ -59,7 +63,7 @@ export function householdLensReads(session: Session, lens: TodayLens): Pick<Agen
   const householdId = membership.household.id;
   const reads: Pick<AgendaRows, "obligations" | "schoolItems"> = {
     obligations: shares.obligations ? listObligations(supabase, householdId) : undefined,
-    schoolItems: shares.schoolItems ? listSchoolItems(supabase, householdId) : undefined,
+    schoolItems: shares.schoolItems ? listSchoolItems(supabase, householdId, { finishedSince: new Date(Date.now() - SCHOOL_DONE_DAYS * 86_400_000) }) : undefined,
   };
   // The page and the plan each attach their own handling; a failed read is never unhandled.
   reads.obligations?.catch(() => undefined);
@@ -197,7 +201,7 @@ async function TodayBody({ session, active, now, reads }: { session: Session; ac
     if (event.status === "cancelled") continue;
     const participates = event.ownerMemberId === membership.memberId || event.participants.some((p) => p.memberId === membership.memberId);
     items.push({
-      key: `event.${event.id}`,
+      key: `event.${event.id}.${event.startsAt.getTime()}`,
       at: event.startsAt,
       // An all-day event (a child's exam paper) is said as "Today", never "00:00".
       time: event.allDay ? t("today.today") : formatTime(timezone, event.startsAt),
@@ -244,7 +248,7 @@ async function TodayBody({ session, active, now, reads }: { session: Session; ac
             name: meal.name,
             slot: meal.slot,
             onDate: meal.onDate,
-            readyByTime: new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(meal.readyBy),
+            readyByTime: dateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(meal.readyBy),
             cookMemberId: meal.cookMemberId,
             recipeId: meal.recipe?.id ?? null,
           }}

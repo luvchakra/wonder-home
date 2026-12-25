@@ -8,7 +8,7 @@ import { may } from "@wonderhome/core/billing/repository";
 import { flags } from "@wonderhome/core/config/flags";
 import { createClient } from "@wonderhome/core/db/server";
 import { requireMembership } from "@wonderhome/core/identity/households";
-import { resolveVoiceName } from "@wonderhome/core/voice/google";
+import { chosenVoiceName } from "@wonderhome/core/voice/voice-choice";
 import { VoiceError } from "@wonderhome/core/voice/provider";
 import { loadVoiceSettings, resolveProvider, speechKeySource } from "@wonderhome/core/voice/repository";
 import { describeVoice, listeningLanguage, voiceSettingsSchema } from "@wonderhome/core/voice/settings";
@@ -131,8 +131,9 @@ export async function POST(request: Request, { params }: Params) {
         // A named voice is resolved here rather than in the adapter, because
         // it needs the catalogue and the catalogue is a network call worth
         // making once per request at most.
-        const voiceName =
-          settings.voiceName ?? resolveVoiceName(settings, await provider.voices(settings.language).catch(() => []));
+        // Remembered per household, so every sentence of every reply is
+        // the same voice even when one catalogue call fails (voice-choice.ts).
+        const voiceName = await chosenVoiceName({ scope: householdId, settings, catalogue: (language) => provider.voices(language) });
 
         // Said as a person would say it, whichever client sent it: no arrows, symbols or link addresses.
         const spoken = await provider.speak({ text: speakable(body.speak) || body.speak, settings: { ...settings, voiceName } });

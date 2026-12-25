@@ -49,6 +49,10 @@ export const settingsZh: AreaCatalog<typeof settingsEn> = {
   "settingsPage.ai.recordFirst.outsideSenders.detail": "家庭以外的人发到你家 HomeSend 地址的邮件。只问一次：会问管理员“信任此发件人吗？”，邮件在未读状态下等待，受信任的发件人之后直接放行。仅限管理员添加的：其他邮件一律不读取直接丢弃。",
   "settingsPage.ai.recordFirst.outsideSenders.ask_once": "只问一次（推荐）",
   "settingsPage.ai.recordFirst.outsideSenders.review": "仅限管理员添加的",
+  "settingsPage.ai.aiWords.title": "每条回复都用 AI 的话来说",
+  "settingsPage.ai.aiWords.on": "开启：HomeTalk 的 AI 说出每条回复，简短回复和确认也一样。回复可能会慢几秒。",
+  "settingsPage.ai.aiWords.off": "关闭：简短回复和确认会立即用 WonderHome 自己的话说出；较长的回答由 AI 来说。",
+  "settingsPage.ai.aiWords.detail": "每条 AI 回复都会对照 WonderHome 找到的内容核实：每个名字、日期和金额都必须保留，否则改用 WonderHome 自己的话。拒绝、失败和“为什么？”始终保持简洁。",
   "settingsPage.ai.homesendTidy.title": "整理不再适用的内容",
   "settingsPage.ai.homesendTidy.on": "开启：HomeSend 每天一次，把日期已过、已有记录或已被更新内容取代的待处理内容归档。不会删除任何内容。",
   "settingsPage.ai.homesendTidy.off": "关闭：待处理内容会一直保留，直到你处理或 30 天无人处理。",
@@ -124,7 +128,7 @@ export const settingsZh: AreaCatalog<typeof settingsEn> = {
   "settingsPage.ai.source.household.title": "你家自己的密钥",
   "settingsPage.ai.source.household.detail": "请求费用记入你的服务商账户，并受你与服务商之间的协议约束，而不是我们的。",
   "settingsPage.ai.source.platform.title": "WonderHome 的密钥",
-  "settingsPage.ai.source.platform.detail": "已包含在你的套餐中。你家的数据绝不会用于训练模型。",
+  "settingsPage.ai.source.platform.detail": "已包含在你的套餐中。WonderHome 不会用你家的数据训练 AI 模型。",
   "settingsPage.ai.source.platform.unavailable": "目前 WonderHome 的密钥无法连接到它的模型，所以助手正在按自己的规则工作。不会丢失任何东西：发来的内容都已保存，模型恢复后会马上读取。",
   "settingsPage.ai.source.none.title": "未配置模型",
   "settingsPage.ai.source.none.detail": "助手仍可使用：它依据 WonderHome 自己的规则作答，而不是语言模型，也从不假装理解得比实际更多。",
@@ -142,9 +146,9 @@ export const settingsZh: AreaCatalog<typeof settingsEn> = {
   "settingsPage.ai.voiceKey.removeFallsBack": "移除后，Gemini 语音将改回使用 WonderHome 的密钥。",
   "settingsPage.ai.share.googleVoice.default": "WonderHome 的默认设置：语音对话中所说的内容会发送给 Google（Gemini Live）。管理员可在下方关闭。",
   "settingsPage.ai.share.googleVoice.on": "按管理员的选择，语音对话中所说的内容会发送给 Google（Gemini Live）。",
-  "settingsPage.ai.share.googleVoice.off": "语音对话中所说的任何内容都不会发送给 Google。",
+  "settingsPage.ai.share.googleVoice.off": "语音对话不会发送给 Gemini Live。但你的手机、浏览器或所选的语音服务仍会把你说的话转成文字，而该服务可能属于 Google。",
   "settingsPage.dataUseForm.googleVoice": "与 Google 共享语音对话",
-  "settingsPage.dataUseForm.googleVoiceDetail": "Gemini Live 会在 Google 的服务器上听到实时语音对话中所说的内容，以及朗读的每个回答。关闭后：实时语音使用 WonderHome 自己的流程，所说的任何内容都不会发送给 Google。付款和下单从不通过语音进行。",
+  "settingsPage.dataUseForm.googleVoiceDetail": "Gemini Live 会在 Google 的服务器上听到实时语音对话中所说的内容以及朗读的每个回答。关闭后：实时语音使用 WonderHome 自己的方式，不会向 Gemini Live 发送任何内容。但你的手机、浏览器或所选的语音服务仍会听到你说的话，而该服务可能属于 Google。付款和下单从不通过语音进行。",
   "settingsPage.dataUseForm.googleVoice.default": "默认（来自 WonderHome）：{value}",
   "settingsPage.dataUseForm.googleVoice.on": "共享",
   "settingsPage.dataUseForm.googleVoice.off": "不共享",
@@ -157,15 +161,13 @@ export const settingsZh: AreaCatalog<typeof settingsEn> = {
   "settingsPage.aiKey.newKey": "新密钥",
   "settingsPage.aiKey.newKeyPlaceholder": "粘贴新密钥以替换",
   "settingsPage.aiKey.remove": "改用 WonderHome 的密钥",
+  "settingsPage.dataUse.needed": "HomeTalk 回答你时，只发送看起来与你的问题有关的记录。",
   "settingsPage.dataUse.nothing": "不会向任何模型服务商发送关于你家的任何内容。助手只依据自己的规则作答。",
-  "settingsPage.dataUse.maxItems#one": "只发送作答所需的内容，每次绝不超过 {count} 项。",
-  "settingsPage.dataUse.maxItems#other": "只发送作答所需的内容，每次绝不超过 {count} 项。",
   "settingsPage.dataUse.generalOnly": "仅限日常家务。凡是关于孩子、健康、金钱、行踪或私人消息的内容都留在这里。",
   "settingsPage.dataUse.alsoAgreed": "你还同意发送：{classes}。",
-  "settingsPage.dataUse.retentionOn": "服务商可按其自身条款保留所发送的内容。",
-  "settingsPage.dataUse.retentionOff": "要求服务商在作答后不保留所发送的内容。",
-  "settingsPage.dataUse.keys": "无论你同意了什么，密钥和令牌都绝不会被发送。",
-  "settingsPage.dataUse.names": "任何内容发出前都会替换姓名，服务商看到的是角色，而不是你的家人。",
+  "settingsPage.dataUse.kept": "AI 公司可能会按照其自己的条款，在有限时间内保留所发送的内容。WonderHome 无法关闭这一点。",
+  "settingsPage.dataUse.keys": "无论你同意了什么，保存在 WonderHome 设置中的密码和密钥都绝不会被发送。",
+  "settingsPage.dataUse.names": "HomeTalk 回答你时，已记录的家庭成员姓名会被替换为角色，例如“孩子 A”。通过 HomeSend 发送的文件、照片和消息会按原样读取，包括其中的姓名；Gemini Live 也会听到你说出的姓名。",
   "settingsPage.dataUse.class.child": "关于你孩子的信息",
   "settingsPage.dataUse.class.health": "健康信息",
   "settingsPage.dataUse.class.financial": "金额与账单",
@@ -174,9 +176,9 @@ export const settingsZh: AreaCatalog<typeof settingsEn> = {
   "settingsPage.dataUse.class.general": "日常家务",
   "settingsPage.dataUse.class.credential": "密钥和令牌",
   "settingsPage.dataUseForm.allow": "允许助手询问模型服务商",
-  "settingsPage.dataUseForm.allowDetail": "关闭后，关于你家的任何内容都不会外发。助手仍会依据自己的规则工作。",
+  "settingsPage.dataUseForm.allowDetail": "关闭后，关于你家的任何内容都不会发送给 AI 公司。助手仍会依据自己的规则工作。",
   "settingsPage.dataUseForm.include": "可以包含的内容",
-  "settingsPage.dataUseForm.includeDetail": "日常家务——今天有什么安排、谁负责什么、各种清单——在助手询问时总会包含在内。以下这些只有在你同意时才会发送。",
+  "settingsPage.dataUseForm.includeDetail": "日常家务——今天有什么安排、谁负责什么、各种清单——在助手询问时总会包含在内。以下这些只有在你同意时才会发送。HomeSend 在读取之前无法知道照片或消息里有什么，所以只有以下各项全部开启时才会用 AI 读取。否则它会保存下来，由你填写。",
   "settingsPage.dataUseForm.child": "任何关于你孩子的内容",
   "settingsPage.dataUseForm.child.detail": "学校、活动、他们近况如何。",
   "settingsPage.dataUseForm.health": "健康",
@@ -187,9 +189,7 @@ export const settingsZh: AreaCatalog<typeof settingsEn> = {
   "settingsPage.dataUseForm.location.detail": "谁在哪里，什么时候回来。",
   "settingsPage.dataUseForm.private_message": "家人之间写给彼此的内容",
   "settingsPage.dataUseForm.private_message.detail": "家庭成员之间的消息。",
-  "settingsPage.dataUseForm.retention": "服务商可以保留所发送的内容",
-  "settingsPage.dataUseForm.retentionDetail": "默认关闭。开启后，将按照对方而不是我们的条款保留。",
-  "settingsPage.dataUseForm.footer": "密钥和令牌绝不会被发送，这不是一项设置。任何内容发出前，姓名都会被替换为角色，服务商看到的是“孩子 A”，绝不会是你的孩子。",
+  "settingsPage.dataUseForm.footer": "保存在 WonderHome 设置中的密码和密钥绝不会被发送，这不是一项设置。HomeTalk 回答你时，姓名会变成“孩子 A”这样的角色；但通过 HomeSend 发送的文件、照片或消息会连同其中的姓名一起读取。",
   "settingsPage.dataUseForm.submit": "保存你同意的内容",
   "settingsPage.notifications.title": "通知",
   "settingsPage.notifications.heading": "WonderHome 如何通知你",
@@ -320,11 +320,12 @@ export const settingsZh: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.section.retention": "我们保存多久",
   "settingsPage.privacy.cleanup.title": "清理已过期的条目",
   "settingsPage.privacy.cleanup.detail":
-    "提醒和计划的存在是为了让大家不忘记即将到来的事。等它们过去很久后，WonderHome 会先将其隐藏，之后再删除，这样就不会在无人需要时仍保留关于家人的旧信息。健康、财务和安全记录永远不会被清理。",
+    "提醒和计划的存在是为了让大家不忘记即将到来的事。过去这么久之后，WonderHome 会先将其隐藏，30 天后永久删除。您已处理的通知和 HomeSend 搁置的内容也会被删除。健康、财务、学校和安全记录永远不会被清理。",
+  "settingsPage.privacy.cleanup.recommended": "{option}（推荐）",
   "settingsPage.privacy.cleanup.option.off": "全部保留",
   "settingsPage.privacy.cleanup.option.30": "30 天后",
   "settingsPage.privacy.cleanup.option.60": "60 天后",
-  "settingsPage.privacy.cleanup.option.90": "90 天后（推荐）",
+  "settingsPage.privacy.cleanup.option.90": "90 天后",
   "settingsPage.privacy.cleanup.option.180": "180 天后",
   "settingsPage.privacy.cleanup.option.365": "一年后",
   "settingsPage.privacy.retention.household_content": "你的家庭手册、职责、规则和清单",
@@ -337,6 +338,11 @@ export const settingsZh: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.retention.notifications.because": "足以回答“我有没有收到过这个通知”，这也是大家唯一会问的问题。",
   "settingsPage.privacy.retention.integration_events": "与已连接账户的同步记录，以及设备读数",
   "settingsPage.privacy.retention.integration_events.because": "它们用于排查出错的同步，而设备读数几天后就失去意义。没有人会去排查两个月前的同步。",
+  "settingsPage.privacy.retention.whatsapp": "你发给 WonderHome 的 WhatsApp 消息",
+  "settingsPage.privacy.retention.whatsapp.because":
+    "消息为你家添加的内容会保留。消息本身只在你还可能回复它时才有用。",
+  "settingsPage.privacy.retention.feedback": "你发给 WonderHome 团队的反馈",
+  "settingsPage.privacy.retention.feedback.because": "足够团队处理并回复。你也可以提前删除自己的反馈。",
   "settingsPage.privacy.retention.usage": "你的套餐用量统计",
   "settingsPage.privacy.retention.usage.because": "一整年再加一个计费周期的尾声，确保年度套餐随时都能对账。",
   "settingsPage.privacy.retention.audit": "谁改了什么的记录",
@@ -383,11 +389,55 @@ export const settingsZh: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.section.delete": "删除你的数据",
   "settingsPage.privacy.delete.grace#one": "提出请求时不会立即删除任何内容。你有 {count} 天时间改变主意，期间随时可以取消。",
   "settingsPage.privacy.delete.grace#other": "提出请求时不会立即删除任何内容。你有 {count} 天时间改变主意，期间随时可以取消。",
-  "settingsPage.privacy.delete.shared": "全家共同约定的内容——家庭手册、规则、已付款项——会保留，因为它属于住在这里的每个人。属于你的内容会被删除。",
+  "settingsPage.privacy.delete.goes":
+    "会删除的内容：你的姓名、照片和生日，你的电话和邮箱，你的健康记录和文件，你与 HomeTalk 的对话，你写的聊天消息，关于你的学校、活动和地点的记录，你的提醒，以及你发给 HomeSend 的内容。除非你还属于另一个家庭，否则你的登录账号也会删除。",
+  "settingsPage.privacy.delete.stays":
+    "会保留的内容，因为它们属于住在这里的每个人：家庭手册和规则、共享的计划和清单，以及账单和已付款项（包括账单本身的文件）。你的名字会从中移除，但别人写的文字，比如便条或活动标题，仍可能提到你。活动日志会保留你提出过此申请的记录。",
   "settingsPage.privacy.delete.dueOn": "你的数据计划于 {date} 删除。",
   "settingsPage.privacy.delete.due": "你的数据已计划删除。",
   "settingsPage.privacy.delete.canStop": "在此之前你都可以停止，届时不会有任何内容被删除。",
-  "settingsPage.privacy.delete.owner": "你是这个家的所有者。删除你的数据会让这个家无人管理，所以请先把这个角色交给另一位成年人——之后这里才会出现此选项。",
+  "settingsPage.privacy.delete.owner":
+    "你是这个家的所有者，请先在上方移交所有权，然后就可以在这里申请。",
+  "settingsPage.privacy.delete.closesGoes":
+    "这里没有其他人能接手成为所有者，因此删除你的数据会永久关闭这个家。家中保存的所有内容都会对所有人删除：成员、账单、日历、健康记录、学校、对话和文件。你的个人资料和登录账号也会删除，孩子的登录账号同样会删除，除非还属于另一个家庭。其他人的登录账号会保留。",
+  "settingsPage.privacy.delete.closesStays":
+    "会保留的内容：套餐的账单记录和活动日志，但不含你的名字。如果想要一份你的数据副本，请先在上方下载。",
+  "settingsPage.privacy.delete.closesWaits":
+    "如果到时这个家里有另一位会登录的成年人，或付费套餐仍在使用，那么在你移交所有权或取消套餐之前，不会删除任何内容。",
+  "settingsPage.privacy.delete.closesUnderstand":
+    "我明白这会开始倒计时，倒计时结束后，这个家和其中的所有内容都会对所有人消失。",
+  "settingsPage.privacy.delete.paidPlan":
+    "你的家正在使用付费套餐。请先取消，以免为已经不存在的家付费。然后就可以在这里申请。",
+  "settingsPage.privacy.delete.paidPlanLink":
+    "前往你的套餐",
+  "settingsPage.privacy.ownership.title":
+    "移交所有权",
+  "settingsPage.privacy.ownership.body":
+    "所有者始终是管理员，也是唯一能重置家庭的人。你选择的人会立即成为所有者，你仍是管理员。之后只有对方才能把所有权交还给你。",
+  "settingsPage.privacy.ownership.who":
+    "新所有者",
+  "settingsPage.privacy.ownership.choose":
+    "选择一个人",
+  "settingsPage.privacy.ownership.submit":
+    "设为所有者",
+  "settingsPage.privacy.ownership.submitting":
+    "正在移交…",
+  "settingsPage.privacy.ownership.none":
+    "目前还没有人可以接手。需要是这个家里另一位自己登录 WonderHome 的成年人，并且其数据没有正在等待删除。",
+  "settingsPage.privacy.ownership.invite":
+    "邀请一位成年人",
+  "settingsPage.privacy.ownership.done":
+    "完成。所有权已移交，你仍是管理员。",
+  "settingsPage.privacy.ownership.error.reauth":
+    "请先使用 Google 确认，然后在十分钟内移交。没有任何更改。",
+  "settingsPage.privacy.ownership.error.not_owner":
+    "只有家庭所有者才能移交。没有任何更改。",
+  "settingsPage.privacy.ownership.error.not_eligible":
+    "这个人目前无法接手。没有任何更改。",
+  "settingsPage.privacy.ownership.error.not_available":
+    "移交功能尚未开放。没有任何更改。",
+  "settingsPage.privacy.ownership.error.failed":
+    "移交未完成，因此没有任何更改。请重试。",
   "settingsPage.privacy.delete.understand": "我明白这会开始倒计时，倒计时结束后我的数据将被删除。",
   "settingsPage.privacy.delete.submit": "申请删除我的数据",
   "settingsPage.privacy.delete.recording": "正在记录…",

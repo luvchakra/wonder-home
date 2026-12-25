@@ -36,9 +36,11 @@ Per-household buckets marked ★ were added by SEC-06; they sit beside the membe
 | `voice.tool` | live session | 120 / 15 min |
 | `voice.transcribe` | member | 120 / 15 min |
 | `notification.test` | member | 8 / 10 min |
+| `crash.report` (a screen that broke in the browser) | member | 10 / 1 h |
 | `trivia.topic` | member | 20 / hour |
 | `weather.search` | member | 30 / 10 min |
 | `platform.whatsapp_test` | platform staff | 6 / 10 min |
+| `platform.email_test` | platform staff | 6 / 10 min |
 | `places.search` | member | 120 / 10 min |
 | `places.find` | household | 30 / 1 h |
 | `event.reply` | hashed IP | 20 / 10 min |

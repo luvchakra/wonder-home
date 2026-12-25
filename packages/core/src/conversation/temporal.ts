@@ -29,6 +29,7 @@
  */
 
 import { isoDateIn } from "../context/format";
+import { dateTimeFormat } from "../lib/intl";
 
 export type TemporalPrecision = "day" | "range" | "part_of_day";
 
@@ -126,7 +127,7 @@ export function resolveDay(phrase: string, options: { timezone: string; now: Dat
 
 /** Where the household's clock stands: its local day and minutes after midnight. */
 export function localClock(now: Date, timezone: string): { date: string; minute: number } {
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
+  const parts = dateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
   const hour = Number(parts.find((part) => part.type === "hour")?.value ?? "0");
   const minute = Number(parts.find((part) => part.type === "minute")?.value ?? "0");
   return { date: isoDateIn(now, timezone), minute: (hour % 24) * 60 + minute };
@@ -187,7 +188,7 @@ function soonFrom(text: string, options: { timezone: string; now: Date }): Tempo
     const clock = localClock(options.now, options.timezone);
     const window = PARTS_OF_DAY[part]!;
     if (clock.minute < minutesOf(window.from)) {
-      return { phrase: text, precision: "part_of_day", date: clock.date, endDate: clock.date, window: { from: window.from, to: window.to }, label: `this ${window.words} (${short(clock.date)})`.replace("this night", "tonight") };
+      return { phrase: text, precision: "part_of_day", date: clock.date, endDate: clock.date, window: { from: window.from, to: window.to }, label: `this ${window.words} (${shortDay(clock.date)})`.replace("this night", "tonight") };
     }
     return momentOf(laterToday(options.now), text, options);
   }
@@ -199,7 +200,7 @@ function soonFrom(text: string, options: { timezone: string; now: Date }): Tempo
     const evening = PARTS_OF_DAY.evening!;
     // Still ahead, or under way: this evening's window. Past it: soon.
     if (clock.minute < minutesOf(evening.to)) {
-      return { phrase: text, precision: "part_of_day", date: clock.date, endDate: clock.date, window: { from: evening.from, to: evening.to }, label: `this evening (${short(clock.date)})` };
+      return { phrase: text, precision: "part_of_day", date: clock.date, endDate: clock.date, window: { from: evening.from, to: evening.to }, label: `this evening (${shortDay(clock.date)})` };
     }
     return momentOf(roundUpToQuarter(new Date(options.now.getTime() + 15 * 60_000)), text, options);
   }
@@ -208,7 +209,7 @@ function soonFrom(text: string, options: { timezone: string; now: Date }): Tempo
 
 /** "today (Thu 24 Sep)", "tomorrow (Fri 25 Sep)", or just "Sat 26 Sep". */
 export function dayLabel(date: string, today: string): string {
-  return date === today ? `today (${short(date)})` : date === addDays(today, 1) ? `tomorrow (${short(date)})` : short(date);
+  return date === today ? `today (${shortDay(date)})` : date === addDays(today, 1) ? `tomorrow (${shortDay(date)})` : shortDay(date);
 }
 
 function momentOf(at: Date, text: string, options: { timezone: string; now: Date }): TemporalResolution {
@@ -238,21 +239,49 @@ export function splitTrailingWhen(what: string): { what: string; when: string } 
   return null;
 }
 
+/** Two days with "to" between them, after `normalise` has dropped a leading "from". */
+const SAID_SPAN = /^(.+?) (?:to|till|until|through) (.+)$/;
+/** The longest run of days read from two days said; anything longer is asked about. */
+export const LONGEST_SPAN_DAYS = 31;
+
+/** Whether a phrase names its own first and last day ("friday to sunday"), rather than a loose week. */
+export function namesBothDays(phrase: string): boolean {
+  return SAID_SPAN.test(normalise(phrase));
+}
+
+/** The days of a resolved span, first to last. */
+export function daysOf(span: { date: string; endDate: string }): string[] {
+  const days = [span.date];
+  while (days[days.length - 1]! < span.endDate && days.length < LONGEST_SPAN_DAYS) days.push(addDays(days[days.length - 1]!, 1));
+  return days;
+}
+
 type Day = { precision: TemporalPrecision; date: string; endDate: string; window: { from: string; to: string } | null; label: string };
 
 function dayFrom(text: string, today: string, smallHours = false): Day | null {
+  // "Friday to Sunday", "from 2 oct till 5 oct": every day from the first to the last, both included.
+  const span = SAID_SPAN.exec(text);
+  if (span) {
+    const from = dayFrom(span[1]!, today, smallHours);
+    const to = dayFrom(span[2]!, today, smallHours);
+    if (!from || !to || from.precision !== "day" || to.precision !== "day") return null;
+    // "Wednesday to Friday", said on a Thursday, ends the week after it starts.
+    const last = to.date < from.date && weekdayIndex(span[2]!.replace(/^(?:this|coming) /, "")) !== null ? addDays(to.date, 7) : to.date;
+    if (last < from.date || last > addDays(from.date, LONGEST_SPAN_DAYS - 1)) return null;
+    return last === from.date ? from : { precision: "range", date: from.date, endDate: last, window: null, label: `${shortDay(from.date)} to ${shortDay(last)}` };
+  }
   // No day named ("after school" alone, "tonight"): today.
-  if (text === "" || text === "today" || text === "now") return single(today, `today (${short(today)})`);
-  if (text === "tonight") return { ...single(today, `tonight (${short(today)})`), precision: "part_of_day", window: { ...pick("night") } };
+  if (text === "" || text === "today" || text === "now") return single(today, `today (${shortDay(today)})`);
+  if (text === "tonight") return { ...single(today, `tonight (${shortDay(today)})`), precision: "part_of_day", window: { ...pick("night") } };
   if (/^this (morning|afternoon|evening)$/.test(text)) {
     const part = text.replace("this ", "");
-    return { ...single(today, `this ${part} (${short(today)})`), precision: "part_of_day", window: pick(part) };
+    return { ...single(today, `this ${part} (${shortDay(today)})`), precision: "part_of_day", window: pick(part) };
   }
   // Past midnight but before the night is over, "tomorrow" is the day they will wake up to — already today by the calendar.
   const tomorrow = smallHours ? today : addDays(today, 1);
-  if (text === "tomorrow" || text === "tmrw" || text === "tmr") return single(tomorrow, `tomorrow (${short(tomorrow)})`);
-  if (text === "day after tomorrow" || text === "the day after tomorrow") return single(addDays(tomorrow, 1), short(addDays(tomorrow, 1)));
-  if (text === "yesterday") return single(addDays(today, -1), `yesterday (${short(addDays(today, -1))})`);
+  if (text === "tomorrow" || text === "tmrw" || text === "tmr") return single(tomorrow, `tomorrow (${shortDay(tomorrow)})`);
+  if (text === "day after tomorrow" || text === "the day after tomorrow") return single(addDays(tomorrow, 1), shortDay(addDays(tomorrow, 1)));
+  if (text === "yesterday") return single(addDays(today, -1), `yesterday (${shortDay(addDays(today, -1))})`);
 
   const weekdayOfToday = weekdayOf(today);
   const mondayThisWeek = addDays(today, -((weekdayOfToday + 6) % 7));
@@ -276,17 +305,17 @@ function dayFrom(text: string, today: string, smallHours = false): Day | null {
       if (weekday[1] === "next") {
         const offsetFromMonday = (index + 6) % 7;
         const date = addDays(mondayThisWeek, 7 + offsetFromMonday);
-        return single(date, short(date));
+        return single(date, shortDay(date));
       }
       const ahead = (index - weekdayOfToday + 7) % 7;
       const date = addDays(today, ahead);
-      return single(date, ahead === 0 ? `today (${short(date)})` : ahead === 1 ? `tomorrow (${short(date)})` : short(date));
+      return single(date, ahead === 0 ? `today (${shortDay(date)})` : ahead === 1 ? `tomorrow (${shortDay(date)})` : shortDay(date));
     }
   }
 
   // An explicit date: "2026-10-02", "2 oct", "october 2", "2nd october".
   const explicit = explicitDate(text, today);
-  if (explicit) return single(explicit, short(explicit));
+  if (explicit) return single(explicit, shortDay(explicit));
 
   // A day of the month alone, "25th", "the 2nd": the next one to come (2026-11-20).
   const ordinal = /^(\d{1,2})(st|nd|rd|th)$/.exec(text);
@@ -296,7 +325,7 @@ function dayFrom(text: string, today: string, smallHours = false): Day | null {
     let month = Number(today.slice(5, 7)) - 1;
     for (let tries = 0; tries < 13; tries += 1) {
       const candidate = validIso(isoOf(year, month, dayOfMonth));
-      if (candidate && candidate >= today) return single(candidate, short(candidate));
+      if (candidate && candidate >= today) return single(candidate, shortDay(candidate));
       month += 1;
       if (month > 11) {
         month = 0;
@@ -348,6 +377,14 @@ function normalise(phrase: string): string {
     .replace(/^the coming /, "coming ")
     // Short and Hinglish day words (2026-11-20): "tmrw", "day after tmrw", "kal", "parso", "aaj".
     .replace(/\b(?:tmrw|tmr|tomorow|tommorow|tommorrow)\b/g, "tomorrow")
+    // A Hinglish part of the day, as a real model passes the words on ("kal subah", live run 2026-12-12, HU-007).
+    .replace(/\b(?:subah|subha)$/, "morning")
+    .replace(/\b(?:dopahar|dopehar)$/, "afternoon")
+    .replace(/\b(?:shaam|sham)$/, "evening")
+    .replace(/\braat$/, "night")
+    .replace(/^aaj (morning|afternoon|evening)$/, "this $1")
+    .replace(/^aaj night$/, "tonight")
+    .replace(/^(?:kal|parso|parson) (morning|afternoon|evening|night)$/, (said, part: string) => `${said.startsWith("kal") ? "tomorrow" : "day after tomorrow"} ${part}`)
     .replace(/^(?:parso|parson)$/, "day after tomorrow")
     .replace(/^kal$/, "tomorrow")
     .replace(/^aaj$/, "today")
@@ -380,7 +417,7 @@ function single(date: string, label: string): Day {
 }
 
 function range(from: string, to: string, words: string): Day {
-  return { precision: "range", date: from, endDate: to, window: null, label: `${words} (${short(from)} – ${short(to)})` };
+  return { precision: "range", date: from, endDate: to, window: null, label: `${words} (${shortDay(from)} – ${shortDay(to)})` };
 }
 
 function weekdayOf(isoDate: string): number {
@@ -403,8 +440,9 @@ function validIso(value: string): string | null {
 }
 
 /** "Fri 2 Oct" — the date itself, never relative, so a reply is checkable. */
-function short(isoDate: string): string {
-  const parts = new Intl.DateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).formatToParts(new Date(`${isoDate}T12:00:00Z`));
+/** "Thu 24 Sep" */
+export function shortDay(isoDate: string): string {
+  const parts = dateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).formatToParts(new Date(`${isoDate}T12:00:00Z`));
   const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? "";
   return `${part("weekday")} ${part("day")} ${part("month")}`;
 }
@@ -457,11 +495,11 @@ export function resolveCalendarSpan(phrase: string, options: { timezone: string;
   if (count !== null) {
     const months = Math.min(Math.max(count, 1), 12);
     const to = addMonthsTo(today, months);
-    return { from: today, to, label: `the next ${months === 1 ? "month" : `${months} months`} (${short(today)} – ${short(to)})` };
+    return { from: today, to, label: `the next ${months === 1 ? "month" : `${months} months`} (${shortDay(today)} – ${shortDay(to)})` };
   }
   if (text === "weeks ahead") {
     const to = addDays(today, 27);
-    return { from: today, to, label: `the next 4 weeks (${short(today)} – ${short(to)})` };
+    return { from: today, to, label: `the next 4 weeks (${shortDay(today)} – ${shortDay(to)})` };
   }
   if (/^rest of (?:the|this) year$/.test(text)) return { from: today, to: isoOf(year, 11, 31), label: `the rest of ${year}` };
   return null;

@@ -40,6 +40,14 @@ describe("every item ends as something", () => {
     expect(endingFor({ ...base, status: "failed", failureReason: "unreadable", kind: null, rawText: PAGE })).toEqual({ action: "set_aside", reason: "not_household" });
   });
 
+  it("takes the household model's verdict over the web-sign rule when it has one (S14)", () => {
+    expect(endingFor({ ...base, kind: "unknown", rawText: PAGE, notHousehold: false })).toEqual({ action: "note" });
+    expect(endingFor({ ...base, kind: "unknown", rawText: "Sale ends tonight", notHousehold: true })).toEqual({ action: "set_aside", reason: "not_household" });
+    expect(endingFor({ ...base, kind: "unknown", rawText: PAGE, notHousehold: null })).toEqual({ action: "set_aside", reason: "not_household" });
+    // A reading that found something is never set aside, whatever the model says.
+    expect(endingFor({ ...base, rawText: PAGE, notHousehold: true })).toEqual({ action: "note" });
+  });
+
   it("never sets aside a reading that found something, whatever its footer", () => {
     expect(endingFor({ ...base, rawText: PAGE })).toEqual({ action: "note" });
   });

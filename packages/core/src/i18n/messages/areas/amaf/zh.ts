@@ -11,7 +11,7 @@ export const amafZh: AreaCatalog<typeof amafEn> = {
   "amaf.stop#other": "谢谢！WonderHome 今天学到了 {count} 件新事。想继续的时候，随时说“问问我家里的事”。",
   "amaf.stopNone": "好的，就到这里。想继续的时候，随时说“问问我家里的事”。",
 
-  "amaf.q.household.allergies": "家里有人对什么食物过敏吗？告诉我是谁、对什么过敏——比如“Asmi 对花生过敏”。",
+  "amaf.q.household.allergies": "家里有人对什么食物过敏吗？告诉我是谁、对什么过敏——比如“Anaya 对花生过敏”。",
   "amaf.q.household.allergies.check": "家里有没有人有 WonderHome 应该知道的食物过敏？",
   "amaf.q.member.birthday": "{name} 的生日是哪天？请说日期和年份，比如 2016 年 2 月 14 日。",
   "amaf.q.member.birthday.you": "你的生日是哪天？请说日期和年份，比如 1988 年 2 月 14 日。",

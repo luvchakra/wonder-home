@@ -17,9 +17,11 @@ import {
 } from "./intent";
 import { isLeaveIt, LEFT_AS_IT_IS, NOTHING_TO_LEAVE } from "./leave-it";
 import { extractMemory, type Memory } from "./memory";
-import { needsRecording, proposeFromIntent, type ActionPreview, type Proposal } from "./proposal";
+import { needsRecording, neverTheirs, proposeFromIntent, type ActionPreview, type Proposal } from "./proposal";
 import type { FocusEntity } from "./references";
 import { notAThingToBuy, resolveRuleIntent, rulesAnswerItself, sameRuleReading } from "./rules";
+import { isFamilyOverviewQuestion, isRosterQuestion } from "./roster";
+import { settleRepeat } from "./repeat-phrase";
 
 /**
  * One turn of conversation, from what was said to what WonderHome says back.
@@ -101,6 +103,8 @@ export type TurnInput = {
   /** From the speech recogniser; absent for text. */
   transcriptConfidence?: number;
   actor: PermissionContext & { memberId: string };
+  /** What the sentence is about is already on file (the record open on screen), so it is never written down again. */
+  alreadyOnRecord?: boolean;
   /** The last proposal still waiting for a yes or no, if any. */
   pending: PendingProposal | null;
   /** Autonomy configured for the outcome an intent touches. */
@@ -282,6 +286,10 @@ export async function converse(raw: TurnInput): Promise<TurnResult> {
       // groceries"). A lone thing with a question mark is a question, not a request: the rules' reading
       // (what is on record about it, and one question) stands over any change the model would make.
       intent = rules;
+    } else if (intent.action === "file_with_homesend" && rules.action === "set_reminder") {
+      // "Add a reminder for Asmi's music exam on 24th" asks for a reminder. A real model sometimes files the exam and
+      // drops the reminder (live run, 2026-12-24, HU-101); set as a reminder, the exam is recorded with it (`withDatedThing`).
+      intent = rules;
     } else if (rulesAnswerItself(rules) && !sameRuleReading(rules, intent) && intent.confidence < CLARIFY_BELOW_CONFIDENCE) {
       // A question the rules answer from the whole record — who is in the
       // family, how they are related, who likes what, where to go. The model
@@ -302,20 +310,37 @@ export async function converse(raw: TurnInput): Promise<TurnResult> {
       // "move it to Friday" below the clarify line while the rules read each
       // plainly, and the turn asked "which bill?". The higher of the two
       // stands; a consequential act still waits for a person's yes.
-      intent = { ...intent, parameters: filled, confidence: Math.max(intent.confidence, rules.confidence) };
+      // What it is about, too: "move it to Friday" came back with no target at all, and the turn asked what should
+      // move with the science project just discussed (live run, 2026-12-24, HT-06). The rules' "it" is then grounded.
+      const target = intent.target.kind === "unspecified" && !intent.target.reference ? rules.target : intent.target;
+      intent = { ...intent, target, parameters: filled, confidence: Math.max(intent.confidence, rules.confidence) };
     }
     // "What does Asmi like?" read by the model names her as the target; the likes answer reads her as the subject.
     if (intent.action === "ask_status" && intent.parameters.scope === "likes" && typeof intent.parameters.subject !== "string" && intent.target.kind === "member" && intent.target.reference) {
       intent = { ...intent, parameters: { ...intent.parameters, subject: intent.target.reference } };
     }
+    // "Who is Asmi's class teacher?" asks about someone outside the family: read as how the family is related (live
+    // run, 2026-12-24, HT-141) it listed everyone but the teacher.
+    if (intent.action === "ask_status" && intent.parameters.scope === "relations" && rules.parameters.scope !== "relations" && /\b(?:teacher|tutor|coach|principal|doctor|dentist)\b/i.test(input.utterance)) {
+      intent = { ...intent, parameters: { ...intent.parameters, scope: "home" } };
+    }
+    // "What do you know about Asmi?" is about her, not who the household is: a real model (live run,
+    // 2026-12-12, HT-117) read it as the "people" scope and the turn listed the whole family. A "people" reading
+    // that names one member, when the words ask neither who the household is nor about the family as a whole,
+    // is answered about that person (HomeBrain's at-a-glance answer).
+    if (intent.action === "ask_status" && intent.parameters.scope === "people" && intent.target.kind === "member" && intent.target.reference && !isRosterQuestion(input.utterance) && !isFamilyOverviewQuestion(input.utterance)) {
+      intent = { ...intent, parameters: { ...intent.parameters, scope: "home" } };
+    }
   }
 
+  // How often a reminder comes back is settled before its day is (HOME-19): "every day" is not a day.
+  intent = settleRepeat(intent);
   // A doctor's appointment said as a reminder is the appointment, recorded where appointments live (2026-11-20).
   if (!answered || answered.action === "set_reminder") intent = appointmentFromReminder(intent);
   intent = settleAppointment(intent);
   // A reminder for a dated thing ("a reminder for Asmi's music exam on 24th") records the thing too (2026-11-22):
   // HomeBrain reads whether it names one; the executor files it through HomeSend and ties the reminder to it.
-  intent = withDatedThing(intent);
+  if (input.alreadyOnRecord !== true) intent = withDatedThing(intent);
 
   // A link, a map or directions is never a thing to buy, whoever read it as one: "add maps link" is never
   // put on the list or asked "how much" (the owner, 2026-10-27).
@@ -356,8 +381,21 @@ export async function converse(raw: TurnInput): Promise<TurnResult> {
   // the turn asks one focused question. Nothing is proposed from an intent
   // that still carries a guess.
   let focus: FocusEntity[] = [];
-  if (input.ground && needsGrounding(intent)) {
+  // Who may never do this is told so below, before anything is asked about it.
+  if (input.ground && needsGrounding(intent) && !neverTheirs(intent, input.actor)) {
     const grounding = await input.ground(intent);
+    if (grounding.kind === "settled") {
+      return {
+        kind: "reply",
+        intent: grounding.intent,
+        proposal: grounding.refused ? { kind: "refused", reason: grounding.text } : { kind: "answer", summary: grounding.text },
+        text: grounding.text,
+        record: false,
+        memory: null,
+        clarification: null,
+        focus: grounding.focus,
+      };
+    }
     if (grounding.kind === "clarify") {
       const repeated =
         input.clarifying !== null &&
@@ -414,7 +452,9 @@ export async function converse(raw: TurnInput): Promise<TurnResult> {
     proposal: settled,
     text: replyFor(settled, input.actor.memberType === "child" || input.actor.memberType === "helper"),
     record: needsRecording(intent, settled),
-    memory: extractMemory(intent, { sessionId: input.sessionId }),
+    // Kept only when it is carried out now. Anything waiting for a yes — a child's or a helper's words always,
+    // an adult's where the household asks first — is remembered when the yes comes (`approvedMemory`), or never.
+    memory: settled.kind === "executed" ? extractMemory(intent, { sessionId: input.sessionId }) : null,
     clarification:
       settled.kind === "clarify"
         ? clarificationFrom({
@@ -496,9 +536,10 @@ function lower(sentence: string): string {
 /** The one thing a recording still needs before it can be written down. */
 export function missingForRecording(intent: HouseholdIntent): string {
   const has = (key: string) => typeof intent.parameters[key] === "string" && String(intent.parameters[key]).trim() !== "";
-  if ((intent.action === "set_reminder" || intent.action === "record_health_appointment" || intent.action === "record_absence") && !has("when")) return "Which day is it for — today, tomorrow, or a date?";
+  if ((intent.action === "set_reminder" || intent.action === "record_health_appointment" || intent.action === "record_absence") && !has("when") && !has("repeat")) return "Which day is it for — today, tomorrow, or a date?";
   if (intent.action === "record_health_appointment" && !has("time")) return "What time is the appointment?";
   if (intent.action === "set_reminder" && !has("what")) return "What should I remind you about?";
+  if (intent.action === "plan_event") return "Which day should it go on? For example \"Saturday\" or \"2 Oct\".";
   return "I couldn't write that down as I read it. Could you say it once more, with what it is and when?";
 }
 

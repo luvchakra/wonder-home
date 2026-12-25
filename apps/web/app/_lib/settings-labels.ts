@@ -6,7 +6,8 @@ import type { Permission } from "@wonderhome/core/identity/permissions";
 import type { DeliveryChannel } from "@wonderhome/core/notifications/channels";
 import { EXPORT_SECTIONS, sectionsFor } from "@wonderhome/core/privacy/export";
 import { retentionSchedule } from "@wonderhome/core/privacy/retention";
-import { RETENTION_WINDOW_CHOICES } from "@wonderhome/core/privacy/retention-window-repository";
+import { PLATFORM_RETENTION, platformRetention, type PlatformRetentionKey } from "@wonderhome/core/privacy/platform-retention";
+import { RETENTION_WINDOW_CHOICES, defaultRetentionWindow } from "@wonderhome/core/privacy/retention-window-repository";
 import type { SpeechKeySource } from "@wonderhome/core/voice/platform-key";
 import { LIVE_ENGINE_LABELS, RECOGNITION_MODEL_LABELS, TIER_LABELS, VOICE_LANGUAGES, type VoiceSettings } from "@wonderhome/core/voice/settings";
 import type { Capability } from "@wonderhome/core/voicelink/capabilities";
@@ -15,10 +16,11 @@ import type { VoiceScope } from "@wonderhome/core/voicelink/scopes";
 import type { AiKeyFormLabels } from "../_components/ai-key-form";
 import type { DataUseFormLabels } from "../_components/data-use-form";
 import type { ChannelPreferenceLabels } from "../_components/notification-preferences-form";
-import type { CancelDeletionLabels, ConfirmItIsYouLabels, DeletionFormLabels, ExportFormLabels } from "../_components/privacy-forms";
+import type { CancelDeletionLabels, ConfirmItIsYouLabels, DeletionFormLabels, ExportFormLabels, OwnershipFormLabels } from "../_components/privacy-forms";
 import type { ReminderSettingsLabels } from "../_components/reminder-settings-form";
 import type { VoiceFormLabels } from "../_components/voice-forms";
 import type { WhatsAppConnectLabels, WhatsAppDisconnectLabels, WhatsAppLinkedLabels } from "../_components/whatsapp-connect";
+import { displayNames } from "@wonderhome/core/lib/intl";
 
 /**
  * The Settings sub-pages' words in the viewer's language (story 22-004).
@@ -68,11 +70,11 @@ export function dataUseLines(t: Translate, policy: DataUsePolicy): string[] {
   const beyondGeneral = policy.allowedClasses.filter((entry) => entry !== "general");
   const className = (entry: ContentClass) => t(`settingsPage.dataUse.class.${entry}`);
   return [
-    t("settingsPage.dataUse.maxItems", { count: policy.maxItems }),
+    t("settingsPage.dataUse.needed"),
     beyondGeneral.length === 0
       ? t("settingsPage.dataUse.generalOnly")
       : t("settingsPage.dataUse.alsoAgreed", { classes: beyondGeneral.map(className).join(t("settingsPage.listSeparator")) }),
-    policy.allowRetention ? t("settingsPage.dataUse.retentionOn") : t("settingsPage.dataUse.retentionOff"),
+    t("settingsPage.dataUse.kept"),
     t("settingsPage.dataUse.keys"),
     t("settingsPage.dataUse.names"),
   ];
@@ -95,8 +97,6 @@ export function dataUseFormLabels(t: Translate): DataUseFormLabels {
       location: option("location"),
       private_message: option("private_message"),
     },
-    retention: t("settingsPage.dataUseForm.retention"),
-    retentionDetail: t("settingsPage.dataUseForm.retentionDetail"),
     googleVoice: t("settingsPage.dataUseForm.googleVoice"),
     googleVoiceDetail: t("settingsPage.dataUseForm.googleVoiceDetail"),
     // The placeholder is filled in the form, which knows WonderHome's default.
@@ -160,6 +160,7 @@ export function reminderSettingsLabels(t: Translate): ReminderSettingsLabels {
         school: t("nav.item.school"),
         groceries: t("nav.item.groceries"),
         bills: t("nav.item.bills"),
+        home: t("notifications.category.home"),
         pets: t("settingsPage.notifications.category.pets"),
         family: t("nav.family"),
       },
@@ -189,23 +190,34 @@ export function retentionDays(t: Translate, format: Formatter, days: number | nu
   return t("settingsPage.privacy.days.days", { count: days });
 }
 
-/** The retention schedule, in the order the code keeps it, in the reader's words. */
+/**
+ * The retention schedule in the reader's words: what is kept until removed
+ * first, then soonest to go. The times staff set (WhatsApp messages, feedback)
+ * are read from the same place the nightly cleanup reads them.
+ */
 export function retentionRows(t: Translate, format: Formatter) {
-  return retentionSchedule().map(({ key, rule }) => ({
-    key,
-    label: t(`settingsPage.privacy.retention.${key}`),
-    because: t(`settingsPage.privacy.retention.${key}.because`),
-    days: retentionDays(t, format, rule.days),
-    kept: rule.days === null,
-  }));
+  const staffSet = (Object.keys(PLATFORM_RETENTION) as PlatformRetentionKey[]).map((key) => ({ key, days: platformRetention(key).days }));
+  const fixed = retentionSchedule().map(({ key, rule }) => ({ key, days: rule.days }));
+  return [...fixed, ...staffSet]
+    .sort((a, b) => (a.days ?? 0) - (b.days ?? 0))
+    .map(({ key, days }) => ({
+      key,
+      label: t(`settingsPage.privacy.retention.${key}`),
+      because: t(`settingsPage.privacy.retention.${key}.because`),
+      days: retentionDays(t, format, days),
+      kept: days === null,
+    }));
 }
 
 /** The retention-window control: how long passed, handled entries are kept before cleanup. */
-export function retentionWindowLabels(t: Translate) {
+export function retentionWindowLabels(t: Translate, recommended: number | null = defaultRetentionWindow().days) {
   const option: Record<string, string> = { off: t("settingsPage.privacy.cleanup.option.off") };
   for (const days of RETENTION_WINDOW_CHOICES) {
     option[String(days)] = t(`settingsPage.privacy.cleanup.option.${days}` as TranslationKey);
   }
+  // The platform's default (Platform admin → Configuration → Old data) is the one recommended.
+  const suggested = recommended === null ? "off" : String(recommended);
+  if (option[suggested]) option[suggested] = t("settingsPage.privacy.cleanup.recommended", { option: option[suggested] });
   return {
     title: t("settingsPage.privacy.cleanup.title"),
     detail: t("settingsPage.privacy.cleanup.detail"),
@@ -250,12 +262,34 @@ export function exportFormLabels(t: Translate): ExportFormLabels {
   };
 }
 
-export function deletionFormLabels(t: Translate): DeletionFormLabels {
+export function deletionFormLabels(t: Translate, closesHome: boolean): DeletionFormLabels {
   return {
-    understand: t("settingsPage.privacy.delete.understand"),
+    understand: t(closesHome ? "settingsPage.privacy.delete.closesUnderstand" : "settingsPage.privacy.delete.understand"),
     submit: t("settingsPage.privacy.delete.submit"),
     recording: t("settingsPage.privacy.delete.recording"),
     confirmFirst: t("settingsPage.privacy.confirm.first"),
+  };
+}
+
+export function ownershipFormLabels(t: Translate): OwnershipFormLabels {
+  return {
+    who: t("settingsPage.privacy.ownership.who"),
+    choose: t("settingsPage.privacy.ownership.choose"),
+    password: t("resetHome.password.label"),
+    passwordHint: t("resetHome.password.hint"),
+    submit: t("settingsPage.privacy.ownership.submit"),
+    submitting: t("settingsPage.privacy.ownership.submitting"),
+    errors: {
+      invalid: t("resetHome.error.invalid"),
+      wrong: t("resetHome.error.wrong"),
+      limited: t("resetHome.error.limited"),
+      unavailable: t("resetHome.error.unavailable"),
+      reauth: t("settingsPage.privacy.ownership.error.reauth"),
+      not_owner: t("settingsPage.privacy.ownership.error.not_owner"),
+      not_eligible: t("settingsPage.privacy.ownership.error.not_eligible"),
+      not_available: t("settingsPage.privacy.ownership.error.not_available"),
+      failed: t("settingsPage.privacy.ownership.error.failed"),
+    },
   };
 }
 
@@ -281,7 +315,7 @@ export function voiceLanguageOptions(language: string): { code: string; label: s
   if (language === "en") return VOICE_LANGUAGES.map(({ code, label }) => ({ code, label }));
   let names: Intl.DisplayNames | null = null;
   try {
-    names = new Intl.DisplayNames([language], { type: "language", languageDisplay: "standard" });
+    names = displayNames([language], { type: "language", languageDisplay: "standard" });
   } catch {
     names = null;
   }

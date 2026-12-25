@@ -1,5 +1,6 @@
 import { ladderForItem, type Ladder } from "./buying-sizes";
 import { compatible, formatAmount, roundQuantity, toBase, unitInfo, type Amount } from "./units";
+import { numberFormat } from "../lib/intl";
 
 /**
  * What a number said with no unit means for an item (HomeFood 25-037, the
@@ -118,7 +119,7 @@ export function readBareNumber(count: number, item: BareItem): BareReading {
   const rule = bareRule(item);
   const name = item.name.toLowerCase();
   const number = roundQuantity(count);
-  const plain = new Intl.NumberFormat("en", { maximumFractionDigits: 3 }).format(number);
+  const plain = numberFormat("en", { maximumFractionDigits: 3 }).format(number);
   const info = unitInfo(item.unit);
   if (rule.kind === "unclear") {
     const examples = info.dimension === "volume" ? '"500 ml" or "1 litre"' : info.dimension === "mass" ? '"500 g" or "1 kg"' : '"6" or "a dozen"';

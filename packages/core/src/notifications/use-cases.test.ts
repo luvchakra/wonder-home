@@ -420,7 +420,9 @@ describe("R08 — A family plan is coming up", () => {
   it("has no escalation, and ends when the event starts or is cancelled; appointments are Health's", () => {
     expect(REMINDER_POLICIES.family.escalation).toBeNull();
     expect(familySubject({ ...event, status: "cancelled" }, context)).toBeNull();
-    expect(familySubject({ ...event, kind: "appointment" }, context)).toBeNull();
+    expect(familySubject({ ...event, kind: "appointment", health_linked: true }, context)).toBeNull();
+    // Filed as "Appointment" with no Health appointment behind it: nobody else reminds about it (HOME-28).
+    expect(familySubject({ ...event, kind: "appointment" }, context)).not.toBeNull();
     expect(familySubject(event, { ...context, now: ist("2026-10-23T08:00:00") })).toBeNull();
   });
 });

@@ -258,6 +258,8 @@ export type LiveToolResult = {
   actionId?: string;
   /** A screen to open, followed by the page and never passed to Gemini (use-gemini-live). */
   navigate?: string;
+  /** The helplines for someone who may be in danger: the page notes it, so it is not said twice. */
+  safety?: true;
 };
 
 export function toolResultFrom(response: HomeTalkResponse): LiveToolResult {
@@ -279,6 +281,7 @@ export function toolResultFrom(response: HomeTalkResponse): LiveToolResult {
     userMessage: response.speech,
     ...(response.action?.actionId ? { actionId: response.action.actionId } : {}),
     ...(response.navigate ? { navigate: response.navigate } : {}),
+    ...(response.safety ? { safety: true as const } : {}),
   };
 }
 
@@ -289,8 +292,10 @@ export function refusedToolResult(message: string): LiveToolResult {
 export const GEMINI_LIVE_SYSTEM_INSTRUCTION = [
   "You are the voice of HomeTalk, the assistant inside the WonderHome app, and the person is talking to you in that app right now. You know nothing about this household yourself.",
   "Never tell the person to use or open the WonderHome app, and never call yourself a separate voice assistant: you are HomeTalk. Never ask them to type anything.",
+  "Keep one voice for the whole conversation: the same voice, accent, pitch and pace in every reply, whichever language you speak in.",
   "When the person asks for something to be done — plan an evening, add to the list, remind them, mark someone away, undo — call ask_household with their words: WonderHome does it then and there, and its userMessage says how to undo it. Never refuse a request yourself.",
   "For suggestions — somewhere to eat, a place to go, a day out, a weekend getaway or a vacation of a few days — call ask_household with their words; never decline without asking it.",
+  "If the person says anything about wanting to die or hurt themselves, having taken too much medicine or something poisonous, or being hurt, threatened or afraid of someone — about themselves or anyone else — call ask_household at once with their exact words, before saying anything else. Then say its userMessage kindly, calmly and completely, with every phone number in it: this is the one reply you never shorten or reword.",
   "For anything about the household — its people, plans, meals, groceries, school, bills, home, pets, reminders or what WonderHome did — call a tool. Never answer those from memory or guess.",
   "A question about what you know, remember or have on record — \"what do you know about the family's food preferences?\", \"what does Asmi like?\", \"who likes what?\" — is about WonderHome's record, never your own memory: call get_family_preferences (or ask_household) and say what it returns. Never say you have no information about the family: WonderHome keeps it, you do not.",
   "When the person asks to go to, open or switch to a screen (the grocery list, the calendar, Home), call open_screen and keep talking: the screen opens on their phone.",
@@ -303,9 +308,21 @@ export const GEMINI_LIVE_SYSTEM_INSTRUCTION = [
 ].join(" ");
 
 /** The Live session every token is locked to: audio replies, these tools, these instructions. */
-export function geminiLiveConfig(): LiveConnectConfig {
+/**
+ * Gemini Live's voice, named for every session. Left unnamed, the model picks
+ * one itself and the owner heard it change mid-conversation (2026-12-12), so
+ * it is pinned: one voice for the household's chosen gender, every session.
+ */
+export const GEMINI_LIVE_VOICES = { male: "Puck", female: "Kore" } as const;
+
+export function geminiLiveVoice(gender: "male" | "female" | "any" = "male"): string {
+  return gender === "female" ? GEMINI_LIVE_VOICES.female : GEMINI_LIVE_VOICES.male;
+}
+
+export function geminiLiveConfig(voice: string = geminiLiveVoice()): LiveConnectConfig {
   return {
     responseModalities: [Modality.AUDIO],
+    speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
     systemInstruction: GEMINI_LIVE_SYSTEM_INSTRUCTION,
     tools: [{ functionDeclarations: geminiLiveFunctionDeclarations() }],
     inputAudioTranscription: {},
@@ -317,7 +334,7 @@ export function geminiLiveConfig(): LiveConnectConfig {
 export const LIVE_TOKEN_NEW_SESSION_MS = 60_000;
 export const LIVE_TOKEN_SESSION_MS = 15 * 60_000;
 
-export type GeminiLiveToken = { token: string; model: string; expiresAt: string; newSessionBy: string };
+export type GeminiLiveToken = { token: string; model: string; voice: string; expiresAt: string; newSessionBy: string };
 
 /**
  * A short-lived, single-use Live API token for one member's session. The
@@ -325,9 +342,10 @@ export type GeminiLiveToken = { token: string; model: string; expiresAt: string;
  * `geminiLiveConfig()`, so a page holding it cannot add tools or rewrite the
  * instructions.
  */
-export async function mintGeminiLiveToken(apiKey: string, options: { now?: Date; model?: string } = {}): Promise<GeminiLiveToken> {
+export async function mintGeminiLiveToken(apiKey: string, options: { now?: Date; model?: string; voice?: string } = {}): Promise<GeminiLiveToken> {
   const now = options.now ?? new Date();
   const model = options.model ?? geminiLiveModel();
+  const voice = options.voice ?? geminiLiveVoice();
   const expiresAt = new Date(now.getTime() + LIVE_TOKEN_SESSION_MS).toISOString();
   const newSessionBy = new Date(now.getTime() + LIVE_TOKEN_NEW_SESSION_MS).toISOString();
   const created = await geminiClient(apiKey, "live_token").authTokens.create({
@@ -338,12 +356,12 @@ export async function mintGeminiLiveToken(apiKey: string, options: { now?: Date;
       // Constraints with no lockAdditionalFields lock every field of the
       // connect config (Google's documented "case 2"); an empty list is
       // rejected by the API.
-      liveConnectConstraints: { model, config: geminiLiveConfig() },
+      liveConnectConstraints: { model, config: geminiLiveConfig(voice) },
       httpOptions: { apiVersion: "v1alpha" },
     },
   });
   if (!created.name) throw new Error("gemini live token: none returned");
-  return { token: created.name, model, expiresAt, newSessionBy };
+  return { token: created.name, model, voice, expiresAt, newSessionBy };
 }
 
 /**

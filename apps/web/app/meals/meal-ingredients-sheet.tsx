@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import type { GroceryItem } from "@wonderhome/core/commerce/inventory";
+import type { AllergyStop } from "@wonderhome/core/meals/allergy";
 import type { IngredientNeed } from "@wonderhome/core/meals/meals";
 import { ingredientRowsOf } from "@wonderhome/core/meals/ingredient-lines";
 import { ingredientNames, mealIngredientState, servingScale, type ShortfallLine } from "@wonderhome/core/meals/shortfall";
@@ -16,6 +17,8 @@ import { Pill, PillLink } from "@wonderhome/core/ui/pill";
 import { Select } from "@wonderhome/core/ui/select";
 import { Sheet } from "@wonderhome/core/ui/sheet";
 
+import { AllergyCheck, type AllergyLabels } from "../_components/allergy-check";
+import { useKeptForm } from "../_components/use-kept-form";
 import { addMealIngredientsAction, addMealShortfallsAction, attachRecipeToMealAction, searchIngredientChoicesAction } from "../(auth)/meal-actions";
 import type { GroceryWords } from "../_lib/grocery-words";
 import { fill, newKey, pluralOf, sayAmount } from "../groceries/_components/amounts";
@@ -52,6 +55,7 @@ export type MealIngredientsLabels = {
     saving: string;
     orRecipe: string;
     noRecipe: string;
+    allergy: AllergyLabels;
     useRecipe: string;
   };
 };
@@ -213,21 +217,32 @@ function NoIngredientsYet({
   const router = useRouter();
   const [recipeId, setRecipeId] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [allergy, setAllergy] = useState<AllergyStop | null>(null);
+  const [allergyOk, setAllergyOk] = useState<string | null>(null);
+  const [typedAllergy, setTypedAllergy] = useState<AllergyStop | null>(null);
   const [pending, startTransition] = useTransition();
 
   const saveLines = (form: FormData) =>
     startTransition(async () => {
-      const done = await addMealIngredientsAction({ householdId, mealId, rows: ingredientRowsOf(form, "ingredient") });
+      const done = await addMealIngredientsAction({ householdId, mealId, rows: ingredientRowsOf(form, "ingredient"), allergyOk: form.get("allergyOk")?.toString() ?? null });
+      setTypedAllergy(done.allergy ?? null);
+      if (done.allergy) return;
       if (done.error) setError(done.error);
       else router.refresh();
     });
+  // Kept as written while the allergy is asked about.
+  const submitLines = useKeptForm(saveLines);
   const useRecipe = () =>
     startTransition(async () => {
       const form = new FormData();
       form.set("householdId", householdId);
       form.set("mealId", mealId);
       form.set("recipeId", recipeId);
+      if (allergyOk) form.set("allergyOk", allergyOk);
       const done = await attachRecipeToMealAction({}, form);
+      setAllergy(done.allergy ?? null);
+      setAllergyOk(null);
+      if (done.allergy) return;
       if (done.error) setError(done.error);
       else router.refresh();
     });
@@ -236,7 +251,7 @@ function NoIngredientsYet({
     <div className="space-y-3">
       <p className="text-sm text-[var(--wh-foreground-muted)]">{labels.lede}</p>
       {error ? <Alert>{error}</Alert> : null}
-      <form action={saveLines} className="space-y-3">
+      <form onSubmit={submitLines} className="space-y-3">
         <IngredientRows
           prefix="ingredient"
           labels={{ ...labels.rows, legend: labels.write }}
@@ -244,13 +259,18 @@ function NoIngredientsYet({
           search={(query) => searchIngredientChoicesAction(householdId, query)}
           searchLabels={labels.rows.search}
         />
+        {typedAllergy ? <AllergyCheck allergy={typedAllergy} labels={labels.allergy} /> : null}
         <Button type="submit" className="w-full" disabled={pending}>
           {pending ? labels.saving : labels.save}
         </Button>
       </form>
       {recipes.length > 0 ? (
         <div className="space-y-2 border-t border-[var(--wh-border)] pt-3">
-          <Select label={labels.orRecipe} name="recipeId" value={recipeId} onChange={(event) => setRecipeId(event.target.value)}>
+          <Select label={labels.orRecipe} name="recipeId" value={recipeId} onChange={(event) => {
+              setRecipeId(event.target.value);
+              setAllergy(null);
+              setAllergyOk(null);
+            }}>
             <option value="">{labels.noRecipe}</option>
             {recipes.map((recipe) => (
               <option key={recipe.id} value={recipe.id}>
@@ -258,6 +278,7 @@ function NoIngredientsYet({
               </option>
             ))}
           </Select>
+          {allergy ? <AllergyCheck allergy={allergy} labels={labels.allergy} onTick={setAllergyOk} /> : null}
           <Button type="button" variant="secondary" className="w-full" disabled={pending || !recipeId} onClick={useRecipe}>
             {labels.useRecipe}
           </Button>

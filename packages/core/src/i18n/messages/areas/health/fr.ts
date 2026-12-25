@@ -105,7 +105,7 @@ export const healthFr: AreaCatalog<typeof healthEn> = {
   "healthForm.privacy.label": "Qui peut voir vos données de santé",
   "healthForm.privacy.hint.private": "Personne d’autre dans le foyer ne peut les voir.",
   "healthForm.privacy.hint.selected_family": "Uniquement les personnes avec qui vous les partagez explicitement, ci-dessous.",
-  "healthForm.privacy.hint.household_operational": "Tout le foyer — pour des choses comme « indisponible de 17 h à 18 h », pas les détails.",
+  "healthForm.privacy.hint.household_operational": "Tout le foyer voit seulement quand vous êtes indisponible pour un rendez-vous, comme « indisponible de 17 h à 18 h », jamais de quoi il s’agit. Rien d’autre de ce que vous partagez ainsi ne leur est montré. Pour montrer les détails à quelqu’un, choisissez « Les personnes que je choisis ».",
   "healthForm.ai.title": "Laisser HomeBrain s’en servir",
   "healthForm.ai.body": "Une fois activé, WonderHome peut tenir compte de vos données de santé — rendez-vous, rappels — quand il réfléchit pour le foyer. Elles ne sont jamais montrées à quelqu’un que votre réglage de confidentialité ci-dessus exclut.",
   "healthForm.ai.switch": "Laisser HomeBrain utiliser les données de santé de ce membre",

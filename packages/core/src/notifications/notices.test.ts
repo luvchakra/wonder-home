@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 type Row = Record<string, unknown>;
 
 import { CHANNEL_ADAPTERS } from "./channels";
-import { adminOf, aiKeyNotices, chatNotices, eventChangeNotices, goalCheckInNotices, mentions, eventReplyNotices, helperAbsenceNotices, homesendNotices, homesendQuestionNotices, orderNotices, weatherNotices, type EventRow } from "./notices";
+import { adminOf, aiKeyNotices, chatNotices, eventChangeNotices, goalCheckInNotices, schoolWorkNotices, mentions, eventReplyNotices, helperAbsenceNotices, homesendNotices, homesendQuestionNotices, orderNotices, weatherNotices, type EventRow } from "./notices";
 import type { LaundryNeed } from "../home/laundry";
 import type { WeatherWindow } from "../home/weather";
 import { sweepNotices } from "./notices-sweep";
@@ -405,6 +405,21 @@ describe("a child's Done waits for a grown-up (goal check-ins)", () => {
 
   it("says nothing once a grown-up has verified it", () => {
     expect(goalCheckInNotices([{ ...row, verified_at: "2026-10-20T07:00:00Z" }], titles, withGuardian, names, NOW)).toEqual([]);
+  });
+
+  const work = { id: "w1", child_member_id: "asmi", title: "Maths worksheet", status: "submitted", completed_at: NOW.toISOString() };
+
+  it("asks the guardian about school work the same way, opening Homework where it is answered", () => {
+    const [notice, ...rest] = schoolWorkNotices([work], withGuardian, names, NOW);
+    expect(rest).toHaveLength(0);
+    expect(notice).toMatchObject({ sourceType: "goal_checkin", sourceId: "w1", threadKey: "school-work:w1", recipientMemberId: "upasana", category: "school" });
+    expect(notice!.title).toEqual({ key: "reminder.goalCheck.title", params: { name: "Asmi", goal: "Maths worksheet" } });
+    expect(notice!.action.target).toBe("/school?tab=homework&child=asmi#waiting");
+    expect(schoolWorkNotices([work], directory, names, NOW)[0]?.recipientMemberId).toBe("kunal");
+  });
+
+  it("says nothing about school work once it is answered", () => {
+    expect(schoolWorkNotices([{ ...work, status: "done" }, { ...work, status: "pending", completed_at: null }], withGuardian, names, NOW)).toEqual([]);
   });
 });
 

@@ -1,6 +1,7 @@
 import { resolveTemporal, TEMPORAL_PHRASE, type CalendarSpan } from "../conversation/temporal";
 import { localMoment, shiftDate } from "./dates";
 import type { CalendarEntry, CalendarSource } from "./projection";
+import { dateTimeFormat } from "../lib/intl";
 
 /**
  * HomeTalk's answer to a calendar question over a month-sized span ("do you
@@ -99,8 +100,8 @@ export function calendarSpanReply(input: {
     .join("\n\n");
 }
 
-const DATE = (timeZone: string) => new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone });
-const TIME = (timeZone: string) => new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone });
+const DATE = (timeZone: string) => dateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone });
+const TIME = (timeZone: string) => dateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone });
 
 /** "Tue 8 Dec" for an all-day entry, "Tue 8 Dec, 6:30 pm" for a timed one. */
 function when(entry: CalendarEntry, timeZone: string): string {
@@ -320,6 +321,9 @@ function inWindow(entry: CalendarEntry, window: ScheduleSpan["window"], timeZone
 export function scheduleSpanOf(when: unknown, utterance: string, options: { timezone: string; now: Date }): ScheduleSpan | null {
   const phrases = [typeof when === "string" ? when : null, new RegExp(`\\b${TEMPORAL_PHRASE}\\b`, "i").exec(utterance)?.[0] ?? null].filter((phrase): phrase is string => Boolean(phrase?.trim()));
   for (const phrase of phrases) {
+    // "What is happening soon?" asks what is next, not what is on in the hour ahead: a real model passed "soon" on
+    // as the day (live run, 2026-12-12, HT-199) and the answer was an empty today. The look-ahead answers it.
+    if (/^\s*(?:soon|shortly|coming up|next|upcoming)\s*$/i.test(phrase)) continue;
     const resolved = resolveTemporal(phrase, options);
     if (!resolved) continue;
     if (Date.parse(`${resolved.endDate}T00:00:00Z`) - Date.parse(`${resolved.date}T00:00:00Z`) >= SCHEDULE_MAX_DAYS * 86_400_000) return null;

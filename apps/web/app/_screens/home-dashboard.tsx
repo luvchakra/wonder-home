@@ -390,7 +390,7 @@ async function DashboardBody({ session, now }: { session: Session; now: Date }) 
             <MetricDetailList>
               {upcoming.slice(0, 4).map((event) => (
                 <MetricDetailRow
-                  key={event.id}
+                  key={`${event.id}:${event.startsAt.getTime()}`}
                   icon={<IconTile icon={CalendarHeart} tone="people" size="sm" />}
                   title={event.title}
                   meta={`${formatDate(timezone, event.startsAt)} · ${formatTime(timezone, event.startsAt)}`}
@@ -488,7 +488,7 @@ async function DashboardBody({ session, now }: { session: Session; now: Date }) 
                 );
               })}
               {todayFocus.map((event) => (
-                <TodayEventRow key={event.id} event={event} timezone={timezone} t={t} />
+                <TodayEventRow key={`${event.id}:${event.startsAt.getTime()}`} event={event} timezone={timezone} t={t} />
               ))}
             </ul>
           )}

@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
-import { streamed } from "./streaming";
+import { open as openPage, streamed } from "./streaming";
+import { SIGN_IN_TIMEOUT } from "./sign-in-timeout";
 
 /**
  * Every signed-in screen loads against real data (the 2026-10-26 outage).
@@ -140,7 +141,7 @@ test.describe("every signed-in screen loads", () => {
     await page.locator('input[name="email"]').fill(email);
     await page.locator('input[name="password"]').fill(password);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await expect(page).toHaveURL(/\/household\/responsibilities$/);
+    await expect(page).toHaveURL(/\/household\/responsibilities$/, { timeout: SIGN_IN_TIMEOUT });
     savedCookies = await page.context().cookies();
   }
 
@@ -165,8 +166,7 @@ test.describe("every signed-in screen loads", () => {
 
   test("Responsibilities: a group's dropdown offers the two choices and saves one for the whole group", async ({ page }) => {
     await signIn(page);
-    await page.goto("/household/responsibilities?group=outcome");
-    await streamed(page);
+    await openPage(page, "/household/responsibilities?group=outcome");
     await expect(page.getByText(ERROR_SCREEN)).toHaveCount(0);
 
     // The laundry group: both owned, both "Wait for Approval".
@@ -189,8 +189,7 @@ test.describe("every signed-in screen loads", () => {
 
   test("Responsibilities: a group with an outcome nobody owns cannot be set to Pre Approved", async ({ page }) => {
     await signIn(page);
-    await page.goto("/household/responsibilities?group=outcome");
-    await streamed(page);
+    await openPage(page, "/household/responsibilities?group=outcome");
     const pets = page.locator("form").filter({ hasText: /pets/i }).first();
     await pets.getByRole("button", { name: /How much WonderHome does on its own:/ }).click();
     await expect(pets.locator('button[name="aiMode"][value="execute"]')).toBeDisabled();
@@ -200,7 +199,7 @@ test.describe("every signed-in screen loads", () => {
     await signIn(page);
     await page.setViewportSize({ width: 360, height: 800 });
     // A link to the setting opens its folded card on arrival.
-    await page.goto("/settings/ai#auto-add");
+    await openPage(page, "/settings/ai#auto-add");
     await expect(page.getByText(ERROR_SCREEN)).toHaveCount(0);
     const picker = page.getByRole("combobox", { name: "How sure HomeSend must be to add on its own" });
     // Until an Admin picks one bar, each kind's bar follows the household's own accuracy (HomeBrain knows, 14-069).
@@ -214,6 +213,7 @@ test.describe("every signed-in screen loads", () => {
       return (data?.rule as { percent?: number } | undefined)?.percent ?? null;
     }).toBe(85);
     await page.reload();
+    await streamed(page);
     await openCard(page, "How sure HomeSend must be to add on its own");
     // The folded card says what is set, in words.
     await expect(page.locator("details#auto-add, details:has(#auto-add)").locator("summary")).toContainText("More than 85%");
@@ -234,7 +234,7 @@ test.describe("every signed-in screen loads", () => {
   test("Settings → AI Assistant: an Admin picks what Wait for Approval holds, how money and health are recorded, and email from new senders", async ({ page }) => {
     await signIn(page);
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto("/settings/ai");
+    await openPage(page, "/settings/ai");
     await expect(page.getByText(ERROR_SCREEN)).toHaveCount(0);
     // Every card starts folded, saying what is set; tapping its header opens it.
     await expect(page.locator("details#money-health")).not.toHaveAttribute("open");
@@ -263,6 +263,7 @@ test.describe("every signed-in screen loads", () => {
     await senders.selectOption("review");
     await stored("Email from new senders").toBe("review");
     await page.reload();
+    await streamed(page);
     await expect(page.locator("details#money-health summary")).toContainText("Wait for review");
     for (const title of ["What “Wait for Approval” holds", "Money and health entries", "Email from new senders"]) await openCard(page, title);
     await expect(page.getByRole("combobox", { name: "Money and health entries" })).toHaveValue("review");
@@ -290,8 +291,7 @@ test.describe("every signed-in screen loads", () => {
 
     await signIn(page);
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto("/ai");
-    await streamed(page);
+    await openPage(page, "/ai");
     const groups = page.getByRole("radiogroup", { name: "Answers to pick" });
     await expect(groups).toHaveCount(2);
     // The answered question's choices stay, greyed; the open one's can be picked.
@@ -330,8 +330,7 @@ test.describe("every signed-in screen loads", () => {
     if (actions.error) throw actions.error;
 
     await signIn(page);
-    await page.goto("/ai");
-    await streamed(page);
+    await openPage(page, "/ai");
     // The decision stays inline, with its buttons; the finished turn shows no card.
     const inline = page.getByRole("region", { name: "Action preview" });
     await expect(inline).toHaveCount(1);
@@ -369,7 +368,7 @@ test.describe("every signed-in screen loads", () => {
 
   test("Settings → Household: the playbook is grouped into folded cards that open with their chevron", async ({ page }) => {
     await signIn(page);
-    await page.goto("/settings?tab=household");
+    await openPage(page, "/settings?tab=household");
     // Manage Household is a folded card of its own: open it before looking inside.
     await page.locator("details#manage").evaluate((card) => ((card as HTMLDetailsElement).open = true));
     const playbook = page.locator("section#playbook");
@@ -386,7 +385,7 @@ test.describe("every signed-in screen loads", () => {
   });
   test("Settings → Household: the links are grouped under four headings, with no second door to setup", async ({ page }) => {
     await signIn(page);
-    await page.goto("/settings?tab=household");
+    await openPage(page, "/settings?tab=household");
     const headings = page.locator("section[id^='manage-'] h2, section[id^='manage-'] h3");
     await expect(headings).toHaveText(["Your household", "How the home runs", "Notifications", "Connections and records"]);
     await expect(page.locator("#manage-running a")).toHaveText([/Responsibilities/, /Household playbook/, /Policies/, /AI autonomy/, /Teach WonderHome/]);
@@ -403,19 +402,19 @@ test.describe("every signed-in screen loads", () => {
     if (alert.error) throw alert.error;
 
     await signIn(page);
-    await page.goto("/ai");
+    await openPage(page, "/ai");
     const banner = page.getByRole("alert").filter({ hasText: "The Gemini voice key needs attention" });
     await expect(banner).toBeVisible();
     await expect(banner).toContainText("Google says this key is out of credits");
     await expect(banner.getByRole("link", { name: "Open AI settings" })).toHaveAttribute("href", "/settings/ai");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 
-    await page.goto("/settings/ai");
+    await openPage(page, "/settings/ai");
     await expect(page.getByRole("alert").filter({ hasText: "The Gemini voice key needs attention" })).toBeVisible();
 
     // A call with the key working again clears it everywhere.
     await admin.rpc("resolve_ai_key_alert", { p_fingerprint: fakeFingerprint });
-    await page.goto("/ai");
+    await openPage(page, "/ai");
     await expect(page.getByText("The Gemini voice key needs attention")).toHaveCount(0);
   });
   // "Nothing waits" (the owner, 2026-11-14): the HomeSend page is the send box, "Added recently" with Undo and
@@ -437,7 +436,7 @@ test.describe("every signed-in screen loads", () => {
     const rehearsal = seeded.data.find((row) => row.raw_text === "Annual Day rehearsal")!;
 
     await signIn(page);
-    await page.goto("/home-send");
+    await openPage(page, "/home-send");
     // Sending is one tap: the two buttons are on the page, with no row to open first (2026-11-20).
     await expect(page.getByRole("button", { name: "Choose a file" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Paste a message or link" })).toBeVisible();
@@ -477,7 +476,7 @@ test.describe("every signed-in screen loads", () => {
     if (question.error) throw question.error;
 
     await signIn(page);
-    await page.goto("/ai");
+    await openPage(page, "/ai");
     const card = page.locator("#needs-you");
     await expect(card.getByRole("heading", { name: /Needs you/ })).toBeVisible();
     await expect(card).toContainText("What should I do with “Class 3 rehearsal”?");

@@ -105,7 +105,7 @@ export const healthEs: AreaCatalog<typeof healthEn> = {
   "healthForm.privacy.label": "Quién puede ver tus datos de salud",
   "healthForm.privacy.hint.private": "Nadie más del hogar puede verlos.",
   "healthForm.privacy.hint.selected_family": "Solo las personas con quienes los compartas expresamente, abajo.",
-  "healthForm.privacy.hint.household_operational": "Cualquiera del hogar: para cosas como «no disponible de 5 a 6», no los detalles.",
+  "healthForm.privacy.hint.household_operational": "Todo el hogar ve solo cuándo no estás disponible por una cita, como «no disponible de 5 a 6», nunca de qué se trata. Nada más de lo que compartas así se les muestra. Para enseñar los detalles a alguien, elige «Las personas que yo elija».",
   "healthForm.ai.title": "Dejar que HomeBrain lo use",
   "healthForm.ai.body": "Si está activado, WonderHome puede tener en cuenta tus datos de salud (citas, recordatorios) al razonar sobre el hogar. Nunca se muestran a nadie que tu ajuste de privacidad de arriba excluya.",
   "healthForm.ai.switch": "Dejar que HomeBrain use los datos de salud de este miembro",

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { getConnectorType, publicParamKeys, secretParamKeys } from "../connectors/registry";
+import { assertCanSealSecrets, openSecret, sealSecret, sealedOwner } from "../security/sealed-secret";
 
 /**
  * Reading and writing a household's connections (the Connections framework).
@@ -9,7 +10,8 @@ import { getConnectorType, publicParamKeys, secretParamKeys } from "../connector
  * params go to connection_secrets, which only the service role can read. Writing
  * splits a supplied params object into the two by what the connector type marks
  * secret, so a caller just passes "the parameters" and never decides where each
- * one is stored.
+ * one is stored. Each secret is encrypted before it is written, with a key the
+ * database never holds (`security/sealed-secret.ts`).
  */
 
 export type ConnectionStatus = "created" | "connected" | "reconnect_needed" | "error" | "disconnected";
@@ -59,6 +61,11 @@ function splitParams(connectorType: string, params: Record<string, string>): { p
   return { publicParams, secrets };
 }
 
+/** Each secret encrypted for the connection it belongs to. */
+function sealAll(connectionId: string, secrets: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(secrets).map(([key, value]) => [key, sealSecret(value, sealedOwner.connection(connectionId, key))]));
+}
+
 /** A household's connections, newest first; non-secret params only. */
 export async function listConnections(supabase: SupabaseClient, householdId: string, opts?: { connectorType?: string }): Promise<Connection[]> {
   let query = supabase.from("connections").select(SELECT).eq("household_id", householdId).order("created_at", { ascending: false });
@@ -80,6 +87,7 @@ export async function createConnection(
   input: { householdId: string; name: string; connectorType: string; params: Record<string, string>; actorMemberId: string },
 ): Promise<string> {
   const { publicParams, secrets } = splitParams(input.connectorType, input.params);
+  if (Object.keys(secrets).length > 0) assertCanSealSecrets();
   const { data, error } = await supabase
     .from("connections")
     .insert({
@@ -96,7 +104,7 @@ export async function createConnection(
   if (Object.keys(secrets).length > 0) {
     const { error: secretError } = await supabase
       .from("connection_secrets")
-      .insert({ connection_id: id, household_id: input.householdId, secret: secrets });
+      .insert({ connection_id: id, household_id: input.householdId, secret: sealAll(id, secrets) });
     if (secretError) throw new Error(`createConnection secret failed: ${secretError.code ?? "unknown"}`);
   }
   return id;
@@ -114,16 +122,26 @@ export async function updateConnection(
     const split = splitParams(input.connectorType, input.params);
     patch.params = split.publicParams;
     secrets = split.secrets;
+    if (Object.keys(secrets).length > 0) assertCanSealSecrets();
   }
   if (Object.keys(patch).length > 0) {
     const { error } = await supabase.from("connections").update(patch).eq("household_id", input.householdId).eq("id", input.id);
     if (error) throw new Error(`updateConnection failed: ${error.code ?? "unknown"}`);
   }
   if (Object.keys(secrets).length > 0) {
-    const { error } = await supabase
+    // Never an upsert: it reads the secret column back through EXCLUDED, which no signed-in person may.
+    const secret = sealAll(input.id, secrets);
+    const { data, error } = await supabase
       .from("connection_secrets")
-      .upsert({ connection_id: input.id, household_id: input.householdId, secret: secrets }, { onConflict: "connection_id" });
+      .update({ secret })
+      .eq("household_id", input.householdId)
+      .eq("connection_id", input.id)
+      .select("connection_id");
     if (error) throw new Error(`updateConnection secret failed: ${error.code ?? "unknown"}`);
+    if ((data ?? []).length === 0) {
+      const { error: insertError } = await supabase.from("connection_secrets").insert({ connection_id: input.id, household_id: input.householdId, secret });
+      if (insertError) throw new Error(`updateConnection secret failed: ${insertError.code ?? "unknown"}`);
+    }
   }
 }
 
@@ -147,6 +165,7 @@ export async function setConnectionStatus(
 export async function readConnectionSecrets(adminClient: SupabaseClient, connectionId: string): Promise<Record<string, string> | null> {
   const { data, error } = await adminClient.from("connection_secrets").select("secret").eq("connection_id", connectionId).maybeSingle();
   if (error) throw new Error(`readConnectionSecrets failed: ${error.code ?? "unknown"}`);
-  const secret = (data as Row | null)?.secret;
-  return secret ? (secret as Record<string, string>) : null;
+  const secret = (data as Row | null)?.secret as Record<string, string> | null | undefined;
+  if (!secret) return null;
+  return Object.fromEntries(Object.entries(secret).map(([key, value]) => [key, openSecret(value, sealedOwner.connection(connectionId, key))]));
 }

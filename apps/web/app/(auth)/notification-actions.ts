@@ -17,6 +17,7 @@ import {
   snoozeUntil,
   validSnoozeTime,
 } from "@wonderhome/core/notifications/actions";
+import { seriesOf, stopRepeatingReminder } from "@wonderhome/core/notifications/repeating";
 import { atLocal, localMoment } from "@wonderhome/core/notifications/timing";
 import { completeSchoolItem } from "@wonderhome/core/school/repository";
 
@@ -63,9 +64,35 @@ export async function dismissReminderAction(_previous: ActionState, formData: Fo
   redirect("/notifications?done=dismissed");
 }
 
+/** "Stop repeating" on a reminder that comes back (HOME-19): it is ended for good, not only for the day it is on. */
+export async function stopRepeatingReminderAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = idsSchema.safeParse({ notificationIds: idsOf(formData), householdId: formData.get("householdId") });
+  if (!parsed.success) return { error: "That reminder could not be found." };
+  try {
+    const supabase = await createClient();
+    const membership = await requireMembership(supabase, parsed.data.householdId);
+    const { data } = await supabase
+      .from("notifications")
+      .select("decision_factors")
+      .in("id", parsed.data.notificationIds)
+      .eq("household_id", parsed.data.householdId)
+      .eq("recipient_member_id", membership.memberId)
+      .eq("source_type", "reminder");
+    const series = [...new Set(((data ?? []) as { decision_factors: unknown }[]).map((row) => seriesOf(row.decision_factors)).filter((id) => id !== null))];
+    if (series.length === 0) return { error: "That reminder could not be found." };
+    const stopped = await Promise.all(series.map((id) => stopRepeatingReminder(supabase, { householdId: parsed.data.householdId, memberId: membership.memberId, series: id })));
+    if (stopped.includes(false)) return { error: "That reminder could not be stopped. Try again." };
+  } catch (thrown) {
+    return { error: toErrorBody(thrown, "notifications").body.error.message };
+  }
+  revalidateReminders();
+  redirect("/notifications?done=stopped");
+}
+
 /**
  * "Remove" on a person's own reminder on the Calendar (26-025): it is dismissed,
- * exactly as "Not needed" in Notifications, and leaves both. Only the
+ * exactly as "Not needed" in Notifications, and leaves both. One that comes
+ * back is ended, because the Calendar shows only its next day. Only the
  * recipient's own plain reminder in this household is touched — checked here by
  * id, household, recipient and kind, and again by the recipient guard (RLS).
  */
@@ -77,14 +104,16 @@ export async function removeCalendarReminderAction(input: { householdId: string;
     const membership = await requireMembership(supabase, parsed.data.householdId);
     const { data } = await supabase
       .from("notifications")
-      .select("id")
+      .select("id, decision_factors")
       .eq("id", parsed.data.notificationId)
       .eq("household_id", parsed.data.householdId)
       .eq("recipient_member_id", membership.memberId)
       .eq("source_type", "reminder")
       .maybeSingle();
     if (!data) return { error: "That reminder could not be found." };
-    await dismissNotification(supabase, parsed.data.notificationId);
+    const series = seriesOf((data as { decision_factors: unknown }).decision_factors);
+    if (!series) await dismissNotification(supabase, parsed.data.notificationId);
+    else if (!(await stopRepeatingReminder(supabase, { householdId: parsed.data.householdId, memberId: membership.memberId, series }))) return { error: "That reminder could not be removed. Try again." };
   } catch (thrown) {
     return { error: toErrorBody(thrown, "notifications").body.error.message };
   }
@@ -167,16 +196,17 @@ export async function completeReminderSourceAction(_previous: ActionState, formD
         break;
       }
       case "school_item":
-        await completeSchoolItem(supabase, row.source_id);
-        done = "done";
+        done = (await completeSchoolItem(supabase, { householdId: parsed.data.householdId, itemId: row.source_id, byMemberId: membership.memberId })) === "waiting" ? "sent" : "done";
         break;
       case "school_day": {
         // A child's day, grouped: each thing in it is marked done on its own,
         // through the same service the Kids & School screen uses.
         const items = Array.isArray(row.decision_factors?.items) ? row.decision_factors.items.filter((id): id is string => typeof id === "string" && z.uuid().safeParse(id).success) : [];
         if (items.length === 0) return { error: "There is nothing to mark done for this one." };
-        for (const id of items) await completeSchoolItem(supabase, id);
         done = "done_all";
+        for (const itemId of items) {
+          if ((await completeSchoolItem(supabase, { householdId: parsed.data.householdId, itemId, byMemberId: membership.memberId })) === "waiting") done = "sent";
+        }
         break;
       }
       case "pet_care_need":

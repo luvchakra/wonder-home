@@ -38,6 +38,7 @@ import { toTriviaView } from "../_lib/trivia-view";
 import { ScrollToSection } from "../_components/scroll-to-section";
 import { eventWhen } from "../_lib/event-when";
 import { formatDate, formatTime, type Session } from "../_lib/session";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 const TABS = ["today", "school", "goals", "fun"] as const;
 type Tab = (typeof TABS)[number];
@@ -59,7 +60,7 @@ export async function ChildHome({ session, tab = "today" }: { session: Session; 
   const timezone = membership.household.timezone;
   const memberId = membership.memberId;
   const now = new Date();
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(now);
+  const today = dateTimeFormat("en-CA", { timeZone: timezone }).format(now);
   const firstName = view.displayName.split(" ")[0] ?? view.displayName;
 
   const triviaBandNow = triviaBand(view.ageBand ?? ageBandFor(parseDateOfBirth(membership.dateOfBirth ?? "")));
@@ -70,8 +71,8 @@ export async function ChildHome({ session, tab = "today" }: { session: Session; 
     listCheckIns(supabase, householdId, memberId).catch(() => []),
     // The cat (08-018): its name, and the newest thing waiting under the child's own bell.
     loadCompanion(supabase, householdId, memberId).catch(() => null),
-    (viewer.unread ?? 0) > 0
-      ? supabase
+    // Read whatever the count says, so it need not wait for it; shown only when something is unread.
+    supabase
           .from("notifications")
           .select("title, body, message")
           .eq("recipient_member_id", memberId)
@@ -80,8 +81,7 @@ export async function ChildHome({ session, tab = "today" }: { session: Session; 
           .order("scheduled_for", { ascending: false })
           .limit(1)
           .maybeSingle()
-          .then(({ data }) => data as { title: string; body: string; message?: unknown } | null)
-      : Promise.resolve(null),
+          .then(({ data }) => data as { title: string; body: string; message?: unknown } | null),
     // What the cat reminds them of: today's classes and what they look after.
     listActivities(supabase, householdId).catch(() => []),
     listTimetable(supabase, householdId).catch(() => []),
@@ -105,8 +105,10 @@ export async function ChildHome({ session, tab = "today" }: { session: Session; 
   ]);
 
   const school = childView(items, now);
-  const dayOf = (at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(at);
-  const doneItems = items.filter((item) => (item.status === "done" || item.status === "submitted") && item.completedAt);
+  const dayOf = (at: Date) => dateTimeFormat("en-CA", { timeZone: timezone }).format(at);
+  const doneItems = items.filter((item) => item.status === "done" && item.completedAt);
+  // Said done by the child, waiting for a grown-up: kept in sight until answered, and no star yet.
+  const waitingItems = items.filter((item) => item.status === "submitted");
   const progress = childProgress({
     goals,
     activeGoalIds: new Set(goals.filter((goal) => goal.active).map((goal) => goal.id)),
@@ -125,11 +127,11 @@ export async function ChildHome({ session, tab = "today" }: { session: Session; 
   // A goal set from school work is that work's own mission, already listed: not a second one.
   const missionGoals = progress.goals.filter((standing) => standing.goal.source?.kind !== "school_item" && (standing.goal.period !== "once" || !standing.met || standing.doneToday));
   const missionsLeft = school.today.length + missionGoals.filter((standing) => !standing.doneToday && !standing.waitingToday && !standing.met).length;
-  const missionCount = school.today.length + doneToday.length + missionGoals.length;
+  const missionCount = school.today.length + waitingItems.length + doneToday.length + missionGoals.length;
 
   // What the cat says, most useful first, each line in the child's words (08-018).
   const nextFun = fun[0] ?? null;
-  const nowHHMM = new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
+  const nowHHMM = dateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
   const weekday = ((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
   const nextClass = nextClassToday({ childMemberId: memberId, today, weekday, nowHHMM, activities, periods });
   const openWork = [...school.today, ...school.soon].sort((a, b) => (a.dueAt?.getTime() ?? Infinity) - (b.dueAt?.getTime() ?? Infinity))[0];
@@ -139,11 +141,11 @@ export async function ChildHome({ session, tab = "today" }: { session: Session; 
   };
   const almost = progress.goals.find((standing) => !standing.met && standing.needed - standing.done === 1 && !standing.doneToday);
   const catLines = companionLines({
-    unread: viewer.unread ?? 0,
+    unread: (await viewer.unread) ?? 0,
     newestTitle: newest ? localizeReminder(newest, t, session.locale.format).title : null,
     missionsLeft,
     streak: progress.streak,
-    activeToday: doneToday.length > 0 || checkIns.some((checkIn) => checkIn.onDay === today),
+    activeToday: doneToday.length > 0 || waitingItems.some((item) => item.completedAt && dayOf(item.completedAt) === today) || checkIns.some((checkIn) => checkIn.onDay === today),
     almostGoal: almost?.goal.title ?? null,
     starsToNextLevel: progress.levelSize - progress.intoLevel,
     nextLevel: progress.level + 1,
@@ -304,7 +306,7 @@ export async function ChildHome({ session, tab = "today" }: { session: Session; 
                   {missionGoals.map((standing) => (
                     <GoalCard key={standing.goal.id} standing={standing} householdId={householdId} childMemberId={memberId} t={t} labels={doneLabels(standing.goal.title, standing.goal.stars)} />
                   ))}
-                  {[...school.today, ...doneToday].map((item) => (
+                  {[...school.today, ...waitingItems, ...doneToday].map((item) => (
                     <SchoolCard key={item.id} item={item} householdId={householdId} timezone={timezone} t={t} labels={doneLabels(item.title, 1)} />
                   ))}
                 </div>
@@ -335,11 +337,11 @@ export async function ChildHome({ session, tab = "today" }: { session: Session; 
           <>
             <section id="due-today" className="scroll-mt-20">
               <SectionHeader title={t("homeScreen.child.todaysHomework")} count={school.today.length || undefined} />
-              {school.today.length === 0 && doneToday.length === 0 ? (
+              {school.today.length === 0 && waitingItems.length === 0 && doneToday.length === 0 ? (
                 <EmptyState icon={Star} tone="school" title={t("homeScreen.child.nothingDue")} description={t("homeScreen.child.nothingDueLede")} />
               ) : (
                 <div className="space-y-3">
-                  {[...school.today, ...doneToday].map((item) => (
+                  {[...school.today, ...waitingItems, ...doneToday].map((item) => (
                     <SchoolCard key={item.id} item={item} householdId={householdId} timezone={timezone} t={t} labels={doneLabels(item.title, 1)} />
                   ))}
                 </div>
@@ -585,7 +587,8 @@ function GoalCard({
  * Done button stays beside it, one tap, whether it is open or not.
  */
 function SchoolCard({ item, householdId, timezone, t, labels }: { item: SchoolItem; householdId: string; timezone: string; t: Translate; labels: { doIt: string; done: string; undo: string; earned: string; undoConfirm?: string } }) {
-  const done = item.status === "done" || item.status === "submitted";
+  const done = item.status === "done";
+  const waiting = item.status === "submitted";
   const zone = schoolDayZone(item, timezone);
   // Events and notices are things to know, not things to do: no button, which is itself the message.
   const doable = item.kind !== "event" && item.kind !== "notice";
@@ -606,12 +609,13 @@ function SchoolCard({ item, householdId, timezone, t, labels }: { item: SchoolIt
     ...(item.subject ? [{ label: t("kids.school.detail.subject"), value: item.subject }] : []),
     { label: t("kids.school.detail.when"), value: when },
     ...(item.estimatedMinutes ? [{ label: t("kids.school.detail.time"), value: t("homeScreen.child.aboutMinutes", { count: item.estimatedMinutes }) }] : []),
-    ...(doable ? [{ label: t("kids.school.detail.status"), value: done ? t("kids.school.detail.done") : t("kids.school.detail.toDo") }] : []),
+    ...(doable ? [{ label: t("kids.school.detail.status"), value: waiting ? t("kids.waiting") : done ? t("kids.school.detail.done") : t("kids.school.detail.toDo") }] : []),
   ];
   return (
     <Card className="wh-kid-card p-2 [--wh-kid-accent:var(--wh-tone-school)]">
-      <div className="flex items-start gap-1">
-        <ul className="min-w-0 flex-1">
+      {/* "Waiting for a grown-up" is wide: on its own line, so the work's name keeps the room (rule 11). */}
+      <div className={waiting ? "flex flex-col gap-1" : "flex items-start gap-1"}>
+        <ul className={waiting ? "w-full" : "min-w-0 flex-1"}>
           <ExpandableRow
             summary={
               <>
@@ -636,8 +640,8 @@ function SchoolCard({ item, householdId, timezone, t, labels }: { item: SchoolIt
           </ExpandableRow>
         </ul>
         {doable ? (
-          <div className="shrink-0 pt-2.5 pe-1">
-            <KidDoneButton target={{ kind: "school", householdId, id: item.id }} done={done} stars={1} labels={labels} />
+          <div className={waiting ? "self-end pe-1 pb-1" : "shrink-0 pt-2.5 pe-1"}>
+            <KidDoneButton target={{ kind: "school", householdId, id: item.id }} done={done} waiting={waiting} stars={1} labels={labels} review={{ waiting: t("kids.waiting"), sent: t("kids.waitingSent") }} />
           </div>
         ) : null}
       </div>
@@ -675,7 +679,7 @@ function EventList({ events, timezone, t }: { events: FamilyEvent[]; timezone: s
       <ul className="divide-y divide-[var(--wh-border)]">
         {events.map((event) => (
           <CalendarItem
-            key={event.id}
+            key={`${event.id}:${event.startsAt.getTime()}`}
             title={event.title}
             kind={event.kind}
             day={formatDate(timezone, event.startsAt).split(" ")[0] ?? ""}

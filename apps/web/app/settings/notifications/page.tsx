@@ -54,17 +54,26 @@ export default async function NotificationSettingsPage() {
   const isAdmin = view.permissions.includes("household.manage");
 
   // What the household's Admins decided for everyone comes first: it bounds everything below.
-  const household = await loadHouseholdNotificationSettings(supabase, membership.household.id);
-  const [preferences, mutes, reminderPreferences, smart, { data: responsibilityData }, { data: deviceRows }] = await Promise.all([
+  const householdRead = loadHouseholdNotificationSettings(supabase, membership.household.id);
+  // Which channels actually reach someone on this deployment (story 17-006):
+  // WhatsApp once its Cloud API is configured, in-app always.
+  const adapters = channelAdaptersFromEnv();
+  // The admin client is made inside the guarded call: a deployment without the service key still shows the page.
+  const admin = () => createAdminClient();
+  const [household, preferences, mutes, reminderPreferences, smart, { data: responsibilityData }, { data: deviceRows }, checks, accountEmail] = await Promise.all([
+    householdRead,
     loadChannelPreferences(supabase, membership.memberId),
     loadMutes(supabase, membership.memberId).catch(() => []),
-    loadReminderPreferences(supabase, membership.memberId, household),
+    householdRead.then((settings) => loadReminderPreferences(supabase, membership.memberId, settings)),
     loadSmartReminderChoices(supabase, membership.memberId),
     supabase
       .from("responsibilities")
       .select("outcome_key, primary_member_id, backup_member_id, playbook_items(name)")
       .eq("household_id", membership.household.id),
     supabase.from("push_subscriptions").select("endpoint").eq("member_id", membership.memberId),
+    // Will each channel reach this person, and if not, why (story 27-003).
+    Promise.resolve().then(() => loadChannelChecks(admin(), { memberId: membership.memberId, timeZone: membership.household.timezone }, adapters)).catch(() => []),
+    Promise.resolve().then(() => emailAddressFor(admin(), membership.memberId)).catch(() => null),
   ]);
   const myEndpoints = ((deviceRows ?? []) as { endpoint: string }[]).map((row) => row.endpoint);
   // What routes reminders to this person (story 23-009): the responsibilities
@@ -93,16 +102,6 @@ export default async function NotificationSettingsPage() {
     value: clock(Math.floor(index / 4), (index % 4) * 15),
     label: format.time(atLocal(today, index * 15, timeZone)),
   }));
-  // Which channels actually reach someone on this deployment (story 17-006):
-  // WhatsApp once its Cloud API is configured, in-app always.
-  const adapters = channelAdaptersFromEnv();
-  // Will each channel reach this person, and if not, why (story 27-003).
-  // The admin client is made inside the guarded call: a deployment without the service key still shows the page.
-  const admin = () => createAdminClient();
-  const [checks, accountEmail] = await Promise.all([
-    Promise.resolve().then(() => loadChannelChecks(admin(), { memberId: membership.memberId, timeZone }, adapters)).catch(() => []),
-    Promise.resolve().then(() => emailAddressFor(admin(), membership.memberId)).catch(() => null),
-  ]);
   // Email goes only to the confirmed address of the person's own account (story 27-001). Someone
   // with none, a helper who signs in by phone, is not offered it: WhatsApp and push are theirs (27-015).
   const emailOffered = accountEmail !== null;

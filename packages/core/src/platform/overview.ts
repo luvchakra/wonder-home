@@ -137,6 +137,9 @@ export function parseOverview(raw: unknown): OverviewSnapshot | null {
 export type JobState = "healthy" | "stale" | "failing";
 export type JobStatus = { step: string; runner: string | null; state: JobState; lastOkAt: string | null; lastError: string | null; runUrl: string | null };
 
+/** The live project's logs. Vercel keeps about an hour of them. */
+export const VERCEL_LOGS_URL = "https://vercel.com/wonder-home-team/wonder-home/logs";
+
 /** Where the background-jobs workflow's runs are listed. */
 export const BACKGROUND_JOBS_RUNS_URL = "https://github.com/luvchakra/wonder-home/actions/workflows/background-jobs.yml";
 
@@ -185,8 +188,22 @@ export function nothingWaitsNeed(metrics: { openByHousehold: readonly { open: nu
   };
 }
 
+/** What families have written to the team and nobody has looked at yet (story 16-015). */
+export function feedbackNeed(unread: number | null): NeedItem | null {
+  if (!unread) return null;
+  return {
+    kind: "feedback",
+    // Something to read, not something broken: the opening sentence still says all is healthy.
+    severity: "tidy",
+    title: `${unread} ${unread === 1 ? "piece of feedback is" : "pieces of feedback are"} waiting to be read`,
+    why: "Someone using WonderHome wrote in with an idea, a problem or a comment. They see your reply and where it stands.",
+    action: { label: "Open Feedback", href: "/platform-admin/feedback" },
+  };
+}
+
 export type NeedSeverity = "critical" | "attention" | "tidy";
 export type NeedKind =
+  | "crashes"
   | "jobs-failing"
   | "ai-key"
   | "hometalk-failing"
@@ -200,7 +217,8 @@ export type NeedKind =
   | "support-grants"
   | "settings-from-vercel"
   | "vercel-variables"
-  | "quiet-setups";
+  | "quiet-setups"
+  | "feedback";
 
 export type NeedItem = {
   kind: NeedKind;
@@ -258,6 +276,20 @@ export function needsYou(
       title: failing.length === 1 ? `the background job ${first.step} is failing` : `${failing.length} background jobs are failing`,
       why: first.lastError ? `Last error on ${first.step}: ${first.lastError}` : "Its last run on GitHub ended in an error; Vercel picks the work up once it goes stale.",
       action: { label: "Open the run", href: first.runUrl ?? BACKGROUND_JOBS_RUNS_URL, external: true },
+    });
+  }
+
+  // Kept beside the job heartbeats, one row per kind of crash (`observability/crash-alerts.ts`).
+  const crashes = snapshot.jobs
+    .filter((j) => /^crash\.(server|browser)\./.test(j.step) && j.lastErrorAt !== null && now.getTime() - Date.parse(j.lastErrorAt) < 24 * 60 * 60_000)
+    .sort((a, b) => Date.parse(b.lastErrorAt!) - Date.parse(a.lastErrorAt!));
+  if (crashes[0]) {
+    items.push({
+      kind: "crashes",
+      severity: "critical",
+      title: `the app broke in ${plural(crashes.length, "place", "places")} today`,
+      why: `Last: ${crashes[0].lastError ?? "unknown"}. Someone was stopped by it; you were emailed when it began.`,
+      action: { label: "Open Vercel logs", href: VERCEL_LOGS_URL, external: true },
     });
   }
 
@@ -319,7 +351,7 @@ export function needsYou(
       severity: "attention",
       title: `${ht.homesendFailed} HomeSend items failed today`,
       why: `That is more than twice the usual (${prevAvg.toFixed(1)} a day over the week before). Things people sent are not being read.`,
-      action: { label: "Open Vercel logs", href: "https://vercel.com/kunals-projects-9f64757f/wonderhome/logs", external: true },
+      action: { label: "Open Vercel logs", href: VERCEL_LOGS_URL, external: true },
     });
   }
 

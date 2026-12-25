@@ -1,11 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { log } from "../observability/logger";
-import {
-  DEFAULT_RETENTION_WINDOW_DAYS,
-  MIN_RETENTION_WINDOW_DAYS,
-  loadRetentionWindows,
-} from "./retention-window-repository";
+import { DELETION_GRACE_DAYS } from "./retention";
+import { MIN_RETENTION_WINDOW_DAYS, loadRetentionWindows } from "./retention-window-repository";
 
 /**
  * Periodic cleanup of passed household ephemera (the owner, 2026-10-28; design
@@ -14,14 +11,14 @@ import {
  * Entries that existed only so the household would not forget a dated, upcoming
  * thing stop being load-bearing once that thing has passed and been handled.
  * This marks such rows `soft_deleted_at = now` — a reversible claim — after
- * they are older than the household's retention window. It never hard-deletes:
- * the irreversible purge is a separate, gated step (`purgeSoftDeleted`) that
- * does not run against live data in phase 1.
+ * they are older than the household's retention window. 30 days later the
+ * purge (`purgeSoftDeleted`) deletes them for good.
  *
  * It is the companion of `purge.ts`. `purge.ts` applies the *platform*
  * schedule to system-inferred data and hard-deletes on a fixed window; this
  * applies the *household's* own window to records a person created, and only
- * ever soft-deletes. Both run from the same nightly `/platform/retention`
+ * hides them first. What never needed hiding (settled notifications, items
+ * HomeSend set aside) is `cleanup-direct.ts`. All run from the same nightly `/platform/retention`
  * sweep, on the admin client, across every household at once — which is exactly
  * the work that must never be reachable from a household's own session.
  *
@@ -30,7 +27,7 @@ import {
  *    child's school work.** Those tables are not in `CLEANUP_SPECS` at all.
  *  - **Idempotent.** Every pass only touches rows still `soft_deleted_at is
  *    null`, so running twice the same night changes nothing new.
- *  - **Bounded.** A fixed number of households per run, a fixed batch per table.
+ *  - **Bounded.** A fixed number of pages per table per night.
  *  - **Fail-safe to keep.** If the windows cannot be read, the run is skipped;
  *    a household whose window reads as "off" is skipped.
  *  - **Never orphans or resurrects.** Soft-delete leaves the row in place, so
@@ -40,18 +37,20 @@ import {
  */
 
 const MS_PER_DAY = 86_400_000;
-/** Households touched per run; the rest wait for the next night. */
-const MAX_HOUSEHOLDS = 200;
-/** Rows a single (household, table) pass may mark, so no scan is unbounded. */
-const BATCH = 500;
+/** Rows read per page, and written per statement (ids travel in the URL, so a write stays small). */
+const PAGE = 500;
+const WRITE = 100;
+/** The most rows PostgREST gives in one answer. */
+export const ANSWER_LIMIT = 1000;
+/** Pages per table per night, so no run is unbounded; the rest wait for the next one. */
+const MAX_PAGES = 200;
 
 /**
- * The irreversible hard purge is OFF (guardrail G7). It will not run against
- * live data until the owner confirms the policy in `docs/data-retention.md`
- * (question Q4). `purgeSoftDeleted` no-ops while this is false, and nothing in
- * phase 1 wires it into the live sweep.
+ * How long a hidden entry can still be brought back before it is deleted for
+ * good (the owner, 2026-10-28: "soft-delete → grace period → purge"): the same
+ * 30 days a person who left has (`DELETION_GRACE_DAYS`).
  */
-export const RETENTION_PURGE_ENABLED = false;
+export const PURGE_GRACE_DAYS = DELETION_GRACE_DAYS;
 
 export type CleanupSpec = {
   /** Stable name recorded in the audit trail. */
@@ -70,14 +69,23 @@ export type CleanupSpec = {
     /** Column must NOT be one of these values (e.g. keep birthdays, appointments). */
     notIn?: readonly [string, readonly string[]][];
   };
+  /** What must also hold before a hidden row is deleted for good. A row that fails it simply stays hidden. */
+  purge?: {
+    isNull?: readonly string[];
+    /** Rows another table still points at are kept: deleting them would take that row, or its link, away. */
+    keepIfReferencedBy?: readonly { table: string; column: string }[];
+  };
 };
 
-/** The query-builder methods the cleanup scans chain; kept loose to avoid deep generic instantiation. */
-type FilterQuery = {
+/** The query-builder methods the scans chain; kept loose to avoid deep generic instantiation. */
+export type FilterQuery = {
   eq: (column: string, value: unknown) => FilterQuery;
   is: (column: string, value: unknown) => FilterQuery;
+  in: (column: string, values: readonly unknown[]) => FilterQuery;
   not: (column: string, op: string, value: unknown) => FilterQuery;
   lt: (column: string, value: unknown) => FilterQuery;
+  gt: (column: string, value: unknown) => FilterQuery;
+  order: (column: string, options: { ascending: boolean }) => FilterQuery;
   limit: (count: number) => PromiseLike<{ data: unknown; error: { code?: string } | null }>;
 };
 
@@ -114,12 +122,21 @@ export const CLEANUP_SPECS: readonly CleanupSpec[] = [
     // Keep: recurring events (they never "pass"), protected ones, birthdays
     // (annual keepsakes) and appointments (health-adjacent).
     filters: { eq: [["protected", false]], isNull: ["recurrence"], notIn: [["kind", ["birthday", "appointment"]]] },
+    purge: {
+      // An imported event stays hidden: deleted, the next sync would bring it back as new.
+      isNull: ["integration_id"],
+      // A gift plan would be deleted with its event, and a health appointment would lose its link.
+      keepIfReferencedBy: [
+        { table: "gift_plans", column: "event_id" },
+        { table: "health_appointments", column: "family_event_id" },
+      ],
+    },
   },
 ];
 
 export type CleanupOutcome = {
   category: string;
-  /** Rows soft-deleted this run. */
+  /** Rows hidden (cleanup) or deleted (purge) this run. */
   marked: number;
   /** Set when this spec could not be swept; the rest still are. */
   error?: string;
@@ -140,26 +157,68 @@ function cutoff(now: Date, days: number, dateOnly: boolean): string {
   return dateOnly ? at.toISOString().slice(0, 10) : at.toISOString();
 }
 
+type OldRow = Record<string, unknown> & { id: string; household_id: string };
+
 /**
- * The households with any row old enough to consider, across all specs, bounded.
- * Uses the floor window, not each household's own — the per-household window
- * (always at least the floor) narrows it again inside the run.
+ * Walks a table's old rows page by page (by id, so a row this run keeps is
+ * never read twice and never hides the ones after it), handing each page on
+ * with the households that keep everything already dropped, and each row
+ * checked against its own household's cutoff.
  */
-async function candidateHouseholds(admin: SupabaseClient, now: Date): Promise<string[]> {
-  const ids = new Set<string>();
-  for (const spec of CLEANUP_SPECS) {
-    const { data } = await withFilters(
-      admin
-        .from(spec.table)
-        .select("household_id")
-        .is("soft_deleted_at", null)
-        .lt(spec.ageColumn, cutoff(now, MIN_RETENTION_WINDOW_DAYS, spec.dateOnly ?? false)) as unknown as FilterQuery,
-      spec,
-    ).limit(5000);
-    for (const row of (data as { household_id: string }[] | null) ?? []) ids.add(row.household_id);
-    if (ids.size >= MAX_HOUSEHOLDS * 4) break;
+export async function forEachOldPage(
+  input: {
+    query: () => FilterQuery;
+    ageColumn: string;
+    dateOnly?: boolean;
+    now: Date;
+    /** Days a household keeps these rows, or null for "keep everything". */
+    daysFor: (householdId: string) => number | null;
+    /** The shortest of those, for the read itself. */
+    minDays: number;
+  },
+  each: (rows: OldRow[]) => Promise<void>,
+): Promise<void> {
+  const dateOnly = input.dateOnly ?? false;
+  let last: string | null = null;
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    let query = input.query().lt(input.ageColumn, cutoff(input.now, input.minDays, dateOnly));
+    if (last) query = query.gt("id", last);
+    const { data, error } = await query.order("id", { ascending: true }).limit(PAGE);
+    if (error) throw new Error(error.code ?? "read_failed");
+    const rows = (data as OldRow[] | null) ?? [];
+    if (rows.length === 0) return;
+    last = rows[rows.length - 1]!.id;
+    const due = rows.filter((row) => {
+      const days = input.daysFor(row.household_id);
+      if (days === null) return false;
+      const before = new Date(cutoff(input.now, days, dateOnly)).getTime();
+      return new Date(String(row[input.ageColumn])).getTime() < before;
+    });
+    if (due.length > 0) await each(due);
+    if (rows.length < PAGE) return;
   }
-  return [...ids].slice(0, MAX_HOUSEHOLDS);
+}
+
+/** Ids in statement-sized groups. */
+export function inGroups<T>(items: readonly T[], size = WRITE): T[][] {
+  const groups: T[][] = [];
+  for (let start = 0; start < items.length; start += size) groups.push(items.slice(start, start + size));
+  return groups;
+}
+
+/** Adds rows a statement touched to the per-household counts the audit records. */
+export function countByHousehold(counts: Map<string, number>, rows: unknown): number {
+  const touched = (rows as { household_id: string }[] | null) ?? [];
+  for (const row of touched) counts.set(row.household_id, (counts.get(row.household_id) ?? 0) + 1);
+  return touched.length;
+}
+
+/** Each household's own window, or the platform's default where it never chose; never under the floor. */
+export function windowReader(windows: ReadonlyMap<string, number | null>, defaultDays: number | null) {
+  const floor = (days: number | null) => (days === null ? null : Math.max(days, MIN_RETENTION_WINDOW_DAYS));
+  const daysFor = (householdId: string) => floor(windows.has(householdId) ? windows.get(householdId)! : defaultDays);
+  const inUse = [defaultDays, ...windows.values()].map(floor).filter((days): days is number => days !== null);
+  return { daysFor, minDays: inUse.length > 0 ? Math.min(...inUse) : null };
 }
 
 /**
@@ -167,121 +226,146 @@ async function candidateHouseholds(admin: SupabaseClient, now: Date): Promise<st
  * audit row per (household, category) that touched something.
  */
 export async function runRetentionCleanup(admin: SupabaseClient, now: Date = new Date()): Promise<CleanupSummary> {
-  const { windows, ok } = await loadRetentionWindows(admin);
+  const { windows, defaultDays, ok } = await loadRetentionWindows(admin);
   if (!ok) {
     log.warn("retention cleanup skipped: windows unreadable");
     return { ...NOTHING, skipped: "windows_unreadable" };
   }
+  const { daysFor, minDays } = windowReader(windows, defaultDays);
+  if (minDays === null) return NOTHING;
 
-  const households = await candidateHouseholds(admin, now);
-  const totals = new Map<string, CleanupOutcome>(CLEANUP_SPECS.map((spec) => [spec.category, { category: spec.category, marked: 0 }]));
-  let touched = 0;
-
-  for (const householdId of households) {
-    const windowDays = windows.has(householdId) ? windows.get(householdId)! : DEFAULT_RETENTION_WINDOW_DAYS;
-    // `null` means the household turned cleanup off — keep everything.
-    if (windowDays === null) continue;
-    const effective = Math.max(windowDays, MIN_RETENTION_WINDOW_DAYS);
-    let householdTouched = false;
-
-    for (const spec of CLEANUP_SPECS) {
-      const outcome = totals.get(spec.category)!;
-      try {
-        const marked = await markOne(admin, spec, householdId, cutoff(now, effective, spec.dateOnly ?? false), now);
-        if (marked > 0) {
-          outcome.marked += marked;
-          householdTouched = true;
-          await recordRun(admin, householdId, spec.category, marked, windowDays, now);
-        }
-      } catch (thrown) {
-        outcome.error = thrown instanceof Error ? thrown.name : "unknown";
-      }
+  const touched = new Set<string>();
+  const outcomes: CleanupOutcome[] = [];
+  for (const spec of CLEANUP_SPECS) {
+    const outcome: CleanupOutcome = { category: spec.category, marked: 0 };
+    const counts = new Map<string, number>();
+    try {
+      await forEachOldPage(
+        {
+          query: () => withFilters(admin.from(spec.table).select(`id, household_id, ${spec.ageColumn}`).is("soft_deleted_at", null) as unknown as FilterQuery, spec),
+          ageColumn: spec.ageColumn,
+          dateOnly: spec.dateOnly,
+          now,
+          daysFor,
+          minDays,
+        },
+        async (rows) => {
+          for (const group of inGroups(rows)) {
+            const { data, error } = await admin
+              .from(spec.table)
+              .update({ soft_deleted_at: now.toISOString() })
+              .in("id", group.map((row) => row.id))
+              .is("soft_deleted_at", null)
+              .select("household_id");
+            if (error) throw new Error(error.code ?? "write_failed");
+            outcome.marked += countByHousehold(counts, data);
+          }
+        },
+      );
+    } catch (thrown) {
+      outcome.error = thrown instanceof Error ? thrown.message : "unknown";
     }
-    if (householdTouched) touched += 1;
+    // Recorded even when a later page failed: what was hidden was hidden.
+    await recordRuns(admin, spec.category, "soft_delete", counts, daysFor, now);
+    for (const householdId of counts.keys()) touched.add(householdId);
+    outcomes.push(outcome);
   }
 
-  const outcomes = [...totals.values()];
   const marked = outcomes.reduce((sum, outcome) => sum + outcome.marked, 0);
-  log.info("retention cleanup", {
-    households: touched,
-    marked,
-    outcomes: outcomes.map((outcome) => ({ category: outcome.category, marked: outcome.marked, error: outcome.error })),
-    allow: ["households", "marked", "outcomes"],
-  });
-  return { households: touched, marked, outcomes };
+  log.info("retention cleanup", { households: touched.size, marked, outcomes, allow: ["households", "marked", "outcomes"] });
+  return { households: touched.size, marked, outcomes };
 }
 
-/** One (household, spec) soft-delete, read-then-mark so the batch is bounded. */
-async function markOne(admin: SupabaseClient, spec: CleanupSpec, householdId: string, before: string, now: Date): Promise<number> {
-  const { data: candidates, error: readError } = await withFilters(
-    admin
-      .from(spec.table)
-      .select("id")
-      .eq("household_id", householdId)
-      .is("soft_deleted_at", null)
-      .lt(spec.ageColumn, before) as unknown as FilterQuery,
-    spec,
-  ).limit(BATCH);
-  if (readError) throw new Error(readError.code ?? "read_failed");
-  const ids = ((candidates as { id: string }[] | null) ?? []).map((row) => row.id);
-  if (ids.length === 0) return 0;
-
-  const { data: marked, error: writeError } = await admin
-    .from(spec.table)
-    .update({ soft_deleted_at: now.toISOString() })
-    .in("id", ids)
-    .is("soft_deleted_at", null)
-    .select("id");
-  if (writeError) throw new Error(writeError.code ?? "write_failed");
-  return ((marked as { id: string }[] | null) ?? []).length;
-}
-
-/** The counts-only audit row (guardrail G6): never an id, title or body. */
-async function recordRun(admin: SupabaseClient, householdId: string, category: string, affected: number, windowDays: number, now: Date): Promise<void> {
-  const { error } = await admin.from("retention_cleanup_runs").insert({
-    household_id: householdId,
-    category,
-    phase: "soft_delete",
-    affected,
-    window_days: windowDays,
-    ran_at: now.toISOString(),
-  });
+/** The counts-only audit rows (guardrail G6): never an id, title or body. */
+export async function recordRuns(
+  admin: SupabaseClient,
+  category: string,
+  phase: "soft_delete" | "purge",
+  counts: ReadonlyMap<string, number>,
+  daysFor: (householdId: string) => number | null,
+  now: Date,
+): Promise<void> {
+  if (counts.size === 0) return;
+  const { error } = await admin.from("retention_cleanup_runs").insert(
+    [...counts].map(([householdId, affected]) => ({ household_id: householdId, category, phase, affected, window_days: daysFor(householdId), ran_at: now.toISOString() })),
+  );
   if (error) log.warn("retention cleanup audit write failed", { reason: error.code ?? "unknown", allow: ["reason"] });
 }
 
-/**
- * The purge: hard-deleting rows soft-deleted longer ago than the grace window.
- * Because soft-delete left every foreign key in place, the existing
- * `on delete cascade` / `set null` definitions keep the delete from orphaning.
- *
- * Three modes (the owner, Q4 — "yes, dry-run first"):
- *  - `dryRun: true` → counts what it *would* delete and deletes nothing. Safe to
- *    run on live, and what the nightly sweep does for now; the counts are the
- *    report the owner reviews before real deletion is switched on.
- *  - `enabled: true` → really deletes. Only after the owner has seen a dry-run.
- *  - neither → no-op (the default; `RETENTION_PURGE_ENABLED` is false).
- */
-export async function purgeSoftDeleted(
-  admin: SupabaseClient,
-  now: Date = new Date(),
-  options: { enabled?: boolean; dryRun?: boolean; graceDays?: number } = {},
-): Promise<{ dryRun: boolean; outcomes: CleanupOutcome[] }> {
-  const dryRun = options.dryRun ?? false;
-  const reallyPurge = options.enabled ?? RETENTION_PURGE_ENABLED;
-  if (!dryRun && !reallyPurge) return { dryRun: false, outcomes: [] };
+/** The ids among `ids` that one of these tables still points at. A failed read throws: nothing is deleted on a guess. */
+async function referencedIds(admin: SupabaseClient, references: readonly { table: string; column: string }[], ids: readonly string[]): Promise<Set<string>> {
+  const found = new Set<string>();
+  const reads = await Promise.all(references.map(({ table, column }) => admin.from(table).select(column).in(column, [...ids])));
+  reads.forEach(({ data, error }, index) => {
+    if (error) throw new Error(error.code ?? "read_failed");
+    const rows = (data as unknown as Record<string, string>[] | null) ?? [];
+    // A full answer may have been cut short, and a reference it left out would be lost.
+    if (rows.length >= ANSWER_LIMIT) throw new Error("too_many_references");
+    for (const row of rows) found.add(row[references[index]!.column]!);
+  });
+  return found;
+}
 
-  const graceDays = options.graceDays ?? DEFAULT_RETENTION_WINDOW_DAYS;
-  const before = new Date(now.getTime() - graceDays * MS_PER_DAY).toISOString();
-  const outcomes: CleanupOutcome[] = [];
-  for (const spec of CLEANUP_SPECS) {
-    if (dryRun) {
-      const { data, error } = await admin.from(spec.table).select("id").lt("soft_deleted_at", before).not("soft_deleted_at", "is", null).limit(100_000);
-      outcomes.push(error ? { category: spec.category, marked: 0, error: error.code ?? "unknown" } : { category: spec.category, marked: ((data as { id: string }[] | null) ?? []).length });
-      continue;
-    }
-    const { data, error } = await admin.from(spec.table).delete().lt("soft_deleted_at", before).not("soft_deleted_at", "is", null).select("id");
-    outcomes.push(error ? { category: spec.category, marked: 0, error: error.code ?? "unknown" } : { category: spec.category, marked: ((data as { id: string }[] | null) ?? []).length });
+/**
+ * The purge: deletes for good what was hidden longer ago than the grace
+ * (`PURGE_GRACE_DAYS`). The owner switched it on 2026-12-24, after two months
+ * of nightly dry runs. Because hiding left every foreign key in place, the
+ * existing `on delete cascade` / `set null` definitions keep the delete from
+ * orphaning anything.
+ *
+ * A household that has since chosen "Keep everything" keeps its hidden rows,
+ * a row that has since become one to keep (protected, now a birthday) stays,
+ * and if the households' choices can't be read nothing is deleted at all.
+ */
+export async function purgeSoftDeleted(admin: SupabaseClient, now: Date = new Date()): Promise<CleanupSummary> {
+  const { windows, defaultDays, ok } = await loadRetentionWindows(admin);
+  if (!ok) {
+    log.warn("retention purge skipped: windows unreadable");
+    return { ...NOTHING, skipped: "windows_unreadable" };
   }
-  if (dryRun) log.info("retention purge dry-run", { outcomes: outcomes.map((o) => ({ category: o.category, wouldDelete: o.marked, error: o.error })), allow: ["outcomes"] });
-  return { dryRun, outcomes };
+  const { daysFor } = windowReader(windows, defaultDays);
+  const before = cutoff(now, PURGE_GRACE_DAYS, false);
+  const touched = new Set<string>();
+  const outcomes: CleanupOutcome[] = [];
+
+  for (const spec of CLEANUP_SPECS) {
+    const outcome: CleanupOutcome = { category: spec.category, marked: 0 };
+    const counts = new Map<string, number>();
+    try {
+      await forEachOldPage(
+        {
+          query: () => {
+            let query = withFilters(admin.from(spec.table).select("id, household_id, soft_deleted_at") as unknown as FilterQuery, spec);
+            for (const column of spec.purge?.isNull ?? []) query = query.is(column, null);
+            return query;
+          },
+          ageColumn: "soft_deleted_at",
+          now,
+          daysFor: (householdId) => (daysFor(householdId) === null ? null : PURGE_GRACE_DAYS),
+          minDays: PURGE_GRACE_DAYS,
+        },
+        async (rows) => {
+          for (const group of inGroups(rows)) {
+            const ids = group.map((row) => row.id);
+            const kept = await referencedIds(admin, spec.purge?.keepIfReferencedBy ?? [], ids);
+            const doomed = ids.filter((id) => !kept.has(id));
+            if (doomed.length === 0) continue;
+            // Hidden still, and long enough: a row restored since the read is left alone.
+            const { data, error } = await admin.from(spec.table).delete().in("id", doomed).lt("soft_deleted_at", before).select("household_id");
+            if (error) throw new Error(error.code ?? "delete_failed");
+            outcome.marked += countByHousehold(counts, data);
+          }
+        },
+      );
+    } catch (thrown) {
+      outcome.error = thrown instanceof Error ? thrown.message : "unknown";
+    }
+    await recordRuns(admin, spec.category, "purge", counts, daysFor, now);
+    for (const householdId of counts.keys()) touched.add(householdId);
+    outcomes.push(outcome);
+  }
+
+  const marked = outcomes.reduce((sum, outcome) => sum + outcome.marked, 0);
+  log.info("retention purge", { households: touched.size, deleted: marked, outcomes, allow: ["households", "deleted", "outcomes"] });
+  return { households: touched.size, marked, outcomes };
 }

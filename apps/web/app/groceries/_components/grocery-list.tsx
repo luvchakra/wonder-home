@@ -11,6 +11,8 @@ import { newKey } from "./amounts";
 import { removeBySwipe } from "./swipe-remove";
 
 const SWIPE_HINT_KEY = "wh.groceries.swipeHint";
+/** A row and the gap under it on a phone, in pixels: the room a row takes before it is drawn. */
+const ROW_HEIGHT = 104;
 const SORT_KEY = "wh.groceries.sort";
 
 /** How the list is ordered: by name (the default) or most recently touched. */
@@ -21,6 +23,7 @@ import {
   type GroceryStatus,
 } from "@wonderhome/core/ui/grocery-row";
 import { EmptyState } from "@wonderhome/core/ui/states";
+import { GrownRoom, useGrown } from "@wonderhome/core/ui/use-grown";
 import type { Ladder } from "@wonderhome/core/commerce/buying-sizes";
 
 import type { GroceryWords } from "../../_lib/grocery-words";
@@ -76,6 +79,7 @@ export function GroceryList({
   today: string;
 }) {
   const router = useRouter();
+  const drawn = useGrown();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   // The sort is a per-device choice (the swipe hint already uses localStorage):
@@ -349,7 +353,8 @@ export function GroceryList({
         )
       ) : (
         <ul className="flex flex-col gap-2">
-          {shown.map((item, index) => row(item, index))}
+          {shown.map((item, index) => (drawn(index) ? row(item, index) : null))}
+          <GrownRoom rows={shown.filter((_, index) => !drawn(index)).length} rowHeight={ROW_HEIGHT} />
         </ul>
       )}
     </div>

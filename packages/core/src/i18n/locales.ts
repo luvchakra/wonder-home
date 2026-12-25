@@ -1,3 +1,5 @@
+import { dateTimeFormat } from "../lib/intl";
+
 /**
  * The languages, regions, currencies and conventions WonderHome can present
  * itself in (story 22-001).
@@ -141,7 +143,7 @@ export const COMMON_TIMEZONES = [
 export function isTimezone(value: unknown): value is string {
   if (typeof value !== "string" || !/^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)+$/.test(value)) return false;
   try {
-    new Intl.DateTimeFormat("en", { timeZone: value });
+    dateTimeFormat("en", { timeZone: value });
     return true;
   } catch {
     return false;
@@ -151,7 +153,7 @@ export function isTimezone(value: unknown): value is string {
 /** "(GMT+05:30) Asia/Kolkata" — the offset right now, for reading, never for storing. */
 export function describeTimezone(zone: string, now = new Date()): string {
   try {
-    const part = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longOffset" })
+    const part = dateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longOffset" })
       .formatToParts(now)
       .find((entry) => entry.type === "timeZoneName")?.value;
     const offset = !part || part === "GMT" ? "GMT+00:00" : part;

@@ -83,6 +83,16 @@ test("the secret is unreadable from a browser, readable by the service role", ()
   assert.equal(psql(`select secret->>'password' from public.connection_secrets where connection_id = '${connection}';`, options).trim(), "s3cr3t");
 });
 
+test("an adult replaces a stored secret the way updateConnection does", () => {
+  asProfile(ADULT, `update public.connection_secrets set secret = '{"password":"enc:v1:new"}' where household_id = '${household}' and connection_id = '${connection}' returning connection_id;`, options);
+  assert.equal(psql(`select secret->>'password' from public.connection_secrets where connection_id = '${connection}';`, options).trim(), "enc:v1:new");
+  // An upsert reads the secret column through EXCLUDED, which nobody signed in may: why the update comes first.
+  assert.throws(
+    () => asProfile(ADULT, `insert into public.connection_secrets (connection_id, household_id, secret) values ('${connection}', '${household}', '{"password":"y"}') on conflict (connection_id) do update set secret = excluded.secret, household_id = excluded.household_id;`, options),
+    /permission denied/i,
+  );
+});
+
 test("a child cannot write a secret; another household sees no secret rows", () => {
   assert.throws(() =>
     asProfile(CHILD, `insert into public.connection_secrets (connection_id, household_id, secret) values ('${connection}', '${household}', '{"password":"x"}');`, options),

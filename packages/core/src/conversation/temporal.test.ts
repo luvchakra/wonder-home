@@ -15,6 +15,12 @@ describe("temporal grounding (Wave 4 §7) — the phrase is the model's, the dat
     expect(at("yesterday")?.date).toBe("2026-09-22");
   });
 
+  it("reads a Hinglish part of the day as a real model passes it on (live run, 2026-12-12, HU-007)", () => {
+    expect(at("kal subah")).toMatchObject({ date: "2026-09-24", precision: "part_of_day", window: { from: "06:00", to: "12:00" } });
+    expect(at("aaj shaam")).toMatchObject({ date: "2026-09-23", precision: "part_of_day" });
+    expect(at("parso raat")?.date).toBe("2026-09-25");
+  });
+
   it("reads the day in the household's zone, not the server's — late evening in UTC is already tomorrow in Kolkata", () => {
     const lateUtc = new Date("2026-09-22T20:00:00Z"); // 01:30 on the 23rd in Kolkata
     expect(at("today", { timezone: "Asia/Kolkata", now: lateUtc })?.date).toBe("2026-09-23");
@@ -44,6 +50,16 @@ describe("temporal grounding (Wave 4 §7) — the phrase is the model's, the dat
     expect(at("next weekend")).toMatchObject({ date: "2026-10-03", endDate: "2026-10-04" });
     expect(at("next week")).toMatchObject({ precision: "range", date: "2026-09-28", endDate: "2026-10-04" });
     expect(at("this week")).toMatchObject({ date: "2026-09-23", endDate: "2026-09-27" });
+  });
+
+  it("two days said with \"to\" are every day between them, never a guess past a month", () => {
+    expect(at("friday to sunday")).toMatchObject({ precision: "range", date: "2026-09-25", endDate: "2026-09-27", label: "Fri 25 Sep to Sun 27 Sep" });
+    expect(at("from 2 oct till 5 oct")).toMatchObject({ date: "2026-10-02", endDate: "2026-10-05" });
+    expect(at("sunday to tuesday")).toMatchObject({ date: "2026-09-27", endDate: "2026-09-29" });
+    // Said on a Wednesday: from Monday to this coming Friday can only end the Friday after.
+    expect(at("monday to friday")).toMatchObject({ date: "2026-09-28", endDate: "2026-10-02" });
+    expect(at("5 oct to 2 oct")).toBeNull();
+    expect(at("friday to nowhere")).toBeNull();
   });
 
   it("this weekend, said on a Sunday, is today", () => {

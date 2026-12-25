@@ -257,6 +257,19 @@ describe("§22 evaluation matrix", () => {
     expect(dal.intent?.parameters.catalogSlug).toBeUndefined();
   });
 
+  it("a dish someone must not eat (HOME-20) waits for a yes, in every autonomy mode, and names no one over WhatsApp", async () => {
+    const found = { hits: [{ name: "Meera", food: "wheat", ingredient: "pasta" }], key: "Meera|wheat|pasta" };
+    const planned = (over: Partial<TurnInput>, discreet = false) => kindOf("Plan pasta for tonight", { autonomyFor: () => "execute", ground: (intent) => groundIntent(intent, { ...env(), allergies: async () => ({ ...found, discreet }) }), ...over });
+    const adult = await planned({});
+    expect(adult.kind).toBe("needs_approval");
+    expect(adult.text).toMatch(/not safe for Meera \(wheat: pasta\)/);
+    expect(adult.intent?.parameters.allergy).toMatchObject({ key: found.key });
+    expect((await planned({ actor: CHILD })).kind).toBe("needs_approval");
+    const whatsapp = await planned({}, true);
+    expect(whatsapp.text).toMatch(/not safe for someone at home/);
+    expect(whatsapp.text).not.toMatch(/Meera|wheat/);
+  });
+
   it("HomeSend-created context: what a notice asked for is what \"that\" means", async () => {
     const homesend: FocusEntity[] = [{ entityType: "school_item", entityId: "s-sports", label: "Sports Day", source: "homesend", at: minutesAgo(5), origin: "the school notice" }, { entityType: "thing", entityId: null, label: "white T-shirt", source: "homesend", at: minutesAgo(5), origin: "the school notice" }];
     const result = await kindOf("add that to the list", { autonomyFor: () => "execute", references: { homesend } });

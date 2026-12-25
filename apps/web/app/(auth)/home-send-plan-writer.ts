@@ -12,6 +12,7 @@ import { listSchoolItems } from "@wonderhome/core/school/repository";
 
 import { planFor } from "./home-send-review";
 import { createNew, reviseExisting, type Membership, type RouteInput, type Supabase } from "./home-send-writes";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 /**
  * Writing a document's plan (DDU 2.0): the writer a person's Apply uses, and,
@@ -63,7 +64,7 @@ async function verifyUpdate(supabase: Supabase, householdId: string, entry: Plan
   }
   if (entry.domain === "school_item" && record.date) {
     const item = entry.existing?.id ? (await listSchoolItems(supabase, householdId, { id: entry.existing.id }))[0] : undefined;
-    const day = item?.dueAt ? new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(item.dueAt) : null;
+    const day = item?.dueAt ? dateTimeFormat("en-CA", { timeZone: timezone }).format(item.dueAt) : null;
     if (day !== record.date) throw new Error("date did not change");
   }
 }

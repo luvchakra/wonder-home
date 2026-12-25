@@ -63,6 +63,7 @@ import { RepeatLastWeek } from "./week-controls";
 import { MealIngredientsSheet } from "./meal-ingredients-sheet";
 import { ChooseAgainButton, WeekPlanCard, WeekTemplateEditor } from "./week-template";
 import { formatTime, requireSession } from "../_lib/session";
+import { dateTimeFormat, numberFormat, pluralRules } from "@wonderhome/core/lib/intl";
 
 export const metadata = { title: "Meals & Cooking" };
 export const dynamic = "force-dynamic";
@@ -98,7 +99,7 @@ export default async function MealsPage({
   const timezone = membership.household.timezone;
   const now = new Date();
   // The household's own day, and the week (Monday to Sunday) being planned.
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(now);
+  const today = dateTimeFormat("en-CA", { timeZone: timezone }).format(now);
   const weekStart = weekFrom(week, today);
   const weekDates = weekDays(weekStart);
   const thisWeek = weekStartOf(today);
@@ -197,7 +198,7 @@ export default async function MealsPage({
   const meals = weekMeals;
   const words = groceryWords(t, viewer.language);
   // Sharing a household recipe (the owner, 2026-10-20): the whole recipe as a message, and its picture card for WhatsApp.
-  const shareNumber = new Intl.NumberFormat(viewer.language, { maximumFractionDigits: 2 });
+  const shareNumber = numberFormat(viewer.language, { maximumFractionDigits: 2 });
   const shareWords = {
     timeServes: t("meals.recipe.timeServes", { minutes: "{minutes}", serves: "{serves}" }),
     perServing: t("recipes.share.perServing", { kcal: "{kcal}", protein: "{protein}" }),
@@ -306,10 +307,13 @@ export default async function MealsPage({
     const diet = dietOf(member.id);
     return diet ? [{ name: member.displayName, diet }] : [];
   });
-  const plan = { dishes, familyDiet, people: dietPeople, pickerLabels };
+  const allergies = allPreferences
+    .filter((preference) => preference.kind === "allergy" || preference.kind === "medical")
+    .flatMap((preference) => (preference.member_id === null ? [{ name: null, food: preference.subject }] : nameOf(preference.member_id) ? [{ name: nameOf(preference.member_id), food: preference.subject }] : []));
+  const plan = { dishes, familyDiet, people: dietPeople, allergies, pickerLabels };
 
   const tomorrow = shiftDay(today, 1);
-  const dayWords = (date: Date) => new Intl.DateTimeFormat(viewer.language, { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" }).format(date);
+  const dayWords = (date: Date) => dateTimeFormat(viewer.language, { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" }).format(date);
   const days = weekDates.map((key) => {
     const date = new Date(`${key}T12:00:00Z`);
     return {
@@ -325,7 +329,7 @@ export default async function MealsPage({
   });
 
   const count = weekCount(weekDates, meals, today);
-  const weekLabel = t("meals.week.label", { date: new Intl.DateTimeFormat(viewer.language, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${weekStart}T12:00:00Z`)) });
+  const weekLabel = t("meals.week.label", { date: dateTimeFormat(viewer.language, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${weekStart}T12:00:00Z`)) });
 
   return (
     <AppShell {...shell}>
@@ -455,7 +459,7 @@ export default async function MealsPage({
                     <RepeatLastWeek
                       householdId={householdId}
                       week={weekStart}
-                      labels={{ action: t("meals.week.repeat"), working: t("meals.week.repeating"), copied: t("meals.week.copied", { count: "{count}" }), copiedOne: t("meals.week.copiedOne"), none: t("meals.week.copyNone") }}
+                      labels={{ action: t("meals.week.repeat"), working: t("meals.week.repeating"), copied: t("meals.week.copied", { count: "{count}" }), copiedOne: t("meals.week.copiedOne"), none: t("meals.week.copyNone"), leftOut: t("meals.week.leftOut", { names: "{names}" }) }}
                     />
                   ) : null}
                 </div>
@@ -543,7 +547,7 @@ export default async function MealsPage({
             householdId={householdId}
             canEdit={adult}
             options={templateOptions}
-            picker={plan}
+            picker={{ ...plan, allergyLabels: formLabels.allergy }}
             labels={{
               title: t("meals.template.title"),
               lede: t("meals.template.lede"),
@@ -570,7 +574,7 @@ export default async function MealsPage({
               slotEmpty: t("meals.template.slotEmpty"),
               addToSlot: t("meals.template.addToSlot", { slot: "{slot}" }),
               // Monday first; 2026-10-19 is a Monday.
-              dayNames: Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(viewer.language, { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 9, 19 + index, 12)))),
+              dayNames: Array.from({ length: 7 }, (_, index) => dateTimeFormat(viewer.language, { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 9, 19 + index, 12)))),
               slots: formLabels.slots,
             }}
           />
@@ -1101,6 +1105,7 @@ function MealCard({
               saving: labels.saving,
               orRecipe: labels.orRecipe,
               noRecipe: labels.noRecipe,
+              allergy: labels.allergy,
               useRecipe: labels.useRecipe,
             },
           }}
@@ -1112,7 +1117,7 @@ function MealCard({
             name: meal.name,
             slot: meal.slot,
             onDate: meal.onDate,
-            readyByTime: new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(meal.readyBy),
+            readyByTime: dateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(meal.readyBy),
             cookMemberId: meal.cookMemberId,
             recipeId: meal.recipe?.id ?? null,
           }}
@@ -1137,7 +1142,7 @@ function MealCard({
 
 /** `{category: template}` for one plural key in this language, `{count}` kept for the browser to fill. */
 function pluralTemplates(t: Translate, key: string, language: string): Record<string, string> {
-  const plural = new Intl.PluralRules(language);
+  const plural = pluralRules(language);
   const table: Record<string, string> = {};
   for (const sample of [0, 1, 2, 3, 5, 11, 21, 100]) {
     const category = plural.select(sample);

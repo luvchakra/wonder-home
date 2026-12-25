@@ -1,6 +1,4 @@
 import {
-  CalendarClock,
-  ChevronRight,
   PackageCheck,
   ShoppingBasket,
   Store,
@@ -19,7 +17,6 @@ import {
   stockStatus,
   type GroceryItem,
 } from "@wonderhome/core/commerce/inventory";
-import type { Translate } from "@wonderhome/core/i18n/translate";
 import { AppShell } from "@wonderhome/core/shell/app-shell";
 import { IconTile } from "@wonderhome/core/ui/icon-tile";
 import { QuoteCard } from "@wonderhome/core/ui/quote-card";
@@ -32,6 +29,7 @@ import { formatDate, requireSession } from "../_lib/session";
 import { AddItemButton } from "./_components/add-item";
 import { fill, sayAmount } from "./_components/amounts";
 import { GroceryList, type ListItem } from "./_components/grocery-list";
+import { dateTimeFormat, numberFormat } from "@wonderhome/core/lib/intl";
 
 export const metadata = { title: "Groceries" };
 export const dynamic = "force-dynamic";
@@ -66,7 +64,7 @@ export default async function GroceriesPage({
         ? "in-kitchen"
         : "all";
   const now = new Date();
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(
+  const today = dateTimeFormat("en-CA", { timeZone: timezone }).format(
     now,
   );
   const shell = {
@@ -81,7 +79,7 @@ export default async function GroceriesPage({
   // The list is read alongside the plan check, not after it: it is the
   // household's own rows through its own access rules, and if the plan says
   // no, nothing read is shown.
-  const twoWeeksAgo = new Intl.DateTimeFormat("en-CA", {
+  const twoWeeksAgo = dateTimeFormat("en-CA", {
     timeZone: timezone,
   }).format(new Date(now.getTime() - 14 * 86_400_000));
   const lists = Promise.all([
@@ -112,7 +110,7 @@ export default async function GroceriesPage({
   const firstName = viewer.displayName.split(/\s+/)[0] ?? viewer.displayName;
   const counts = groceryTabCounts(items ?? []);
   // Energy and protein per 100 g under each name, from the source the item page credits (25-012).
-  const number = new Intl.NumberFormat(viewer.language, { maximumFractionDigits: 1 });
+  const number = numberFormat(viewer.language, { maximumFractionDigits: 1 });
   const nutritionOf = (item: GroceryItem): string | null => {
     const facts = cardNutrition(item.catalog);
     if (!facts) return null;

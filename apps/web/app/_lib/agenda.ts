@@ -86,7 +86,11 @@ export async function householdAgenda(supabase: SupabaseClient, householdId: str
 
   if (permitted("school.manage") || permitted("school.view_own")) {
     readers.push(() => gated(supabase, householdId, "school.connector", () => summarize("school", "School", "/school", async () => {
-      const agenda = await schoolAgenda(supabase, householdId, { items: await rows.schoolItems });
+      const agenda = await schoolAgenda(supabase, householdId, {
+        items: await rows.schoolItems,
+        // Only open work can need anyone; finished work counts towards what is in hand, a month of it.
+        finishedSince: new Date(Date.now() - 31 * 86_400_000),
+      });
       return { needs: [...agenda.deadlines, ...agenda.messages], checked: agenda.checked };
     })));
   }

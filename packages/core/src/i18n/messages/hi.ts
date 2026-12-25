@@ -15,6 +15,7 @@ import { eventsHi } from "./areas/events/hi";
 import { calendarHi } from "./areas/calendar/hi";
 import { memberInviteHi } from "./areas/memberinvite/hi";
 import { whatsNewHi } from "./areas/whatsnew/hi";
+import { feedbackHi } from "./areas/feedback/hi";
 import { resetHomeHi } from "./areas/reset/hi";
 import { settingsSearchHi } from "./areas/settings-search/hi";
 import { todayHi } from "./areas/today/hi";
@@ -24,7 +25,9 @@ import { groceryHi } from "./areas/grocery/hi";
 import { loadingHi } from "./areas/loading/hi";
 import { welcomeHi } from "./areas/welcome/hi";
 import { whatsappHi } from "./areas/whatsapp/hi";
+import { safetyHi } from "./areas/safety/hi";
 import { choicesHi } from "./areas/choices/hi";
+import { startersHi } from "./areas/starters/hi";
 
 export const hi: Catalog = {
   "common.next": "आगे",
@@ -381,6 +384,12 @@ export const hi: Catalog = {
   "reminder.isTomorrow": "{title} कल है।",
   "reminder.isTodayAt": "{title} आज {time} बजे है।",
   "reminder.isTomorrowAt": "{title} कल {time} बजे है।",
+  "reminder.dueOn": "{title} की तारीख {date} है।",
+  "reminder.wasDueOn": "{title} की तारीख {date} थी।",
+  "reminder.asset.service": "{asset} की सर्विस",
+  "reminder.asset.warranty": "{asset} की वारंटी",
+  "reminder.asset.amc": "{asset} का सर्विस कॉन्ट्रैक्ट",
+  "reminder.asset.coverEnds": "{cover}: {date} को खत्म। कोई खराबी हो तो उससे पहले बता दें।",
   "reminder.dueToday": "{title} आज तक करना है।",
   "reminder.dueTomorrow": "{title} कल तक करना है।",
   "reminder.dueTodayBy": "{title} आज {time} तक करना है।",
@@ -390,6 +399,8 @@ export const hi: Catalog = {
   "reminder.bill.dueTomorrow": "कल देय",
   "reminder.bill.dueToday": "आज देय",
   "reminder.bill.wasDueYesterday": "कल देय था",
+  "reminder.bill.wasDueOn": "{date} को देय था",
+  "reminder.bill.earlierUnpaid": "{body} {date} वाला भी अभी बकाया दिख रहा है।",
   "reminder.bill.body": "{when}। {date} तक भुगतान करें।",
   "reminder.bill.bodyAmount": "{when} · {amount}। {date} तक भुगतान करें।",
   "reminder.bill.unpaid": "{when}। यह अभी भी बकाया दिख रहा है।",
@@ -447,6 +458,8 @@ export const hi: Catalog = {
   "reminder.pet.kind.exercise": "व्यायाम",
   "reminder.family.startsAt": "{time} बजे शुरू होगा।",
   "reminder.family.startsTomorrowAt": "कल {time} बजे शुरू होगा।",
+  "reminder.occasion.birthday": "{name} का जन्मदिन",
+  "reminder.occasion.specialDay": "{name} का ख़ास दिन",
 
   "notifications.title": "सूचनाएँ",
   "notifications.backHome": "होम पर वापस",
@@ -488,6 +501,7 @@ export const hi: Catalog = {
   "notifications.done.done": "पूरा हो गया। इसके रिमाइंडर हटा दिए गए।",
   "notifications.done.doneAll": "बच्चे और स्कूल में सब पूरा हो गया। उनके रिमाइंडर हटा दिए गए।",
   "notifications.done.dismissed": "हटा दिया। अगर इसके बारे में बाद का कोई रिमाइंडर है, तो वह फिर भी आएगा।",
+  "notifications.done.stopped": "बंद कर दिया। यह रिमाइंडर अब नहीं आएगा।",
   "notifications.done.snoozedToday": "टाल दिया। यह आज {time} बजे फिर आएगा।",
   "notifications.done.snoozedOn": "टाल दिया। यह {date} को {time} बजे फिर आएगा।",
   "notifications.priority.high": "ज़रूरी",
@@ -570,6 +584,7 @@ export const hi: Catalog = {
   "notifications.section.today": "आज",
   "notifications.more": "और विकल्प",
   "notifications.dismissShort": "ज़रूरत नहीं",
+  "notifications.stopRepeating": "दोहराना बंद करें",
   "notifications.complete.paid": "भुगतान हो गया चिह्नित करें",
   "notifications.complete.done": "पूरा चिह्नित करें",
   "notifications.complete.ready": "तैयार चिह्नित करें",
@@ -590,12 +605,6 @@ export const hi: Catalog = {
   "hometalk.ui.helpQuestion": "आज मैं आपकी क्या मदद करूँ?",
   "hometalk.ui.intro": "अपने शब्दों में पूछें। मैं घर की जानकारी देखकर आपका कहा काम कर दूँगा, और बताऊँगा कि उसे कैसे वापस लें। भुगतान और पहुँच में बदलाव हमेशा आपकी मंज़ूरी का इंतज़ार करते हैं।",
   "hometalk.ui.suggestionsHeading": "आप ये चीज़ें पूछ सकते हैं",
-  "hometalk.ui.suggestion.outing": "इस हफ़्ते परिवार के साथ घूमने की योजना बनाओ",
-  "hometalk.ui.suggestion.coriander": "किराने की सूची में धनिया जोड़ो",
-  "hometalk.ui.suggestion.project": "अनाया का प्रोजेक्ट कैसा चल रहा है?",
-  "hometalk.ui.suggestion.schedule": "कल का कार्यक्रम दिखाओ",
-  "hometalk.ui.suggestion.bill": "बिजली का बिल भरो",
-  "hometalk.ui.suggestion.schoolRun": "अब से स्कूल छोड़ने का काम प्रिया संभालेगी",
   "hometalk.ui.confirm": "पक्का करें",
   "hometalk.ui.askAdult": "किसी बड़े से पूछें",
   "hometalk.ui.waitingFor": "{name} की मंज़ूरी का इंतज़ार",
@@ -806,6 +815,22 @@ export const hi: Catalog = {
   "family.fact.siblings": "भाई-बहन",
   "family.fact.notes": "नोट्स",
   "family.fact.species": "प्रजाति",
+  "family.petCare.title": "देखभाल की याद",
+  "family.petCare.empty": "अभी देखभाल की कोई याद नहीं। {name} के लिए खाना, दवा, डॉक्टर या कोई और ज़रूरत जोड़ें।",
+  "family.petCare.sheet": "{name} की देखभाल",
+  "family.petCare.kind": "क्या",
+  "family.petCare.often": "कितनी बार",
+  "family.petCare.next": "अगली तारीख",
+  "family.petCare.often.0": "एक बार",
+  "family.petCare.often.1": "हर दिन",
+  "family.petCare.often.7": "हर हफ़्ते",
+  "family.petCare.often.14": "हर 2 हफ़्ते",
+  "family.petCare.often.30": "हर महीने",
+  "family.petCare.often.90": "हर 3 महीने",
+  "family.petCare.often.182": "हर 6 महीने",
+  "family.petCare.often.365": "हर साल",
+  "family.petCare.oftenDays": "हर {count} दिन",
+  "family.petCare.nextOn": "अगली {date}",
   "family.petPrefs.title": "पसंद और पसंदीदा",
   "family.petPrefs.empty": "{name} को क्या पसंद है, अभी कुछ दर्ज नहीं है।",
   "family.petPrefs.add": "जोड़ें",
@@ -1028,6 +1053,10 @@ export const hi: Catalog = {
   "mealForm.picker.proteinOnly": "एक हिस्से में {protein} g प्रोटीन",
   "mealForm.picker.notCounted": "कैलोरी और प्रोटीन अभी गिने नहीं गए",
   "mealForm.picker.time": "{minutes} मिनट · {serves} लोगों के लिए",
+  "mealForm.allergy.notSafe": "{name} के लिए सुरक्षित नहीं ({food}): इसमें {ingredient} है।",
+  "mealForm.allergy.notSafeHousehold": "आपके घर के लिए सुरक्षित नहीं ({food}): इसमें {ingredient} है।",
+  "mealForm.allergy.planAnyway": "फिर भी तय करें",
+  "meals.week.leftOut": "एलर्जी की वजह से छोड़ा गया: {names}।",
   "mealForm.picker.notFor": "{name} ({diet}) के लिए नहीं: {reason}",
   "mealForm.picker.empty": "इन फ़िल्टर से कोई रेसिपी मेल नहीं खाती।",
   "mealForm.picker.savedOnPlan": "इसे तय करने पर {name} आपकी रेसिपी में सेव हो जाएगी, जहाँ आप कुछ भी बदल सकते हैं।",
@@ -1165,6 +1194,7 @@ export const hi: Catalog = {
   ...eventsHi,
   ...calendarHi,
   ...whatsNewHi,
+  ...feedbackHi,
   ...resetHomeHi,
   ...settingsSearchHi,
   ...todayHi,
@@ -1175,5 +1205,7 @@ export const hi: Catalog = {
   ...loadingHi,
   ...welcomeHi,
   ...whatsappHi,
+  ...safetyHi,
   ...choicesHi,
+  ...startersHi,
 };

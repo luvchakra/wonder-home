@@ -64,6 +64,11 @@ export const SENSITIVE_ACTIONS: readonly SensitiveAction[] = [
     recordedIn: "apps/web/app/api/v1/households/[householdId]/export/full/route.ts",
   },
   {
+    event: "household.ownership_transferred",
+    because: "The one person who can reset the home, and who can never be removed from it, changed.",
+    recordedIn: "supabase/migrations/20261224153017_member_deletion_and_ownership.sql",
+  },
+  {
     event: "household.created",
     because: "The beginning of everything else in the trail.",
     recordedIn: "supabase/migrations/20260917005443_identity_rls_and_creation.sql",
@@ -240,8 +245,8 @@ export const SENSITIVE_ACTIONS: readonly SensitiveAction[] = [
   },
   {
     event: "privacy.deletion_fulfilled",
-    because: "The moment the grace window ends and a member's data is actually scrubbed — the thing the earlier clock was counting down to.",
-    recordedIn: "packages/core/src/privacy/fulfill-deletion.ts",
+    because: "The moment the grace window ends and a member's data is actually deleted — the thing the earlier clock was counting down to.",
+    recordedIn: "supabase/migrations/20261224153017_member_deletion_and_ownership.sql",
   },
   {
     event: "privacy.request_refused",
@@ -287,6 +292,16 @@ export const SENSITIVE_ACTIONS: readonly SensitiveAction[] = [
     event: "platform.whatsapp_tested",
     because: "Platform staff ran \"Test WhatsApp\": calls to Meta with the saved token and a signed delivery to the live webhook. It belongs to no household; the platform audit log reads it, with each check's result and never a secret.",
     recordedIn: "apps/web/app/platform-admin/whatsapp-test-actions.ts",
+  },
+  {
+    event: "platform.email_tested",
+    because: "Platform staff sent a test email from Platform admin. It belongs to no household; the platform audit log reads it, with which test and whether it went, never the address.",
+    recordedIn: "apps/web/app/platform-admin/email-test-actions.ts",
+  },
+  {
+    event: "platform.saved_secrets_sealed",
+    because: "The platform owner encrypted the website passwords saved before the app did it itself. It names no household; the platform audit log reads it, with how many and never a value.",
+    recordedIn: "apps/web/app/platform-admin/seal-secrets-action.ts",
   },
   {
     event: "platform_admin.granted",
@@ -795,6 +810,8 @@ export function describeAuditEvent(
       return { title: "Files from before the reset were removed", detail: typeof metadata.files_left === "number" && metadata.files_left > 0 ? `${metadata.files_left} could not be removed` : null };
     case "household.exported":
       return { title: "The owner downloaded all of the home's data", detail: null };
+    case "household.ownership_transferred":
+      return { title: "The home was handed over to a new owner", detail: null };
     case "member.added":
       return { title: "Somebody joined the household", detail: stringOr(metadata.role, null) };
     case "member.removed":
@@ -874,7 +891,7 @@ export function describeAuditEvent(
     case "privacy.deletion_cancelled":
       return { title: "A deletion was called off", detail: null };
     case "privacy.deletion_fulfilled":
-      return { title: "A deletion request was fulfilled", detail: "The member's personal details were removed." };
+      return { title: "A deletion request was fulfilled", detail: "What was theirs was deleted. What the household shares stayed." };
     case "privacy.request_refused":
       return { title: "A privacy request was refused", detail: null };
     case "developer_key.created":
@@ -910,6 +927,10 @@ export function describeAuditEvent(
       return { title: "A price was linked to a payment provider", detail: stringOr(metadata.planKey, null) };
     case "platform.whatsapp_tested":
       return { title: "WhatsApp was tested", detail: stringOr(metadata.summary, null) };
+    case "platform.email_tested":
+      return { title: "A test email was sent", detail: metadata.kind === "sign-in" ? "Password reset" : "Reminders and invitations" };
+    case "platform.saved_secrets_sealed":
+      return { title: "Saved website passwords were encrypted", detail: typeof metadata.sealed === "number" ? String(metadata.sealed) : null };
     case "platform_admin.granted":
       return { title: "Someone was made platform staff", detail: stringOr(metadata.role, null) };
     case "platform_admin.role_changed":

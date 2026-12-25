@@ -1,5 +1,6 @@
 "use server";
 
+import { PET_CARE_KINDS } from "@wonderhome/core/home/pets";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -447,6 +448,53 @@ export async function removePetPreferenceAction(input: { householdId: string; id
     await requireHouseholdAdmin(supabase, parsed.data.householdId);
     const { removePetPreference } = await import("@wonderhome/core/home/pet-preferences");
     await removePetPreference(supabase, parsed.data);
+    revalidatePath("/family");
+    return { notice: "Removed." };
+  } catch (thrown) {
+    return { error: toErrorBody(thrown, "home").body.error.message };
+  }
+}
+
+const petCareSchema = z.object({
+  householdId: z.uuid(),
+  petId: z.uuid(),
+  id: z.uuid().optional().or(z.literal("")),
+  kind: z.enum(PET_CARE_KINDS),
+  intervalDays: z.coerce.number().int().min(0).max(730),
+  nextOn: z.iso.date(),
+});
+
+/** Something a pet needs on a date or a rhythm, added or changed. An Admin's, like the pet itself. */
+export async function savePetCareAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = petCareSchema.safeParse({
+    householdId: formData.get("householdId"),
+    petId: formData.get("petId"),
+    id: formData.get("id") ?? undefined,
+    kind: formData.get("kind"),
+    intervalDays: formData.get("intervalDays"),
+    nextOn: formData.get("nextOn"),
+  });
+  if (!parsed.success) return { error: "Pick what it is, how often, and the next date." };
+  try {
+    const supabase = await createClient();
+    await requireHouseholdAdmin(supabase, parsed.data.householdId);
+    const { savePetCareNeed } = await import("@wonderhome/core/home/repository");
+    await savePetCareNeed(supabase, { ...parsed.data, id: parsed.data.id || null, intervalDays: parsed.data.intervalDays || null });
+    revalidatePath("/family");
+    return { notice: "Saved." };
+  } catch (thrown) {
+    return { error: toErrorBody(thrown, "home").body.error.message };
+  }
+}
+
+export async function removePetCareAction(input: { householdId: string; id: string }): Promise<ActionState> {
+  const parsed = z.object({ householdId: z.uuid(), id: z.uuid() }).safeParse(input);
+  if (!parsed.success) return { error: "Please try again." };
+  try {
+    const supabase = await createClient();
+    await requireHouseholdAdmin(supabase, parsed.data.householdId);
+    const { removePetCareNeed } = await import("@wonderhome/core/home/repository");
+    await removePetCareNeed(supabase, parsed.data);
     revalidatePath("/family");
     return { notice: "Removed." };
   } catch (thrown) {

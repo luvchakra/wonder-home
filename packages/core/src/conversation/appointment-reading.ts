@@ -35,7 +35,8 @@ const SAID_TIME = new RegExp(`\\b(?:at|@|by)\\s+(${TIME_PHRASE})(?![\\w:])`, "i"
 const BARE_TIME = new RegExp(`\\b(\\d{1,2}(?:[:.]\\d{2})?\\s*(?:o'?\\s?clock|a\\.?m\\.?|p\\.?m\\.?)|noon)(?![\\w:])`, "i");
 
 export function appointmentFromReminder(intent: HouseholdIntent): HouseholdIntent {
-  if (intent.action !== "set_reminder") return intent;
+  // Said to come back ("every month"), it is the reminder asked for: an appointment is one day.
+  if (intent.action !== "set_reminder" || typeof intent.parameters.repeat === "string") return intent;
   const what = typeof intent.parameters.what === "string" ? intent.parameters.what : "";
   const said = intent.utterance ?? "";
   const subject = what || said;
@@ -94,7 +95,9 @@ export function settleAppointment(intent: HouseholdIntent): HouseholdIntent {
   // Someone else's appointment is never filed as a health record by assumption (the executor files for the speaker): a reminder.
   const named = intent.target.kind === "member" && typeof intent.target.reference === "string" && !/^(?:self|me|myself|i|you)$/i.test(intent.target.reference.trim());
   const someoneElse = named || SOMEONE_ELSE.test((intent.utterance ?? "").replace(/\breminder for\b/i, "reminder"));
-  if ((type === "other" && !HEALTH_WORDS.test(said)) || someoneElse) {
+  // Asked for as a reminder and with no time to book it at: the reminder asked for. A time said next makes it the appointment.
+  const untimedReminder = !nonEmpty(intent.parameters.time) && /\bremind(?:er)?\b/i.test(intent.utterance ?? "");
+  if ((type === "other" && !HEALTH_WORDS.test(said)) || someoneElse || untimedReminder) {
     const base = typeof intent.parameters.what === "string" && intent.parameters.what.trim() ? intent.parameters.what.trim() : typeText ? `${typeText.replace(/\s+(?:appointments?|appt\.?|apointment|appoinment|appointmnt|apartment)$/i, "")} appointment` : "appointment";
     const whose = named ? String(intent.target.reference) : /\b([a-z]+)'s\b/i.exec((intent.utterance ?? "").replace(/\b(?:doctor|dentist|dr|gp|it|that|what|there|here|he|she|let|who|today|tomorrow|tonight)'s\b/gi, ""))?.[1] ?? null;
     const what = whose && !base.toLowerCase().includes(whose.toLowerCase()) ? `${whose.charAt(0).toUpperCase()}${whose.slice(1)}'s ${base}` : base;

@@ -15,6 +15,7 @@ import { eventsEs } from "./areas/events/es";
 import { calendarEs } from "./areas/calendar/es";
 import { memberInviteEs } from "./areas/memberinvite/es";
 import { whatsNewEs } from "./areas/whatsnew/es";
+import { feedbackEs } from "./areas/feedback/es";
 import { resetHomeEs } from "./areas/reset/es";
 import { settingsSearchEs } from "./areas/settings-search/es";
 import { todayEs } from "./areas/today/es";
@@ -24,7 +25,9 @@ import { groceryEs } from "./areas/grocery/es";
 import { loadingEs } from "./areas/loading/es";
 import { welcomeEs } from "./areas/welcome/es";
 import { whatsappEs } from "./areas/whatsapp/es";
+import { safetyEs } from "./areas/safety/es";
 import { choicesEs } from "./areas/choices/es";
+import { startersEs } from "./areas/starters/es";
 
 export const es: Catalog = {
   "common.next": "Siguiente",
@@ -381,6 +384,12 @@ export const es: Catalog = {
   "reminder.isTomorrow": "{title} es mañana.",
   "reminder.isTodayAt": "{title} es hoy a las {time}.",
   "reminder.isTomorrowAt": "{title} es mañana a las {time}.",
+  "reminder.dueOn": "{title}: vence el {date}.",
+  "reminder.wasDueOn": "{title}: venció el {date}.",
+  "reminder.asset.service": "{asset}: servicio",
+  "reminder.asset.warranty": "{asset}: garantía",
+  "reminder.asset.amc": "{asset}: contrato de servicio",
+  "reminder.asset.coverEnds": "{cover} termina el {date}. Si algo falla, avisa antes.",
   "reminder.dueToday": "{title} se entrega hoy.",
   "reminder.dueTomorrow": "{title} se entrega mañana.",
   "reminder.dueTodayBy": "{title} se entrega hoy antes de las {time}.",
@@ -390,6 +399,8 @@ export const es: Catalog = {
   "reminder.bill.dueTomorrow": "Vence mañana",
   "reminder.bill.dueToday": "Vence hoy",
   "reminder.bill.wasDueYesterday": "Venció ayer",
+  "reminder.bill.wasDueOn": "Venció el {date}",
+  "reminder.bill.earlierUnpaid": "{body} La del {date} también sigue pendiente.",
   "reminder.bill.body": "{when}. Paga antes del {date}.",
   "reminder.bill.bodyAmount": "{when} · {amount}. Paga antes del {date}.",
   "reminder.bill.unpaid": "{when}. Sigue apareciendo como pendiente.",
@@ -447,6 +458,8 @@ export const es: Catalog = {
   "reminder.pet.kind.exercise": "Ejercicio",
   "reminder.family.startsAt": "Empieza a las {time}.",
   "reminder.family.startsTomorrowAt": "Empieza mañana a las {time}.",
+  "reminder.occasion.birthday": "Cumpleaños de {name}",
+  "reminder.occasion.specialDay": "El día especial de {name}",
 
   "notifications.title": "Notificaciones",
   "notifications.backHome": "Volver al inicio",
@@ -488,6 +501,7 @@ export const es: Catalog = {
   "notifications.done.done": "Marcado como hecho. Sus recordatorios se han retirado.",
   "notifications.done.doneAll": "Todo marcado como hecho en Niños y colegio. Sus recordatorios se han retirado.",
   "notifications.done.dismissed": "Descartado. Si hay un recordatorio posterior sobre esto, seguirá llegando.",
+  "notifications.done.stopped": "Detenido. Ese recordatorio no volverá.",
   "notifications.done.snoozedToday": "Pospuesto. Volverá hoy a las {time}.",
   "notifications.done.snoozedOn": "Pospuesto. Volverá el {date} a las {time}.",
   "notifications.priority.high": "Alta",
@@ -570,6 +584,7 @@ export const es: Catalog = {
   "notifications.section.today": "Hoy",
   "notifications.more": "Más opciones",
   "notifications.dismissShort": "No hace falta",
+  "notifications.stopRepeating": "Dejar de repetir",
   "notifications.complete.paid": "Marcar como pagada",
   "notifications.complete.done": "Marcar como hecho",
   "notifications.complete.ready": "Marcar como listo",
@@ -590,12 +605,6 @@ export const es: Catalog = {
   "hometalk.ui.helpQuestion": "¿En qué puedo ayudarte hoy?",
   "hometalk.ui.intro": "Pregunta con tus palabras. Revisaré el hogar, haré lo que pidas y te diré cómo deshacerlo. Los pagos y los cambios de acceso siempre esperan tu aprobación.",
   "hometalk.ui.suggestionsHeading": "Algunas cosas que puedes preguntar",
-  "hometalk.ui.suggestion.outing": "Planea una salida en familia este fin de semana",
-  "hometalk.ui.suggestion.coriander": "Añade cilantro a la lista de la compra",
-  "hometalk.ui.suggestion.project": "¿Cómo va el proyecto de Anaya?",
-  "hometalk.ui.suggestion.schedule": "Muéstrame el horario de mañana",
-  "hometalk.ui.suggestion.bill": "Paga la factura de la luz",
-  "hometalk.ui.suggestion.schoolRun": "Priya se encarga de llevar a los niños al colegio desde ahora",
   "hometalk.ui.confirm": "Confirmar",
   "hometalk.ui.askAdult": "Pedir a un adulto",
   "hometalk.ui.waitingFor": "Esperando el visto bueno de {name}",
@@ -806,6 +815,22 @@ export const es: Catalog = {
   "family.fact.siblings": "Hermanos",
   "family.fact.notes": "Notas",
   "family.fact.species": "Especie",
+  "family.petCare.title": "Recordatorios de cuidado",
+  "family.petCare.empty": "Aún no hay recordatorios de cuidado. Añade comida, medicina, una visita al veterinario o lo que {name} necesite.",
+  "family.petCare.sheet": "Cuidado de {name}",
+  "family.petCare.kind": "Qué",
+  "family.petCare.often": "Cada cuánto",
+  "family.petCare.next": "Próxima fecha",
+  "family.petCare.often.0": "Una vez",
+  "family.petCare.often.1": "Cada día",
+  "family.petCare.often.7": "Cada semana",
+  "family.petCare.often.14": "Cada 2 semanas",
+  "family.petCare.often.30": "Cada mes",
+  "family.petCare.often.90": "Cada 3 meses",
+  "family.petCare.often.182": "Cada 6 meses",
+  "family.petCare.often.365": "Cada año",
+  "family.petCare.oftenDays": "Cada {count} días",
+  "family.petCare.nextOn": "próxima {date}",
   "family.petPrefs.title": "Gustos y favoritos",
   "family.petPrefs.empty": "Aún no hay nada sobre lo que le gusta a {name}.",
   "family.petPrefs.add": "Añadir",
@@ -1028,6 +1053,10 @@ export const es: Catalog = {
   "mealForm.picker.proteinOnly": "{protein} g de proteínas por ración",
   "mealForm.picker.notCounted": "Calorías y proteínas aún sin calcular",
   "mealForm.picker.time": "{minutes} min · para {serves}",
+  "mealForm.allergy.notSafe": "No es seguro para {name} ({food}): lleva {ingredient}.",
+  "mealForm.allergy.notSafeHousehold": "No es seguro para tu hogar ({food}): lleva {ingredient}.",
+  "mealForm.allergy.planAnyway": "Planificarlo igualmente",
+  "meals.week.leftOut": "No se copió por una alergia: {names}.",
   "mealForm.picker.notFor": "No apto para {name} ({diet}): {reason}",
   "mealForm.picker.empty": "Ninguna receta coincide con estos filtros.",
   "mealForm.picker.savedOnPlan": "Al planificarla, {name} se guarda en tus recetas, donde puedes cambiar lo que quieras.",
@@ -1165,6 +1194,7 @@ export const es: Catalog = {
   ...eventsEs,
   ...calendarEs,
   ...whatsNewEs,
+  ...feedbackEs,
   ...resetHomeEs,
   ...settingsSearchEs,
   ...todayEs,
@@ -1175,5 +1205,7 @@ export const es: Catalog = {
   ...loadingEs,
   ...welcomeEs,
   ...whatsappEs,
+  ...safetyEs,
   ...choicesEs,
+  ...startersEs,
 };

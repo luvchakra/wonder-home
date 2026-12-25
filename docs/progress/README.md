@@ -11,6 +11,50 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-25 | [Each promised reminder seen going out, and days counted by the calendar](2026-12-25-each-reminder-seen.md) |
+| 2026-12-25 | [WhatsApp messages and feedback are deleted on a schedule](2026-12-25-whatsapp-and-feedback-retention.md) |
+| 2026-12-25 | [Legal name and address are set in Platform admin](2026-12-25-legal-name-and-address.md) |
+| 2026-12-25 | [Everyone invited is reminded, and HomeTalk stops a reminder when asked](2026-12-25-invited-and-stop-reminders.md) |
+| 2026-12-25 | [Settings and Help promise only the privacy WonderHome gives](2026-12-25-privacy-wording.md) |
+| 2026-12-25 | [Sign-up keeps an invitation and records agreement to the terms](2026-12-25-sign-up-invitation-and-terms.md) |
+| 2026-12-25 | [The school portal is hidden, and saved website passwords are encrypted](2026-12-25-school-portal-hidden-passwords-encrypted.md) |
+| 2026-12-25 | [Sign-in emails go through the Platform admin mailbox, with test buttons](2026-12-25-sign-in-emails-one-mailbox.md) |
+| 2026-12-24 | [HomeSend: helpers and children see only what they sent; nothing goes to AI once sharing is off](2026-12-24-homesend-private.md) |
+| 2026-12-25 | [An owner nobody can take over from can have their data deleted](2026-12-25-close-home-with-sole-owner.md) |
+| 2026-12-24 | [Medical emergencies in HomeTalk, and approvals that reach an Admin](2026-12-24-medical-emergencies-and-approvals.md) |
+| 2026-12-25 | [Reminders that come back, and Appointment events](2026-12-25-daily-reminders.md) |
+| 2026-12-24 | [Sign-up and password-reset emails for ordinary families](2026-12-24-sign-in-emails.md) |
+| 2026-12-24 | [Every planned meal is checked for allergies](2026-12-24-allergy-check-everywhere.md) |
+| 2026-12-24 | [HomeTalk answers someone in danger with who to call, and keeps nothing](2026-12-24-hometalk-danger.md) |
+| 2026-12-24 | [Groceries, pet care, appliances and rechecks remind; why WhatsApp refused](2026-12-24-promised-reminders.md) |
+| 2026-12-24 | [Birthdays, repeating events and unpaid bills are reminded about again](2026-12-24-lost-reminders.md) |
+| 2026-12-24 | [Schoolwork a child marks done waits for a grown-up](2026-12-24-schoolwork-approval.md) |
+| 2026-12-24 | [HomeTalk keeps nothing before the yes, moves events, hands over responsibilities and keeps guests](2026-12-24-hometalk-approval-moves-guests.md) |
+| 2026-12-24 | ["The whole household" no longer shows health details](2026-12-24-shared-health-no-details.md) |
+| 2026-12-24 | [Data deletion removes what it promises, and ownership can be handed over](2026-12-24-data-deletion.md) |
+| 2026-12-24 | [Household policies that count, and four smaller gaps](2026-12-24-policies-and-small-gaps.md) |
+| 2026-12-24 | [Crash alerts for the live app](2026-12-24-crash-alerts.md) |
+| 2026-12-24 | [Full download: one table's check, not all 200](2026-12-24-full-download-check.md) |
+| 2026-12-24 | [The nightly E2E suite gets its own database](2026-12-24-nightly-own-database.md) |
+| 2026-12-24 | [HomeTalk answers sooner: the answer starts early and appears as it is written](2026-12-24-hometalk-speed.md) |
+| 2026-12-24 | [Events months away, "And Paati?", and private events in HomeTalk](2026-12-24-far-off-events-and-private-ones.md) |
+| 2026-12-24 | [Wrong readings in HomeTalk and HomeSend, from a live-model run](2026-12-24-live-model-readings.md) |
+| 2026-12-24 | [Old data is deleted automatically](2026-12-24-old-data-deleted.md) |
+| 2026-12-23 | [Send feedback](2026-12-23-send-feedback.md) |
+| 2026-12-23 | [Performance across every module](2026-12-23-performance-everywhere.md) |
+| 2026-12-23 | [HomeTalk connected to the rest of the app](2026-12-23-connected-hometalk.md) |
+| 2026-12-23 | [Weekly code scan, shorter report storage](2026-12-23-fewer-build-minutes.md) |
+| 2026-12-16 | [Nightly E2E and the weekly secrets scan back to green](2026-12-16-nightly-and-secrets-scan.md) |
+| 2026-12-12 | [HomeTalk keeps one voice](2026-12-12-one-voice.md) |
+| 2026-12-12 | [AI for every decision, phase 1: matching](2026-12-12-ai-decides-matching.md) |
+| 2026-12-12 | [AI for every decision, phase 2: knowing instead of asking](2026-12-12-ai-decides-knowing.md) |
+| 2026-12-12 | [AI for every decision, phase 3: HomeTalk grounding](2026-12-12-ai-decides-grounding.md) |
+| 2026-12-12 | [AI for every decision, phase 4: words](2026-12-12-ai-decides-words.md) |
+| 2026-12-12 | [AI for every decision, phase 5: background thinking](2026-12-12-ai-decides-background.md) |
+| 2026-12-12 | [AI for every decision: testing pass](2026-12-12-ai-decides-testing.md) |
+| 2026-12-12 | [AI for every decision: the live-model run](2026-12-12-ai-decides-live-run.md) |
+| 2026-12-10 | [HomeTalk's answers in the AI's words](2026-12-10-hometalk-ai-words.md) |
+| 2026-12-10 | [Every kind of household information goes to the model by default](2026-12-10-all-data-under-ai.md) |
 | 2026-12-09 | [Tests for HomeBrain's AI features](2026-12-09-homebrain-ai-tests.md) |
 | 2026-12-09 | [HomeTalk reads every turn with the model first](2026-12-09-hometalk-ai-first.md) |
 | 2026-12-09 | [HomeSend decides with the model first](2026-12-09-homesend-ai-first.md) |

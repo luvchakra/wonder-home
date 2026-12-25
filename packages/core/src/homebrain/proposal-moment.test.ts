@@ -100,7 +100,7 @@ describe("the sweep and the reminders", () => {
 
   it("its waiting-for-a-yes reminder clears as past", () => {
     const open = { id: "n1", household_id: "h", recipient_member_id: "m", source_type: "approval", source_id: "a1", thread_key: "proposal:a1", category: "system", expires_at: null, scheduled_for: "2026-11-22T18:00:00Z", created_at: "2026-11-22T18:00:00Z" };
-    const facts = { actions: new Map([["a1", { status: "expired", reason: "moment_passed" }]]), approvals: new Map(), appointments: new Map(), routines: new Map(), events: new Map() };
+    const facts = { actions: new Map([["a1", { status: "expired", reason: "moment_passed" }]]), approvals: new Map(), appointments: new Map(), routines: new Map(), checkups: new Map(), events: new Map() };
     expect(planStale([open], facts, new Date("2026-11-23T01:30:00Z"))).toEqual([{ id: "n1", householdId: "h", reason: "past" }]);
   });
 });

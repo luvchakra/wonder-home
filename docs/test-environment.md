@@ -11,7 +11,7 @@ A full WonderHome, completely separate from production (owner, 2026-11-25: "not 
 | Data | real households | synthetic only (`scripts/test-env/seed.mjs`); production data is never copied |
 | pg_cron | calls `home.wonderapps.biz` every 5 min; dispatches the GitHub delivery clock | calls `test.home.wonderapps.biz`, at most hourly; no GitHub clock |
 | GitHub background jobs | `background-jobs.yml`, `delivery-clock.yml` | none: production only. The test server's own heartbeats go stale, so it runs its own steps (`docs/background-jobs.md`) |
-| E2E | never | `e2e-nightly.yml`, every night |
+| E2E | never | never since 2026-12-24: the nightly starts its own database on the runner (`docs/CI.md`) |
 | Outbound messages | everyone | only recipients on `WONDERHOME_TEST_RECIPIENTS` |
 
 ## The guard: a test server never messages a real person
@@ -85,4 +85,4 @@ Test first, then production (CLAUDE.md, "Applying a migration"): run **Test envi
 
 ## QA accounts and E2E
 
-`qa-test-user.mjs` and E2E go to the test project: run them with `NEXT_PUBLIC_SUPABASE_URL=$TEST_SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY=$TEST_SUPABASE_SERVICE_ROLE_KEY`, and E2E with the `E2E_SUPABASE_*` names (`docs/CI.md`). The nightly reads the `TEST_SUPABASE_*` repository secrets.
+`qa-test-user.mjs` and E2E go to the test project: run them with `NEXT_PUBLIC_SUPABASE_URL=$TEST_SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY=$TEST_SUPABASE_SERVICE_ROLE_KEY`, and E2E with the `E2E_SUPABASE_*` names (`docs/CI.md`). The nightly no longer uses this project; it starts its own database on the runner.

@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Formatter } from "@wonderhome/core/i18n/format";
 import type { Translate, TranslationKey } from "@wonderhome/core/i18n/translate";
+import { seriesOf } from "@wonderhome/core/notifications/repeating";
 import { priorityFromStored, type NotificationCategory } from "@wonderhome/core/notifications/policies";
 import { localMoment } from "@wonderhome/core/notifications/timing";
 
@@ -106,7 +107,7 @@ export async function loadReminderDetails(
       ? supabase.from("pet_care_needs").select("id, kind, pets(name)").in("id", ids("pet_care_need"))
       : Promise.resolve({ data: [] }),
     ids("family_event").length
-      ? supabase.from("family_events").select("id, title, starts_at, location").in("id", ids("family_event"))
+      ? supabase.from("family_events").select("id, title, starts_at, location, all_day, recurrence").in("id", ids("family_event"))
       : Promise.resolve({ data: [] }),
     // Read through the person's own session: an appointment they may not see stays a bare reminder.
     ids("health_appointment").length
@@ -197,10 +198,11 @@ export async function loadReminderDetails(
     });
   }
 
-  for (const event of (events.data ?? []) as { id: string; title: string; starts_at: string; location: string | null }[]) {
+  for (const event of (events.data ?? []) as { id: string; title: string; starts_at: string; location: string | null; all_day: boolean | null; recurrence: unknown }[]) {
     map.set(`family_event:${event.id}`, {
       details: event.location ? [{ label: t("notifications.detail.where"), value: event.location }] : [],
-      fact: dateTime(event.starts_at),
+      // A repeating event's row holds only its first date; the reminder's own words say which one this is.
+      ...(event.recurrence ? {} : { fact: event.all_day ? format.date(event.starts_at, "long") : dateTime(event.starts_at) }),
       link: { href: "/calendar?view=day", label: t("notifications.link.today") },
       complete: null,
     });
@@ -232,7 +234,10 @@ function itemsOf(row: ReminderRowData): string[] {
 }
 
 const FALLBACK_LINKS: Record<string, { href: string; label: TranslationKey }> = {
+  // A birthday or special day: the member's own date, with no event behind it.
+  family_event: { href: "/calendar", label: "notifications.link.calendar" },
   school_day: { href: "/school", label: "notifications.link.school" },
+  home_asset: { href: "/household/home", label: "notifications.link.home" },
   grocery_list: { href: "/groceries", label: "notifications.link.groceries" },
   health_appointment: { href: "/health", label: "notifications.link.health" },
   health_routine: { href: "/health", label: "notifications.link.health" },
@@ -253,6 +258,8 @@ function actionLink(row: ReminderRowData, t: Translate): ReminderView["link"] {
   const target = typeof action?.target === "string" ? action.target : null;
   if (!target || !target.startsWith("/") || target.startsWith("//")) return null;
   if (row.source_type === "chat_thread") return { href: target, label: t("notifications.link.chat") };
+  // A child's "Done": straight to where it is answered.
+  if (row.source_type === "goal_checkin") return { href: target, label: t("notifications.link.school") };
   return null;
 }
 
@@ -306,6 +313,7 @@ export function toReminderView(
     reason: placementReason(row, format, t) ?? found?.reason ?? null,
     complete: open ? (found?.complete ?? null) : null,
     link: found?.link ?? actionLink(row, t) ?? fallbackLink(row.source_type, t),
+    repeats: seriesOf(row.decision_factors) !== null,
     open,
     closedAs: open || !CLOSED_AS.has(row.status) ? null : t(`notifications.closed.${row.status}` as TranslationKey),
   };

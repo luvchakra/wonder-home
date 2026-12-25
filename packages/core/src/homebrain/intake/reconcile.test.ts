@@ -9,7 +9,8 @@ import type { HouseholdMember } from "../../identity/households";
 import type { SchoolItem } from "../../school/items";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { proposalFor, reconcileAgainstRecords, reconcileHomeSend, shortDate, type HomeSendCandidate } from "./reconcile";
+import { judgeFrom } from "../judge";
+import { judgeAgainstRecords, proposalFor, reconcileAgainstRecords, reconcileHomeSend, shortDate, type HomeSendCandidate } from "./reconcile";
 import { resolveIntakePeople } from "./resolve";
 
 const TZ = "Asia/Kolkata";
@@ -111,6 +112,12 @@ describe("HomeSend reconciliation (Wave 3 §10)", () => {
       expect(found?.proposal).toEqual({ type: "update", changes: [{ field: "date", from: "2026-09-28", to: "2026-09-29" }], clear: true });
     });
 
+    it("the same work titled with whose it is is the same name; another child's name never is", () => {
+      const titled = (title: string) => run({ schoolItems: [exhibition] }, { kind: "school_item", title, date: "2026-09-29", subjectMemberId: "asmi", change: "update" })?.proposal;
+      expect(titled("Asmi's Science Exhibition")).toMatchObject({ type: "update", clear: true });
+      expect(titled("Zoya's Science Exhibition")).not.toMatchObject({ clear: true });
+    });
+
     it("a new amount is never clear: money is offered, not changed", () => {
       const found = run({ obligations: [bill("b-elec", "Electricity bill")] }, { kind: "bill", title: "Electricity bill", payee: "City Power", date: "2026-10-12", amount: 1310, change: "update" });
       expect(found?.proposal).toMatchObject({ type: "update" });
@@ -197,5 +204,34 @@ describe("HomeSend entity resolution (Wave 3 §9)", () => {
     const one = items({ members: [MEMBERS[0]!, MEMBERS[1]!] });
     const { subject } = resolveIntakePeople(understanding("school_item", []), one, { viewerMemberId: "kunal" });
     expect(subject.selected?.displayName).toBe("Asmi");
+  });
+});
+
+describe("which record on file it is, model first (plan phase 1, S3/S4)", () => {
+  const answering = (pick: string, confidence = 0.95) => judgeFrom("anthropic", async () => ({ pick, confidence, reason: "test" }));
+  const run = (records: ContextRecords, candidate: HomeSendCandidate, judge: ReturnType<typeof answering>) =>
+    judgeAgainstRecords(records, "hh", candidate, { timezone: TZ, now: NOW, memberNames: NAMES, judge });
+  const twoBills: ContextRecords = { obligations: [bill("b-flat", "Electricity bill"), bill("b-farm", "Electricity bill", { dueOn: "2026-10-06" })] };
+  const sent: HomeSendCandidate = { kind: "bill", title: "Electricity bill", payee: "City Power", date: "2026-10-05", amount: 1310, change: "update" };
+
+  it("the rules ask between two bills; the model's pick settles it", async () => {
+    expect(reconcileAgainstRecords(twoBills, "hh", sent, { timezone: TZ, now: NOW, memberNames: NAMES })?.ambiguous).toBe(true);
+    const found = await run(twoBills, sent, answering("C2"));
+    expect(found?.ambiguous).toBeUndefined();
+    expect(found?.decidedBy).toBe("model");
+    expect(found?.existingId).toBe(twoBills.obligations![1]!.id);
+  });
+
+  it("the model can say it is a different one, but never of an identical record", async () => {
+    const one: ContextRecords = { obligations: [bill("b-elec", "Electricity bill")] };
+    expect(await run(one, { ...sent, change: "new", amount: 900, date: "2026-10-20" }, answering("none"))).toBeNull();
+    const identical = await run(one, { kind: "bill", title: "Electricity bill", payee: "City Power", date: "2026-10-05", amount: 1240.5 }, answering("none"));
+    expect(identical?.decidedBy).toBe("rules");
+  });
+
+  it("with no sure pick the rules' reconciliation stands", async () => {
+    const found = await run(twoBills, sent, answering("C2", 0.3));
+    expect(found?.ambiguous).toBe(true);
+    expect(found?.decidedBy).toBe("rules");
   });
 });

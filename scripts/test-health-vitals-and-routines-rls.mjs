@@ -141,13 +141,15 @@ test("the household administrator cannot write another adult's private routine o
   );
 });
 
-test("household_operational scope is visible to any member", () => {
+test("household_operational never shows another member the row itself; its person still reads it", () => {
   const routineId = createRoutine(PARTNER, partnerMember, "household_operational");
-  assert.equal(asProfile(HEAD, `select id from public.health_measurement_routines where id = '${routineId}';`, options), routineId);
+  assert.equal(asProfile(PARTNER, `select id from public.health_measurement_routines where id = '${routineId}';`, options), routineId);
+  assert.equal(asProfile(HEAD, `select count(*) from public.health_measurement_routines where id = '${routineId}';`, options), "0", "another member read the details");
   assert.equal(asProfile(OUTSIDER, `select count(*) from public.health_measurement_routines where id = '${routineId}';`, options), "0");
 
   const vitalId = createVital(PARTNER, partnerMember, "household_operational");
-  assert.equal(asProfile(HEAD, `select id from public.health_vitals where id = '${vitalId}';`, options), vitalId);
+  assert.equal(asProfile(PARTNER, `select id from public.health_vitals where id = '${vitalId}';`, options), vitalId);
+  assert.equal(asProfile(HEAD, `select count(*) from public.health_vitals where id = '${vitalId}';`, options), "0", "another member read the details");
   assert.equal(asProfile(OUTSIDER, `select count(*) from public.health_vitals where id = '${vitalId}';`, options), "0");
 });
 

@@ -1,6 +1,9 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 
+import { authEmailHookSecret } from "@wonderhome/core/email/auth-email";
+import { settledSettingsEnv } from "@wonderhome/core/platform/settings/runtime-env";
+
 import { configurationGaps, deliveryClockLine, schedulerKeyLine, razorpayCard, settingGroupsFor } from "../../_lib/platform-settings-view";
 import { staffStepUp } from "../../_lib/platform-step-up";
 import { platformStaff } from "../../_lib/platform-staff";
@@ -9,6 +12,7 @@ import { RazorpayCard } from "../_ui/razorpay-card";
 import { ConfigurationHealth } from "../_ui/configuration-health";
 import { SettingGroups } from "../_ui/setting-groups";
 import { WebhookAddress } from "../_ui/webhook-address";
+import { EmailTest } from "../_ui/email-test";
 import { WhatsAppTest } from "../_ui/whatsapp-test";
 
 /** The Razorpay key id and secret have one editor: the Razorpay card (rule 23). */
@@ -26,13 +30,14 @@ export const metadata = { title: "Integrations · Platform admin", robots: { ind
 export default async function PlatformIntegrationsPage() {
   const staff = await platformStaff("operations.read");
   if (!staff) return null; // the layout has already answered 404
-  const [{ groups, storeReady }, [origin, card], stepUp, gaps, clock, scheduler] = await Promise.all([
+  const [{ groups, storeReady }, [origin, card], stepUp, gaps, clock, scheduler, env] = await Promise.all([
     settingGroupsFor(staff, "integrations"),
     siteOrigin().then(async (origin) => [origin, await razorpayCard(staff, origin)] as const),
     staffStepUp(),
     configurationGaps(staff),
     deliveryClockLine(staff),
     schedulerKeyLine(staff),
+    settledSettingsEnv(),
   ]);
 
   return (
@@ -63,6 +68,7 @@ export default async function PlatformIntegrationsPage() {
         hide={ON_THE_CARD}
         before={{
           billing: <RazorpayCard view={card} stepUp={stepUp} />,
+          email: <EmailTest signInThroughMailbox={authEmailHookSecret(env) !== null} />,
           whatsapp: (
             <div className="space-y-4">
               <WebhookAddress url={`${origin}/api/v1/whatsapp/webhook`} hint="Paste it into Meta → WhatsApp → Configuration → Webhook with the verify token below, and subscribe to messages." />

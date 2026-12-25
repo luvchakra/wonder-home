@@ -11,6 +11,7 @@ import type { ReplyTranslator } from "../conversation/reply-language";
 import type { ModelDraft } from "../homebrain/answer";
 import { QUESTION_READER_SYSTEM_PROMPT, QuestionReadingSchema, questionReaderMessage, type QuestionReader } from "../homebrain/question-model";
 import type { ModelProvider } from "./model-key";
+import { factIds, partialDraft, tidyAnswer, type PartialDraft } from "./partial-draft";
 import { runtimeEnv, whenSettingsChange, type Env } from "../platform/settings/runtime-env";
 import { anthropicClient, geminiClient, openaiClient } from "./provider-clients";
 
@@ -280,10 +281,11 @@ const SYSTEM_PROMPT = `You translate one thing a household member said to their 
 Available actions:
 - record_absence: someone (a member, a helper) will not be present for a period. parameters.when is the day word as said ("today", "tomorrow", "friday").
 - add_to_list: add an item to a household list, usually groceries. parameters.item is the item, singular, without "a"/"some"; when several things were named, parameters.items is the list of them instead ("add milk and bananas" → ["milk", "bananas"]). "add a grocery item of milk", "we're out of milk", "put milk on the list" all mean this. "Make sure we have everything for X" / "get what we need for X" means this with parameters.ingredientsOf set to X as said ("that" when it points back at a meal just planned).
-- ask_status: a question that changes nothing — "what's going on", "what needs my attention", "how is X going", "what's on tomorrow", "any events in December?". parameters.when holds the day word, month or span as said ("tomorrow", "december", "next month", "the next few months") when one was said; parameters.scope is one of: "agenda" when it asks for what is on, planned or coming up over a day, a span or next on the calendar ("what's on tomorrow?", "anything this weekend?", "what's the next event?", "any birthdays coming up?", "when is the next public holiday?"); "schedule" for any other question about plans, events or someone's time ("is Child A free on Friday?", "who is coming to the party?"); "people" for who is in the household or what you know about the family; "relations" for how people in the household are related ("who is Child A's father?"); "likes" for what someone, or the family, likes or dislikes (target.kind "member" and target.reference the person's placeholder when one is named); "documents" for what a document, notice, bill, photo or message that was sent changed or added ("what did the school notice change?"), with parameters.what the document as said; "home" otherwise.
+- ask_status: a question that changes nothing — "what's going on", "what needs my attention", "how is X going", "what's on tomorrow", "any events in December?". parameters.when holds the day word, month or span as said ("tomorrow", "december", "next month", "the next few months") when one was said; parameters.scope is one of: "agenda" when it asks for what is on, planned or coming up over a day, a span or next on the calendar ("what's on tomorrow?", "anything this weekend?", "what's the next event?", "any birthdays coming up?", "when is the next public holiday?"); "schedule" for any other question about plans, events or someone's time ("is Child A free on Friday?", "who is coming to the party?"); "people" for who is in the household or what you know about the family as a whole (never for one named person: "what do you know about Child A?" is "home" with target.kind "member"); "relations" for how people in the household are related ("who is Child A's father?"); "likes" for what someone, or the family, likes or dislikes (target.kind "member" and target.reference the person's placeholder when one is named); "documents" for what a document, notice, bill, photo or message that was sent changed or added ("what did the school notice change?"), with parameters.what the document as said; "home" otherwise.
 - plan_event: propose a family or social event or outing, or keep time free ("protect Saturday evening for family time"). parameters.window is the time window as said; parameters.what what it is for.
 - plan_meal: plan a meal of the day ("plan pasta for dinner tonight"). parameters.what is the dish as said, parameters.slot "breakfast", "lunch", "snack" or "dinner" when said, parameters.when the day as said.
-- set_reminder: remind the speaker themself about something at a time ("remind me to buy them tomorrow"). parameters.what is what to be reminded of, in the speaker's words; parameters.when the day, part of the day or moment exactly as said ("tomorrow", "this evening", "tomorrow morning", "tonight", "later today", "in 2 hours", "on my way home") — never left inside what, wherever in the sentence it was said ("add a reminder for tomorrow parents meeting at 5" → what "parents meeting", when "tomorrow", time "5"); parameters.time a time of day exactly as said if said ("1 o'clock", "half past 6", "7 in the evening").
+- set_reminder: remind the speaker themself about something at a time ("remind me to buy them tomorrow"). parameters.what is what to be reminded of, in the speaker's words; parameters.when the day, part of the day or moment exactly as said ("tomorrow", "this evening", "tomorrow morning", "tonight", "later today", "in 2 hours", "on my way home") — never left inside what, wherever in the sentence it was said ("add a reminder for tomorrow parents meeting at 5" → what "parents meeting", when "tomorrow", time "5"); parameters.time a time of day exactly as said if said ("1 o'clock", "half past 6", "7 in the evening"); parameters.repeat how often it comes back, in English, only when they said so ("every day", "every monday and thursday", "every day for 5 days").
+- stop_reminder: end a reminder the speaker set for themself ("stop reminding me to take pills", "cancel my reminder to call the bank", "I don't need the bins reminder any more"). parameters.what is what it reminds of, without "reminder" or how often; leave it out when they did not say which.
 - record_health_appointment: a doctor's, dentist's or other health appointment of the speaker's own, at a day and time ("doctor appointment tomorrow at 1", "add a reminder for my dentist appointment on Friday at 4 o'clock"), even when said as a reminder. parameters.typeText is the kind as said ("doctor", "dentist", "eye"); parameters.when the day as said; parameters.time the time exactly as said ("1 o'clock", "half past 4", "4pm"). Someone else's appointment ("Asmi's dentist", "for mom") is set_reminder instead.
 - adjust_schedule: move or change the time of something already planned, including a child's school work ("move Manan's science project to Friday"). parameters.to is the new time as said; parameters.what is what moves, as said.
 - file_with_homesend: being told about a new dated thing the household should keep — a test, a class's grading, exam or show, an event or invitation, a bill's due day ("Child A's karate grading is on Sunday 1 November at 9.30 am", "Riya's party is on Saturday at 4"). The sentence only says what and when; it asks for nothing to move. No parameters are needed: the whole sentence is read again elsewhere. A sentence with no move, shift, change or reschedule word is never adjust_schedule.
@@ -721,8 +723,20 @@ export type AnswerInput = {
   problems?: readonly string[];
   /** What the person is trying to do with the answer (HomeBrain 4.0 §3.10), read by rules. */
   goal?: "find_out" | "plan" | "decide" | "check" | "remember" | "do";
+  /**
+   * Absent: answer the question from the facts. "reword": the facts are already WonderHome's whole answer
+   * (a calendar span, the family, places found), to be said in the model's own words. "confirm": the facts
+   * say what WonderHome has just done at the person's request, to be told back (owner, 2026-12-10: "use AI
+   * for all these activities"; `homebrain/reword.ts`).
+   */
+  purpose?: "reword" | "confirm";
   /** Called once, when the model's first token arrives (a provider that streams). Timing only — never the text. */
   onFirstToken?: () => void;
+  /**
+   * The draft so far, each time more of it arrives (Anthropic): unvalidated, so
+   * only `homebrain/turn.ts` may listen, and only what it has checked goes on.
+   */
+  onDraft?: (draft: PartialDraft) => void;
   /** What the call cost, in tokens, cached and not (Anthropic). Counts only. */
   onUsage?: (usage: AnswerUsage) => void;
 };
@@ -740,26 +754,33 @@ const GOAL_WORDS: Record<NonNullable<AnswerInput["goal"]>, string> = {
 
 export type AnswerComposer = (input: AnswerInput) => Promise<ModelDraft | null>;
 
+/**
+ * What an answer rests on comes before its words (14-057): the reply is shown
+ * as it is written, and each sentence can only be checked against facts
+ * already named. A model writes the fields in this order. The words are not
+ * the last field: written last, a real model (Anthropic, live run 2026-12-24)
+ * did not know where to stop and trailed off into repeated links in 3 of 18.
+ */
 const AnswerOutputSchema = z.object({
-  /** The reply, in plain prose — or the one question to ask, when mode is "clarify". */
-  answer: z.string().trim().min(1).max(1200),
-  /** answer: the facts answer it. clarify: one thing must be asked first. unknown: the facts do not cover it. */
-  mode: z.enum(["answer", "clarify", "unknown"]),
-  /** Whether the facts actually covered the question. */
-  grounded: z.boolean(),
   /** The ids of the facts the answer rests on, e.g. ["F2", "F5"]. */
   usedFacts: z.array(z.string()).max(40),
+  /** answer: the facts answer it. clarify: one thing must be asked first. unknown: the facts do not cover it. */
+  mode: z.enum(["answer", "clarify", "unknown"]),
+  /** The reply, in plain prose — or the one question to ask, when mode is "clarify". */
+  answer: z.string().trim().min(1).max(1200),
+  /** Whether the facts actually covered the question. */
+  grounded: z.boolean(),
 });
 
 const ANSWER_JSON_SCHEMA = {
   type: "object",
   properties: {
-    answer: { type: "string" },
-    mode: { type: "string", enum: ["answer", "clarify", "unknown"] },
-    grounded: { type: "boolean" },
     usedFacts: { type: "array", items: { type: "string" } },
+    mode: { type: "string", enum: ["answer", "clarify", "unknown"] },
+    answer: { type: "string" },
+    grounded: { type: "boolean" },
   },
-  required: ["answer", "mode", "grounded", "usedFacts"],
+  required: ["usedFacts", "mode", "answer", "grounded"],
 } as const;
 
 /**
@@ -817,10 +838,22 @@ function answerParts(input: AnswerInput): { earlier: { role: "user" | "assistant
       ? `\n\nYOUR PREVIOUS ANSWER WAS NOT USED, because it said things the facts do not support:\n${input.problems.map((problem) => `- ${problem}`).join("\n")}\nAnswer again using only the facts above. If they do not answer the question, set mode to "unknown".`
       : "";
   const wanting = input.goal ? `\nWanting: ${GOAL_WORDS[input.goal]}.` : "";
+  const purpose = input.purpose ? `\n${PURPOSE_WORDS[input.purpose]}` : "";
   const turns = conversationMessages(input.history, input.question);
   const last = turns[turns.length - 1]!;
-  return { earlier: turns.slice(0, -1), facts: `FACTS:\n${facts}`, ask: `Now: ${input.localNow}.\nAsking: ${input.viewer}.${wanting}${problems}\n\nQUESTION: ${last.content}` };
+  return { earlier: turns.slice(0, -1), facts: `FACTS:\n${facts}`, ask: `Now: ${input.localNow}.\nAsking: ${input.viewer}.${wanting}${purpose}${problems}\n\nQUESTION: ${last.content}` };
 }
+
+/**
+ * What a reworded or confirming answer is told, after the facts (so the system prompt and its cache stay the
+ * same). Every item is kept: a list said more warmly must still be the whole list (design principle 15).
+ */
+const PURPOSE_WORDS: Record<NonNullable<AnswerInput["purpose"]>, string> = {
+  reword:
+    "Task: the facts are already WonderHome's complete answer to this question, one line each. Say it to the person in your own words, warmly and clearly. Keep every item, name placeholder, day, time, amount and link ([Label](/path)) exactly; leave nothing out and add nothing. The length limit does not apply. Set usedFacts to every fact id.",
+  confirm:
+    "Task: WonderHome has already done what was asked, and the facts say exactly what was done. Tell the person what is now true, in your own words, warmly and briefly (\"Milk is on your shopping list now\"), never \"I added\" or \"I've\". Keep every name placeholder, day, time, amount and link ([Label](/path)) exactly; add nothing. Set usedFacts to every fact id.",
+};
 
 /** The Anthropic messages: the facts block marked for the prompt cache, the rest after it. */
 export function anthropicAnswerMessages(input: AnswerInput): Anthropic.MessageParam[] {
@@ -840,9 +873,9 @@ export function anthropicAnswerMessages(input: AnswerInput): Anthropic.MessagePa
 /** Pure mapping from what a model returned to a draft for validation. */
 export function answerFromModelOutput(parsed: z.infer<typeof AnswerOutputSchema> | null): ModelDraft | null {
   if (!parsed) return null;
-  const text = parsed.answer.replace(/\s+\n/g, "\n").trim();
+  const text = tidyAnswer(parsed.answer);
   if (!text) return null;
-  const usedFacts = [...new Set(parsed.usedFacts.map((id) => id.trim().replace(/^\[|\]$/g, "").toUpperCase()).filter((id) => /^F\d+$/.test(id)))];
+  const usedFacts = factIds(parsed.usedFacts);
   return { text, mode: parsed.mode, grounded: parsed.grounded && parsed.mode === "answer", usedFacts };
 }
 
@@ -851,16 +884,19 @@ export function answerFromModelOutput(parsed: z.infer<typeof AnswerOutputSchema>
  * Every failure resolves to null — the route then answers from its own
  * deterministic composition, and the log carries the class and status.
  */
-export function createAnswerComposer(provider: ModelProvider, apiKey: string): AnswerComposer {
+export function createAnswerComposer(provider: ModelProvider, apiKey: string, options: { quick?: boolean } = {}): AnswerComposer {
   switch (provider) {
     case "anthropic": {
       const client = anthropicClient(apiKey, "compose");
+      // Saying again what the rules found (`homebrain/reword.ts`) is the small job: it runs on the fast tier (owner,
+      // 2026-12-10: "make the performance fast"). Answering a question from the facts keeps the balanced tier.
+      const model = options.quick ? CLAUDE_UNDERSTANDING_MODEL : CLAUDE_ANSWER_MODEL;
       return async (input) => {
         try {
           // Streamed, so the turn knows when the first token came (14-027);
           // the draft is still read whole and validated before anyone sees it.
           const stream = client.messages.stream({
-            model: CLAUDE_ANSWER_MODEL,
+            model,
             max_tokens: 1024,
             system: [{ type: "text", text: ANSWER_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
             messages: anthropicAnswerMessages(input),
@@ -868,6 +904,13 @@ export function createAnswerComposer(provider: ModelProvider, apiKey: string): A
           });
           const onFirstToken = input.onFirstToken;
           if (onFirstToken) stream.once("text", () => onFirstToken());
+          const onDraft = input.onDraft;
+          if (onDraft) {
+            stream.on("text", (_delta, written) => {
+              const draft = partialDraft(written);
+              if (draft) onDraft(draft);
+            });
+          }
           const response = await stream.finalMessage();
           input.onUsage?.({
             input: response.usage.input_tokens,

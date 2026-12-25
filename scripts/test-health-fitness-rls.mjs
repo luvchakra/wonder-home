@@ -145,13 +145,15 @@ test("the household administrator cannot write another adult's private goal or s
   );
 });
 
-test("household_operational scope is visible to any member", () => {
+test("household_operational never shows another member the row itself; its person still reads it", () => {
   const goalId = createGoal(PARTNER, partnerMember, "household_operational");
-  assert.equal(asProfile(HEAD, `select id from public.health_fitness_goals where id = '${goalId}';`, options), goalId);
+  assert.equal(asProfile(PARTNER, `select id from public.health_fitness_goals where id = '${goalId}';`, options), goalId);
+  assert.equal(asProfile(HEAD, `select count(*) from public.health_fitness_goals where id = '${goalId}';`, options), "0", "another member read the details");
   assert.equal(asProfile(OUTSIDER, `select count(*) from public.health_fitness_goals where id = '${goalId}';`, options), "0");
 
   const sessionId = createSession(PARTNER, partnerMember, "household_operational");
-  assert.equal(asProfile(HEAD, `select id from public.health_fitness_sessions where id = '${sessionId}';`, options), sessionId);
+  assert.equal(asProfile(PARTNER, `select id from public.health_fitness_sessions where id = '${sessionId}';`, options), sessionId);
+  assert.equal(asProfile(HEAD, `select count(*) from public.health_fitness_sessions where id = '${sessionId}';`, options), "0", "another member read the details");
   assert.equal(asProfile(OUTSIDER, `select count(*) from public.health_fitness_sessions where id = '${sessionId}';`, options), "0");
 });
 

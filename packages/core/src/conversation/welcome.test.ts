@@ -18,6 +18,12 @@ describe("the welcome's opening", () => {
     expect(question).toBe("What does your family love to eat? Favourite dishes, cuisines, anything.");
   });
 
+  it("asks a child or a helper nothing about the family, and does not say it will (2026-12-24)", () => {
+    const opening = welcomeOpening(t, "en", household, { asks: false });
+    expect(opening).toHaveLength(2);
+    expect(opening.join(" ")).not.toMatch(/\?|one question at a time/);
+  });
+
   it("says nothing about pets or helpers a household does not have", () => {
     const [about] = welcomeOpening(t, "en", { name: "Asha", people: ["Asha"], helpers: [], pets: [] });
     expect(about).not.toMatch(/of course|helps around/);

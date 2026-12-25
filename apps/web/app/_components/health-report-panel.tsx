@@ -15,6 +15,7 @@ import type { HealthFormLabels } from "../_lib/health-form-labels";
 import { BookAppointmentButton } from "./health-appointment-forms";
 import { AddCheckupButton } from "./health-checkup-forms";
 import { AddRoutineButton } from "./health-measurement-routine-forms";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 type Scope = "private" | "selected_family" | "household_operational";
 
@@ -71,8 +72,8 @@ export function HealthReportPanel({
   const [refusal, setRefusal] = useState<ReportReadRefusal | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const day = (dateKey: string) => new Intl.DateTimeFormat(language, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${dateKey}T00:00:00Z`));
-  const moment = (iso: string) => new Intl.DateTimeFormat(language, { day: "numeric", month: "short", year: "numeric", timeZone }).format(new Date(iso));
+  const day = (dateKey: string) => dateTimeFormat(language, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${dateKey}T00:00:00Z`));
+  const moment = (iso: string) => dateTimeFormat(language, { day: "numeric", month: "short", year: "numeric", timeZone }).format(new Date(iso));
 
   function read() {
     setRefusal(null);

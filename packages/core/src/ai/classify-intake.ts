@@ -14,6 +14,7 @@ import { anthropicClient, geminiClient, openaiClient } from "./provider-clients"
 import { fenceUntrusted, UNTRUSTED_CONTENT_RULE } from "../homebrain/intake/injection";
 import { isoDateIn } from "../context/format";
 import { resolveDay, TEMPORAL_PHRASE } from "../conversation/temporal";
+import { dateTimeFormat } from "../lib/intl";
 
 /**
  * HomeSend's classifier (Phase C): reading a photo, file or pasted forward
@@ -712,8 +713,10 @@ export function withAbsentAsNull(value: unknown, schema: unknown, defs: Record<s
   if (!node.properties || !value || typeof value !== "object") return value;
   const filled: Record<string, unknown> = { ...(value as Record<string, unknown>) };
   for (const [key, property] of Object.entries(node.properties)) {
-    if (filled[key] === undefined) {
-      const absent = absentValue(property, scope);
+    const absent = absentValue(property, scope);
+    // Null or a bare number where such an object belongs ("pages": null; live run, 2026-12-24) says no more than leaving it out.
+    const misshapen = isPlainObject(absent) && !isPlainObject(filled[key]);
+    if (filled[key] === undefined || misshapen) {
       if (absent !== undefined) filled[key] = absent;
     } else {
       filled[key] = withAbsentAsNull(filled[key], property, scope);
@@ -722,13 +725,29 @@ export function withAbsentAsNull(value: unknown, schema: unknown, defs: Record<s
   return filled;
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function absentValue(schema: unknown, defs: Record<string, unknown>): unknown {
-  const node = schema as { $ref?: string; type?: unknown; anyOf?: { type?: unknown }[] } | undefined;
+  const node = schema as { $ref?: string; type?: unknown; anyOf?: { type?: unknown }[]; properties?: Record<string, unknown> } | undefined;
   if (!node) return undefined;
   if (node.$ref?.startsWith("#/$defs/")) return absentValue(defs[node.$ref.slice("#/$defs/".length)], defs);
   if (node.anyOf?.some((option) => option.type === "null")) return null;
   if (Array.isArray(node.type) && node.type.includes("null")) return null;
   if (node.type === "array") return [];
+  // A missing object whose every field can say "nothing known" (pages: total null, no unreadable pages) is that,
+  // the way an empty {} already is: a real model left "pages" out of a reading (live run, 2026-12-12) and the
+  // whole reading was thrown away. An object with any field that must carry a value is still never invented.
+  if (node.type === "object" && node.properties) {
+    const filled: Record<string, unknown> = {};
+    for (const [key, property] of Object.entries(node.properties)) {
+      const absent = absentValue(property, defs);
+      if (absent === undefined) return undefined;
+      filled[key] = absent;
+    }
+    return filled;
+  }
   return undefined;
 }
 
@@ -736,12 +755,13 @@ export const INTAKE_SYSTEM_PROMPT = `You read one thing a household sent to Wond
 
 kind is exactly one of:
 - bill: something the household still has to pay — an invoice, a payment reminder, a utility/subscription/fee statement. A receipt or payment confirmation for something already paid ("PAID", "Thank you for your payment", a shop till receipt) is never a bill: it asks nothing to be paid.
-- receipt: proof of a purchase already paid for — a shop or supermarket till receipt, an online order invoice marked paid, a delivery receipt. It records what was bought; it asks for nothing.
-- school_item: homework, a worksheet, a school exam or test, a school event or a notice from a school — something about school itself. A message addressed to parents about their children ("Dear Parents", "we request parents to…") is a notice from a school, and so are a school-year day such as an Annual Day, a PTM, a Sports Day or a term's holiday list, even when the school is not named.
+- receipt: proof of a purchase already paid for — a shop or supermarket till receipt, an online order invoice marked paid, a delivery receipt, or a person's own line that they paid for things from a shop ("Bought vegetables and paid cash"), even with no shop or total. It records what was bought; it asks for nothing.
+- school_item: homework, a worksheet, a school exam or test, a school event or a notice from a school — something about school itself. A message addressed to parents about their children ("Dear Parents", "we request parents to…") is a notice from a school, and so are a school-year day such as an Annual Day, a PTM, a Sports Day or a term's holiday list, even when the school is not named. So is a note about a form, slip or fee sent from a school's own address or office.
 - activity_item: something about a class or activity outside school — karate, dance, music, swimming, a sports club, a tuition or hobby class: its grading or belt exam, a competition or tournament, a performance, recital or match, or a note about the class. A karate exam is an activity_item, never a school_item, even when it is called an exam.
 - event: an event, plan or invitation that is neither school nor a class outside school — a birthday party invitation, a wedding, a family function, a society or community meeting, a get-together, a trip or outing, an appointment that is not about health, and a camp, drive or offer someone holds on a day for the household to go to: a blood-test or health check-up camp in the society, a vaccination drive, an eye-screening day, a workshop.
+  A notice that a service at home stops for a while (water, power, lift, gas) and a visit by a service or repair person are not events in this sense: kind is unknown with a newKind ("society notice", "service visit"), and their day is an event operation.
 - grocery_item: a single product, a shopping-list line, or a photo of one item to buy or restock from a shop — food, drink, a household supply. A service is never a grocery_item, even when a price list comes with it: blood tests, check-ups, lab packages, classes and repairs are things someone does for you, not things you buy off a shelf.
-- health_document: a lab result, prescription, imaging report, vaccination certificate, discharge summary, referral, insurance document or appointment/visit summary — anything about one person's health.
+- health_document: a lab result, prescription, imaging report, vaccination certificate, discharge summary, referral, insurance document, an appointment with a doctor, dentist or clinic (its confirmation or change), or a visit summary — anything about one person's health, a line that only says such papers are theirs included ("Asha's hospital file"): readable, with healthRecordType null when nothing says which record it is.
 - unknown: anything else, or content you cannot make out well enough to classify. A payment confirmation that lists no items bought (a bill paid online) is unknown, not a receipt; summarise it.
 
 To decide, ask what it asks the household to do: pay for something still owed → bill; a record of something already bought → receipt; go somewhere or be somewhere on a day → school_item, activity_item or event, by who runs it; buy a product → grocery_item; keep a record of one person's health → health_document. A flyer from a lab or clinic advertising a camp or a test package is an event when it names a day or a place, never a health_document (it is about no one's health yet) and never a grocery_item.
@@ -777,7 +797,7 @@ issuedOn: the day the document itself is dated (a notice's or a bill's own date)
 
 pages: total is how many pages the document has (1 for a photo, null for plain text); unreadable lists the page numbers you could not make out at all. Never claim a page was read when it was not.
 
-records: for a bill, school_item or grocery_item, one entry for every separate thing the document asks of, or tells, the household — each event, each date of a series ("Rehearsals on 8, 10 and 13 October" is three records), each fee or contribution to pay (domain "bill"), and each thing to buy or bring (domain "grocery_item"). A thing to bring for an event is its own record, and so is the event it is for: "Bring a white T-shirt on Friday 27 November for Sports Day rehearsal" is two records, the rehearsal on that day (domain "school_item") and the T-shirt (domain "grocery_item"), each with that day's words in dateText. Include the headline item itself as one of them. A general request with no day, nothing to pay and nothing to buy or bring ("encourage your child to read every day") is not a record: it stays in notes. Keep one record per real-world thing: the same event mentioned twice is one record. For each: title as a short name ("Annual Day rehearsal"); person is the name the record is for exactly as written, or null; dateText the exact words for its day and time, copied, with dueDate only when a full date with its year is written; amount the number only; location where it happens if written; notes one short line of anything else it asks (what to wear or bring); change as for the document; and evidence — the page number it is on, the section heading it sits under if any, and the exact short quote it came from. Fields that do not apply stay null. Leave records empty for a receipt, a health_document or unknown.
+records: for a bill, school_item or grocery_item, one entry for every separate thing the document asks of, or tells, the household — each event, each date of a series ("Rehearsals on 8, 10 and 13 October" is three records), each holiday or closure on a school's dated list (one record a holiday, in the list's order), each fee or contribution to pay (domain "bill"), and each thing to buy or bring (domain "grocery_item"). A thing to bring for an event is its own record, and so is the event it is for: "Bring a white T-shirt on Friday 27 November for Sports Day rehearsal" is two records, the rehearsal on that day (domain "school_item") and the T-shirt (domain "grocery_item"), each with that day's words in dateText. Include the headline item itself as one of them. A general request with no day, nothing to pay and nothing to buy or bring ("encourage your child to read every day") is not a record: it stays in notes. Keep one record per real-world thing: the same event mentioned twice is one record. For each: title as a short name ("Annual Day rehearsal"); person is the name the record is for exactly as written, or null; dateText the exact words for its day and time, copied, with dueDate only when a full date with its year is written; amount the number only; location where it happens if written; notes one short line of anything else it asks (what to wear or bring); change as for the document; and evidence — the page number it is on, the section heading it sits under if any, and the exact short quote it came from. Fields that do not apply stay null. Leave records empty for a receipt, a health_document or unknown.
 schedule: only for a school_item that is a dated table with one column per class, section or standard (an exam or test timetable, a class-wise schedule). kind "exam" for a test or exam timetable, else "other"; title the table's own name as written ("Mid-Term Unit Test 2"); school as written; columns each class column's heading exactly as written ("Std. III", "Grade 4"), left to right, never the date or day columns; rows one per dated line, top to bottom, with dateText the date and day exactly as written, dueDate only when the full date with its year is written (a two-digit year such as 03-12-26 is day-month-year), and cells one per column in the same order, the subject or entry exactly as written, null where the cell is empty or shaded. Copy every row, including ones with no entries. Never guess a cell. When there is a schedule, records may stay empty: WonderHome picks each child's column itself. Otherwise schedule is null.
 syllabus: only for a school_item that is a syllabus, portion or "what to study" list for an exam or test, one row per subject. title the exam's name as written ("Mid Term Unit Test 2"); school as written; grade the class it is for as written ("Grade 5"); examRef the number of one of the household's open exams listed below when the document's exam name and class plainly are that exam, else null; rows one per subject, top to bottom, with subject as written, portion every part of what to study for it exactly as written and in its own script (Devanagari stays Devanagari, never transliterated or translated), each numbered part, chapter and sub-topic on its own line with sub-topics kept under their chapter, a row continued on the next page joined into one; marks the maximum marks as written ("20 Mks"), else null. Never summarise, never translate, never add a subject that isn't written. A syllabus has no dates of its own: dueDate stays null. Otherwise syllabus is null.
 
@@ -1068,7 +1088,7 @@ function isoDate(year: number, month: number, day: number): string | null {
 }
 
 function localToday(options: { timezone: string; now: Date }): string {
-  return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: options.timezone }).format(options.now);
+  return dateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: options.timezone }).format(options.now);
 }
 
 function daysBetween(from: string, to: string): number {

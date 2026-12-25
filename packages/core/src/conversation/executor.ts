@@ -9,11 +9,17 @@ import { createFitnessGoal, FITNESS_ACTIVITY_LABEL, type FitnessActivityType, ty
 import { createIssue, listIssues, setIssueStatus } from "../health/issues";
 import { addFamilyEvent } from "../calendar/add-event";
 import { waitingWords, wasAdded, type AddedOnItsOwn, type WaitingInHomeSend } from "../homebrain/intake/auto-add";
-import { setEventCancelled } from "../family/event-detail";
+import { moveEvent, readEventTimes, setEventCancelled } from "../family/event-detail";
+import type { ConfigMember } from "../household/configuration";
+import { listDuties, saveResponsibility } from "../household/configuration-repository";
+import { whenWords } from "./calendar-move";
+import { handOver } from "./duty";
 import { createServiceRequest } from "../home/repository";
+import { allergyPhrase, type AllergyStop } from "../meals/allergy";
+import { allergyStop } from "../meals/allergy-check";
 import { attachIngredients, createMeal, removeMeal } from "../meals/repository";
 import { completeSchoolItem, updateSchoolItem } from "../school/repository";
-import { movedSchoolWhen } from "../school/times";
+import { movedSchoolWhen, schoolWhen } from "../school/times";
 import type { MealSlot } from "../meals/meals";
 import { createVital, type VitalType } from "../health/vitals";
 import { recordAvailabilityException } from "../household/helpers-repository";
@@ -23,9 +29,12 @@ import type { HouseholdIntent } from "./intent";
 import { joinWords } from "./proposal";
 import { linkTo } from "./reply-format";
 import { formatHourMinute, parseTimeOfDay, reminderMoment } from "./reminder-time";
+import { planRepeat } from "./repeat-phrase";
+import { endOwnReminder, repeatThreadKey, restoreOwnReminder, stopRepeatingReminder, type EndedRow, type RepeatFactors } from "../notifications/repeating";
 import { dayHalfOf } from "./time-of-day";
 import { dayOfReminderAt } from "../health/reminders";
-import { resolveDay } from "./temporal";
+import { dayLabel, daysOf, localClock as clockIn, resolveDay } from "./temporal";
+import { dateTimeFormat } from "../lib/intl";
 
 /**
  * Carrying an understood request out (product-direction update §7: the
@@ -96,6 +105,9 @@ export function canExecute(intent: HouseholdIntent): boolean {
       return typeof (intent.parameters.mealName ?? intent.parameters.what) === "string" && Boolean(intent.parameters.windowResolved ?? intent.parameters.whenResolved);
     case "set_reminder":
       return typeof intent.parameters.what === "string" && intent.parameters.what.trim().length > 0 && typeof intent.parameters.when === "string";
+    // One that isn't there is said plainly by the executor, not asked about.
+    case "stop_reminder":
+      return true;
     case "remove_from_list":
     case "mark_bought":
       return itemsOf(intent).length > 0;
@@ -107,9 +119,10 @@ export function canExecute(intent: HouseholdIntent): boolean {
       return typeof intent.parameters.schoolItemId === "string";
     case "raise_service_request":
       return typeof intent.parameters.assetName === "string";
-    // Moving something is done only where there is a real record to move:
-    // a school item, to one grounded day. A calendar move is not yet.
+    // Moving something is done only where there is a real record to move: a
+    // school item to one grounded day, or a calendar event to an exact time.
     case "adjust_schedule":
+      if (typeof intent.parameters.eventId === "string") return typeof intent.parameters.moveStartsAt === "string" && typeof intent.parameters.moveEndsAt === "string" && typeof intent.parameters.movedFromStartsAt === "string";
       return typeof intent.parameters.schoolItemId === "string" && (intent.parameters.toResolved as { precision?: string } | undefined)?.precision === "day";
     // A plan goes on the calendar only with a real time to put it at: a part
     // of a day ("Saturday evening"), or a whole day kept free. "Sometime this
@@ -117,8 +130,12 @@ export function canExecute(intent: HouseholdIntent): boolean {
     case "plan_event": {
       const window = (intent.parameters.windowResolved ?? intent.parameters.whenResolved) as { precision?: string; window?: unknown } | undefined;
       // Record first (2026-11-14): a plan with a day but no time goes on the calendar as an all-day entry, never left waiting.
-      return Boolean(window && (window.window || window.precision === "day"));
+      // A trip away for a weekend or named days is those whole days (2026-12-24); any other plan for a weekend still needs its day.
+      return Boolean(window && (window.window || window.precision === "day" || (window.precision === "range" && intent.parameters.wholeSpan === true)));
     }
+    // One known responsibility, to one known person.
+    case "assign_responsibility":
+      return typeof intent.parameters.memberId === "string" && typeof intent.parameters.outcomeKey === "string" && typeof intent.parameters.dutyName === "string";
     case "record_absence":
       return intent.target.kind === "member" && Boolean(intent.target.reference);
     // Bills (11-010): a new one needs only its name; paying or pricing one needs the grounded bill.
@@ -207,6 +224,7 @@ async function fileWithHomeSend(intent: HouseholdIntent, context: ExecutionConte
     }
   }
   if (outcome.state === "failed") return { ok: true, text: `I kept that in ${review} under Failed safely: ${outcome.notice}`, result: { homeSendItemId: outcome.itemId } };
+  if (outcome.notShared) return { ok: true, text: `I kept that in ${review}, but I didn't read it: your household has switched off sharing it with AI. Open it there to fill in the details.`, result: { homeSendItemId: outcome.itemId } };
   const title = outcome.item.extracted?.title?.trim();
   const kind = HOMESEND_KIND_WORDS[outcome.item.classifiedKind];
   const read = title && kind ? ` I read it as ${kind}: **${title}**.` : "";
@@ -319,6 +337,8 @@ async function correctEntry(intent: HouseholdIntent, context: ExecutionContext):
     timezone: context.timezone,
     now: context.now ?? new Date(),
     ...(context.admin ? { admin: context.admin } : {}),
+    // Which of several entries is meant, by the household's model (plan "AI for every decision", T5).
+    judgeFor: async () => (await import("../homebrain/judge-household")).judgeForHousehold(context.admin ?? context.supabase, context.householdId),
   });
   if (!fixed) return { ok: false, reason: "I couldn't find a recent entry of yours that fits, so I haven't changed anything. You can fix it on its own screen." };
   const shown = correctedWords(fixed.field, fixed.after, context.timezone);
@@ -361,9 +381,9 @@ export function notYetDoable(action: HouseholdIntent["action"]): string {
     case "order_items":
       return `Approved — and placing the order myself needs a shop connected, which is not live yet. The list is ready under ${linkTo("/groceries", "Groceries")} whenever you order.`;
     case "assign_responsibility":
-      return `Approved. Changing who owns an outcome is done under ${linkTo("/household/responsibilities", "Responsibilities")}, so it is exactly what you intend — I have not changed it on my own.`;
+      return `Approved. I could not tell which responsibility that is, so nothing has changed. You can change it under ${linkTo("/household/responsibilities", "Responsibilities")}.`;
     case "adjust_schedule":
-      return `Approved. Moving it on the family calendar is done under ${linkTo("/family", "Family")} for now — I have not moved anything myself.`;
+      return `Approved. I could not tell exactly what moves and to when, so nothing has moved. You can move it on ${linkTo("/calendar", "Calendar")}.`;
     case "plan_event":
       return `Approved. I have not put anything on the calendar myself yet — add it under ${linkTo("/family", "Family")} and I will keep an eye on it.`;
     default:
@@ -407,19 +427,23 @@ async function runIntent(intent: HouseholdIntent, context: ExecutionContext): Pr
         return await planMeal(intent, context);
       case "set_reminder":
         return await setReminder(intent, context);
+      case "stop_reminder":
+        return await stopReminder(intent, context);
       case "remove_from_list":
         return { ok: true, ...(await removeFromShoppingList(intent, context)) };
       case "set_stock":
       case "use_stock":
         return { ok: true, ...(await changeStockFromTalk(intent, context)) };
       case "mark_bought":
-        return { ok: true, ...(await markBoughtFromTalk(intent, { ...context, today: new Intl.DateTimeFormat("en-CA", { timeZone: context.timezone }).format(context.now ?? new Date()) })) };
+        return { ok: true, ...(await markBoughtFromTalk(intent, { ...context, today: dateTimeFormat("en-CA", { timeZone: context.timezone }).format(context.now ?? new Date()) })) };
       case "complete_school_item":
         return await markSchoolItemDone(intent, context);
       case "raise_service_request":
         return await raiseServiceRequest(intent, context);
       case "adjust_schedule":
-        return await moveSchoolItem(intent, context);
+        return typeof intent.parameters.eventId === "string" ? await moveCalendarEvent(intent, context) : await moveSchoolItem(intent, context);
+      case "assign_responsibility":
+        return await assignResponsibility(intent, context);
       case "file_with_homesend":
         return await fileWithHomeSend(intent, context);
       case "complete_homesend_item":
@@ -513,7 +537,13 @@ async function undoForCorrection(
     }
     case "set_reminder": {
       if (typeof result.notificationId !== "string") return { ok: false, reason: "I could not find the reminder I set earlier, so I left it as it was." };
-      const { error } = await context.supabase.from("notifications").update({ status: "expired" }).eq("id", result.notificationId).eq("household_id", context.householdId);
+      // One that comes back is ended as a whole, whichever day has been reached since (HOME-19).
+      if (typeof result.series === "string") {
+        const stopped = await stopRepeatingReminder(context.supabase, { householdId: context.householdId, memberId: context.actorMemberId, series: result.series }, context.now);
+        return stopped ? { ok: true, text: "Cancelled the earlier reminder. It won't come back." } : { ok: false, reason: "I could not cancel the earlier reminder, so I left everything as it was." };
+      }
+      // `resolved`, not `expired`: the recipient guard lets a person end their own reminder only that way.
+      const { error } = await context.supabase.from("notifications").update({ status: "resolved", resolved_at: (context.now ?? new Date()).toISOString() }).eq("id", result.notificationId).eq("household_id", context.householdId);
       if (error) return { ok: false, reason: "I could not cancel the earlier reminder, so I left everything as it was." };
       // The dated thing recorded with it goes too (2026-11-22), through HomeSend's own Undo services.
       if (typeof result.homeSendItemId === "string") {
@@ -525,6 +555,10 @@ async function undoForCorrection(
           : { ok: true, text: `Cancelled the reminder. ${what.charAt(0).toUpperCase()}${what.slice(1)} is still recorded — you can remove it from ${linkTo("/home-send", "HomeSend")}.` };
       }
       return { ok: true, text: "Cancelled the earlier reminder." };
+    }
+    case "stop_reminder": {
+      const back = context.admin && Array.isArray(result.ended) ? await restoreOwnReminder(context.admin, { householdId: context.householdId, memberId: context.actorMemberId, ended: result.ended as EndedRow[] }, context.now) : false;
+      return back ? { ok: true, text: `Your reminder to **${String(result.what ?? "do that")}** is back on.` } : { ok: false, reason: "I could not bring that reminder back. You can ask me to set it again." };
     }
     case "record_health_appointment": {
       // Cancelled, as Health's own screen cancels it — never deleted (2026-11-20: "with Undo").
@@ -538,14 +572,53 @@ async function undoForCorrection(
       if (typeof result.memberId !== "string" || typeof result.onDate !== "string") {
         return { ok: false, reason: "I could not find the absence I noted earlier, so I left it as it was." };
       }
-      await recordAvailabilityException(context.supabase, { householdId: context.householdId, memberId: result.memberId, onDate: result.onDate, available: true, reason: null });
-      return { ok: true, text: `**${String(result.memberName ?? "They")}** is no longer marked away on ${describeDate(result.onDate, "", context.timezone)}.` };
+      const memberId = result.memberId;
+      const days = Array.isArray(result.onDates) ? result.onDates.filter((day): day is string => typeof day === "string") : [result.onDate];
+      await Promise.all(days.map((onDate) => recordAvailabilityException(context.supabase, { householdId: context.householdId, memberId, onDate, available: true, reason: null })));
+      const until = days.length > 1 ? ` to ${describeDate(days[days.length - 1]!, "", context.timezone).replace(/^on /, "")}` : "";
+      return { ok: true, text: `**${String(result.memberName ?? "They")}** is no longer marked away ${describeDate(result.onDate, "", context.timezone)}${until}.` };
     }
     case "plan_event": {
       if (typeof result.eventId !== "string") return { ok: false, reason: "I could not find the plan I put on the calendar, so I left it as it was." };
       // Cancelled, as the event's own screen cancels it — never deleted, so its guests and history stay.
       await setEventCancelled(context.supabase, { householdId: context.householdId, eventId: result.eventId, cancelled: true });
       return { ok: true, text: `Took **${String(result.title ?? "that plan")}** off the ${linkTo("/calendar", "calendar")}.` };
+    }
+    case "adjust_schedule": {
+      const previous = result.previous as Record<string, unknown> | undefined;
+      const title = String(result.title ?? "it");
+      if (!previous) return { ok: false, reason: "I could not find where it was before, so I left it as it is." };
+      if (typeof result.eventId === "string") {
+        const back = { startsAt: String(previous.startsAt), endsAt: String(previous.endsAt), allDay: previous.allDay === true };
+        const moved = await moveEvent(context.supabase, { householdId: context.householdId, eventId: result.eventId, from: String(result.movedTo), to: back });
+        return moved
+          ? { ok: true, text: `Put **${title}** back to ${whenWords(new Date(back.startsAt), back.allDay, context.timezone)}.` }
+          : { ok: false, reason: `${title} was changed again since, so I left it as it is now.` };
+      }
+      if (typeof result.schoolItemId !== "string") return { ok: false, reason: "I could not find what I moved, so I left it as it is." };
+      await updateSchoolItem(context.supabase, context.householdId, result.schoolItemId, {
+        dueAt: typeof previous.dueAt === "string" ? previous.dueAt : null,
+        dueTimeKnown: previous.dueTimeKnown !== false,
+        endsAt: typeof previous.endsAt === "string" ? previous.endsAt : null,
+      });
+      return { ok: true, text: `Put **${title}** back to the day it had.` };
+    }
+    case "assign_responsibility": {
+      if (result.alreadyTracked === true) return { ok: true, text: "" };
+      const previous = result.previous as { primaryMemberId?: unknown; backupMemberId?: unknown } | undefined;
+      const duty = previous ? (await listDuties(context.supabase, context.householdId)).find((entry) => entry.outcomeKey === result.outcomeKey) : undefined;
+      if (!previous || !duty) return { ok: false, reason: "I could not find who looked after it before, so I left it as it is." };
+      if (duty.primaryMemberId !== result.memberId) return { ok: false, reason: `Somebody has changed who looks after ${duty.name} since, so I left it as it is now.` };
+      const primaryMemberId = typeof previous.primaryMemberId === "string" ? previous.primaryMemberId : null;
+      const { name: dutyName, ...row } = duty;
+      await saveResponsibility(context.supabase, {
+        householdId: context.householdId,
+        actorMemberId: context.actorMemberId,
+        members: configMembers(context),
+        responsibility: { ...row, primaryMemberId, backupMemberId: typeof previous.backupMemberId === "string" ? previous.backupMemberId : null },
+      });
+      const who = primaryMemberId ? context.members.find((member) => member.id === primaryMemberId)?.displayName : null;
+      return { ok: true, text: who ? `**${who}** looks after **${dutyName}** again.` : `Nobody is down for **${dutyName}** again, as before.` };
     }
     case "plan_meal": {
       if (typeof result.mealId !== "string") return { ok: false, reason: "I could not find the meal I planned, so I left it as it was." };
@@ -606,7 +679,15 @@ function itemsOf(intent: HouseholdIntent): string[] {
 /** "Mark Asmi's worksheet complete" — the School service's own done, as a person's tap on it would be. */
 async function markSchoolItemDone(intent: HouseholdIntent, context: ExecutionContext): Promise<ExecutionResult> {
   const id = String(intent.parameters.schoolItemId);
-  await completeSchoolItem(context.supabase, id);
+  const outcome = await completeSchoolItem(context.supabase, { householdId: context.householdId, itemId: id, byMemberId: context.actorMemberId });
+  // The child's own word waits for a grown-up, as their tap does.
+  if (outcome === "waiting") {
+    return {
+      ok: true,
+      text: `Sent **${String(intent.parameters.title ?? "that")}** to a grown-up to check. Your star comes when they say yes.`,
+      result: { schoolItemId: id, title: intent.parameters.title ?? null },
+    };
+  }
   const whose = typeof intent.parameters.childName === "string" ? `${intent.parameters.childName}'s ` : "";
   return {
     ok: true,
@@ -628,13 +709,72 @@ async function moveSchoolItem(intent: HouseholdIntent, context: ExecutionContext
   const dueAt = typeof intent.parameters.dueAt === "string" ? new Date(intent.parameters.dueAt) : null;
   const endsAt = typeof intent.parameters.endsAt === "string" ? new Date(intent.parameters.endsAt) : null;
   const previous = { dueAt: dueAt && !Number.isNaN(dueAt.getTime()) ? dueAt : null, dueTimeKnown: intent.parameters.dueTimeKnown !== false, endsAt };
-  await updateSchoolItem(context.supabase, context.householdId, id, movedSchoolWhen(previous, day.date, context.timezone));
+  const time = typeof intent.parameters.toTime === "string" ? intent.parameters.toTime : null;
+  await updateSchoolItem(context.supabase, context.householdId, id, time ? schoolWhen({ date: day.date, time, timezone: context.timezone }) : movedSchoolWhen(previous, day.date, context.timezone));
   const whose = typeof intent.parameters.childName === "string" ? `${intent.parameters.childName}'s ` : "";
   return {
     ok: true,
     text: `Moved ${whose}**${String(intent.parameters.title ?? "that")}** to ${(day.label ?? day.date).replace(/^on /, "")}. See ${linkTo("/school", "Kids & School")}.`,
-    result: { schoolItemId: id, dueOn: day.date },
+    result: {
+      schoolItemId: id,
+      title: intent.parameters.title ?? null,
+      dueOn: day.date,
+      previous: { dueAt: previous.dueAt?.toISOString() ?? null, dueTimeKnown: previous.dueTimeKnown, endsAt: previous.endsAt?.toISOString() ?? null },
+    },
   };
+}
+
+/**
+ * "Move karate to Friday at 5" — the event's own times change and nothing else
+ * about it, exactly as they were shown and agreed to. One that was moved or
+ * cancelled since is left alone and said so.
+ */
+async function moveCalendarEvent(intent: HouseholdIntent, context: ExecutionContext): Promise<ExecutionResult> {
+  const eventId = String(intent.parameters.eventId);
+  const now = await readEventTimes(context.supabase, { householdId: context.householdId, eventId });
+  if (!now) return { ok: false, reason: "It is no longer on the calendar, so there was nothing to move." };
+  if (now.cancelled) return { ok: false, reason: `${now.title} has been cancelled, so I left it as it was.` };
+  const corrects = readCorrects(intent.parameters.corrects);
+  // A correction of a move put the event back a moment ago, so it starts where that move found it.
+  const from = corrects?.result.eventId === eventId ? now.startsAt : String(intent.parameters.movedFromStartsAt);
+  const to = { startsAt: String(intent.parameters.moveStartsAt), endsAt: String(intent.parameters.moveEndsAt), allDay: intent.parameters.moveAllDay === true };
+  if (!(await moveEvent(context.supabase, { householdId: context.householdId, eventId, from, to }))) {
+    return { ok: false, reason: `${now.title} was changed after I asked, so I left it as it is now. Ask me again to move it from there.` };
+  }
+  return {
+    ok: true,
+    text: `Moved **${now.title}** to ${whenWords(new Date(to.startsAt), to.allDay, context.timezone)}. See ${linkTo("/calendar", "Calendar")}.`,
+    result: { eventId, title: now.title, movedTo: to.startsAt, previous: { startsAt: now.startsAt, endsAt: now.endsAt, allDay: now.allDay } },
+  };
+}
+
+/**
+ * "Make Upasana responsible for groceries" — the same row the Responsibilities
+ * screen saves, with its checks and its audit entry. Only who looks after it
+ * changes; when the backup takes over, the two swap.
+ */
+async function assignResponsibility(intent: HouseholdIntent, context: ExecutionContext): Promise<ExecutionResult> {
+  const memberId = String(intent.parameters.memberId);
+  const name = String(intent.parameters.memberName ?? "They");
+  const duty = (await listDuties(context.supabase, context.householdId)).find((entry) => entry.outcomeKey === intent.parameters.outcomeKey);
+  if (!duty) return { ok: false, reason: `I could not find ${String(intent.parameters.dutyName)} under Responsibilities any more, so nothing changed.` };
+  if (duty.primaryMemberId === memberId) return { ok: true, text: `**${name}** already looks after **${duty.name}**, so nothing changed.`, result: { alreadyTracked: true, outcomeKey: duty.outcomeKey } };
+  // A correction has just put the earlier change back, so only a first ask is held to the owner it was shown with.
+  if (!readCorrects(intent.parameters.corrects) && duty.primaryMemberId !== (intent.parameters.ownerMemberId ?? null)) {
+    return { ok: false, reason: `Somebody changed who looks after ${duty.name} after I asked, so I left it as it is now.` };
+  }
+  const next = handOver(duty, memberId);
+  await saveResponsibility(context.supabase, { householdId: context.householdId, actorMemberId: context.actorMemberId, members: configMembers(context), responsibility: next });
+  const backup = next.backupMemberId !== duty.backupMemberId && next.backupMemberId ? context.members.find((member) => member.id === next.backupMemberId)?.displayName : null;
+  return {
+    ok: true,
+    text: `**${name}** now looks after **${duty.name}**${backup ? `, with ${backup} as backup` : ""}. See ${linkTo("/household/responsibilities", "Responsibilities")}.`,
+    result: { outcomeKey: duty.outcomeKey, dutyName: duty.name, memberId, memberName: name, previous: { primaryMemberId: duty.primaryMemberId, backupMemberId: duty.backupMemberId } },
+  };
+}
+
+function configMembers(context: ExecutionContext): ConfigMember[] {
+  return context.members.map((member) => ({ id: member.id, displayName: member.displayName, memberType: member.memberType ?? "adult" }));
 }
 
 /**
@@ -667,30 +807,37 @@ async function raiseServiceRequest(intent: HouseholdIntent, context: ExecutionCo
  * asked (protected time always has an owner).
  */
 async function putOnCalendar(intent: HouseholdIntent, context: ExecutionContext): Promise<ExecutionResult> {
-  const resolved = (intent.parameters.windowResolved ?? intent.parameters.whenResolved) as { date?: string; window?: { from: string; to: string } | null; label?: string; precision?: string } | undefined;
+  const resolved = (intent.parameters.windowResolved ?? intent.parameters.whenResolved) as { date?: string; endDate?: string; window?: { from: string; to: string } | null; label?: string; precision?: string } | undefined;
   if (!resolved?.date) return { ok: false, reason: "Which day is it for?" };
+  const lastDay = resolved.precision === "range" && intent.parameters.wholeSpan === true && resolved.endDate ? resolved.endDate : resolved.date;
   const protectedTime = intent.parameters.protected === true;
   const span = resolved.window ?? (protectedTime ? { from: "09:00", to: "21:00" } : null);
   // A day with no time (record first, 2026-11-14): written down as an all-day entry; the time can be added on the calendar.
   const allDay = !span;
-  if (allDay && resolved.precision && resolved.precision !== "day") return { ok: false, reason: notYetDoable("plan_event") };
+  if (allDay && resolved.precision && resolved.precision !== "day" && intent.parameters.wholeSpan !== true) return { ok: false, reason: notYetDoable("plan_event") };
   const clock = (value: string) => ({ hour: Number(value.slice(0, 2)), minute: Number(value.slice(3, 5)) });
   const from = clock(span?.from ?? "00:00");
-  const to = clock(span?.to ?? "23:59");
+  // Only a start was said ("Saturday at 8"): an hour is held for it, and the reply names the start alone.
+  const startOnly = span !== null && span.from === span.to;
+  const to = startOnly ? (from.hour < 23 ? { hour: from.hour + 1, minute: from.minute } : { hour: 23, minute: 59 }) : clock(span?.to ?? "23:59");
   const what = String(intent.parameters.what ?? "Family time").trim();
   const title = what.charAt(0).toUpperCase() + what.slice(1);
-  const label = (resolved.label ?? resolved.date).replace(/\s*\(.*\)$/, "");
+  const label = (resolved.label ?? resolved.date).replace(/\s*\(.*\)$/, "").replace(/ at [\d:]+[ap]m$/, "");
   // Through HomeEvents' one door: already on the calendar that day, under this
   // or another name — a family event or a school entry — is said back, never
   // added a second time.
+  const guests = guestsOf(intent, context);
   const added = await addFamilyEvent(
     context.supabase,
     {
       householdId: context.householdId,
       title,
+      // Who is coming is written on the plan. Nobody is asked or messaged: that is the invitation link on its page.
+      ...(guests.memberIds.length > 0 ? { participantMemberIds: guests.memberIds } : {}),
+      ...(guests.outside.length > 0 ? { notes: `Guests: ${joinWords(guests.outside)}` } : {}),
       kind: /family|together/i.test(what) ? "family_time" : "outing",
       startsAt: zonedTimeToUtcIso(resolved.date, from.hour, from.minute, context.timezone),
-      endsAt: zonedTimeToUtcIso(resolved.date, to.hour, to.minute, context.timezone),
+      endsAt: zonedTimeToUtcIso(lastDay, to.hour, to.minute, context.timezone),
       protected: protectedTime,
       ownerMemberId: context.actorMemberId,
       ...(allDay ? { allDay: true } : {}),
@@ -706,11 +853,11 @@ async function putOnCalendar(intent: HouseholdIntent, context: ExecutionContext)
     };
   }
   const id = added.id;
-  const hours = `${formatHourMinute(from.hour, from.minute)}–${formatHourMinute(to.hour, to.minute)}`;
+  const hours = startOnly ? `from ${formatHourMinute(from.hour, from.minute)}` : `${formatHourMinute(from.hour, from.minute)}–${formatHourMinute(to.hour, to.minute)}`;
   if (allDay) {
     return {
       ok: true,
-      text: `Put **${what}** on the family calendar ${onDay(label)}, all day. Add a time on ${linkTo("/calendar", "Calendar")} if it has one.`,
+      text: `Put **${what}**${guests.words} on the family calendar ${onDay(label)}, all day. Add a time on ${linkTo("/calendar", "Calendar")} if it has one.${guests.told(id)}`,
       result: { eventId: id, title, protected: false, allDay: true },
     };
   }
@@ -718,15 +865,34 @@ async function putOnCalendar(intent: HouseholdIntent, context: ExecutionContext)
     ok: true,
     text: protectedTime
       ? `${label.charAt(0).toUpperCase()}${label.slice(1)}, ${hours}, is now kept free for **${what}** on the family calendar. See ${linkTo("/family", "Family")}.`
-      : `Put **${what}** on the family calendar ${onDay(label)}, ${hours}. See ${linkTo("/family", "Family")}.`,
+      : `Put **${what}**${guests.words} on the family calendar ${onDay(label)}, ${hours}. See ${linkTo("/family", "Family")}.${guests.told(id)}`,
     result: { eventId: id, title, protected: protectedTime },
+  };
+}
+
+/** The people a plan named: the household's own go on it as people, anyone else is written in its notes. */
+function guestsOf(intent: HouseholdIntent, context: ExecutionContext): { memberIds: string[]; outside: string[]; words: string; told: (eventId: string) => string } {
+  const named = Array.isArray(intent.parameters.guests) ? intent.parameters.guests.filter((name): name is string => typeof name === "string" && name.trim().length > 0).map((name) => name.trim()).slice(0, 20) : [];
+  const people = named.length > 0 ? personItems(context.members, { householdId: context.householdId, now: context.now ?? new Date() }) : [];
+  const memberIds: string[] = [];
+  const outside: string[] = [];
+  for (const name of named) {
+    const member = resolvePerson(name, people, { viewerMemberId: context.actorMemberId, consequential: true }).selected;
+    if (member) memberIds.push(member.memberId);
+    else outside.push(name);
+  }
+  return {
+    memberIds: [...new Set(memberIds)],
+    outside,
+    words: named.length > 0 ? ` with ${joinWords(named)}` : "",
+    told: (eventId) => (outside.length > 0 ? ` ${joinWords(outside)} ${outside.length === 1 && !/s$/i.test(outside[0]!) ? "is" : "are"} noted on it, and nobody has been invited: you can make an invitation link on ${linkTo(`/calendar/events/${eventId}`, "its page")}.` : ""),
   };
 }
 
 /** A stored instant as the household's own clock time. */
 function localClock(iso: string, timezone: string): { hour: number; minute: number } | null {
   try {
-    const parts = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: timezone }).formatToParts(new Date(iso));
+    const parts = dateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: timezone }).formatToParts(new Date(iso));
     const hour = Number(parts.find((part) => part.type === "hour")?.value);
     const minute = Number(parts.find((part) => part.type === "minute")?.value);
     return Number.isFinite(hour) && Number.isFinite(minute) ? { hour: hour % 24, minute } : null;
@@ -761,11 +927,23 @@ async function planMeal(intent: HouseholdIntent, context: ExecutionContext): Pro
   const name = raw.charAt(0).toUpperCase() + raw.slice(1);
   if (!name) return { ok: false, reason: "What should I plan?" };
   let recipeId = typeof intent.parameters.recipeId === "string" ? intent.parameters.recipeId : null;
+  const catalogSlug = !recipeId && typeof intent.parameters.catalogSlug === "string" ? intent.parameters.catalogSlug : null;
+  // The yes was for the people and ingredients it named; an allergy added since, or one never said, is asked again.
+  const said = (intent.parameters.allergy as { key?: unknown } | undefined)?.key ?? null;
+  let allergy: AllergyStop | null;
+  try {
+    allergy = await allergyStop(context.supabase, { householdId: context.householdId, name, recipeId, catalogSlug, supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", ok: said });
+  } catch {
+    return { ok: false, sayAsIs: true, reason: `I couldn't check ${name} against the family's allergies just now, so I haven't planned it. Please try again in a moment.` };
+  }
+  if (allergy) {
+    return { ok: false, sayAsIs: true, reason: `I haven't planned ${name}: it is ${allergyPhrase(allergy.hits, context.surface === "whatsapp")}. To have it anyway, plan it under ${linkTo("/meals", "Meals")}.` };
+  }
   // A dish from WonderHome's catalog (25-022) is saved as the household's own recipe first, so the meal knows what it needs.
   let fromCatalog = false;
-  if (!recipeId && typeof intent.parameters.catalogSlug === "string") {
+  if (catalogSlug) {
     const { saveCatalogRecipe } = await import("../meals/catalog-copy");
-    const saved = await saveCatalogRecipe(context.supabase, { householdId: context.householdId, slug: intent.parameters.catalogSlug, supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "" }).catch(() => null);
+    const saved = await saveCatalogRecipe(context.supabase, { householdId: context.householdId, slug: catalogSlug, supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "" }).catch(() => null);
     if (saved) {
       recipeId = saved.recipeId;
       fromCatalog = saved.created;
@@ -807,6 +985,7 @@ async function planMeal(intent: HouseholdIntent, context: ExecutionContext): Pro
 async function setReminder(intent: HouseholdIntent, context: ExecutionContext): Promise<ExecutionResult> {
   if (!context.admin) return { ok: false, reason: "I could not set a reminder just now." };
   const now = context.now ?? new Date();
+  if (typeof intent.parameters.repeat === "string") return setRepeatingReminder(intent, intent.parameters.repeat, context, now);
   const when = String(intent.parameters.when ?? "");
   const moment = reminderMoment(when, typeof intent.parameters.time === "string" ? intent.parameters.time : null, {
     timezone: context.timezone,
@@ -865,6 +1044,60 @@ async function setReminder(intent: HouseholdIntent, context: ExecutionContext): 
   };
 }
 
+/** "Stop reminding me to take pills" (HOME-38): the speaker's own reminder, ended through their own session; Undo brings it back. */
+async function stopReminder(intent: HouseholdIntent, context: ExecutionContext): Promise<ExecutionResult> {
+  const id = intent.parameters.reminderId;
+  if (typeof id !== "string") {
+    const what = typeof intent.parameters.what === "string" ? ` about "${intent.parameters.what}"` : "";
+    return { ok: false, sayAsIs: true, reason: `I could not find a reminder of yours${what}, so nothing was changed. Your reminders are under ${linkTo("/notifications", "Notifications")} and on your ${linkTo("/calendar", "Calendar")}. To change what WonderHome reminds you about on its own, open ${linkTo("/settings/notifications", "Notifications settings")}.` };
+  }
+  const ended = await endOwnReminder(context.supabase, { householdId: context.householdId, memberId: context.actorMemberId, id }, context.now);
+  if (!ended) return { ok: false, reason: "I could not stop that reminder just now, so it is still on." };
+  return {
+    ok: true,
+    text: ended.repeats ? `Stopped. I won't remind you to **${ended.what}** any more.` : `Cancelled your reminder to **${ended.what}**.`,
+    result: { notificationId: id, what: ended.what, ended: ended.rows },
+  };
+}
+
+/** "Remind me to take pills every day at 9am" (HOME-19): its first row; the delivery clock makes each one after (`notifications/repeating.ts`). */
+async function setRepeatingReminder(intent: HouseholdIntent, phrase: string, context: ExecutionContext, now: Date): Promise<ExecutionResult> {
+  const said = String(intent.parameters.what ?? "").trim().replace(/[.!]+$/, "");
+  const plan = planRepeat(phrase, typeof intent.parameters.time === "string" ? intent.parameters.time : null, { timezone: context.timezone, now, context: said });
+  if (!plan) return { ok: false, reason: "I could not tell how often to remind you, so nothing was saved." };
+  if (!plan.ok) return { ok: false, reason: plan.question };
+  const series = crypto.randomUUID();
+  const factors: RepeatFactors = { series, repeat: { rule: plan.rule, from: plan.date, minute: plan.minute }, continueAt: plan.at.toISOString() };
+  const { data, error } = await context.admin!
+    .from("notifications")
+    .insert({
+      household_id: context.householdId,
+      recipient_member_id: context.actorMemberId,
+      type: "action",
+      priority: "normal",
+      thread_key: repeatThreadKey(series, plan.date),
+      title: `Reminder: ${said.charAt(0).toUpperCase()}${said.slice(1)}`.slice(0, 160),
+      body: `You asked HomeTalk to remind you ${plan.words} at ${plan.time}.`.slice(0, 500),
+      action: null,
+      decision_factors: { source: "home_talk", requestedBy: context.actorMemberId, phrase, ...factors },
+      scheduled_for: plan.at.toISOString(),
+      category: "system",
+      source_type: "reminder",
+    })
+    .select("id")
+    .single();
+  if (error || !data) return { ok: false, reason: "I could not set that reminder just now, and nothing was saved." };
+
+  const first = onDay(dayLabel(plan.date, clockIn(now, context.timezone).date));
+  const assumed = plan.assumedFrom ? `\nI took "${plan.assumedFrom}" as ${plan.time} — say "${plan.otherTime}" if not.` : "";
+  const oneTime = plan.several ? "\n💡 That is one time a day. For another time, ask me again with that time." : "";
+  return {
+    ok: true,
+    text: `I will remind you ${plan.words} at ${plan.time} to **${said}**, starting ${first}. Only you will see it. To end it, tell me to stop, or choose Stop repeating on it under ${linkTo("/notifications", "Notifications")}.${assumed}${oneTime}`,
+    result: { notificationId: (data as { id: string }).id, series, what: said, remindAt: plan.at.toISOString() },
+  };
+}
+
 /** A HomeSend change's domain, as the reminder source that reminds about it (`notifications/sources.ts`). */
 const REMINDED_AS: Record<string, string> = { school_item: "school_item", event: "family_event" };
 
@@ -897,7 +1130,7 @@ async function recordDatedThing(intent: HouseholdIntent, context: ExecutionConte
     context.members.map((member) => member.displayName),
   );
   if (!found) return null;
-  const local = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone: context.timezone, ...options }).format(moment.at);
+  const local = (options: Intl.DateTimeFormatOptions) => dateTimeFormat("en-GB", { timeZone: context.timezone, ...options }).format(moment.at);
   const time = typeof intent.parameters.time === "string" && intent.parameters.time.trim() ? moment.time : null;
   const sentence = datedThingSentence(found, local({ weekday: "long", day: "numeric", month: "long", year: "numeric" }), time);
   const filed = await fileWithHomeSend({ ...intent, action: "file_with_homesend", parameters: {}, utterance: sentence }, context).catch(() => null);
@@ -943,16 +1176,21 @@ async function recordAbsence(intent: HouseholdIntent, context: ExecutionContext)
   }
 
   const when = typeof intent.parameters.when === "string" ? intent.parameters.when : "today";
-  const onDate = resolveWhen(when, context.now ?? new Date(), context.timezone);
+  const span = intent.parameters.whenResolved as { date: string; endDate: string; precision: string } | undefined;
+  const dates = span?.precision === "range" ? daysOf(span) : null;
+  const onDate = dates?.[0] ?? resolveWhen(when, context.now ?? new Date(), context.timezone);
   if (!onDate) return { ok: false, reason: `Which day is ${member.displayName} away? Say “today”, “tomorrow” or a day of the week.` };
 
-  await recordAvailabilityException(context.supabase, {
-    householdId: context.householdId,
-    memberId: member.id,
-    onDate,
-    available: false,
-    reason: null,
-  });
+  const away = member;
+  await Promise.all((dates ?? [onDate]).map((day) => recordAvailabilityException(context.supabase, { householdId: context.householdId, memberId: away.id, onDate: day, available: false, reason: null })));
+  if (dates && dates.length > 1) {
+    const last = dates[dates.length - 1]!;
+    return {
+      ok: true,
+      text: `Noted — **${member.displayName}** is away ${describeDate(onDate, "", context.timezone)} to ${describeDate(last, "", context.timezone).replace(/^on /, "")}. I will re-check what they usually handle on those days; see ${linkTo("/family", "Family")}.`,
+      result: { memberId: member.id, memberName: member.displayName, onDate, onDates: dates },
+    };
+  }
 
   return {
     ok: true,
@@ -1235,7 +1473,7 @@ export function zonedTimeToUtcIso(isoDate: string, hour: number, minute: number,
 
 function timezoneOffsetMinutes(date: Date, timeZone: string): number {
   try {
-    const parts = new Intl.DateTimeFormat("en-US", {
+    const parts = dateTimeFormat("en-US", {
       timeZone,
       hour12: false,
       year: "numeric",
@@ -1270,14 +1508,14 @@ export function resolveWhen(when: string, now: Date, timezone: string): string |
 
 /** "7am" — a moment on the household's clock. */
 function formatClock(at: Date, timezone: string): string {
-  const parts = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "numeric", hourCycle: "h23", timeZone: timezone }).formatToParts(at);
+  const parts = dateTimeFormat("en-GB", { hour: "numeric", minute: "numeric", hourCycle: "h23", timeZone: timezone }).formatToParts(at);
   const hour = Number(parts.find((part) => part.type === "hour")?.value ?? "0");
   const minute = Number(parts.find((part) => part.type === "minute")?.value ?? "0");
   return formatHourMinute(hour, minute);
 }
 
 function describeDate(isoDate: string, when: string, timezone: string): string {
-  const label = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${isoDate}T12:00:00Z`));
+  const label = dateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${isoDate}T12:00:00Z`));
   const word = when.trim().toLowerCase();
   void timezone;
   return word === "today" || word === "tomorrow" ? `${word} (${label})` : `on ${label}`;

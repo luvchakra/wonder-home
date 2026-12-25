@@ -16,6 +16,7 @@ const commerce = vi.hoisted(() => ({
 }));
 const inventory = vi.hoisted(() => ({ listGroceries: vi.fn(), adjustListEntry: vi.fn(), changeStock: vi.fn(), markBought: vi.fn() }));
 const meals = vi.hoisted(() => ({ createMeal: vi.fn(), attachIngredients: vi.fn() }));
+const allergies = vi.hoisted(() => ({ listAllergyRules: vi.fn(), recipeIngredientNames: vi.fn() }));
 const helpers = vi.hoisted(() => ({ recordAvailabilityException: vi.fn() }));
 const school = vi.hoisted(() => ({ completeSchoolItem: vi.fn(), updateSchoolItem: vi.fn(), listSchoolItems: vi.fn() }));
 const home = vi.hoisted(() => ({ createServiceRequest: vi.fn() }));
@@ -24,6 +25,7 @@ const family = vi.hoisted(() => ({ createEvent: vi.fn() }));
 vi.mock("../commerce/repository", () => commerce);
 vi.mock("../commerce/inventory", () => inventory);
 vi.mock("../meals/repository", () => meals);
+vi.mock("../meals/allergy-repository", () => allergies);
 vi.mock("../household/helpers-repository", () => helpers);
 vi.mock("../school/repository", () => school);
 vi.mock("../home/repository", () => home);
@@ -112,6 +114,8 @@ const context = (over: Partial<ExecutionContext> = {}): ExecutionContext => ({
 beforeEach(() => {
   vi.clearAllMocks();
   commerce.listConsumables.mockResolvedValue([]);
+  allergies.listAllergyRules.mockResolvedValue([]);
+  allergies.recipeIngredientNames.mockResolvedValue([]);
   let next = 0;
   commerce.createConsumable.mockImplementation(async () => ({ id: `c-${(next += 1)}` }));
   commerce.retireConsumable.mockResolvedValue(undefined);
@@ -319,6 +323,45 @@ describe("a meal (§11): on the real plan, with its recipe's ingredients", () =>
   });
 });
 
+describe("a planned dish someone must not eat (HOME-20): the write checks for itself", () => {
+  const pulao = (allergy?: unknown) =>
+    intent({
+      action: "plan_meal",
+      target: { kind: "outcome", reference: "meals" },
+      parameters: { mealName: "Pulao", recipeId: "r-1", slot: "dinner", windowResolved: { date: "2026-09-23", label: "tonight (Wed 23 Sep)" }, ...(allergy ? { allergy } : {}) },
+    });
+  beforeEach(() => {
+    meals.createMeal.mockResolvedValue({ id: "meal-1" });
+    meals.attachIngredients.mockResolvedValue({ attached: 2 });
+    allergies.listAllergyRules.mockResolvedValue([{ name: "Meera", food: "nuts" }]);
+    allergies.recipeIngredientNames.mockResolvedValue(["Rice", "Cashews"]);
+  });
+
+  it("plans nothing without a yes to exactly this, and says who and why", async () => {
+    const done = await executeIntent(pulao(), context());
+    expect(done).toMatchObject({ ok: false, sayAsIs: true, reason: expect.stringContaining("not safe for Meera (nuts: Cashews)") });
+    expect((await executeIntent(pulao({ key: "Meera|egg|Eggs" }), context())).ok).toBe(false);
+    expect(meals.createMeal).not.toHaveBeenCalled();
+  });
+
+  it("plans it once that is what was agreed to", async () => {
+    expect((await executeIntent(pulao({ key: "Meera|nuts|Cashews" }), context())).ok).toBe(true);
+    expect(meals.createMeal).toHaveBeenCalledTimes(1);
+  });
+
+  it("names nobody and no allergy over WhatsApp", async () => {
+    const done = await executeIntent(pulao(), context({ surface: "whatsapp" }));
+    expect(!done.ok && done.reason).toMatch(/not safe for someone at home/);
+    expect(!done.ok && done.reason).not.toMatch(/Meera|nuts|Cashews/);
+  });
+
+  it("plans nothing when the allergies cannot be read", async () => {
+    allergies.listAllergyRules.mockRejectedValue(new Error("down"));
+    expect(await executeIntent(pulao(), context())).toMatchObject({ ok: false, reason: expect.stringContaining("couldn't check") });
+    expect(meals.createMeal).not.toHaveBeenCalled();
+  });
+});
+
 describe("correcting something already done (§9): undo through its own service, then the corrected one", () => {
   it("\"not milk, almond milk\" takes milk off and adds almond milk — both said", async () => {
     const done = await executeIntent(
@@ -430,8 +473,14 @@ describe("the §21 domain actions — each through its own domain service", () =
 
   it("\"mark Asmi's worksheet complete\" is the School service's own done", async () => {
     const done = await executeIntent(intent({ action: "complete_school_item", target: { kind: "member", reference: "asmi" }, parameters: { schoolItemId: "s-ws", title: "Maths worksheet", childName: "Asmi" } }), context());
-    expect(school.completeSchoolItem).toHaveBeenCalledWith(expect.anything(), "s-ws");
+    expect(school.completeSchoolItem).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ itemId: "s-ws", byMemberId: context().actorMemberId }));
     expect(done.ok && done.text).toMatch(/^Marked Asmi's \*\*Maths worksheet\*\* done/);
+  });
+
+  it("a child saying their own work is done is told it waits for a grown-up, never that it is done", async () => {
+    school.completeSchoolItem.mockResolvedValueOnce("waiting");
+    const said = await executeIntent(intent({ action: "complete_school_item", target: { kind: "member", reference: "asmi" }, parameters: { schoolItemId: "s-ws", title: "Maths worksheet", childName: "Asmi" } }), context());
+    expect(said.ok && said.text).toBe("Sent **Maths worksheet** to a grown-up to check. Your star comes when they say yes.");
   });
 
   it("\"move Manan's science project to Friday\" keeps the time of day it was due", async () => {
@@ -474,6 +523,33 @@ describe("the §21 domain actions — each through its own domain service", () =
     );
     expect(family.createEvent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ title: "Family time", kind: "family_time", protected: true, ownerMemberId: "m-priya", startsAt: "2026-09-26T11:30:00.000Z", endsAt: "2026-09-26T15:30:00.000Z" }));
     expect(done.ok && done.text).toMatch(/^Saturday evening, 5pm–9pm, is now kept free for \*\*family time\*\* on the family calendar/);
+  });
+
+  it("a plan with only a start holds an hour from it, and the reply names the start alone", async () => {
+    family.createEvent.mockResolvedValue({ id: "ev-2" });
+    const done = await executeIntent(intent({ action: "plan_event", target: { kind: "event" }, parameters: { what: "dinner", windowResolved: { date: "2026-09-26", endDate: "2026-09-26", label: "Sat 26 Sep at 8pm", window: { from: "20:00", to: "20:00" }, precision: "part_of_day" } } }), context());
+    expect(family.createEvent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ startsAt: "2026-09-26T14:30:00.000Z", endsAt: "2026-09-26T15:30:00.000Z" }));
+    expect(done.ok && done.text).toMatch(/^Put \*\*dinner\*\* on the family calendar on Sat 26 Sep, from 8pm\./);
+  });
+
+  it("a trip over a weekend goes on the calendar as both whole days", async () => {
+    family.createEvent.mockResolvedValue({ id: "ev-3" });
+    const trip = intent({ action: "plan_event", target: { kind: "event" }, parameters: { what: "Lonavala", wholeSpan: true, windowResolved: { date: "2026-09-26", endDate: "2026-09-27", label: "this weekend (Sat 26 Sep – Sun 27 Sep)", precision: "range", window: null } } });
+    expect(canExecute(trip)).toBe(true);
+    const done = await executeIntent(trip, context());
+    expect(family.createEvent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ allDay: true, startsAt: "2026-09-25T18:30:00.000Z", endsAt: "2026-09-27T18:29:00.000Z" }));
+    expect(done.ok && done.text).toMatch(/^Put \*\*Lonavala\*\* on the family calendar this weekend, all day/);
+  });
+
+  it("days away are each noted, and undone together", async () => {
+    helpers.recordAvailabilityException.mockReset().mockResolvedValue(undefined);
+    const whenResolved = { date: "2026-09-25", endDate: "2026-09-27", precision: "range", window: null, label: "Fri 25 Sep to Sun 27 Sep" };
+    const done = await executeIntent(intent({ action: "record_absence", target: { kind: "member", reference: "sunita" }, parameters: { memberId: "m-sunita", when: "friday to sunday", whenResolved } }), context());
+    expect(helpers.recordAvailabilityException.mock.calls.map((call) => call[1].onDate)).toEqual(["2026-09-25", "2026-09-26", "2026-09-27"]);
+    expect(done.ok && done.result).toMatchObject({ onDate: "2026-09-25", onDates: ["2026-09-25", "2026-09-26", "2026-09-27"] });
+    helpers.recordAvailabilityException.mockClear();
+    await executeIntent(intent({ action: "record_absence", target: { kind: "member", reference: "sunita" }, parameters: { memberId: "m-sunita", when: "tomorrow", corrects: { actionId: "a-3", actionType: "record_absence", result: done.ok ? done.result : {} } } }), context());
+    expect(helpers.recordAvailabilityException.mock.calls.filter((call) => call[1].available === true).map((call) => call[1].onDate)).toEqual(["2026-09-25", "2026-09-26", "2026-09-27"]);
   });
 
   it("\"sometime this weekend\" is not a time, so nothing goes on the calendar", () => {

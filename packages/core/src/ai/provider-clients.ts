@@ -48,6 +48,8 @@ export const MODEL_TIMEOUT_MS = {
   trivia_write: 45_000,
   /** Which day a one-off proposal is about, when the rules can't tell (`homebrain/proposal-moment.ts`): on the delivery clock; a slow answer leaves it waiting. */
   proposal_moment: 10_000,
+  /** HomeBrain's judge (`homebrain/judge.ts`): one pick among candidates the rules gathered. Runs on the delivery clock or a review; past this the rules' pick stands. */
+  judge: 10_000,
 } as const;
 
 export type ModelCallKind = keyof typeof MODEL_TIMEOUT_MS;

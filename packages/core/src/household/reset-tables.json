@@ -152,6 +152,7 @@
       "reminder_preferences"
     ],
     "people": [
+      "app_feedback",
       "external_voice_identities",
       "helper_profiles",
       "household_invitations",
@@ -226,6 +227,7 @@
     ]
   },
   "notExported": {
+    "privacy_file_removals": "Files of somebody whose data was deleted, waiting to leave storage: machinery.",
     "connection_secrets": "A connected service's secret.",
     "developer_api_keys": "API keys: secrets.",
     "event_invite_links": "Invitation link tokens: capability secrets.",

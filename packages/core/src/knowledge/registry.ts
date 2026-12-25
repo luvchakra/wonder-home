@@ -120,6 +120,7 @@ export const KNOWLEDGE_REGISTRY = {
   ai_corrections: { covered: "excluded", reason: "Evaluation evidence about the AI, not about the household; append-only." },
   amaf_answers: { covered: "excluded", reason: "Each answer is written into its own domain record, which is what HomeBrain reads." },
   bill_attachments: { covered: "excluded", reason: "Photos or PDFs attached to a bill (11-021): a file on record, not a fact; the bill and its payments are what HomeBrain reads." },
+  app_feedback: { covered: "excluded", reason: "What a member told the WonderHome team about the app (16-015): private to them, and about the product, not the household." },
   approvals: { covered: "excluded", reason: "A request waiting for an adult's tap; it reaches the approver as a notification." },
   asset_service_events: {
     covered: "registry",
@@ -616,6 +617,7 @@ export const KNOWLEDGE_REGISTRY = {
   portal_fetch_jobs: { covered: "excluded", reason: "Queue of portal fetches for the worker (which connection to run, how it went); no portal content, operational." },
   portal_scrape_urls: { covered: "excluded", reason: "Which post-auth portal pages a household has WonderHome read: connection config. What they bring in becomes HomeSend items, which are known." },
   portal_sessions: { covered: "excluded", reason: "A connected portal's persisted browser session (cookies/tokens): credentials, never readable; the server reads it with the service role to run the fetch." },
+  privacy_file_removals: { covered: "excluded", reason: "Files waiting to leave storage after a deletion." },
   privacy_requests: { covered: "excluded", reason: "Data export and deletion requests." },
   purchase_policies: { covered: "excluded", reason: "Spending limits for agents: configuration." },
   push_subscriptions: { covered: "excluded", reason: "Devices that receive push: credentials." },

@@ -154,6 +154,15 @@ describe("conflicts, meaning, time and rest", () => {
     expect(related.operations.some((operation) => operation.kind === "merged")).toBe(false);
     const certain = planSleep([a, b], people, { ...options, similarity: () => 0.99 });
     expect(certain.operations).toContainEqual(expect.objectContaining({ kind: "merged", byModel: false }));
+    // With a model (plan "AI for every decision", B1): it judges near-identical pairs too, and its no stands.
+    const first = planSleep([a, b], people, { ...options, similarity: () => 0.99, modelFirst: true });
+    expect(first.borderline).toHaveLength(1);
+    expect(first.operations.some((operation) => operation.kind === "merged")).toBe(false);
+    const refused = planSleep([a, b], people, { ...options, similarity: () => 0.99, modelFirst: true, judged: new Map([[pairKey(a.id, b.id), false]]) });
+    expect(refused.operations.some((operation) => operation.kind === "merged")).toBe(false);
+    // No verdict for it (the model failed or the pair could not leave): the rule merges it.
+    const fallback = planSleep([a, b], people, { ...options, similarity: () => 0.99, modelFirst: true, judged: new Map() });
+    expect(fallback.operations).toContainEqual(expect.objectContaining({ kind: "merged", byModel: false }));
   });
 
   it("lets a note about a day that has passed expire, but never one that matters for health", () => {

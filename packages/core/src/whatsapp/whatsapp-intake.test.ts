@@ -321,6 +321,29 @@ describe("processing into HomeSend", () => {
     expect(h.tables.whatsapp_events!.map((event) => event.kind)).toContain("question_redirected");
   });
 
+  // 04-037: someone in danger is answered before the route, the open question or HomeSend, and their words don't stay.
+  it("answers someone in danger first, with no model, and takes their words off the record", async () => {
+    const { h, id } = await received("text");
+    h.tables.whatsapp_messages![0]!.text_content = "I want to kill myself";
+    const out = replies();
+    const noModel = async () => {
+      throw new Error("no model may be asked");
+    };
+    expect(await processWhatsAppMessage(h.client, id, { config: CONFIG, fetch: out.fetchImpl, ingest: { classify: noModel }, decider: noModel, ask: async () => "Call 14416." })).toBe("read");
+    expect(out.sent.map((sent) => sent.text)).toEqual(["Call 14416."]);
+    expect(h.tables.home_send_items).toEqual([]);
+    expect(h.tables.whatsapp_messages![0]).toMatchObject({ processing_status: "ignored", text_content: "…" });
+  });
+
+  it("still gives someone in danger who to call when HomeTalk can't answer", async () => {
+    const { h, id } = await received("text");
+    h.tables.whatsapp_messages![0]!.text_content = "I took too many tablets";
+    const out = replies();
+    expect(await processWhatsAppMessage(h.client, id, { config: CONFIG, fetch: out.fetchImpl, ingest: { classify }, ask: async () => null })).toBe("read");
+    expect(out.sent[0]!.text).toMatch(/emergency number now/);
+    expect(h.tables.home_send_items).toEqual([]);
+  });
+
   it("has HomeTalk answer a question or an everyday request, as the linked member, and keeps nothing", async () => {
     const { h, id } = await received("text");
     h.tables.whatsapp_messages![0]!.text_content = "add milk to the list";
@@ -431,6 +454,14 @@ describe("processing into HomeSend", () => {
       expect(h.uploads).toEqual([]);
       expect(h.tables.whatsapp_messages![0]).toMatchObject({ processing_status: "ignored" });
       expect(out.sent.map((sent) => sent.text)).toEqual(["Sports Day is on Friday."]);
+    });
+
+    it("saying they are in danger is answered however unsure the hearing was", async () => {
+      const { h, id } = await receivedVoice();
+      const { deps, out } = voice("I want to die", 0.2, { ask: async () => "Call 14416." });
+      expect(await processWhatsAppMessage(h.client, id, deps)).toBe("read");
+      expect(out.sent.map((sent) => sent.text)).toEqual(["Call 14416."]);
+      expect(h.tables.home_send_items ?? []).toEqual([]);
     });
 
     it("asking for something goes to HomeTalk too", async () => {

@@ -44,6 +44,10 @@ const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, { error: "Use YYYY-MM-DD." });
 
+/** More than any household's bill, and still a whole number of paise the database holds. */
+const MOST = 1_000_000_000;
+const TOO_MUCH = { error: "That amount is too large." };
+
 const obligationFields = z.object({
   householdId: z.uuid(),
   name: z.string().trim().min(1, { error: "What's the bill?" }).max(160),
@@ -53,7 +57,7 @@ const obligationFields = z.object({
   // the decimal major-unit amount; it's converted to minor units (paise)
   // right before the repository call, the one boundary that needs them.
   amount: z
-    .union([z.coerce.number().min(0), z.literal("")])
+    .union([z.literal(""), z.coerce.number().min(0).max(MOST, TOO_MUCH)])
     .optional(),
   currency: z.union([z.string().regex(/^[A-Z]{3}$/), z.literal("")]).optional(),
   dueOn: z.union([isoDate, z.literal("")]).optional(),
@@ -237,7 +241,7 @@ const transactionSchema = z.object({
     .trim()
     .min(1, { error: "Say which period this is for, like 2026-09." })
     .max(40),
-  amount: z.coerce.number().min(0, { error: "Add the amount." }),
+  amount: z.coerce.number().min(0, { error: "Add the amount." }).max(MOST, TOO_MUCH),
   currency: z
     .string()
     .trim()
@@ -340,7 +344,7 @@ const budgetSchema = z.object({
   category: z.string().refine(isBudgetCategory, { error: "Pick which bill this budget is for." }),
   period: z.enum(BUDGET_PERIODS, { error: "Pick a month, a quarter or a year." }),
   // Decimal major units as typed (CLAUDE.md principle 22), converted once here.
-  amount: z.coerce.number({ error: "Add the amount." }).positive({ error: "Add an amount above zero." }),
+  amount: z.coerce.number({ error: "Add the amount." }).positive({ error: "Add an amount above zero." }).max(MOST, TOO_MUCH),
   currency: z.string().trim().regex(/^[A-Z]{3}$/, { error: "Pick a currency." }),
 });
 
@@ -393,7 +397,7 @@ const periodSchema = z.object({
   householdId: z.uuid(),
   obligationId: z.uuid(),
   periodLabel: z.string().regex(MONTH),
-  amount: z.union([z.coerce.number().min(0), z.literal("")]).optional(),
+  amount: z.union([z.literal(""), z.coerce.number().min(0).max(MOST, TOO_MUCH)]).optional(),
   currency: z.union([z.string().regex(/^[A-Z]{3}$/), z.literal("")]).optional(),
   paidOn: z.union([isoDate, z.literal("")]).optional(),
 });

@@ -5,6 +5,8 @@ import { runAutopay } from "../finance/autopay";
 import { pruneExpiredShareHandoffs } from "../homesend/share-handoff";
 import { log } from "../observability/logger";
 import { purgeSoftDeleted, runRetentionCleanup, type CleanupSummary } from "../privacy/cleanup";
+import { cleanSetAsideHomeSend, cleanSettledNotifications } from "../privacy/cleanup-direct";
+import { cleanPlatformRetention } from "../privacy/cleanup-platform";
 import { fulfillMaturedDeletions } from "../privacy/fulfill-deletion";
 import { purgeExpired, summarise } from "../privacy/purge";
 
@@ -12,7 +14,9 @@ import { purgeExpired, summarise } from "../privacy/purge";
  * The nightly retention sweeps that send nothing to anyone (story 15-007 and
  * the sweeps folded in beside it): the published retention schedule, staged
  * share handoffs, matured deletion requests, the household's own cleanup
- * window, the soft-delete purge (dry-run only, the owner's Q4), old event
+ * window (hiding passed entries, deleting them for good 30 days later, and
+ * deleting settled notifications and set-aside HomeSend items), WhatsApp
+ * messages and feedback past the times set in Platform admin, old event
  * rows, a few grocery catalog staples from Open Food Facts, and bills paid by
  * autopay recorded on their due date (11-024; it writes the record only, and
  * the notice sweep tells the bill's owner).
@@ -32,7 +36,12 @@ export type RetentionSweepResult = {
   /** -1 when the lookup itself failed. */
   deletionsFailed: number;
   cleanup: CleanupSummary | { error: string };
-  purgeDryRun: { dryRun: boolean; wouldDelete: number } | { error: string };
+  /** Hidden entries deleted for good, once their 30 days were up. */
+  purge: CleanupSummary | { error: string };
+  /** Settled notifications and set-aside HomeSend items deleted on the household's window. */
+  direct: CleanupSummary[] | { error: string };
+  /** WhatsApp messages and feedback deleted on the times set in Platform admin. */
+  platform: CleanupSummary | { error: string };
   catalog: ImportReport | null;
   /** Bills recorded as paid by autopay today (11-024), Checking with Undo. */
   autopay: { households: number; marked: number; failed: number } | { error: string };
@@ -67,24 +76,22 @@ export async function runRetentionSweeps(admin: SupabaseClient, now: Date = new 
     log.error("deletion fulfillment sweep failed", { reason: thrown instanceof Error ? thrown.message : "unknown", allow: ["reason"] });
   }
 
-  // The household's own retention window on records a person created, soft-delete only (`docs/data-retention.md`).
-  let cleanup: RetentionSweepResult["cleanup"];
-  try {
-    cleanup = await runRetentionCleanup(admin, now);
-  } catch (thrown) {
-    cleanup = { error: thrown instanceof Error ? thrown.message : "unknown" };
-    log.error("retention cleanup failed", { reason: cleanup.error, allow: ["reason"] });
-  }
-
-  // Dry-run only: reports what is past the grace window and deletes nothing.
-  let purgeDryRun: RetentionSweepResult["purgeDryRun"];
-  try {
-    const { outcomes: marked } = await purgeSoftDeleted(admin, now, { dryRun: true });
-    purgeDryRun = { dryRun: true, wouldDelete: marked.reduce((sum, o) => sum + o.marked, 0) };
-  } catch (thrown) {
-    purgeDryRun = { error: thrown instanceof Error ? thrown.message : "unknown" };
-    log.error("retention purge dry-run failed", { reason: purgeDryRun.error, allow: ["reason"] });
-  }
+  // The household's own retention window on records a person created (`docs/data-retention.md`). The purge runs
+  // before the hiding, and each part on its own: one failing never stops the others.
+  const part = async <T>(name: string, run: () => Promise<T>): Promise<T | { error: string }> => {
+    try {
+      return await run();
+    } catch (thrown) {
+      const reason = thrown instanceof Error ? thrown.message : "unknown";
+      log.error(`${name} failed`, { reason, allow: ["reason"] });
+      return { error: reason };
+    }
+  };
+  const purge = await part("retention purge", () => purgeSoftDeleted(admin, now));
+  const cleanup = await part("retention cleanup", () => runRetentionCleanup(admin, now));
+  const direct = await part("retention direct cleanup", async () => [await cleanSettledNotifications(admin, now), await cleanSetAsideHomeSend(admin, now)]);
+  // WhatsApp messages and feedback, on the times staff set (15-017).
+  const platform = await part("retention platform cleanup", () => cleanPlatformRetention(admin, now));
 
   const dayAgo = new Date(now.getTime() - 86_400_000).toISOString();
   const ninetyDaysAgo = new Date(now.getTime() - 90 * 86_400_000).toISOString();
@@ -129,10 +136,12 @@ export async function runRetentionSweeps(admin: SupabaseClient, now: Date = new 
     deletionsFulfilled,
     deletionsFailed,
     cleanupSummary: cleanup,
-    purgeDryRun,
+    purge,
+    direct,
+    platform,
     autopay,
     failed: failed.length,
-    allow: ["summary", "handoffsDeleted", "deletionsFulfilled", "deletionsFailed", "cleanupSummary", "purgeDryRun", "autopay", "failed"],
+    allow: ["summary", "handoffsDeleted", "deletionsFulfilled", "deletionsFailed", "cleanupSummary", "purge", "direct", "platform", "autopay", "failed"],
   });
 
   return {
@@ -140,9 +149,17 @@ export async function runRetentionSweeps(admin: SupabaseClient, now: Date = new 
     deletionsFulfilled,
     deletionsFailed,
     cleanup,
-    purgeDryRun,
+    purge,
+    direct,
+    platform,
     catalog,
     autopay,
-    partial: failed.length > 0 || deletionsFailed !== 0 || "error" in cleanup || "error" in purgeDryRun || "error" in autopay,
+    partial: failed.length > 0 || deletionsFailed !== 0 || hadTrouble(cleanup) || hadTrouble(purge) || hadTrouble(direct) || hadTrouble(platform) || "error" in autopay,
   };
+}
+
+/** Whether a cleanup part failed, or was left undone because a household's choice could not be read. */
+function hadTrouble(result: CleanupSummary | CleanupSummary[] | { error: string }): boolean {
+  if (Array.isArray(result)) return result.some(hadTrouble);
+  return "error" in result || result.skipped !== undefined || result.outcomes.some((outcome) => outcome.error !== undefined);
 }

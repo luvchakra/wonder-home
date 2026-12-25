@@ -1,9 +1,11 @@
+import { allergyHits, allergyKey, type AllergyRule } from "../meals/allergy";
 import type { Person } from "../ai/privacy";
 import { eventEntries, holidayEntries, mergeEntries, occasionEntries, type CalendarEntry, type CalendarEventRecord, type CalendarViewer, type HolidayRecord } from "../calendar/projection";
 import type { Consumable } from "../commerce/consumables";
 import type { GroceryItem } from "../commerce/inventory";
 import { unitInfo } from "../commerce/units";
 import { buildContextItems, type ContextRecords } from "../context/builders";
+import { humanKey } from "../context/format";
 import { applyFreshness } from "../context/freshness";
 import { filterForViewer } from "../context/privacy";
 import type { ContextScope, ContextViewer, HouseholdContextItem } from "../context/types";
@@ -53,12 +55,14 @@ export type GoldenHousehold = {
   /** Every record the household has, as the context engine reads it. */
   records: ContextRecords;
   recipes: { id: string; name: string; ingredients: string[] }[];
+  /** Allergies on record, by the name the household uses: what a planned dish is checked against. */
+  allergies?: AllergyRule[];
   /** Who looks after whom — the one authority over a child's private health. */
   guardians: Record<string, string[]>;
   /**
    * Events further out than the week the context engine reads, with the
    * visibility the calendar enforces (HomeEvents). The Calendar reads these
-   * alongside `records.events`; HomeBrain's facts never reach them.
+   * alongside `records.events`, and HomeBrain through the context store, which reaches more than a year ahead.
    */
   calendar?: CalendarEventRecord[];
   /** What is on the shopping list now, by consumable, in the item's own unit. */
@@ -200,7 +204,9 @@ const HOUSEHOLD_A: GoldenHousehold = {
   recipes: [
     { id: "a-r-pasta", name: "Tomato pasta", ingredients: ["pasta", "tomatoes", "basil"] },
     { id: "a-r-dal", name: "Dal tadka", ingredients: ["toor dal", "ghee", "cumin"] },
+    { id: "a-r-chikki", name: "Til chikki", ingredients: ["jaggery", "sesame seeds"] },
   ],
+  allergies: [{ name: "Asmi", food: "sesame" }],
   calendar: [
     later("a-k-diwali", "Diwali puja at home", "2026-11-08T13:30:00Z", { status: "proposed", kind: "special_occasion" }),
     later("a-k-surprise", "Surprise gift shopping", "2026-12-05T06:30:00Z", { visibility: "private", ownerMemberId: "a-upasana" }),
@@ -319,7 +325,11 @@ const HOUSEHOLD_C: GoldenHousehold = {
     members: C_MEMBERS,
     schoolItems: [schoolItem("c-s-drawing", "c-anu", "homework", "Drawing homework", "Art", "2026-09-24T09:00:00Z")],
     events: [event("c-e-temple", "Temple visit", ["c-lakshmi", "c-venkat"], "2026-09-26T01:30:00Z", { kind: "outing" })],
-    healthAppointments: [appointment("c-h-venkat", C_ID, "c-venkat", "2026-09-24T04:30:00Z", { appointmentType: "specialist", privacyScope: "household_operational" })],
+    healthAppointments: [
+      // Thatha chose Ravi to see his; Pinky's is "The whole household", which shares when she is busy and never what it is.
+      appointment("c-h-venkat", C_ID, "c-venkat", "2026-09-24T04:30:00Z", { appointmentType: "specialist", privacyScope: "selected_family" }),
+      appointment("c-h-priyanka", C_ID, "c-priyanka", "2026-09-25T04:30:00Z", { appointmentType: "physiotherapy", provider: "Dr. Rao", privacyScope: "household_operational" }),
+    ],
   },
 };
 
@@ -448,6 +458,15 @@ export function heldForAdultsFor(household: GoldenHousehold, memberId: string): 
   ).length;
 }
 
+/** A later calendar event as the store reads it, with who may see it. */
+function storedEvent(event: CalendarEventRecord): FamilyEvent {
+  return {
+    id: event.id, title: event.title, kind: event.kind as FamilyEvent["kind"], startsAt: event.startsAt, endsAt: event.endsAt, protected: event.protected, ownerMemberId: event.ownerMemberId,
+    status: event.status as FamilyEvent["status"], actionState: null, actionDueAt: null, allDay: event.allDay, location: event.location, visibility: event.visibility,
+    participants: event.participantMemberIds.map((memberId) => ({ memberId, response: "yes" as const, required: true })),
+  };
+}
+
 /**
  * Every fact a member may see, as the viewer-filtered context snapshot
  * production builds — whole lists, as the Household Context Store keeps
@@ -456,7 +475,7 @@ export function heldForAdultsFor(household: GoldenHousehold, memberId: string): 
 export function contextItemsFor(household: GoldenHousehold, memberId: string): HouseholdContextItem[] {
   const scope: ContextScope = { householdId: household.id, householdName: household.name, timezone: household.timezone, now: household.now, viewer: viewerFor(household, memberId) };
   const built = applyFreshness(
-    buildContextItems(household.records, { householdId: household.id, householdName: household.name, timezone: household.timezone, now: household.now, viewerMemberId: memberId, limitLists: false }),
+    buildContextItems({ ...household.records, events: [...(household.records.events ?? []), ...(household.calendar ?? []).map(storedEvent)] }, { householdId: household.id, householdName: household.name, timezone: household.timezone, now: household.now, viewerMemberId: memberId, limitLists: false }),
     household.now,
   );
   return filterForViewer(built, scope).items;
@@ -489,10 +508,28 @@ export function groundingEnvFor(household: GoldenHousehold, memberId: string, re
     references: async () => state,
     recipes: async () => household.recipes.map(({ id, name }) => ({ id, name })),
     ingredients: async (of) => household.recipes.find((recipe) => recipe.id === of.recipeId)?.ingredients ?? [],
+    allergies: async (dish) => {
+      const hits = allergyHits({ name: dish.name, ingredients: household.recipes.find((recipe) => recipe.id === dish.recipeId)?.ingredients ?? [] }, household.allergies ?? []);
+      return hits.length > 0 ? { hits, key: allergyKey(hits) } : null;
+    },
     schoolItems: async () =>
       (household.records.schoolItems ?? [])
         .filter((item) => item.status === "pending")
         .map((item) => ({ id: item.id, title: item.title, childMemberId: item.childMemberId, dueAt: item.dueAt ? item.dueAt.toISOString() : null, status: item.status, dueTimeKnown: item.dueTimeKnown, endsAt: item.endsAt ? item.endsAt.toISOString() : null })),
+    // As `listMovableEvents` reads them: what this person may see, through the same rule as the calendar.
+    events: async () =>
+      [
+        ...(household.records.events ?? []).map((event) => ({ event, participants: event.participants.map((participant) => participant.memberId), visibility: "household" as string, allDay: false, repeats: false })),
+        ...(household.calendar ?? []).map((event) => ({ event, participants: event.participantMemberIds, visibility: event.visibility as string, allDay: event.allDay, repeats: event.recurrence !== null })),
+      ]
+        .filter(({ event, participants, visibility }) => event.status !== "cancelled" && (visibility === "household" || event.ownerMemberId === memberId || (visibility === "participants" && participants.includes(memberId))))
+        .map(({ event, participants, allDay, repeats }) => ({ id: event.id, title: event.title, startsAt: event.startsAt.toISOString(), endsAt: event.endsAt.toISOString(), allDay, ownerMemberId: event.ownerMemberId, participantMemberIds: participants, repeats, imported: false, healthAppointment: false })),
+    reminders: async () => [
+      { id: "r-pills", what: "take pills", when: "every day at 9pm" },
+      { id: "r-bins", what: "put the bins out", when: "every Monday at 7am" },
+      { id: "r-bank", what: "call the bank", when: "tomorrow at 1pm" },
+    ],
+    duties: async () => (household.records.responsibilities ?? []).map((row) => ({ ...row, name: humanKey(row.outcomeKey) })),
     assets: async () => (household.records.assets ?? []).filter((a) => a.status === "active").map((a) => ({ id: a.id, name: a.name })),
     bills: async () => (household.records.obligations ?? []).filter((bill) => bill.status !== "paid" && bill.status !== "cancelled").map((bill) => ({ id: bill.id, name: bill.name, billType: bill.billType ?? null })),
     groceries: async () => (household.records.consumables ?? []).map((item) => groceryOf(item, household.shoppingList)),

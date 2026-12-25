@@ -26,6 +26,7 @@ const REQUEST_ACTIONS: ReadonlySet<IntentAction> = new Set<IntentAction>([
   "check_agents",
   "add_to_list",
   "set_reminder",
+  "stop_reminder",
   "remove_from_list",
   "set_stock",
   "use_stock",

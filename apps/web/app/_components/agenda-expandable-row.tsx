@@ -67,6 +67,27 @@ export function AgendaExpandableRow({
   const payNow = markPaid && item.action?.action === "pay_bill" && item.action.target ? { ...markPaid, id: item.action.target } : null;
   const statusLabel = STATUS_LABEL[item.status] ?? item.status.replace(/_/g, " ");
 
+  // Beside the row's own toggle, never inside it: a button or link nested in a button is invalid
+  // HTML, and React then throws the server's page away and draws the whole screen a second time.
+  const control = badge ? null : payNow ? (
+    <MarkBillPaidButton
+      householdId={payNow.householdId}
+      obligationId={payNow.id}
+      billName={item.title}
+      today={payNow.today}
+      amountMinor={item.payment?.amountMinor ?? null}
+      currency={item.payment?.currency ?? payNow.currency}
+      exponent={payNow.exponent}
+      labels={payNow.labels}
+    />
+  ) : closeInPlace ? (
+    <SchoolCheckInButton householdId={closeInPlace.householdId} id={closeInPlace.id} label={label ?? "Check in"} />
+  ) : label ? (
+    <PillLink href={href ?? presentation.href} tone={item.riskLevel === "high" ? "primary" : "soft"}>
+      {label}
+    </PillLink>
+  ) : null;
+
   return (
     <ExpandableRow
       summary={
@@ -77,34 +98,10 @@ export function AgendaExpandableRow({
             {/* The whole reason, wrapped, never cut (rule 15). */}
             <span className="block text-xs break-words text-[var(--wh-foreground-subtle)]">{item.reason}</span>
           </span>
-          {badge ? (
-            <span className="shrink-0">{badge}</span>
-          ) : payNow ? (
-            <span className="shrink-0">
-              <MarkBillPaidButton
-                householdId={payNow.householdId}
-                obligationId={payNow.id}
-                billName={item.title}
-                today={payNow.today}
-                amountMinor={item.payment?.amountMinor ?? null}
-                currency={item.payment?.currency ?? payNow.currency}
-                exponent={payNow.exponent}
-                labels={payNow.labels}
-              />
-            </span>
-          ) : closeInPlace ? (
-            <span className="shrink-0">
-              <SchoolCheckInButton householdId={closeInPlace.householdId} id={closeInPlace.id} label={label ?? "Check in"} />
-            </span>
-          ) : label ? (
-            <span className="shrink-0">
-              <PillLink href={href ?? presentation.href} tone={item.riskLevel === "high" ? "primary" : "soft"}>
-                {label}
-              </PillLink>
-            </span>
-          ) : null}
+          {badge ? <span className="shrink-0">{badge}</span> : null}
         </>
       }
+      trailing={control ? <span className="shrink-0">{control}</span> : undefined}
     >
       <div className="space-y-3">
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5">

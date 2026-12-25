@@ -6,14 +6,24 @@ import { readAcrossUnits } from "../commerce/pack-amount";
 import { bareItemOf, findGrocery, groceryCandidates } from "./grocery-actions";
 import { readItemAmount } from "./quantity";
 import type { GroceryItem } from "../commerce/inventory";
+import type { AllergyStop } from "../meals/allergy";
 import { matchCatalogRecipe } from "../meals/recipe-catalog";
-import { reminderMoment } from "./reminder-time";
+import { formatHourMinute, reminderMoment } from "./reminder-time";
 import { resolvePerson } from "../context/resolution";
 import type { HouseholdContextItem } from "../context/types";
 import { isConsequential, type HouseholdIntent } from "./intent";
 import { anaphorOf, resolveAnaphor, whichOf, type FocusEntity, type ReferenceState } from "./references";
-import { partOfDayFor, withPartOfDay } from "./rules";
-import { resolveTemporal, splitTrailingWhen, TEMPORAL_PHRASE } from "./temporal";
+import { guestsSaid, partOfDayFor, preferenceKey, withPartOfDay } from "./rules";
+import { dayWordInEnglish } from "./day-words";
+import { dayAndTimeSaid, eventLabel, eventsNamed, moveBlockedBy, newTimeFor, type MovableEvent } from "./calendar-move";
+import { dutiesNamed, type DutyRef } from "./duty";
+import { localMoment } from "../calendar/dates";
+import { isAdultOnly } from "../household/configuration";
+import { linkTo } from "./reply-format";
+import { daysOf, namesBothDays, resolveTemporal, splitTrailingWhen, TEMPORAL_PHRASE } from "./temporal";
+import { dayHalfOf, readTimeOfDay, TIME_PHRASE } from "./time-of-day";
+import { planRepeat } from "./repeat-phrase";
+import type { OwnReminder } from "../notifications/repeating";
 
 /**
  * Grounding (Wave 4 §6–§8): what the household *meant*, given this
@@ -35,6 +45,11 @@ import { resolveTemporal, splitTrailingWhen, TEMPORAL_PHRASE } from "./temporal"
 
 export type Grounding =
   | { kind: "grounded"; intent: HouseholdIntent; focus: FocusEntity[] }
+  /**
+   * Understood, and nothing to propose: it is already so, or it cannot be done from here (2026-12-24). Said now,
+   * never offered first and refused after the yes.
+   */
+  | { kind: "settled"; intent: HouseholdIntent; refused: boolean; text: string; focus: FocusEntity[] }
   | {
       kind: "clarify";
       /** The intent so far, carrying what it waits for, for the next turn to complete. */
@@ -61,10 +76,18 @@ export type GroundingEnv = {
   recipes?: () => Promise<readonly { id: string; name: string }[]>;
   /** WonderHome's recipe catalog (25-022): a dish the household has no recipe for yet can still be planned from it. */
   catalogRecipes?: () => Promise<readonly { slug: string; name: string }[]>;
+  /** Who a dish is not safe for, before it is offered (HOME-20). `discreet` where the answer goes over WhatsApp. */
+  allergies?: (dish: { name: string; recipeId: string | null; catalogSlug: string | null }) => Promise<(AllergyStop & { discreet?: boolean }) | null>;
   /** The ingredient names of a planned meal or a recipe, for "make sure we have everything". */
   ingredients?: (of: { mealId?: string | null; recipeId?: string | null }) => Promise<string[]>;
   /** Open school items, for "mark Asmi's worksheet done" and "move Manan's project to Friday". */
   schoolItems?: () => Promise<readonly SchoolItemRef[]>;
+  /** What is ahead on the family calendar, through the speaker's own session, for "move karate to Friday at 5". */
+  events?: () => Promise<readonly MovableEvent[]>;
+  /** Who looks after what, for "make Upasana responsible for groceries". */
+  duties?: () => Promise<readonly DutyRef[]>;
+  /** The speaker's own reminders that are still to come or still open, for "stop reminding me to take pills" (HOME-38). */
+  reminders?: () => Promise<readonly OwnReminder[]>;
   /** The household's appliances and fixtures, for "the washing machine is making that noise". */
   assets?: () => Promise<readonly { id: string; name: string }[]>;
   /** What the household keeps on its Groceries list, for "tomatoes or cherry tomatoes?". */
@@ -92,6 +115,7 @@ const DAY_KEY: Partial<Record<HouseholdIntent["action"], (typeof DATE_KEYS)[numb
 /** Actions whose target is fixed by what they are — the same target the rules give them. */
 const IMPLICIT_TARGET: Partial<Record<HouseholdIntent["action"], HouseholdIntent["target"]>> = {
   set_reminder: { kind: "outcome", reference: "reminders" },
+  stop_reminder: { kind: "outcome", reference: "reminders" },
   raise_service_request: { kind: "outcome", reference: "home" },
   plan_meal: { kind: "outcome", reference: "meals" },
   // What is at home follows the groceries outcome's own autonomy (Groceries D6).
@@ -123,10 +147,43 @@ const SAID_DAY = new RegExp(`\\b(${TEMPORAL_PHRASE})\\b`, "i");
  */
 function recoverSaidDay(intent: HouseholdIntent): HouseholdIntent {
   const key = DAY_KEY[intent.action];
-  if (!key || DATE_KEYS.some((dateKey) => typeof intent.parameters[dateKey] === "string" && String(intent.parameters[dateKey]).trim())) return intent;
+  // "Every monday" names no one day: how often is worked out on its own (`planRepeat`).
+  if (!key || typeof intent.parameters.repeat === "string" || DATE_KEYS.some((dateKey) => typeof intent.parameters[dateKey] === "string" && String(intent.parameters[dateKey]).trim())) return intent;
   const said = SAID_DAY.exec(intent.utterance ?? "");
   if (!said?.[1]) return intent;
   return { ...intent, parameters: { ...intent.parameters, [key]: said[1].trim().toLowerCase() } };
+}
+
+/** Going away, rather than doing something on one of the days. */
+const TRIP = /\b(?:trip|getaway|vacation|holiday(?:ing)?|travel(?:l?ing)?|staycation|(?:we(?:'re| are)|i(?:'m| am)) (?:going|off|heading|driving|flying) to(?! (?:the|a|an|have|do|be|see|get|make|plan|try|eat|watch|buy|meet)\b))\b/i;
+/** A longer "trip" than this is asked about rather than written across the calendar. */
+const LONGEST_TRIP_DAYS = 14;
+
+/** Two days said with "to" between them: "from Friday to Sunday". */
+const SAID_DAYS = new RegExp(`\\b(${TEMPORAL_PHRASE}\\s+(?:to|till|until|through)\\s+${TEMPORAL_PHRASE})\\b`, "i");
+/** A clock time said for a plan: "at 8", "@ 7:30 pm". */
+const PLAN_TIME = new RegExp(`(?:^|[\\s,])(?:at|@)\\s*(${TIME_PHRASE})(?![\\w:])`, "i");
+
+/**
+ * The clock time a plan was given, taken off the day it was said with: "Saturday at 8" is Saturday, at 8. A real
+ * model passes the two on together, which no day reading knew (live run, 2026-12-24, HU-021), and the rules kept
+ * only "Saturday night". The half of the day follows the words ("dinner ... at 8" is 8pm), as for a reminder.
+ */
+function takePlanTime(intent: HouseholdIntent): { intent: HouseholdIntent; time: { hour: number; minute: number } } | null {
+  const parameters: Record<string, unknown> = { ...intent.parameters };
+  let said = typeof parameters.time === "string" && parameters.time.trim() ? parameters.time : null;
+  for (const key of ["window", "when"] as const) {
+    const phrase = parameters[key];
+    const match = typeof phrase === "string" ? PLAN_TIME.exec(phrase) : null;
+    if (!match) continue;
+    said ??= match[1]!;
+    parameters[key] = (phrase as string).replace(match[0], " ").replace(/\s+/g, " ").trim() || "today";
+  }
+  said ??= PLAN_TIME.exec(intent.utterance ?? "")?.[1] ?? null;
+  if (!said) return null;
+  const hint = dayHalfOf([parameters.window, parameters.when, parameters.what, intent.utterance].filter((words) => typeof words === "string").join(" "));
+  const time = readTimeOfDay(said, { hint });
+  return time ? { intent: { ...intent, parameters }, time } : null;
 }
 
 /** The meals a plan can be for, and the words that say so. */
@@ -152,10 +209,15 @@ export const CONFIDENT_AT = 0.9;
  * for evaluation.
  */
 export function confidenceLead(intent: HouseholdIntent): string | null {
+  // The household's model chose among the candidates the question would have offered (`ground-judge.ts`): said, so one word corrects it.
+  if (typeof intent.parameters.judgedChoice === "string") return `I took it as ${intent.parameters.judgedChoice} — if not, say which.`;
   if (intent.parameters.groundedConfidence !== "medium" || typeof intent.parameters.memberName !== "string") return null;
   const from = typeof intent.parameters.groundedFrom === "string" ? intent.parameters.groundedFrom : null;
   return `I think you mean ${intent.parameters.memberName}${from ? ` (you said "${from}")` : ""} — if not, say who.`;
 }
+
+/** Set by grounding a calendar move, never read from a model or an earlier turn. */
+const MOVE_FIELDS = ["moveStartsAt", "moveEndsAt", "moveAllDay", "movedFromStartsAt", "movedFrom", "movedTo", "ownEvent", "toResolved", "toTime"] as const;
 
 /** Pronouns that point at a person rather than a thing. */
 const PERSON_ANAPHOR = /^(?:him|her|he|she|them|they|the other one|the other child|the other kid|the other)$/i;
@@ -169,8 +231,27 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
   // 23 Sep 2026: "remind me to call the plumber tomorrow at 9am").
   const implicit = IMPLICIT_TARGET[grounded.action];
   if (implicit && grounded.target.kind === "unspecified") grounded = { ...grounded, target: { ...implicit } };
+  // A fact stated with nothing it belongs under is kept under its own words, as the rules key it
+  // ("the wifi password is on the fridge"; live run, 2026-12-24, HU-080: a real model names no key).
+  if (grounded.action === "set_preference" && (grounded.target.kind === "unspecified" || !grounded.target.reference)) {
+    grounded = { ...grounded, target: { kind: "outcome", reference: grounded.target.reference ?? preferenceKey(String(grounded.parameters.statement ?? grounded.utterance)) } };
+  }
   const focus: FocusEntity[] = [];
   const at = env.now.toISOString();
+  // What a move would write is worked out below, every time: nothing carried in stands for it.
+  if (grounded.action === "adjust_schedule") for (const key of MOVE_FIELDS) delete grounded.parameters[key];
+
+  const planTime = grounded.action === "plan_event" ? takePlanTime(grounded) : null;
+  if (planTime) grounded = planTime.intent;
+  // "I'm travelling to Delhi" is the speaker, whom a model may leave unnamed (live run, 2026-12-24, HU-056).
+  if (grounded.action === "record_absence" && !grounded.target.reference && /^(?:i|i'm|i’m|i'll|i’ll|i've|i’ve)\b/i.test((grounded.utterance ?? "").trim())) {
+    grounded = { ...grounded, target: { kind: "member", reference: "self" } };
+  }
+  // Away "from Friday to Sunday" is every one of those days, even where only the first was read.
+  if (grounded.action === "record_absence") {
+    const span = SAID_DAYS.exec(grounded.utterance ?? "");
+    if (span && resolveTemporal(span[1]!, { timezone: env.timezone, now: env.now })) grounded.parameters.when = span[1]!.trim().toLowerCase();
+  }
 
   // A plan named for a time of day ("movie night", "dinner party") on a bare
   // day is that time of that day, as `readPlan` reads it from the words. A
@@ -189,16 +270,32 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
 
   // --- Dates (§7): the phrase is the model's, the day is ours -------------
   for (const key of DATE_KEYS) {
-    const phrase = grounded.parameters[key];
+    let phrase = grounded.parameters[key];
     if (typeof phrase !== "string" || !phrase.trim()) continue;
-    const resolved = resolveTemporal(phrase, { timezone: env.timezone, now: env.now });
+    // Only for something to be done, where "कल" can only be tomorrow.
+    if (key === "when" && NEEDS_ONE_DAY.has(grounded.action)) {
+      const english = dayWordInEnglish(phrase);
+      if (english) grounded.parameters[key] = phrase = english;
+    }
+    const resolved = resolveTemporal(phrase as string, { timezone: env.timezone, now: env.now });
     if (resolved) {
       grounded.parameters[`${key}Resolved`] = { date: resolved.date, endDate: resolved.endDate, window: resolved.window, label: resolved.label, precision: resolved.precision };
     } else if (key === "when" && NEEDS_ONE_DAY.has(grounded.action)) {
-      return clarify(grounded, "day", `Which day do you mean by "${phrase.trim()}"? For example "tomorrow", "next Friday" or "2 Oct".`, []);
+      return clarify(grounded, "day", `Which day do you mean by "${(phrase as string).trim()}"? For example "tomorrow", "next Friday" or "2 Oct".`, []);
     }
-    if (key === "when" && NEEDS_ONE_DAY.has(grounded.action) && resolved?.precision === "range") {
+    if (key === "when" && NEEDS_ONE_DAY.has(grounded.action) && resolved?.precision === "range" && !(grounded.action === "record_absence" && namesBothDays(phrase as string))) {
       return clarify(grounded, "day", `Which day ${resolved.label.replace(/\s*\(.*\)$/, "")} do you mean? Give me one day and I will note it.`, []);
+    }
+  }
+
+  // The time said for a plan ("Saturday at 8") is when it starts, on the day just resolved.
+  if (planTime) {
+    for (const key of ["windowResolved", "whenResolved"] as const) {
+      const day = grounded.parameters[key] as { date: string; precision: string; label: string } | undefined;
+      if (!day || day.precision === "range") continue;
+      const label = `${day.label.replace(/ (?:morning|afternoon|evening|night|after school|before dinner)$/, "")} at ${formatHourMinute(planTime.time.hour, planTime.time.minute)}`;
+      const clock = `${String(planTime.time.hour).padStart(2, "0")}:${String(planTime.time.minute).padStart(2, "0")}`;
+      grounded.parameters[key] = { ...day, precision: "part_of_day", window: { from: clock, to: clock }, label };
     }
   }
 
@@ -375,13 +472,50 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
   }
 
   // --- School items (§21): "mark Asmi's worksheet done", "move Manan's science project to Friday"
-  if (grounded.action === "complete_school_item" || (grounded.action === "adjust_schedule" && typeof grounded.parameters.what === "string" && env.schoolItems)) {
+  let moving = grounded.action === "adjust_schedule";
+  if (moving && typeof grounded.parameters.what !== "string" && grounded.target.reference) {
+    grounded.parameters.what = grounded.target.reference.replace(/[._-]+/g, " ");
+  }
+  // "Move it to Friday" is whichever was talked about last, school work or an event: one look at both.
+  if (moving && env.events && anaphorOf(String(grounded.parameters.what ?? "")) === "singular" && typeof grounded.parameters.eventId !== "string" && typeof grounded.parameters.schoolItemId !== "string") {
+    const resolved = resolveAnaphor("singular", await env.references(), { kinds: ["school_item", ...EVENT_KINDS], now: env.now });
+    if (resolved.kind === "ambiguous") return clarify(grounded, "referent", resolved.question, resolved.candidates);
+    const meant = resolved.kind === "resolved" ? resolved.entities[0]! : null;
+    if (meant?.entityId && EVENT_KINDS.includes(meant.entityType)) grounded.parameters.eventId = meant.entityId;
+  }
+  if (grounded.action === "complete_school_item" || (grounded.action === "adjust_schedule" && typeof grounded.parameters.what === "string" && typeof grounded.parameters.eventId !== "string" && env.schoolItems)) {
     const school = await schoolItemFor(grounded, env);
     if (school.kind === "clarify") return clarify(grounded, school.awaiting, school.question, school.candidates);
     if (school.kind === "found") {
+      if (moving) {
+        // "Friday at 5" is a day and a time: the work moves to that day, at that time. A time alone keeps its day.
+        const said = dayAndTimeSaid(String(grounded.parameters.to ?? ""), { now: env.now, timezone: env.timezone });
+        const name = `**${school.item.title}**`;
+        const due = school.item.dueAt ? localMoment(new Date(school.item.dueAt), school.item.dueTimeKnown === false ? "UTC" : env.timezone).dateKey : null;
+        const day = said.day ?? (said.clock && due && !said.unread ? resolveTemporal(due, { timezone: env.timezone, now: env.now }) : null);
+        if (!day || day.precision === "range") return clarify({ ...grounded, parameters: { ...grounded.parameters, schoolItemId: school.item.id } }, "day", `Which day should ${name} move to?`, []);
+        const label = day.label.replace(/ (?:morning|afternoon|evening|night|after school|before dinner)$/, "");
+        const time = said.clock ? `${String(said.clock.hour).padStart(2, "0")}:${String(said.clock.minute).padStart(2, "0")}` : null;
+        grounded.parameters.toResolved = { date: day.date, endDate: day.date, window: null, precision: "day", label: time ? `${label} at ${formatHourMinute(said.clock!.hour, said.clock!.minute)}` : label };
+        if (time) grounded.parameters.toTime = time;
+      }
+      moving = false;
       grounded = { ...grounded, parameters: { ...grounded.parameters, schoolItemId: school.item.id, title: school.item.title, childName: school.childName, ...(school.item.dueAt ? { dueAt: school.item.dueAt, dueTimeKnown: school.item.dueTimeKnown ?? true, endsAt: school.item.endsAt ?? null } : {}) } };
       focus.push({ entityType: "school_item", entityId: school.item.id, label: school.item.title, source: "mention", at });
     }
+  }
+  if (moving && env.events) {
+    const move = await groundMove(grounded, env);
+    if (move.kind !== "grounded") return move;
+    grounded = move.intent;
+    focus.push(...move.focus);
+  }
+
+  // --- Who looks after what: "make Upasana responsible for groceries" -------
+  if (grounded.action === "assign_responsibility" && env.duties) {
+    const duty = await groundDuty(grounded, env, focus);
+    if (duty.kind !== "grounded") return duty;
+    grounded = duty.intent;
   }
 
   // --- A repair (§21): "the washing machine is making that noise again" ------
@@ -405,6 +539,12 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
     if (asset.id) focus.push({ entityType: "home_asset", entityId: asset.id, label: asset.name, source: "mention", at });
   }
 
+  // --- Who is coming: read from the person's own words where the reading left them out (a model has no field for them).
+  if (grounded.action === "plan_event" && !Array.isArray(grounded.parameters.guests)) {
+    const guests = guestsSaid(grounded.utterance ?? "");
+    if (guests.length > 0) grounded.parameters.guests = guests;
+  }
+
   // --- "Put it on the calendar" (integration test IT-CORE-25) ----------------
   // A plan named only by a pronoun is what the conversation was about, or a question — never an event called "it".
   if (grounded.action === "plan_event") {
@@ -419,6 +559,15 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
       } else {
         return clarify(grounded, "item", "What should I put on the calendar, and when?", []);
       }
+    }
+  }
+
+  // --- A trip away (2026-12-24, HU-026): "we're going to Lonavala this weekend" is away both days. Any other plan for
+  // a loose span ("a picnic this weekend") is on one day of it, which is asked.
+  if (grounded.action === "plan_event" && grounded.parameters.protected !== true) {
+    const span = (grounded.parameters.windowResolved ?? grounded.parameters.whenResolved) as { precision?: string; date: string; endDate: string } | undefined;
+    if (span?.precision === "range" && daysOf(span).length <= LONGEST_TRIP_DAYS && TRIP.test(`${String(grounded.parameters.what ?? "")} ${grounded.utterance ?? ""}`)) {
+      grounded.parameters.wholeSpan = true;
     }
   }
 
@@ -485,6 +634,14 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
       }
     }
     if (typeof grounded.parameters.slot !== "string") grounded.parameters.slot = slotFor(day.window?.from ?? null);
+    // Whom it is not safe for, worked out afresh every time: never what a model or an earlier dish left here.
+    const { allergy: _stale, ...dish } = grounded.parameters;
+    const id = (value: unknown) => (typeof value === "string" ? value : null);
+    const allergy = await env
+      .allergies?.({ name: String(dish.mealName ?? dish.what ?? ""), recipeId: id(dish.recipeId), catalogSlug: id(dish.catalogSlug) })
+      // Not read: the executor checks again, and plans nothing it cannot check.
+      .catch(() => ({ unread: true as const }));
+    grounded = { ...grounded, parameters: { ...dish, ...(allergy ? { allergy } : {}) } };
     focus.push({ entityType: "meal", entityId: null, label: what, source: "mention", at });
   }
 
@@ -544,7 +701,23 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
       const hasWhen = typeof grounded.parameters.when === "string" && grounded.parameters.when.trim() !== "";
       if (split) grounded.parameters = { ...grounded.parameters, what: split.what, ...(hasWhen ? {} : { when: split.when }) };
     }
-    if (typeof grounded.parameters.when !== "string" || !grounded.parameters.when.trim()) {
+    // "Every day" (HOME-19): its first time and the rule it keeps after, worked out once, as below for a single one.
+    const repeats =
+      typeof grounded.parameters.repeat === "string"
+        ? planRepeat(grounded.parameters.repeat, typeof grounded.parameters.time === "string" ? grounded.parameters.time : null, {
+            timezone: env.timezone,
+            now: env.now,
+            context: typeof grounded.parameters.what === "string" ? grounded.parameters.what : undefined,
+          })
+        : null;
+    if (repeats && !repeats.ok) return clarify(grounded, repeats.slot, repeats.question, []);
+    if (repeats) {
+      grounded.parameters = {
+        ...grounded.parameters,
+        when: repeats.date,
+        remindAtResolved: { date: repeats.date, day: repeats.words, time: repeats.time, at: repeats.at.toISOString(), ...(repeats.assumedFrom ? { assumedFrom: repeats.assumedFrom } : {}) },
+      };
+    } else if (typeof grounded.parameters.when !== "string" || !grounded.parameters.when.trim()) {
       // A time with no day is the next one to come: today, or tomorrow once it has gone (2026-11-20).
       if (typeof grounded.parameters.time === "string" && grounded.parameters.time.trim()) {
         const today = reminderMoment("today", String(grounded.parameters.time), { timezone: env.timezone, now: env.now, context: typeof grounded.parameters.what === "string" ? grounded.parameters.what : undefined });
@@ -556,17 +729,19 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
     // The moment it will actually go off, decided here once: a time already
     // gone is one question, never a reminder quietly written for "now" and
     // described as 9am (live, 24 Sep: "today" said at 8:35 pm).
-    const moment = reminderMoment(String(grounded.parameters.when), typeof grounded.parameters.time === "string" ? grounded.parameters.time : null, {
-      timezone: env.timezone,
-      now: env.now,
-      context: typeof grounded.parameters.what === "string" ? grounded.parameters.what : undefined,
-    });
-    // The question's slot is what it asks for: a time it could not read is asked as a time, with time answers (2026-11-20).
-    if (!moment.ok) return clarify(grounded, moment.slot, moment.question, []);
-    grounded.parameters = {
-      ...grounded.parameters,
-      remindAtResolved: { date: moment.date, day: moment.day, time: moment.time, at: moment.at.toISOString(), ...(moment.assumedFrom ? { assumedFrom: moment.assumedFrom } : {}) },
-    };
+    if (!repeats) {
+      const moment = reminderMoment(String(grounded.parameters.when), typeof grounded.parameters.time === "string" ? grounded.parameters.time : null, {
+        timezone: env.timezone,
+        now: env.now,
+        context: typeof grounded.parameters.what === "string" ? grounded.parameters.what : undefined,
+      });
+      // The question's slot is what it asks for: a time it could not read is asked as a time, with time answers (2026-11-20).
+      if (!moment.ok) return clarify(grounded, moment.slot, moment.question, []);
+      grounded.parameters = {
+        ...grounded.parameters,
+        remindAtResolved: { date: moment.date, day: moment.day, time: moment.time, at: moment.at.toISOString(), ...(moment.assumedFrom ? { assumedFrom: moment.assumedFrom } : {}) },
+      };
+    }
     const what = typeof grounded.parameters.what === "string" ? grounded.parameters.what : "";
     const pointer = /\b(them|those|these|it|that|this)\b/i.exec(what);
     if (pointer) {
@@ -581,6 +756,15 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
       }
       // Nothing to point at: the reminder keeps the household's own words.
     }
+  }
+
+  if (grounded.action === "stop_reminder") {
+    const found = await reminderToStop(grounded, env);
+    if (found.kind === "clarify") return clarify(grounded, "referent", found.question, found.candidates);
+    if (found.reminder) {
+      grounded.parameters = { ...grounded.parameters, reminderId: found.reminder.id, title: found.reminder.what };
+      focus.push({ entityType: "reminder", entityId: found.reminder.id, label: found.reminder.what, source: "mention", at });
+    } else delete grounded.parameters.reminderId;
   }
 
   if (grounded.action === "make_payment") {
@@ -807,6 +991,124 @@ async function schoolItemFor(intent: HouseholdIntent, env: GroundingEnv): Promis
         : `I cannot find anything called "${title}" still open${whose ? ` for ${whose}` : ""}.`,
     candidates: open,
   };
+}
+
+/** How a calendar event is named in what the conversation was about: by an answer, a screen, or a write. */
+const EVENT_KINDS: readonly string[] = ["event", "family_event"];
+
+/**
+ * A move on the family calendar: the one event meant and its exact new time,
+ * so the yes is to what will be written. Several fit → one question; none, or
+ * no time → asked; one that cannot be moved from here is said now.
+ */
+async function groundMove(intent: HouseholdIntent, env: GroundingEnv): Promise<Grounding> {
+  const at = env.now.toISOString();
+  const events = (await env.events?.()) ?? [];
+  const nameOf = (id: string) => (env.people.find((person) => person.entityType === "member" && person.entityId === id)?.attributes.displayName as string | undefined) ?? null;
+  const said = String(intent.parameters.what ?? "").trim();
+  const given = typeof intent.parameters.eventId === "string" ? events.find((event) => event.id === intent.parameters.eventId) : undefined;
+  const bare: HouseholdIntent = { ...intent, parameters: { ...intent.parameters } };
+  delete bare.parameters.eventId;
+  const pointer = !said || anaphorOf(said) !== null;
+  const matches = given ? [given] : pointer ? [] : eventsNamed(said, events, { now: env.now, timezone: env.timezone, nameOf });
+  if (matches.length === 0) {
+    const question = pointer ? "What should move? Say what it is called on the calendar." : `I can't find "${said}" on the calendar or in school work. What is it called there?`;
+    return clarify(bare, "item", question, []);
+  }
+  if (matches.length > 1) {
+    const shown = matches.slice(0, 4);
+    const candidates = shown.map((event) => ({ entityType: "event", entityId: event.id, label: eventLabel(event, shown, env.timezone), source: "clarification" as const, at }));
+    return clarify(bare, "referent", `Which one should move — ${joinOr(candidates.map((candidate) => candidate.label))}?`, candidates);
+  }
+
+  const event = matches[0]!;
+  const focus: FocusEntity[] = [{ entityType: "event", entityId: event.id, label: event.title, source: "mention", at }];
+  const time = typeof intent.parameters.time === "string" ? intent.parameters.time.trim() : "";
+  const to = String(intent.parameters.to ?? intent.parameters.when ?? "").trim();
+  const words = time && !to.toLowerCase().includes(time.toLowerCase()) ? `${to} at ${time}`.trim() : to;
+  const named: HouseholdIntent = { ...bare, parameters: { ...bare.parameters, eventId: event.id, title: event.title, ...(pointer ? { what: event.title } : {}) } };
+  const blocked = moveBlockedBy(event, `${words} ${intent.utterance ?? ""}`);
+  if (blocked) return { kind: "settled", intent: named, refused: true, text: blocked, focus };
+  const when = newTimeFor(event, words, { now: env.now, timezone: env.timezone });
+  if (when.kind === "ask") return clarify(named, "day", when.question, []);
+  if (when.kind === "same") return { kind: "settled", intent: named, refused: false, text: `**${event.title}** is already on ${when.at}, so there was nothing to move.`, focus };
+  const movedDay = localMoment(new Date(when.startsAt), env.timezone).dateKey;
+  return {
+    kind: "grounded",
+    intent: {
+      ...named,
+      parameters: {
+        ...named.parameters,
+        toResolved: { date: movedDay, endDate: movedDay, window: null, precision: "day", label: when.to },
+        moveStartsAt: when.startsAt,
+        moveEndsAt: when.endsAt,
+        moveAllDay: when.allDay,
+        movedFromStartsAt: event.startsAt,
+        movedFrom: when.from,
+        movedTo: when.to,
+        // Whoever put it there, or anyone for one nobody owns, may move it — as on the event's own page (RLS decides).
+        ...(event.ownerMemberId === null || event.ownerMemberId === env.viewerMemberId ? { ownEvent: true } : {}),
+      },
+    },
+    focus,
+  };
+}
+
+/** The one responsibility meant, and whether handing it over changes anything. */
+async function groundDuty(intent: HouseholdIntent, env: GroundingEnv, focus: FocusEntity[]): Promise<Grounding> {
+  const at = env.now.toISOString();
+  const duties = (await env.duties?.()) ?? [];
+  const said = String(intent.parameters.outcomeKey ?? "").trim();
+  const spoken = said.replace(/[._-]+/g, " ").trim();
+  const screen = linkTo("/household/responsibilities", "Responsibilities");
+  const matches = dutiesNamed(said, duties);
+  if (matches.length === 0) {
+    return clarify(intent, "item", spoken ? `I can't find "${spoken}" under ${screen}. What is it called there?` : `What should ${String(intent.parameters.memberName ?? "they")} look after? Say its name as ${screen} shows it.`, []);
+  }
+  if (matches.length > 1) {
+    const candidates = matches.slice(0, 4).map((duty) => ({ entityType: "responsibility", entityId: duty.outcomeKey, label: duty.name, source: "clarification" as const, at }));
+    return clarify(intent, "referent", `Which one do you mean — ${joinOr(candidates.map((candidate) => candidate.label))}?`, candidates);
+  }
+  const duty = matches[0]!;
+  const member = env.people.find((person) => person.entityType === "member" && person.entityId === intent.parameters.memberId);
+  const name = String(intent.parameters.memberName ?? "They");
+  const named: HouseholdIntent = { ...intent, parameters: { ...intent.parameters, outcomeKey: duty.outcomeKey, dutyName: duty.name } };
+  if (duty.primaryMemberId === intent.parameters.memberId) return { kind: "settled", intent: named, refused: false, text: `**${name}** already looks after **${duty.name}**, so nothing changed.`, focus };
+  if (member?.attributes.memberType === "child" && isAdultOnly(duty.outcomeKey)) {
+    return { kind: "settled", intent: named, refused: true, text: `**${duty.name}** is for a grown-up to look after, so I haven't given it to ${name}.`, focus };
+  }
+  const ownerName = duty.primaryMemberId ? env.people.find((person) => person.entityType === "member" && person.entityId === duty.primaryMemberId)?.attributes.displayName : null;
+  const parameters: Record<string, unknown> = { ...named.parameters, ownerMemberId: duty.primaryMemberId };
+  if (typeof ownerName === "string") parameters.ownerName = ownerName;
+  else delete parameters.ownerName;
+  return { kind: "grounded", intent: { ...named, parameters }, focus };
+}
+
+/**
+ * Which of the speaker's own reminders they mean: the one named, the one just
+ * set ("stop that reminder"), or the only one there is. Two that fit are asked
+ * about, with when each comes; none leaves `reminder` out, and the executor
+ * says so. Never somebody else's: `env.reminders` reads only the speaker's.
+ */
+async function reminderToStop(intent: HouseholdIntent, env: GroundingEnv): Promise<{ kind: "clarify"; question: string; candidates: FocusEntity[] } | { kind: "found"; reminder: OwnReminder | null }> {
+  const all = (await env.reminders?.()) ?? [];
+  const given = all.find((entry) => entry.id === intent.parameters.reminderId);
+  if (given) return { kind: "found", reminder: given };
+  const small = new Set(["to", "about", "for", "of", "take", "reminder", "reminders"]);
+  const words = (text: string) => normalWords(text).filter((word) => !small.has(word));
+  const said = typeof intent.parameters.what === "string" ? intent.parameters.what : "";
+  const wanted = words(said).length > 0 ? words(said) : normalWords(said);
+  if (wanted.length === 0) {
+    const last = resolveAnaphor("singular", await env.references(), { kinds: ["reminder"], now: env.now });
+    const meant = last.kind === "resolved" ? all.find((entry) => entry.id === last.entities[0]!.entityId) : undefined;
+    if (meant) return { kind: "found", reminder: meant };
+  }
+  const same = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 3 && (a.startsWith(b) || b.startsWith(a)));
+  const matches = wanted.length === 0 ? all : all.filter((entry) => wanted.every((word) => normalWords(entry.what).some((have) => same(have, word))));
+  if (matches.length <= 1) return { kind: "found", reminder: matches[0] ?? null };
+  const at = env.now.toISOString();
+  const candidates = matches.slice(0, 4).map((entry) => ({ entityType: "reminder", entityId: entry.id, label: entry.when ? `${entry.what}, ${entry.when}` : entry.what, source: "clarification" as const, at }));
+  return { kind: "clarify", question: `Which reminder should I stop: ${joinOr(candidates.map((candidate) => `"${candidate.label}"`))}?`, candidates };
 }
 
 function normalWords(text: string): string[] {

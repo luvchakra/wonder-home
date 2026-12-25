@@ -1,8 +1,12 @@
 import { sameTitledOnDay } from "../calendar/duplicates";
+import { anniversaryIn } from "../calendar/projection";
+import { expandSeries, parseRecurrence, type OccurrenceException } from "../calendar/recurrence";
+import { nextOpenDueDate } from "../finance/periods";
 import type { Formatter } from "../i18n/format";
 import { en } from "../i18n/messages/en";
 import { translator } from "../i18n/translate";
 import { msg, plain, renderCopy, REMINDER_MESSAGE_VERSION, type NotificationCopy, type NotificationMessage } from "./message";
+import { DEFAULT_REORDER_LEAD_DAYS, REORDER_LEAD_DAYS } from "../commerce/consumables";
 import type { ReminderAnchor, ReminderPriority, TunableCategory } from "./policies";
 import { localMoment, shiftDate, atLocal } from "./timing";
 
@@ -25,6 +29,7 @@ export type ReminderSourceType =
   | "meal"
   | "grocery_list"
   | "pet_care_need"
+  | "home_asset"
   | "family_event";
 
 /** The source types the reconcile pass owns. Health, approvals and HomeTalk reminders keep their own writers. */
@@ -35,6 +40,7 @@ export const RECONCILED_SOURCE_TYPES: readonly ReminderSourceType[] = [
   "meal",
   "grocery_list",
   "pet_care_need",
+  "home_asset",
   "family_event",
 ];
 
@@ -58,10 +64,18 @@ export type ReminderSubject = {
   expiresAt: Date;
   /** People named on the record itself, most responsible first. */
   owners: readonly string[];
+  /** People invited to it who have not declined: each is told, as well as its owner (HOME-30). */
+  invited?: readonly string[];
   /** Responsibilities whose owners come next when the record names nobody. */
   outcomeKeys: readonly string[];
   /** Whose child this concerns, so their guardians can be asked. */
   childMemberId?: string;
+  /** Someone this is never told to: nobody is reminded of their own birthday. */
+  notFor?: string;
+  /** Set for one date of something that repeats: the moment that date starts. */
+  occurrenceAt?: Date;
+  /** Too old to be told now: a reminder already open about it stays, and a new one is never made. */
+  onlyIfOpen?: boolean;
   action: { action: string; target?: string };
   /** The records a grouped reminder stands for (story 23-008), kept so acting on it reaches each one. */
   items?: readonly string[];
@@ -114,38 +128,88 @@ export type BillRow = {
   due_on: string | null;
   status: string;
   responsible_member_id: string | null;
+  recurrence?: string | null;
 };
 
-export function billSubject(row: BillRow, context: SourceContext): ReminderSubject | null {
+/** What is on record for a repeating bill's later months: the ones already paid or skipped, and amounts given ahead, by "2026-11". */
+export type BillMonths = {
+  closed: ReadonlySet<string>;
+  given: ReadonlyMap<string, { amountMinor: number; currency: string }>;
+};
+
+/**
+ * How long after its due day an unpaid bill may still get a new reminder. One
+ * already on somebody's list stays until the bill is settled; past this no new
+ * one is made, so a bill months old never comes back as news.
+ */
+export const BILL_OVERDUE_DAYS = 7;
+/** How far ahead a bill is looked at: the earliest reminder a person can choose is a week before. */
+export const BILL_AHEAD_DAYS = 8;
+/** Money is never cleared for time passing alone, only when the record shows it settled: this only bounds a forgotten row. */
+const BILL_KEPT_DAYS = 366;
+
+/**
+ * The due date a bill is reminded about. The bill's own, until it is
+ * `BILL_OVERDUE_DAYS` past; then, for one that repeats, its next date once
+ * that is near: the bill moves on only when somebody marks it paid, so a month
+ * nobody marked used to silence every month after it. Months already paid
+ * ahead or skipped are passed over. In between, and for a one-off long past,
+ * `onlyIfOpen`: the reminder already there stays, and none is made.
+ */
+export function billDueToRemind(row: Pick<BillRow, "due_on" | "recurrence">, today: string, closed: ReadonlySet<string> = new Set()): { dueOn: string; onlyIfOpen: boolean } | null {
+  if (!row.due_on) return null;
+  const from = shiftDate(today, -BILL_OVERDUE_DAYS);
+  if (row.due_on >= from) return { dueOn: row.due_on, onlyIfOpen: false };
+  let last = row.due_on;
+  for (let guard = 0; guard < 120; guard += 1) {
+    const next = nextOpenDueDate(last, row.recurrence ?? null, closed);
+    if (!next || next > shiftDate(today, BILL_AHEAD_DAYS)) return { dueOn: last, onlyIfOpen: true };
+    if (next >= from) return { dueOn: next, onlyIfOpen: false };
+    last = next;
+  }
+  return null;
+}
+
+export function billSubject(row: BillRow, context: SourceContext, months?: BillMonths): ReminderSubject | null {
   if (!row.due_on || !OPEN_BILL.has(row.status)) return null;
   const today = localMoment(context.now, context.timeZone).dateKey;
-  // A bill more than a day overdue belongs to the Bills screen, not a reminder.
-  if (row.due_on < shiftDate(today, -1)) return null;
-
-  const amount = row.amount_minor !== null && row.currency ? { money: row.amount_minor / 100, currency: row.currency } : null;
+  const period = billDueToRemind(row, today, months?.closed);
+  if (!period) return null;
+  const { dueOn, onlyIfOpen } = period;
+  // An earlier month is still open. This month's amount is only what someone gave for it, never the old month's.
+  const earlier = dueOn !== row.due_on ? row.due_on : null;
+  const given = earlier ? months?.given.get(dueOn.slice(0, 7)) : undefined;
+  const amountMinor = earlier ? (given?.amountMinor ?? null) : row.amount_minor;
+  const currency = earlier ? (given?.currency ?? null) : row.currency;
+  const amount = amountMinor !== null && currency ? { money: amountMinor / 100, currency } : null;
   return {
     category: "bills",
     sourceType: "obligation",
     sourceId: row.id,
     // One thread per due date: a recurring bill paid this month starts next
     // month's reminders afresh rather than inheriting this month's dismissals.
-    threadKey: `bill:${row.id}:${row.due_on}`,
-    anchor: { kind: "day", date: row.due_on },
-    expiresAt: endOfLocalDay(shiftDate(row.due_on, 1), context.timeZone),
+    // While an earlier month is open the thread names it too, so settling that one says what is still left.
+    threadKey: earlier ? `bill:${row.id}:${dueOn}:after:${earlier}` : `bill:${row.id}:${dueOn}`,
+    anchor: { kind: "day", date: dueOn },
+    expiresAt: endOfLocalDay(shiftDate(dueOn, BILL_KEPT_DAYS), context.timeZone),
+    ...(onlyIfOpen ? { onlyIfOpen } : {}),
     owners: row.responsible_member_id ? [row.responsible_member_id] : [],
     outcomeKeys: ["finance.bills_paid", "bills.paid"],
     action: { action: "pay_bill", target: row.id },
     text: (_stage, now) => {
-      const days = daysBetween(localMoment(now, context.timeZone).dateKey, row.due_on!);
+      const days = daysBetween(localMoment(now, context.timeZone).dateKey, dueOn);
       const when =
         days > 1
           ? msg("reminder.bill.dueIn", { count: days })
-          : msg(days === 1 ? "reminder.bill.dueTomorrow" : days === 0 ? "reminder.bill.dueToday" : "reminder.bill.wasDueYesterday");
-      const params = { when: { msg: when }, date: { date: row.due_on! }, ...(amount ? { amount } : {}) };
-      const body =
+          : days < -1
+            ? msg("reminder.bill.wasDueOn", { date: { date: dueOn } })
+            : msg(days === 1 ? "reminder.bill.dueTomorrow" : days === 0 ? "reminder.bill.dueToday" : "reminder.bill.wasDueYesterday");
+      const params = { when: { msg: when }, date: { date: dueOn }, ...(amount ? { amount } : {}) };
+      const thisOne =
         days >= 0
           ? msg(amount ? "reminder.bill.bodyAmount" : "reminder.bill.body", params)
           : msg(amount ? "reminder.bill.unpaidAmount" : "reminder.bill.unpaid", params);
+      const body = earlier ? msg("reminder.bill.earlierUnpaid", { body: { msg: thisOne }, date: { date: earlier } }) : thisOne;
       return reminderText(plain(row.name), body, days <= 0 ? "high" : "medium", context.format);
     },
   };
@@ -277,6 +341,47 @@ export function mealSubject(row: MealRow, context: SourceContext): ReminderSubje
   };
 }
 
+export type StockedRow = {
+  name: string;
+  category: string;
+  low_level: number | null;
+  typical_quantity: number | null;
+  days_per_unit: number | null;
+  evidence_basis: string | null;
+  last_purchased_on: string | null;
+  last_purchased_quantity: number | null;
+  /** What somebody last said is at home, when anybody has. */
+  balance: { quantity: number; updated_at: string } | null;
+  /** Already on the list to buy: somebody has seen to it. */
+  listed: boolean;
+};
+
+/**
+ * What has just run low (2026-12-24): the household's own count at or under
+ * its low mark, or, where nobody has counted, the date its purchases say it
+ * runs out. "Just" is today or yesterday, so a thing left low for weeks is
+ * said once or twice and not every day, and a full pantry of old zeros says
+ * nothing at all.
+ */
+export function groceriesRunningLow(rows: readonly StockedRow[], context: SourceContext): GroceryNeedRow[] {
+  const today = localMoment(context.now, context.timeZone).dateKey;
+  const yesterday = shiftDate(today, -1);
+  const recent = (day: string) => day === today || day === yesterday;
+  const needs: GroceryNeedRow[] = [];
+  for (const row of rows) {
+    if (row.listed) continue;
+    if (row.balance) {
+      const low = row.balance.quantity <= 0 || (row.low_level !== null && row.balance.quantity <= row.low_level);
+      if (low && recent(localMoment(new Date(row.balance.updated_at), context.timeZone).dateKey)) needs.push({ name: row.name, category: row.category, needed_by: null });
+      continue;
+    }
+    if (row.days_per_unit === null || row.evidence_basis === null || !row.last_purchased_on) continue;
+    const runsOut = shiftDate(row.last_purchased_on, Math.round(row.days_per_unit * (row.last_purchased_quantity ?? row.typical_quantity ?? 1)));
+    if (recent(shiftDate(runsOut, -(REORDER_LEAD_DAYS[row.category] ?? DEFAULT_REORDER_LEAD_DAYS)))) needs.push({ name: row.name, category: row.category, needed_by: runsOut });
+  }
+  return needs.sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export type GroceryNeedRow = { name: string; needed_by: string | null; category: string };
 
 /**
@@ -324,6 +429,7 @@ export type PetCareRow = {
   last_done_on: string | null;
   interval_days: number | null;
   responsible_member_id: string | null;
+  created_at?: string;
   pet_name: string;
 };
 
@@ -335,10 +441,22 @@ export function petCareDueOn(row: Pick<PetCareRow, "due_on" | "last_done_on" | "
   return null;
 }
 
+/**
+ * The date of this care to remind about: its own, and for care that repeats
+ * the next one from today once that has passed. It moves on only when somebody
+ * marks it done, so one missed walk used to silence every one after it.
+ */
+export function petCareToRemind(row: Pick<PetCareRow, "due_on" | "last_done_on" | "interval_days" | "created_at">, today: string): string | null {
+  // Never done yet: counted from the day it was added.
+  const due = petCareDueOn(row.due_on || row.last_done_on || !row.created_at ? row : { ...row, last_done_on: row.created_at.slice(0, 10) });
+  if (!due || due >= today || !row.interval_days) return due;
+  return shiftDate(due, Math.ceil(daysBetween(due, today) / row.interval_days) * row.interval_days);
+}
+
 export function petSubject(row: PetCareRow, context: SourceContext): ReminderSubject | null {
-  const due = petCareDueOn(row);
-  if (!due || !PET_KINDS.has(row.kind)) return null;
   const today = localMoment(context.now, context.timeZone).dateKey;
+  const due = petCareToRemind(row, today);
+  if (!due || !PET_KINDS.has(row.kind)) return null;
   // Overdue care is the Home & Upkeep screen's to show; a reminder is ahead of time.
   if (due < today) return null;
 
@@ -364,6 +482,68 @@ export function petSubject(row: PetCareRow, context: SourceContext): ReminderSub
   };
 }
 
+export type HomeAssetRow = {
+  id: string;
+  name: string;
+  service_interval_days: number | null;
+  last_serviced_on: string | null;
+  warranty_expires_on: string | null;
+  amc_expires_on: string | null;
+  responsible_member_id: string | null;
+  created_at: string;
+};
+
+/**
+ * An appliance's dates (2026-12-24): its next service, and the end of its
+ * warranty and of its service contract. A service already asked for is
+ * somebody's already. A service reminder stays until the service is recorded,
+ * and none is made for one missed before anybody was told; cover that has
+ * ended is news no longer.
+ */
+export function assetSubjects(row: HomeAssetRow, serviceAsked: boolean, context: SourceContext): ReminderSubject[] {
+  const today = localMoment(context.now, context.timeZone).dateKey;
+  const base = {
+    category: "home" as const,
+    sourceType: "home_asset" as const,
+    sourceId: row.id,
+    owners: row.responsible_member_id ? [row.responsible_member_id] : [],
+    outcomeKeys: ["home.maintenance"],
+  };
+  const subjects: ReminderSubject[] = [];
+  const service = row.service_interval_days ? shiftDate(row.last_serviced_on ?? localMoment(new Date(row.created_at), context.timeZone).dateKey, row.service_interval_days) : null;
+  if (service && !serviceAsked) {
+    const title = msg("reminder.asset.service", { asset: row.name });
+    subjects.push({
+      ...base,
+      threadKey: `home_asset:${row.id}:service:${service}`,
+      anchor: { kind: "day", date: service },
+      expiresAt: endOfLocalDay(shiftDate(service, 366), context.timeZone),
+      ...(service < today ? { onlyIfOpen: true } : {}),
+      action: { action: "book_service", target: row.id },
+      text: (_stage, now) => {
+        const days = daysBetween(localMoment(now, context.timeZone).dateKey, service);
+        const params = { title: { msg: title } };
+        const body =
+          days === 0 ? msg("reminder.dueToday", params) : days === 1 ? msg("reminder.dueTomorrow", params) : msg(days < 0 ? "reminder.wasDueOn" : "reminder.dueOn", { ...params, date: { date: service } });
+        return reminderText(title, body, "medium", context.format);
+      },
+    });
+  }
+  for (const [kind, endsOn] of [["warranty", row.warranty_expires_on], ["amc", row.amc_expires_on]] as const) {
+    if (!endsOn || endsOn < today) continue;
+    const title = msg(`reminder.asset.${kind}`, { asset: row.name });
+    subjects.push({
+      ...base,
+      threadKey: `home_asset:${row.id}:${kind}:${endsOn}`,
+      anchor: { kind: "day", date: endsOn },
+      expiresAt: endOfLocalDay(endsOn, context.timeZone),
+      action: { action: "view_asset", target: row.id },
+      text: () => reminderText(title, msg("reminder.asset.coverEnds", { cover: { msg: title }, date: { date: endsOn } }), "medium", context.format),
+    });
+  }
+  return subjects;
+}
+
 const OPEN_EVENT = new Set(["proposed", "planned", "confirmed"]);
 const DAY_EVENTS = new Set(["birthday", "special_occasion"]);
 
@@ -386,30 +566,94 @@ export function sameOccasionAsEvent(row: SchoolItemRow, events: readonly FamilyE
 }
 
 export type FamilyEventRow = {
+  /** Set when a Health appointment stands behind it (`health_appointments.family_event_id`), or that could not be read. */
+  health_linked?: boolean;
   id: string;
   title: string;
   kind: string;
   starts_at: string;
   status: string;
   owner_member_id: string | null;
+  ends_at?: string | null;
+  all_day?: boolean | null;
+  timezone?: string | null;
+  recurrence?: unknown;
+  external_id?: string | null;
+  visibility?: string | null;
+  /** Members on it who have not said no (`event_participants`). */
+  invited?: readonly string[];
+  /** Set on one date of a repeating event: the local date the rule gives it (`eventsToRemind`). */
+  occurrence_date?: string | null;
 };
 
+/** Rows the database keeps for a member's birthday or special day. Reminders come from the member's own dates instead (`occasionSubjects`), which return every year. */
+const SYNCED_OCCASION = /^member_(birthday|special_occasion):/;
+
+/** How far either side of a repeating event's date a moved occurrence is looked for. */
+const MOVED_WITHIN_DAYS = 31;
+
+/**
+ * The family events of the next days as reminders see them: a one-off as it
+ * is, and a repeating one once for each of its dates in the window, with that
+ * date's own changes (moved, renamed, called off). The row itself only holds
+ * the first date.
+ */
+export function eventsToRemind(
+  rows: readonly FamilyEventRow[],
+  exceptions: ReadonlyMap<string, readonly OccurrenceException[]>,
+  context: Pick<SourceContext, "now" | "timeZone">,
+  horizonDays = 2,
+): FamilyEventRow[] {
+  const out: FamilyEventRow[] = [];
+  const today = localMoment(context.now, context.timeZone).dateKey;
+  const from = atLocal(today, 0, context.timeZone).getTime();
+  const to = context.now.getTime() + horizonDays * 86_400_000;
+  for (const row of rows) {
+    if (SYNCED_OCCASION.test(row.external_id ?? "")) continue;
+    const rule = parseRecurrence(row.recurrence);
+    if (!rule) {
+      out.push(row);
+      continue;
+    }
+    const start = new Date(row.starts_at);
+    const occurrences = expandSeries(
+      { start, end: row.ends_at ? new Date(row.ends_at) : start, allDay: row.all_day === true, timeZone: row.timezone ?? context.timeZone, rule },
+      { from: shiftDate(today, -MOVED_WITHIN_DAYS), to: shiftDate(today, MOVED_WITHIN_DAYS) },
+      exceptions.get(row.id) ?? [],
+    );
+    for (const occurrence of occurrences) {
+      const at = occurrence.start.getTime();
+      if (at < from || at > to) continue;
+      out.push({ ...row, title: occurrence.exception?.title ?? row.title, starts_at: occurrence.start.toISOString(), ends_at: occurrence.end.toISOString(), occurrence_date: occurrence.occurrenceDate });
+    }
+  }
+  return out;
+}
+
 export function familySubject(row: FamilyEventRow, context: SourceContext): ReminderSubject | null {
-  // Appointments already have their own reminders through Health.
-  if (!OPEN_EVENT.has(row.status) || row.kind === "appointment") return null;
+  // The calendar entry of a Health appointment is reminded about by Health. Any other event filed as "Appointment"
+  // (a vaccination drive, a bank visit) has nobody else to remind about it (HOME-28).
+  if (!OPEN_EVENT.has(row.status) || row.health_linked) return null;
   const startsAt = new Date(row.starts_at);
-  if (startsAt <= context.now) return null;
-  const allDay = DAY_EVENTS.has(row.kind);
-  const day = localMoment(startsAt, context.timeZone).dateKey;
+  const allDay = row.all_day === true || DAY_EVENTS.has(row.kind);
+  // An all-day event keeps the day it has in its own zone.
+  const day = localMoment(startsAt, (row.all_day && row.timezone) || context.timeZone).dateKey;
+  // A whole day has started at midnight and is still news in the morning: it is over when the day is.
+  const expiresAt = allDay ? endOfLocalDay(day, context.timeZone) : startsAt;
+  if (expiresAt <= context.now) return null;
 
   return {
     category: "family",
     sourceType: "family_event",
     sourceId: row.id,
-    threadKey: `family_event:${row.id}`,
+    // One thread per date of a repeating event, so dismissing this week's never silences next week's.
+    threadKey: row.occurrence_date ? `family_event:${row.id}:${row.occurrence_date}` : `family_event:${row.id}`,
+    ...(row.occurrence_date ? { occurrenceAt: startsAt } : {}),
     anchor: allDay ? { kind: "day", date: day } : { kind: "moment", at: startsAt },
-    expiresAt: allDay ? endOfLocalDay(day, context.timeZone) : startsAt,
+    expiresAt,
     owners: row.owner_member_id ? [row.owner_member_id] : [],
+    // An event kept private is its owner's alone, whoever is on it.
+    invited: row.visibility === "private" ? [] : (row.invited ?? []),
     outcomeKeys: [],
     action: { action: "view_event", target: row.id },
     text: (stage) =>
@@ -423,6 +667,55 @@ export function familySubject(row: FamilyEventRow, context: SourceContext): Remi
         context.format,
       ),
   };
+}
+
+export type OccasionMemberRow = {
+  id: string;
+  name: string;
+  member_type: string;
+  date_of_birth: string | null;
+  special_occasion_date: string | null;
+  special_occasion_label: string | null;
+};
+
+/**
+ * Birthdays and special days in the next days, from the members' own dates,
+ * as the Calendar shows them (`occasionEntries`): every year, on the
+ * household's clock. A birthday is told to somebody else, never to the person
+ * whose day it is; an adult's special day (an anniversary) is told to them.
+ */
+export function occasionSubjects(members: readonly OccasionMemberRow[], context: SourceContext, horizonDays = 2): ReminderSubject[] {
+  const today = localMoment(context.now, context.timeZone).dateKey;
+  const last = shiftDate(today, horizonDays);
+  const subjects: ReminderSubject[] = [];
+  for (const member of members) {
+    for (const kind of ["birthday", "occasion"] as const) {
+      const date = kind === "birthday" ? member.date_of_birth : member.special_occasion_date;
+      if (!date) continue;
+      const on = [...new Set([today.slice(0, 4), last.slice(0, 4)])].map((year) => anniversaryIn(Number(year), date)).find((day) => day >= today && day <= last && day > date);
+      if (!on) continue;
+      const label = member.special_occasion_label?.trim();
+      const title = kind === "birthday" ? msg("reminder.occasion.birthday", { name: member.name }) : label ? plain(label) : msg("reminder.occasion.specialDay", { name: member.name });
+      const child = member.member_type === "child";
+      subjects.push({
+        category: "family",
+        sourceType: "family_event",
+        // The member the day belongs to: a real record, where the database's copied event may be missing or a year old.
+        sourceId: member.id,
+        threadKey: `occasion:${kind}:${member.id}:${on}`,
+        anchor: { kind: "day", date: on },
+        expiresAt: endOfLocalDay(on, context.timeZone),
+        owners: kind === "occasion" && member.member_type === "adult" ? [member.id] : [],
+        outcomeKeys: [],
+        ...(child ? { childMemberId: member.id } : {}),
+        ...(kind === "birthday" ? { notFor: member.id } : {}),
+        action: { action: "open", target: "/calendar" },
+        text: (stage) =>
+          reminderText(title, msg(stage === "tomorrow" ? "reminder.isTomorrow" : "reminder.isToday", { title: { msg: title } }), stage === "tomorrow" ? "low" : "medium", context.format),
+      });
+    }
+  }
+  return subjects;
 }
 
 /**

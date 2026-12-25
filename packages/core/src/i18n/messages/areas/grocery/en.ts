@@ -300,6 +300,8 @@ export const groceryEn = {
   "instamart.bill.other": "Other changes by Swiggy",
   "instamart.handoff.button": "Finish in the Swiggy app",
   "instamart.cart.unserviceable": "Instamart can't deliver these to this address: {names}. Leave them out and review the cart again.",
+  "instamart.cart.overLimit": "This is above your household's {limit} spending limit.",
+  "instamart.cart.overLimitOk": "Place it anyway",
   "instamart.place.button": "Place order",
   "instamart.place.working": "Placing…",
   "instamart.place.note": "This places a real order on Swiggy Instamart. To cancel an order, call Swiggy customer care at 080-67466729.",

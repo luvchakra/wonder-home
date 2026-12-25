@@ -154,6 +154,11 @@ export async function extractSchoolItemFromPhotoAction(
 
     const householdKey = await readHouseholdKey(householdId).catch(() => null);
     const key = resolveModelKey(householdKey, (await currentPlatformKey()));
+    // The household's "What the assistant may share" comes first, as for anything sent to HomeSend (HOME-26).
+    const { intakeSharing } = await import("@wonderhome/core/homebrain/intake/sharing");
+    if ((await intakeSharing(supabase, householdId, key)) !== "shared") {
+      return { error: "Your household hasn't agreed to share photos with AI, so this one wasn't read. Fill in the details below by hand, or an Admin can change it in Settings → AI Assistant." };
+    }
     if (key.source === "none" || !key.provider || !key.key) {
       return { error: "No AI provider is set up for this household yet. Fill in the details below by hand, or set one up in Settings." };
     }
@@ -709,7 +714,7 @@ const portalCredentialsSchema = z.object({
   provider: z.string().trim().min(1).max(64),
   url: z.string().trim().url({ error: "Enter the portal's web address." }).max(2048),
   username: z.string().trim().min(1, { error: "Enter the username." }).max(320),
-  password: z.string().min(1, { error: "Enter the password." }).max(1024),
+  password: z.string().min(1, { error: "Enter the password." }).max(240),
 });
 
 /**
@@ -841,7 +846,7 @@ const updateCredentialsSchema = z.object({
   url: z.string().trim().url({ error: "Enter the portal's web address." }).max(2048),
   username: z.string().trim().min(1, { error: "Enter the username." }).max(320),
   // Blank keeps the stored password — the field never shows the current one.
-  password: z.union([z.string().max(1024), z.literal("")]).optional(),
+  password: z.union([z.string().max(240), z.literal("")]).optional(),
 });
 
 /**

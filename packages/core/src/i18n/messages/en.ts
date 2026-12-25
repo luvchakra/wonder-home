@@ -24,6 +24,7 @@ import { eventsEn } from "./areas/events/en";
 import { calendarEn } from "./areas/calendar/en";
 import { memberInviteEn } from "./areas/memberinvite/en";
 import { whatsNewEn } from "./areas/whatsnew/en";
+import { feedbackEn } from "./areas/feedback/en";
 import { resetHomeEn } from "./areas/reset/en";
 import { settingsSearchEn } from "./areas/settings-search/en";
 import { todayEn } from "./areas/today/en";
@@ -33,7 +34,9 @@ import { groceryEn } from "./areas/grocery/en";
 import { loadingEn } from "./areas/loading/en";
 import { welcomeEn } from "./areas/welcome/en";
 import { whatsappEn } from "./areas/whatsapp/en";
+import { safetyEn } from "./areas/safety/en";
 import { choicesEn } from "./areas/choices/en";
+import { startersEn } from "./areas/starters/en";
 
 // Each area's words are spread in at the end (story 22-004).
 export const en = {
@@ -391,6 +394,12 @@ export const en = {
   "reminder.isTomorrow": "{title} is tomorrow.",
   "reminder.isTodayAt": "{title} is today at {time}.",
   "reminder.isTomorrowAt": "{title} is tomorrow at {time}.",
+  "reminder.dueOn": "{title} is due on {date}.",
+  "reminder.wasDueOn": "{title} was due on {date}.",
+  "reminder.asset.service": "{asset} service",
+  "reminder.asset.warranty": "{asset} warranty",
+  "reminder.asset.amc": "{asset} service contract",
+  "reminder.asset.coverEnds": "{cover} ends on {date}. If anything is wrong with it, ask before then.",
   "reminder.dueToday": "{title} is due today.",
   "reminder.dueTomorrow": "{title} is due tomorrow.",
   "reminder.dueTodayBy": "{title} is due today by {time}.",
@@ -400,6 +409,8 @@ export const en = {
   "reminder.bill.dueTomorrow": "Due tomorrow",
   "reminder.bill.dueToday": "Due today",
   "reminder.bill.wasDueYesterday": "Was due yesterday",
+  "reminder.bill.wasDueOn": "Was due on {date}",
+  "reminder.bill.earlierUnpaid": "{body} The one due {date} is still marked unpaid too.",
   "reminder.bill.body": "{when}. Pay by {date}.",
   "reminder.bill.bodyAmount": "{when} · {amount}. Pay by {date}.",
   "reminder.bill.unpaid": "{when}. It still shows as unpaid.",
@@ -457,6 +468,8 @@ export const en = {
   "reminder.pet.kind.exercise": "Exercise",
   "reminder.family.startsAt": "Starts at {time}.",
   "reminder.family.startsTomorrowAt": "Starts tomorrow at {time}.",
+  "reminder.occasion.birthday": "{name}'s birthday",
+  "reminder.occasion.specialDay": "{name}'s special day",
 
   "notifications.title": "Notifications",
   "notifications.backHome": "Back home",
@@ -498,6 +511,7 @@ export const en = {
   "notifications.done.done": "Marked done. Its reminders are cleared.",
   "notifications.done.doneAll": "All marked done under Kids & School. Their reminders are cleared.",
   "notifications.done.dismissed": "Dismissed. If there is a later reminder about it, that one still comes.",
+  "notifications.done.stopped": "Stopped. That reminder won't come back.",
   "notifications.done.snoozedToday": "Snoozed. It will come back today at {time}.",
   "notifications.done.snoozedOn": "Snoozed. It will come back on {date} at {time}.",
   "notifications.priority.high": "High",
@@ -582,6 +596,7 @@ export const en = {
   "notifications.section.today": "Today",
   "notifications.more": "More choices",
   "notifications.dismissShort": "Not needed",
+  "notifications.stopRepeating": "Stop repeating",
   "notifications.complete.paid": "Mark as paid",
   "notifications.complete.done": "Mark as done",
   "notifications.complete.ready": "Mark as ready",
@@ -600,12 +615,6 @@ export const en = {
   "hometalk.ui.helpQuestion": "How can I help you today?",
   "hometalk.ui.intro": "Ask in your own words. I'll check the household and do what you ask, and tell you how to undo it. Payments and access changes always wait for your OK.",
   "hometalk.ui.suggestionsHeading": "Here are some things you can ask",
-  "hometalk.ui.suggestion.outing": "Plan a family outing this weekend",
-  "hometalk.ui.suggestion.coriander": "Add coriander to the grocery list",
-  "hometalk.ui.suggestion.project": "How is Anaya's project coming along?",
-  "hometalk.ui.suggestion.schedule": "Show me tomorrow's schedule",
-  "hometalk.ui.suggestion.bill": "Pay the electricity bill",
-  "hometalk.ui.suggestion.schoolRun": "Priya handles the school run from now on",
   "hometalk.ui.confirm": "Confirm",
   "hometalk.ui.askAdult": "Ask a grown-up",
   "hometalk.ui.waitingFor": "Waiting for {name}'s OK",
@@ -816,6 +825,22 @@ export const en = {
   "family.fact.siblings": "Siblings",
   "family.fact.notes": "Notes",
   "family.fact.species": "Species",
+  "family.petCare.title": "Care reminders",
+  "family.petCare.empty": "No care reminders yet. Add food, medicine, a vet visit or anything else {name} needs.",
+  "family.petCare.sheet": "Care for {name}",
+  "family.petCare.kind": "What",
+  "family.petCare.often": "How often",
+  "family.petCare.next": "Next date",
+  "family.petCare.often.0": "Once",
+  "family.petCare.often.1": "Every day",
+  "family.petCare.often.7": "Every week",
+  "family.petCare.often.14": "Every 2 weeks",
+  "family.petCare.often.30": "Every month",
+  "family.petCare.often.90": "Every 3 months",
+  "family.petCare.often.182": "Every 6 months",
+  "family.petCare.often.365": "Every year",
+  "family.petCare.oftenDays": "Every {count} days",
+  "family.petCare.nextOn": "next {date}",
   "family.petPrefs.title": "Likes & favourites",
   "family.petPrefs.empty": "Nothing on record yet about what {name} likes.",
   "family.petPrefs.add": "Add",
@@ -1038,6 +1063,10 @@ export const en = {
   "mealForm.picker.proteinOnly": "{protein} g protein a serving",
   "mealForm.picker.notCounted": "Calories and protein not counted yet",
   "mealForm.picker.time": "{minutes} min · serves {serves}",
+  "mealForm.allergy.notSafe": "Not safe for {name} ({food}): this has {ingredient}.",
+  "mealForm.allergy.notSafeHousehold": "Not safe for your household ({food}): this has {ingredient}.",
+  "mealForm.allergy.planAnyway": "Plan it anyway",
+  "meals.week.leftOut": "Left out because of an allergy: {names}.",
   "mealForm.picker.notFor": "Not for {name} ({diet}): {reason}",
   "mealForm.picker.empty": "No recipe matches these filters.",
   "mealForm.picker.savedOnPlan": "Planning it saves {name} to your recipes, where you can change anything.",
@@ -1175,6 +1204,7 @@ export const en = {
   ...eventsEn,
   ...calendarEn,
   ...whatsNewEn,
+  ...feedbackEn,
   ...resetHomeEn,
   ...settingsSearchEn,
   ...todayEn,
@@ -1185,7 +1215,9 @@ export const en = {
   ...loadingEn,
   ...welcomeEn,
   ...whatsappEn,
+  ...safetyEn,
   ...choicesEn,
+  ...startersEn,
 } as const;
 
 export type MessageKey = keyof typeof en;

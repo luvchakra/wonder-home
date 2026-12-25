@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Consumable } from "../commerce/consumables";
 import type { Obligation } from "../finance/payments";
 import type { SchoolItem } from "../school/items";
-import { lookAheadWindow, predictBillBunching, predictHeavySchoolWeeks, predictHousehold, predictStockOuts } from "./predictions";
+import { asksToPlan, lookAheadWindow, predictBillBunching, predictHeavySchoolWeeks, predictHousehold, predictStockOuts, worthPlanning } from "./predictions";
 
 const NOW = new Date("2026-09-24T09:00:00Z");
 
@@ -150,5 +150,21 @@ describe("the look-ahead window a caller reads (performance audit, 2026-10-28)",
     expect(ahead.billsTo >= "2026-10-08").toBe(true);
     expect(ahead.schoolFrom.getTime()).toBeLessThanOrEqual(new Date("2026-09-23T10:00:00Z").getTime());
     expect(ahead.schoolTo.getTime()).toBeGreaterThanOrEqual(new Date("2026-10-08T09:00:00Z").getTime());
+  });
+});
+
+describe("the look-ahead, said in HomeTalk (2026-12-23)", () => {
+  it("is for a question about planning, not every question about a week", () => {
+    expect(asksToPlan("What should we plan for in the next two weeks?")).toBe(true);
+    expect(asksToPlan("Anything to watch out for this month?")).toBe(true);
+    expect(asksToPlan("What's on this week?")).toBe(false);
+    expect(asksToPlan("Plan pasta for dinner")).toBe(false);
+  });
+
+  it("gives each one with its reason and the screen to act on, and nothing when there is nothing", () => {
+    expect(worthPlanning([])).toBeNull();
+    const said = worthPlanning(predictStockOuts([consumable("Milk", "2026-09-20", 7), consumable("Rice", "2026-09-01", 30), consumable("Soap", "2026-09-10", 21)], NOW));
+    expect(said).toContain("One shop covers 3 things");
+    expect(said).toContain("[Groceries](");
   });
 });

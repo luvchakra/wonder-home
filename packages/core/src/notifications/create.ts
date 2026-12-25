@@ -88,7 +88,7 @@ export async function createNotification(
     decision_factors: decision.factors,
     scheduled_for: decision.deliverAt.toISOString(),
     // A high risk is marked as one; everything else stays ordinary (§35: High is rare).
-    priority: decision.factors.riskLevel === "high" ? "high" : "normal",
+    priority: decision.factors.riskLevel === "critical" ? "critical" : decision.factors.riskLevel === "high" ? "high" : "normal",
     category: input.category ?? "system",
     source_type: input.source?.type ?? null,
     source_id: input.source?.id ?? null,
@@ -135,6 +135,8 @@ export async function createNotification(
         category: input.category ?? "system",
         ...(input.copy ? { copy: input.copy } : {}),
         ...(input.reason ? { reason: input.reason } : {}),
+        // Something that cannot wait was already judged so by whoever decided it; the rest waits for the person's quiet hours to end.
+        holdForQuiet: riskLevel !== "critical" && riskLevel !== "high" && decision.factors.urgent !== true,
         now,
       },
       options.adapters,

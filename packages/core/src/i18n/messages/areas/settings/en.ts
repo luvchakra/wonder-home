@@ -50,6 +50,10 @@ export const settingsEn = {
   "settingsPage.ai.recordFirst.outsideSenders.detail": "Mail to your household’s HomeSend address from someone outside it. Ask once: Admins are asked “Trust this sender?”, the mail waits unread, and a trusted sender flows from then on. Only senders an Admin added: everyone else is dropped unread.",
   "settingsPage.ai.recordFirst.outsideSenders.ask_once": "Ask once (recommended)",
   "settingsPage.ai.recordFirst.outsideSenders.review": "Only senders an Admin added",
+  "settingsPage.ai.aiWords.title": "Every reply in the AI's words",
+  "settingsPage.ai.aiWords.on": "On: HomeTalk's AI says every reply, short ones and confirmations too. Replies can take a few seconds longer.",
+  "settingsPage.ai.aiWords.off": "Off: short replies and confirmations come at once in WonderHome's own words; longer answers are said by the AI.",
+  "settingsPage.ai.aiWords.detail": "Each AI reply is checked against what WonderHome found: every name, date and amount must stay, and if it doesn't, WonderHome's own words are used. Refusals, failures and “Why?” are always plain.",
   "settingsPage.ai.homesendTidy.title": "Tidy up items that no longer apply",
   "settingsPage.ai.homesendTidy.on": "On: once a day HomeSend archives waiting items whose day has passed, that are already on record or that a newer one replaced. Nothing is deleted.",
   "settingsPage.ai.homesendTidy.off": "Off: waiting items stay until you handle them, or 30 days untouched.",
@@ -126,7 +130,7 @@ export const settingsEn = {
   "settingsPage.ai.source.household.title": "Your household's own key",
   "settingsPage.ai.source.household.detail": "Requests are billed to your provider account and are covered by your agreement with them, not ours.",
   "settingsPage.ai.source.platform.title": "WonderHome's key",
-  "settingsPage.ai.source.platform.detail": "Included with your plan. Your household's data is never used to train models.",
+  "settingsPage.ai.source.platform.detail": "Included with your plan. WonderHome does not use your household's data to train AI models.",
   "settingsPage.ai.source.platform.unavailable": "Right now WonderHome's key isn't reaching its model, so the assistant is working from its own rules. Nothing is lost: anything sent in is kept and read as soon as the model is back.",
   "settingsPage.ai.source.none.title": "No model configured",
   "settingsPage.ai.source.none.detail":
@@ -145,9 +149,9 @@ export const settingsEn = {
   "settingsPage.ai.voiceKey.removeFallsBack": "Remove it and Gemini voice goes back to WonderHome's key.",
   "settingsPage.ai.share.googleVoice.default": "WonderHome's default: what is said in a voice conversation goes to Google (Gemini Live). An Admin can turn this off below.",
   "settingsPage.ai.share.googleVoice.on": "What is said in a voice conversation goes to Google (Gemini Live), as an Admin chose.",
-  "settingsPage.ai.share.googleVoice.off": "Nothing said in a voice conversation goes to Google.",
+  "settingsPage.ai.share.googleVoice.off": "Voice conversations don't go to Gemini Live. Your phone, browser or chosen speech service still turns what you say into words, and that service can be Google's.",
   "settingsPage.dataUseForm.googleVoice": "Share voice conversations with Google",
-  "settingsPage.dataUseForm.googleVoiceDetail": "Gemini Live hears what is said in a live voice conversation, and every answer read back, on Google's servers. Off: live voice uses WonderHome's own loop and nothing spoken goes to Google. Paying and ordering are never done by voice.",
+  "settingsPage.dataUseForm.googleVoiceDetail": "Gemini Live hears what is said in a live voice conversation, and every answer read back, on Google's servers. Off: live voice uses WonderHome's own loop and nothing goes to Gemini Live. Your phone, browser or chosen speech service still hears what you say, and that service can be Google's. Paying and ordering are never done by voice.",
   "settingsPage.dataUseForm.googleVoice.default": "Default (from WonderHome): {value}",
   "settingsPage.dataUseForm.googleVoice.on": "Share",
   "settingsPage.dataUseForm.googleVoice.off": "Don't share",
@@ -162,16 +166,14 @@ export const settingsEn = {
   "settingsPage.aiKey.remove": "Use WonderHome's key instead",
 
   // What the assistant may share (AI Assistant and Privacy).
+  "settingsPage.dataUse.needed": "When HomeTalk answers you, only the records that look relevant to your question are sent.",
   "settingsPage.dataUse.nothing": "Nothing about your home is sent to a model provider. The assistant answers from its own rules only.",
-  "settingsPage.dataUse.maxItems#one": "Only what is needed to answer, and never more than {count} thing at a time.",
-  "settingsPage.dataUse.maxItems#other": "Only what is needed to answer, and never more than {count} things at a time.",
   "settingsPage.dataUse.generalOnly":
     "Ordinary household matters only. Anything about a child, health, money, whereabouts or a private message stays here.",
   "settingsPage.dataUse.alsoAgreed": "You have also agreed to send: {classes}.",
-  "settingsPage.dataUse.retentionOn": "The provider may keep what is sent, under their own terms.",
-  "settingsPage.dataUse.retentionOff": "The provider is asked not to keep what is sent beyond answering.",
-  "settingsPage.dataUse.keys": "Keys and tokens are never sent, whatever else you agree to.",
-  "settingsPage.dataUse.names": "Names are replaced before anything leaves, so the provider sees roles rather than your family.",
+  "settingsPage.dataUse.kept": "The AI company may keep what is sent for a limited time, under its own terms. WonderHome can't switch that off.",
+  "settingsPage.dataUse.keys": "Passwords and keys saved in WonderHome's settings are never sent, whatever else you agree to.",
+  "settingsPage.dataUse.names": "When HomeTalk answers you, the names of family members on record are replaced with roles, such as “Child A”. Files, photos and messages sent through HomeSend are read as they are, names included, and Gemini Live hears names as you say them.",
   "settingsPage.dataUse.class.child": "information about your children",
   "settingsPage.dataUse.class.health": "health information",
   "settingsPage.dataUse.class.financial": "amounts and bills",
@@ -180,10 +182,10 @@ export const settingsEn = {
   "settingsPage.dataUse.class.general": "ordinary household matters",
   "settingsPage.dataUse.class.credential": "keys and tokens",
   "settingsPage.dataUseForm.allow": "Let the assistant ask a model provider",
-  "settingsPage.dataUseForm.allowDetail": "Turn this off and nothing about your home leaves. The assistant still works from its own rules.",
+  "settingsPage.dataUseForm.allowDetail": "Turn this off and nothing about your home goes to an AI company. The assistant still works from its own rules.",
   "settingsPage.dataUseForm.include": "What it may include",
   "settingsPage.dataUseForm.includeDetail":
-    "Ordinary household matters — what is on today, who does what, the lists — are always included when the assistant asks. These are the ones it only sends if you say so.",
+    "Ordinary household matters — what is on today, who does what, the lists — are always included when the assistant asks. These are the ones it only sends if you say so. HomeSend can't know what a photo or message holds before reading it, so it reads with AI only while every one of these is on. Otherwise it keeps the item for you to fill in.",
   "settingsPage.dataUseForm.child": "Anything about your children",
   "settingsPage.dataUseForm.child.detail": "School, activities, how they are getting on.",
   "settingsPage.dataUseForm.health": "Health",
@@ -194,10 +196,7 @@ export const settingsEn = {
   "settingsPage.dataUseForm.location.detail": "Who is where, and when they will be back.",
   "settingsPage.dataUseForm.private_message": "What people wrote to each other",
   "settingsPage.dataUseForm.private_message.detail": "Messages between members of the household.",
-  "settingsPage.dataUseForm.retention": "The provider may keep what is sent",
-  "settingsPage.dataUseForm.retentionDetail": "Off by default. On, it is kept under their terms rather than ours.",
-  "settingsPage.dataUseForm.footer":
-    "Keys and tokens are never sent, and that is not a setting. Names are replaced with roles before anything leaves, so a provider sees “Child A”, never your child.",
+  "settingsPage.dataUseForm.footer": "Passwords and keys saved in WonderHome's settings are never sent, and that is not a setting. Names become roles such as “Child A” when HomeTalk answers you, but a file, photo or message sent through HomeSend is read with the names in it.",
   "settingsPage.dataUseForm.submit": "Save what you agree to",
 
   // Notifications (/settings/notifications).
@@ -334,11 +333,12 @@ export const settingsEn = {
   "settingsPage.privacy.section.retention": "How long we keep things",
   "settingsPage.privacy.cleanup.title": "Clean up passed entries",
   "settingsPage.privacy.cleanup.detail":
-    "Reminders and plans exist so nobody forgets what's coming. Once they're well past, WonderHome hides them and later removes them, so old details about people aren't kept with nobody needing them. Health, money and safety records are never cleaned up.",
+    "Reminders and plans exist so nobody forgets what's coming. Once they've been over for this long, WonderHome hides them and deletes them for good 30 days later. Notifications you've dealt with, and things HomeSend set aside, are deleted too. Health, money, school and safety records are never cleaned up.",
+  "settingsPage.privacy.cleanup.recommended": "{option} (recommended)",
   "settingsPage.privacy.cleanup.option.off": "Keep everything",
   "settingsPage.privacy.cleanup.option.30": "After 30 days",
   "settingsPage.privacy.cleanup.option.60": "After 60 days",
-  "settingsPage.privacy.cleanup.option.90": "After 90 days (recommended)",
+  "settingsPage.privacy.cleanup.option.90": "After 90 days",
   "settingsPage.privacy.cleanup.option.180": "After 180 days",
   "settingsPage.privacy.cleanup.option.365": "After a year",
   "settingsPage.privacy.retention.household_content": "Your playbook, responsibilities, rules and lists",
@@ -355,6 +355,11 @@ export const settingsEn = {
   "settingsPage.privacy.retention.integration_events": "Records of syncing with connected accounts, and device readings",
   "settingsPage.privacy.retention.integration_events.because":
     "They exist to debug a sync that went wrong, and a device reading stops meaning anything within days. A two-month-old sync is not being debugged.",
+  "settingsPage.privacy.retention.whatsapp": "WhatsApp messages you sent to WonderHome",
+  "settingsPage.privacy.retention.whatsapp.because":
+    "What a message added to your home stays. The message itself is only useful while you might still reply to it.",
+  "settingsPage.privacy.retention.feedback": "Feedback you sent to the WonderHome team",
+  "settingsPage.privacy.retention.feedback.because": "Long enough for the team to act on it and reply. You can remove yours sooner.",
   "settingsPage.privacy.retention.usage": "Counts of what your plan has used",
   "settingsPage.privacy.retention.usage.because": "A full year plus the tail of a billing cycle, so an annual plan can always be reconciled.",
   "settingsPage.privacy.retention.audit": "The record of who changed what",
@@ -408,13 +413,55 @@ export const settingsEn = {
     "Nothing is deleted the moment you ask. You get {count} day to change your mind, and you can call it off at any point in it.",
   "settingsPage.privacy.delete.grace#other":
     "Nothing is deleted the moment you ask. You get {count} days to change your mind, and you can call it off at any point in them.",
-  "settingsPage.privacy.delete.shared":
-    "What the household agreed together — the playbook, the rules, what was paid — stays, because it belongs to everyone who lives here. What is yours goes.",
+  "settingsPage.privacy.delete.goes":
+    "What goes: your name, photo and birthday, your phone and email, your health records and files, your conversations with HomeTalk, the chat messages you wrote, records about your school, activities and places, your reminders, and what you sent to HomeSend. Your sign-in goes too, unless you belong to another home.",
+  "settingsPage.privacy.delete.stays":
+    "What stays, because it belongs to everyone who lives here: the playbook and rules, shared plans and lists, and bills and what was paid, with a bill’s own document. Your name comes off all of it, but words other people wrote, such as a note or an event’s title, can still mention you. The activity log keeps that you asked for this.",
   "settingsPage.privacy.delete.dueOn": "Your data is due to be deleted on {date}.",
   "settingsPage.privacy.delete.due": "Your data is due to be deleted.",
   "settingsPage.privacy.delete.canStop": "You can stop this until then, and nothing will have been removed.",
   "settingsPage.privacy.delete.owner":
-    "You are this household’s owner. Deleting your data would leave the household without anyone to run it, so hand that role to another adult first — then this will be here.",
+    "You are this household’s owner, so hand over ownership above first. Then you can ask for this here.",
+  "settingsPage.privacy.delete.closesGoes":
+    "Nobody else here can take over as owner, so deleting your data closes this home for good. Everything it holds goes, for everyone in it: members, bills, calendar, health records, school, conversations and files. Your profile and sign-in go too, and so does a child’s sign-in, unless they belong to another home. Anyone else’s sign-in stays theirs.",
+  "settingsPage.privacy.delete.closesStays":
+    "What stays: the plan’s billing history and the activity log, without your name. If you want a copy of your data, download it above first.",
+  "settingsPage.privacy.delete.closesWaits":
+    "If another adult who signs in is in this home by then, or a paid plan is still running, nothing is deleted until you hand over ownership or cancel the plan.",
+  "settingsPage.privacy.delete.closesUnderstand":
+    "I understand this starts a countdown, and that when it runs out this home and everything in it is gone, for everyone.",
+  "settingsPage.privacy.delete.paidPlan":
+    "Your home is on a paid plan. Cancel it first, so you aren’t charged for a home that is gone. Then you can ask for this here.",
+  "settingsPage.privacy.delete.paidPlanLink":
+    "Go to your plan",
+  "settingsPage.privacy.ownership.title":
+    "Hand over ownership",
+  "settingsPage.privacy.ownership.body":
+    "The owner always stays an Admin, and is the only one who can reset the home. The person you choose becomes the owner straight away and you stay an Admin. After that, only they can hand it back.",
+  "settingsPage.privacy.ownership.who":
+    "New owner",
+  "settingsPage.privacy.ownership.choose":
+    "Choose someone",
+  "settingsPage.privacy.ownership.submit":
+    "Make them the owner",
+  "settingsPage.privacy.ownership.submitting":
+    "Handing over…",
+  "settingsPage.privacy.ownership.none":
+    "Nobody can take over yet. It needs to be another adult in this home who signs in to WonderHome themselves and isn’t having their own data deleted.",
+  "settingsPage.privacy.ownership.invite":
+    "Invite an adult",
+  "settingsPage.privacy.ownership.done":
+    "Done. Ownership has been handed over, and you stay an Admin.",
+  "settingsPage.privacy.ownership.error.reauth":
+    "Confirm with Google first, then hand over within ten minutes. Nothing was changed.",
+  "settingsPage.privacy.ownership.error.not_owner":
+    "Only the home’s owner can hand it over. Nothing was changed.",
+  "settingsPage.privacy.ownership.error.not_eligible":
+    "That person can’t take over right now. Nothing was changed.",
+  "settingsPage.privacy.ownership.error.not_available":
+    "Handing over isn’t available yet. Nothing was changed.",
+  "settingsPage.privacy.ownership.error.failed":
+    "That didn’t go through, so nothing was changed. Please try again.",
   "settingsPage.privacy.delete.understand": "I understand this starts a countdown, and that when it runs out my data is gone.",
   "settingsPage.privacy.delete.submit": "Ask for my data to be deleted",
   "settingsPage.privacy.delete.recording": "Recording…",

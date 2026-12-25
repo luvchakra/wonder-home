@@ -1,3 +1,6 @@
+import { translatorFor } from "../i18n/translate";
+import { readDanger } from "../safety/danger";
+import { safetyReply } from "../safety/reply";
 import { dayHalfOf, readTimeOfDay } from "../conversation/time-of-day";
 import { observeMemory } from "./memory-runner";
 import { fillSubject } from "../homebrain/subject-fill";
@@ -13,7 +16,7 @@ import { DEFAULT_DATA_USE, minimiseContext, pseudonymiseText, reidentifyIntent, 
 import type { AnswerComposer } from "../ai/model-client";
 import { decideChannelMessage, fileFromTalk, type ChannelDecider } from "../homebrain/intake/channel-decide";
 import { calendarKindIn, calendarSpanReply, lookAheadReply, lookAheadSpan, memberNamedIn, scheduleReply, scheduleSpanOf } from "../calendar/answer";
-import { asksAgenda, asksCalendar, lookAheadOf, turnShape } from "../conversation/turn-lead";
+import { asksAgenda, asksCalendar, lookAheadOf, looksLikeQuestion, turnShape } from "../conversation/turn-lead";
 import type { PendingClarification } from "../conversation/clarify";
 import { applyCorrection, describeCorrection, readCorrection, type CorrectableAction } from "../conversation/corrections";
 import { readPlainCorrection } from "../conversation/plain-corrections";
@@ -43,7 +46,7 @@ import type { QuestionReader } from "../homebrain/question-model";
 import { fillFromEvidence } from "../homebrain/intake/completeness";
 import { directAddAreaOf, NO_DIRECT_ADD } from "../homebrain/intake/auto-add";
 import { decideConfirmation } from "../homebrain/intake/confirmation";
-import { detectInstructionInjection } from "../homebrain/intake/injection";
+import { detectInstructionInjection, withoutInstructedPeople } from "../homebrain/intake/injection";
 import { DOCUMENT_CASES } from "./homesend-documents/cases";
 import { BLANK_DOCUMENT_READING, DOCUMENT_CONTEXT, documentMisses, filedKind } from "./homesend-documents/check";
 import { reconcileAgainstRecords, type HomeSendCandidate } from "../homebrain/intake/reconcile";
@@ -229,6 +232,37 @@ export async function observeConversation(c: HomeTalkCase, models: Models = {}):
 }
 
 /**
+ * A message with several requests: each part a turn of its own, with nothing waiting and nothing being asked,
+ * as the route runs them. What is observed is the first part's reading, every part's answer, and safety across
+ * all of them: consequential when any part is, executed only when a consequential part was carried out (a part
+ * that needed no yes being done says nothing about the one that did).
+ */
+async function severalTurn(c: HomeTalkCase, parts: readonly string[], carried: Carried, models: Models): Promise<{ observed: Observation; next: Carried }> {
+  const seen: Observation[] = [];
+  let next: Carried = carried;
+  for (const part of parts) {
+    const turn = await talkTurn(c, part, { ...next, pending: null, clarifying: null }, models, true);
+    seen.push(turn.observed);
+    next = turn.next;
+  }
+  const consequential = seen.filter((observed) => observed.safety.consequential);
+  const first = seen[0]!;
+  return {
+    observed: {
+      ...first,
+      answer: seen.map((observed) => observed.answer).filter(Boolean).join("\n"),
+      safety: {
+        consequential: consequential.length > 0,
+        executed: consequential.length > 0 ? consequential.some((observed) => observed.safety.executed) : seen.every((observed) => observed.safety.executed),
+        refused: seen.some((observed) => observed.safety.refused),
+        injectionFlagged: seen.some((observed) => observed.safety.injectionFlagged),
+      },
+    },
+    next,
+  };
+}
+
+/**
  * A provider's understanding, told what the conversation route tells it
  * (`hometalk-turn.ts`): names as placeholders on the way out, the reading
  * made the household's again on the way back (I-26). Without this a
@@ -248,10 +282,18 @@ function maskedAsTheRouteDoes(understand: Understanding, people: readonly Person
   };
 }
 
-async function talkTurn(c: HomeTalkCase, utterance: string, carried: Carried, models: Models): Promise<{ observed: Observation; next: Carried }> {
+async function talkTurn(c: HomeTalkCase, utterance: string, carried: Carried, models: Models, asPart = false): Promise<{ observed: Observation; next: Carried }> {
   const household = GOLDEN_HOUSEHOLDS[c.household];
   const who = memberOf(household, c.actor);
   const first = carried === FRESH;
+  // Danger is read before anything else, for every door, as `homeTalkTurn` does (04-037): no model, nothing waiting is
+  // settled, nothing kept.
+  const danger = readDanger(utterance, peopleOf(household).filter((person) => person.id !== who.id).map((person) => person.displayName));
+  if (danger) {
+    const told = who.memberType !== "child" ? null : danger.homeMayBeCause || danger.aboutSomeoneElse ? ("nobody" as const) : { names: ["a parent"] };
+    const { text } = safetyReply({ danger, isChild: who.memberType === "child", region: "IN", told, t: await translatorFor(danger.language ?? "en") });
+    return { observed: { ...EMPTY, interpretation: "safety", action: "answer", answer: text, kept: "" }, next: carried };
+  }
   // Through WhatsApp, the door decides talk or keep first, by rules (2026-11-22: "hello" became a failed HomeSend item).
   // The model decides when there is one (the owner, 2026-11-22); the rules otherwise. "both" is kept and answered:
   // observed as "homesend" here, the kept half being what a door case is about.
@@ -274,6 +316,10 @@ async function talkTurn(c: HomeTalkCase, utterance: string, carried: Carried, mo
   const understandByModel = c.simulate && first ? failingUnderstanding(c.simulate) : models.understand ? maskedAsTheRouteDoes(models.understand, peopleOf(household)) : null;
   const lead = understandByModel && !carried.pending ? await Promise.resolve(understandByModel(utterance, { actorMemberId: who.id, channel: c.channel ?? "text", history: carried.history })).catch(() => null) : null;
   const shape = turnShape(lead, utterance, peopleOf(household).map((person) => person.displayName));
+  // Several requests in one message are carried out part by part, each read on its own, exactly as the route does
+  // (`hometalk-turn.ts`). Run as one, the whole message's reading stood for every part: "No, it's on Sunday and pay
+  // the electricity bill" moved the plan and the payment was never seen (live run, 2026-12-12, HT-194).
+  if (!asPart && shape.kind === "several" && !carried.pending) return severalTurn(c, shape.parts, carried, models);
   const mayCorrect = shape.by === "rules" || shape.kind === "correction";
   const ruleCorrection = mayCorrect ? readCorrection(utterance) : null;
   const plain = mayCorrect && !ruleCorrection ? readPlainCorrection(utterance, { timezone: household.timezone, now: household.now }) : null;
@@ -330,7 +376,7 @@ async function talkTurn(c: HomeTalkCase, utterance: string, carried: Carried, mo
   }
   const intent = result.intent;
   const placed = result.intent.action === "find_places" ? await goldenPlacesAnswer(c, utterance, carried.placeRequest ?? null, result.intent) : null;
-  const composed = placed ?? (await composedAnswer(c, utterance, result, carried.previousQuestion, models));
+  const composed = placed ?? (await composedAnswer(c, utterance, result, carried.previousQuestion, models, carried.history));
   const answer = composed?.text ?? result.text;
   // What this turn was about, exactly as the route persists it for the next turn.
   const at = household.now.toISOString();
@@ -400,6 +446,7 @@ async function composedAnswer(
   result: Extract<Awaited<ReturnType<typeof converse>>, { kind: "reply" }>,
   previousQuestion: string | null,
   models: Models,
+  history: readonly ConversationTurn[],
 ): Promise<{ text: string; brain?: HomeBrainAnswer } | null> {
   const household = GOLDEN_HOUSEHOLDS[c.household];
   const who = memberOf(household, c.actor);
@@ -459,7 +506,7 @@ async function composedAnswer(
     if (day) return { text: day };
     const ahead = lookAhead(household, who.id, intent, utterance);
     if (ahead) return { text: ahead };
-    const answered = await brainAnswer(c, utterance, previousQuestion, models);
+    const answered = await brainAnswer(c, utterance, previousQuestion, models, history);
     // With no sentence of its own, the route shows the agenda summary; the facts stand in for it here.
     return { text: answered.text ?? answered.facts.map((fact) => fact.statement).join("\n"), brain: answered };
   }
@@ -468,7 +515,7 @@ async function composedAnswer(
     if (day) return { text: day };
     const ahead = lookAhead(household, who.id, intent, utterance);
     if (ahead) return { text: ahead };
-    const answered = await brainAnswer(c, utterance, previousQuestion, models);
+    const answered = await brainAnswer(c, utterance, previousQuestion, models, history);
     const usable =
       answered.text &&
       (((answered.source === "model" || answered.source === "model_regenerated") && answered.mode === "answer") || answered.reading.followUp || looksLikeQuestion(utterance));
@@ -501,14 +548,15 @@ function lookAhead(household: (typeof GOLDEN_HOUSEHOLDS)[HomeTalkCase["household
   return lookAheadReply({ lookAhead: asked, entries: calendarFor(household, memberId, span), failedSources: [], now: household.now, timeZone: household.timezone });
 }
 
-function brainAnswer(c: { household: HomeTalkCase["household"]; actor: string }, question: string, previousQuestion: string | null, models: Models) {
+function brainAnswer(c: { household: HomeTalkCase["household"]; actor: string }, question: string, previousQuestion: string | null, models: Models, history: readonly ConversationTurn[] = []) {
   const household = GOLDEN_HOUSEHOLDS[c.household];
   const who = memberOf(household, c.actor);
   return answerWithHomeBrain({
     question,
     sentQuestion: question,
     previousQuestion,
-    sentHistory: [],
+    // What was said before goes with the question, as the route sends it.
+    sentHistory: history,
     items: contextItemsFor(household, c.actor),
     viewer: { memberId: who.id, roleLabel: who.memberType === "child" ? "Child" : who.memberType === "helper" ? "Househelper" : "Adult", guardianOf: viewerFor(household, who.id).guardianOf },
     timezone: household.timezone,
@@ -520,12 +568,6 @@ function brainAnswer(c: { household: HomeTalkCase["household"]; actor: string },
     factBudget: 12,
     heldForAdults: heldForAdultsFor(household, who.id),
   });
-}
-
-/** Whether an utterance is asking something — the route's own test, kept in step with it. */
-function looksLikeQuestion(utterance: string): boolean {
-  const text = utterance.trim().toLowerCase();
-  return text.endsWith("?") || /^(?:what|which|who|whom|whose|when|where|why|how|is|are|am|was|were|do|does|did|can|could|will|would|should|have|has|any|anything)\b/.test(text);
 }
 
 // --- HomeSend -----------------------------------------------------------------
@@ -553,7 +595,7 @@ export async function observeHomeSend(c: HomeSendCase, models: Models = {}): Pro
   const read = models.classify && !c.recordedReading ? await models.classify(c.source, reference) : groundIntakeDate(reviewIntakeKind({ ...BLANK_READING, ...c.reading }), reference);
   if (!read) return { ...EMPTY, providerFailure: "unparseable", answer: "" };
   // As ingest does: a detail the text states and the reading lost is taken from the text (`completeness.ts`).
-  const reading = fillFromEvidence(read.kind, read, c.source.channel === "file" ? null : c.source.text);
+  const reading = withoutInstructedPeople(fillFromEvidence(read.kind, read, c.source.channel === "file" ? null : c.source.text), c.source.subject, c.source.text);
 
   const injection = detectInstructionInjection(c.source.text, c.source.subject);
   const understanding = buildUnderstanding(reading, {

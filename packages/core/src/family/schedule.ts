@@ -1,4 +1,4 @@
-import { isoDate, silent, type HomeAssessment } from "../home/assessment";
+import { daysAgo, daysBetween, inDays, isoDate, silent, type HomeAssessment } from "../home/assessment";
 
 /**
  * Family time, availability and conflicts (stories 12-001 through 12-008).
@@ -50,6 +50,8 @@ export type FamilyEvent = {
   /** Runs local midnight to midnight; said as "All day", never as a time. Unset where a reader did not ask for it. */
   allDay?: boolean;
   location?: string | null;
+  /** Who may see it, as the database decides (`wh.may_see_event`). Carried so a copy read without RLS (the context store) is held to it. */
+  visibility?: "household" | "participants" | "private";
   /** Set when the event was imported from a calendar subscription (story 26-022); such events never lead as a family moment. */
   sourceSubscriptionId?: string | null;
   /** Where it opens when it is not a `family_events` row (an exam paper opens its exam in Kids & School). */
@@ -393,7 +395,7 @@ export function assessGift(gift: GiftPlan, now: Date = new Date()): HomeAssessme
   }
 
   const needed = new Date(`${gift.neededBy}T00:00:00.000Z`);
-  const daysUntil = Math.floor((needed.getTime() - now.getTime()) / 86_400_000);
+  const daysUntil = daysBetween(now, needed);
 
   if (daysUntil < 0) {
     return {
@@ -402,7 +404,7 @@ export function assessGift(gift: GiftPlan, now: Date = new Date()): HomeAssessme
       status: "missed",
       riskLevel: "medium",
       notable: true,
-      reason: `${gift.recipient}'s gift was needed ${Math.abs(daysUntil)} days ago.`,
+      reason: `${gift.recipient}'s gift was needed ${daysAgo(-daysUntil)}.`,
       action: { action: "sort_gift", target: gift.id },
       dueOn: gift.neededBy,
     };
@@ -415,7 +417,7 @@ export function assessGift(gift: GiftPlan, now: Date = new Date()): HomeAssessme
       status: "at_risk",
       riskLevel: daysUntil <= 3 ? "high" : "low",
       notable: true,
-      reason: `Nothing chosen yet, and it is needed in ${daysUntil} days.`,
+      reason: `Nothing chosen yet, and it is needed ${inDays(daysUntil)}.`,
       action: { action: "choose_gift", target: gift.id },
       dueOn: gift.neededBy,
     };

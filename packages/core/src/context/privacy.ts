@@ -16,15 +16,16 @@ import type { ContextScope, HouseholdContextItem, PrivacyClass } from "./types";
  *
  *  - an item from any other household is dropped, whatever its content;
  *  - money needs `finance.view`, health needs `health.manage`;
- *  - a `private` health item is only ever its subject's, or the subject's
- *    guardian's — never a household administrator's by virtue of being one
- *    (the health module's own precedent, kept here unchanged).
+ *  - a health item is only ever its subject's, or the subject's guardian's —
+ *    never a household administrator's by virtue of being one. One shared with
+ *    the whole household shares when the person is unavailable (the calendar
+ *    says that), never the item; only "People I choose" lets a reader further.
  *
  * Minimisation and pseudonymisation stay where they are, in `ai/privacy.ts`'s
  * consent gate: this file prepares candidates for it and never bypasses it.
  */
 
-export type WithheldItem = { id: string; reason: "other_household" | "permission" | "health_scope" };
+export type WithheldItem = { id: string; reason: "other_household" | "permission" | "health_scope" | "event_visibility" | "homesend_sender" };
 
 export function filterForViewer(
   items: readonly HouseholdContextItem[],
@@ -45,12 +46,20 @@ export function filterForViewer(
       withheld.push({ id: item.id, reason: "permission" });
       continue;
     }
+    if (item.entityType === "event" && !maySeeEvent(item, viewer.memberId)) {
+      withheld.push({ id: item.id, reason: "event_visibility" });
+      continue;
+    }
+    if (item.entityType === "homesend_item" && !maySeeHomeSend(item, viewer)) {
+      withheld.push({ id: item.id, reason: "homesend_sender" });
+      continue;
+    }
     if (item.privacyClass === "health") {
       if (!may("health.manage")) {
         withheld.push({ id: item.id, reason: "permission" });
         continue;
       }
-      if (item.healthScope === "private" && !item.subjectMemberIds.every((subject) => subject === viewer.memberId || guarded.has(subject))) {
+      if ((item.healthScope === "private" || item.healthScope === "household_operational") && !item.subjectMemberIds.every((subject) => subject === viewer.memberId || guarded.has(subject))) {
         withheld.push({ id: item.id, reason: "health_scope" });
         continue;
       }
@@ -59,6 +68,26 @@ export function filterForViewer(
   }
 
   return { items: kept, withheld };
+}
+
+/**
+ * Who an event is for, as `wh.may_see_event` decides it in the database: everyone, its owner, or those taking part.
+ * An Admin sees no more. A live read is already held to it by RLS; the context store is read without RLS, so here is
+ * where a private event is kept from everyone else (found 2026-12-24).
+ */
+export function maySeeEvent(item: Pick<HouseholdContextItem, "attributes" | "subjectMemberIds">, memberId: string): boolean {
+  const { visibility, ownerMemberId } = item.attributes;
+  if (visibility === undefined || visibility === "household") return true;
+  if (typeof ownerMemberId === "string" && ownerMemberId === memberId) return true;
+  return visibility === "participants" && item.subjectMemberIds.includes(memberId);
+}
+
+/**
+ * What was sent to HomeSend, as its own table's policy decides it (HOME-25): a grown-up sees the household's, a
+ * househelper or a child only what they sent. The context store is read without RLS, so it is held to it here too.
+ */
+export function maySeeHomeSend(item: Pick<HouseholdContextItem, "subjectMemberIds">, viewer: { memberId: string; tone: "adult" | "child" | "helper" }): boolean {
+  return viewer.tone === "adult" || item.subjectMemberIds.includes(viewer.memberId);
 }
 
 /** The consent gate's class for a privacy class. `private` is somebody's own business: the strictest non-credential class. */

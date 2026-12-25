@@ -35,7 +35,7 @@ describe("answering from the guide", () => {
     const answer = ask("is my family's data used to train AI models?");
 
     expect(answer.confident).toBe(true);
-    expect(answer.reply).toBe("No, not by default.");
+    expect(answer.reply).toContain("WonderHome does not train AI models on it.");
     expect(answer.sectionId).toBe("privacy");
   });
 

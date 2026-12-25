@@ -78,6 +78,8 @@ describe("which questions ask what is on", () => {
 describe("the days a question names", () => {
   it("reads tomorrow from the words when the understanding left it out", () => {
     expect(scheduleSpanOf(undefined, "what is happening tomorrow", { timezone: TZ, now: NOW })).toMatchObject({ from: "2026-10-24", to: "2026-10-24", window: null });
+    // "soon" from a model is a look-ahead question, never the hour ahead (live run, 2026-12-12, HT-199).
+    expect(scheduleSpanOf("soon", "What is happening soon?", { timezone: TZ, now: NOW })).toBeNull();
   });
 
   it("takes a week but not a month", () => {

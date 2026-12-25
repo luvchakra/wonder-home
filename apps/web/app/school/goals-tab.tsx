@@ -11,7 +11,8 @@ import { PillLink } from "@wonderhome/core/ui/pill";
 import { SectionHeader } from "@wonderhome/core/ui/section-header";
 import { EmptyState } from "@wonderhome/core/ui/states";
 
-import { CheckInAnswer, GoalSheet, RetireGoalButton, type GoalWords } from "./child-goals";
+import { CheckInAnswer, GoalSheet, RetireGoalButton, type CheckTarget, type GoalWords } from "./child-goals";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 /**
  * A child's score, counted exactly as their own Home counts it
@@ -25,10 +26,10 @@ export function kidProgress(input: {
   items: readonly SchoolItem[];
   timezone: string;
 }): ChildProgress {
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: input.timezone }).format(new Date());
-  const dayOf = (at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: input.timezone }).format(at);
+  const today = dateTimeFormat("en-CA", { timeZone: input.timezone }).format(new Date());
+  const dayOf = (at: Date) => dateTimeFormat("en-CA", { timeZone: input.timezone }).format(at);
   const theirs = input.goals.filter((goal) => goal.childMemberId === input.kidId);
-  const done = input.items.filter((item) => item.childMemberId === input.kidId && (item.status === "done" || item.status === "submitted") && item.completedAt);
+  const done = input.items.filter((item) => item.childMemberId === input.kidId && item.status === "done" && item.completedAt);
   return childProgress({
     goals: theirs,
     activeGoalIds: new Set(theirs.filter((goal) => goal.active).map((goal) => goal.id)),
@@ -158,7 +159,7 @@ export function GoalsTab({
     titleWork: t("goals.start.titleWork", { name: "{name}" }),
     metByWork: t("goals.start.metByWork", { name: "{name}" }),
   };
-  const dayOf = (at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(at);
+  const dayOf = (at: Date) => dateTimeFormat("en-CA", { timeZone: timezone }).format(at);
   const today = dayOf(new Date());
 
   if (kids.length === 0) return <EmptyState icon={Target} tone="care" title={t("goals.noChildren")} description={t("goals.noChildrenLede")} />;
@@ -204,6 +205,8 @@ export function GoalsTab({
                             goal.source?.kind === "school_item"
                               ? met
                                 ? t("goals.standing.workDone")
+                                : items.some((item) => item.id === goal.source!.id && item.status === "submitted")
+                                ? t("goals.standing.waiting")
                                 : t("goals.standing.workOpen")
                               : goal.period === "week"
                               ? t("goals.standing.week", { done, target: needed })
@@ -276,7 +279,42 @@ function WaitingForYou({
   t: Translate;
 }) {
   const titleOf = new Map(goals.map((goal) => [goal.id, goal]));
-  const waiting = checkIns.filter((entry) => entry.childMemberId === kid.id && entry.verified === false && titleOf.has(entry.goalId));
+  const waiting = checkIns
+    .filter((entry) => entry.childMemberId === kid.id && entry.verified === false && titleOf.has(entry.goalId))
+    .map((entry): WaitingEntry => {
+      const goal = titleOf.get(entry.goalId)!;
+      return { key: `${entry.goalId}:${entry.onDay}`, title: goal.title, emoji: goal.emoji, stars: goal.stars, onDay: entry.onDay, target: { kind: "goal", goalId: entry.goalId, onDay: entry.onDay } };
+    });
+  return <WaitingCard householdId={householdId} name={kid.name} waiting={waiting} today={today} formatDay={formatDay} t={t} />;
+}
+
+/** The same for school work the child marked done, first on Homework: one star each once a grown-up says yes. */
+export function SchoolWorkWaiting({
+  householdId,
+  name,
+  items,
+  timezone,
+  formatDay,
+  t,
+}: {
+  householdId: string;
+  name: string;
+  /** The child's own school work. */
+  items: readonly SchoolItem[];
+  timezone: string;
+  formatDay: (day: string) => string;
+  t: Translate;
+}) {
+  const dayOf = (at: Date) => dateTimeFormat("en-CA", { timeZone: timezone }).format(at);
+  const waiting = items
+    .filter((item) => item.status === "submitted" && item.completedAt)
+    .map((item): WaitingEntry => ({ key: item.id, title: item.title, emoji: "📚", stars: 1, onDay: dayOf(item.completedAt!), target: { kind: "school", id: item.id } }));
+  return <WaitingCard householdId={householdId} name={name} waiting={waiting} today={dayOf(new Date())} formatDay={formatDay} t={t} />;
+}
+
+type WaitingEntry = { key: string; title: string; emoji: string; stars: number; onDay: string; target: CheckTarget };
+
+function WaitingCard({ householdId, name, waiting, today, formatDay, t }: { householdId: string; name: string; waiting: readonly WaitingEntry[]; today: string; formatDay: (day: string) => string; t: Translate }) {
   if (waiting.length === 0) return null;
   return (
     <Card id="waiting" className="scroll-mt-20 space-y-3 border-[var(--wh-attention)] p-4">
@@ -284,41 +322,37 @@ function WaitingForYou({
         <IconTile icon={Hourglass} tone="meals" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">{t("goals.waiting.title")}</p>
-          <p className="text-xs text-[var(--wh-foreground-muted)]">{t("goals.waiting.lede", { name: kid.name })}</p>
+          <p className="text-xs text-[var(--wh-foreground-muted)]">{t("goals.waiting.lede", { name })}</p>
         </div>
       </div>
       <ul className="divide-y divide-[var(--wh-border)]">
-        {waiting.map((entry) => {
-          const goal = titleOf.get(entry.goalId)!;
-          return (
-            <li key={`${entry.goalId}:${entry.onDay}`} className="space-y-2 py-3">
+        {waiting.map((entry) => (
+            <li key={entry.key} className="space-y-2 py-3">
               <div className="flex items-start gap-3">
                 <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-[var(--wh-radius-sm)] bg-[var(--wh-tone-care-soft)] text-xl">
-                  {goal.emoji}
+                  {entry.emoji}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium break-words">{goal.title}</p>
+                  <p className="text-sm font-medium break-words">{entry.title}</p>
                   <p className="text-xs text-[var(--wh-foreground-subtle)]">
-                    {entry.onDay === today ? t("goals.waiting.today", { name: kid.name }) : t("goals.waiting.on", { name: kid.name, day: formatDay(entry.onDay) })}
+                    {entry.onDay === today ? t("goals.waiting.today", { name }) : t("goals.waiting.on", { name, day: formatDay(entry.onDay) })}
                     {" · "}
-                    {t("kids.goal.stars", { count: goal.stars })}
+                    {entry.target.kind === "school" ? t("kids.school.star") : t("kids.goal.stars", { count: entry.stars })}
                   </p>
                 </div>
               </div>
               <CheckInAnswer
                 householdId={householdId}
-                goalId={entry.goalId}
-                onDay={entry.onDay}
+                target={entry.target}
                 words={{
                   verify: t("goals.waiting.verify"),
-                  verifyLabel: t("goals.waiting.verifyLabel", { goal: goal.title }),
+                  verifyLabel: t("goals.waiting.verifyLabel", { goal: entry.title }),
                   notYet: t("goals.waiting.notYet"),
-                  notYetLabel: t("goals.waiting.notYetLabel", { goal: goal.title }),
+                  notYetLabel: t("goals.waiting.notYetLabel", { goal: entry.title }),
                 }}
               />
             </li>
-          );
-        })}
+        ))}
       </ul>
     </Card>
   );

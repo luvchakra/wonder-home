@@ -1,5 +1,6 @@
 import { decideAutonomy, type AutonomyMode, type ProposedAction } from "../household/autonomy";
 import { can, type Permission, type PermissionContext } from "../identity/permissions";
+import { allergyPhrase, type AllergyStop } from "../meals/allergy";
 import { WHAT_I_CAN_DO, disposeIntent, isConsequential, type HouseholdIntent } from "./intent";
 import { consentTier, confirmReasonFor, decideForRequest } from "./consent";
 import { linkTo } from "./reply-format";
@@ -85,6 +86,7 @@ const ACTION_KIND: Record<HouseholdIntent["action"], ProposedAction["kind"]> = {
   // A reminder to the speaker themself: nobody else is told anything, and it
   // can be cancelled — as harmless as a note.
   set_reminder: "draft",
+  stop_reminder: "draft",
   // Taking something off the list, ticking off homework and logging a
   // repair are the household's own low-stakes records, each undoable on its
   // screen — as harmless as adding to the list.
@@ -148,6 +150,22 @@ export function greetingFor(intent: HouseholdIntent): string {
   }
 }
 
+/** The permission this request needs of this person, or null. An adult may move an event that is theirs or nobody's, as on its page. */
+function permissionFor(intent: HouseholdIntent, actor: PermissionContext) {
+  if (intent.action === "adjust_schedule" && actor.memberType === "adult" && intent.parameters.ownEvent === true) return null;
+  return REQUIRED_PERMISSION[intent.action] ?? null;
+}
+
+/**
+ * Whether this person may not make this change whichever record it turns out to
+ * be, so they are told so and never first asked "which one?". An adult's move
+ * waits for grounding: the event may be their own.
+ */
+export function neverTheirs(intent: HouseholdIntent, actor: PermissionContext): boolean {
+  if (intent.action === "adjust_schedule") return actor.memberType !== "adult" && !can(actor, "responsibilities.manage");
+  return intent.action === "assign_responsibility" && !can(actor, "responsibilities.manage");
+}
+
 export function proposeFromIntent(intent: HouseholdIntent, context: ProposalContext): Proposal {
   // A hello is not a request, and needs no plan, permission or policy.
   if (intent.action === "greet") {
@@ -161,7 +179,7 @@ export function proposeFromIntent(intent: HouseholdIntent, context: ProposalCont
   // ambiguous request is not an entitlement question — but who is asking is
   // known before anything is asked. A feature outside the plan still says so
   // first, as it always has.
-  const required = REQUIRED_PERMISSION[intent.action];
+  const required = permissionFor(intent, context.actor);
   if (context.entitled && required && !can(context.actor, required)) {
     return { kind: "refused", reason: refusalFor(intent) };
   }
@@ -210,6 +228,11 @@ export function proposeFromIntent(intent: HouseholdIntent, context: ProposalCont
       : decideAutonomy(context.autonomy, action);
   const preview = buildPreview(intent, decision.reason, action.reversible);
 
+  // Asked first whoever says it and however much the household lets HomeTalk do: a dish someone must not eat.
+  if (decision.outcome === "execute" && plannedAllergy(intent)) {
+    return { kind: "needs_approval", preview: { ...preview, because: "Someone at home must not eat what is in it, so I'm checking first." } };
+  }
+
   switch (decision.outcome) {
     case "needs_approval":
       return { kind: "needs_approval", preview };
@@ -222,6 +245,12 @@ export function proposeFromIntent(intent: HouseholdIntent, context: ProposalCont
       }
       return { kind: "executed", preview };
   }
+}
+
+/** Whom grounding found a planned dish is not safe for (`meals/allergy-check.ts`). */
+function plannedAllergy(intent: HouseholdIntent): (AllergyStop & { discreet?: boolean }) | null {
+  const allergy = intent.action === "plan_meal" ? (intent.parameters.allergy as (Partial<AllergyStop> & { discreet?: boolean }) | undefined) : undefined;
+  return allergy?.key && allergy.hits && allergy.hits.length > 0 ? { hits: allergy.hits, key: allergy.key, discreet: allergy.discreet } : null;
 }
 
 export function buildPreview(
@@ -280,7 +309,10 @@ function summarize(intent: HouseholdIntent): string {
     case "raise_service_request":
       return `Log a service request${typeof intent.parameters.assetName === "string" ? ` for the ${intent.parameters.assetName.toLowerCase()}` : ""}`;
     case "plan_meal":
-      return `Plan ${String(intent.parameters.mealName ?? intent.parameters.what ?? "a meal")} for ${String(intent.parameters.slot ?? "dinner")} ${groundedWhen(intent, intent.parameters.windowResolved ? "window" : "when")}`.trim();
+      {
+        const allergy = plannedAllergy(intent);
+        return `Plan ${String(intent.parameters.mealName ?? intent.parameters.what ?? "a meal")} for ${String(intent.parameters.slot ?? "dinner")} ${groundedWhen(intent, intent.parameters.windowResolved ? "window" : "when")}`.trim() + (allergy ? `, though it is ${allergyPhrase(allergy.hits, allergy.discreet)}` : "");
+      }
     case "set_reminder":
       {
         const at = intent.parameters.remindAtResolved as { day?: string; time?: string } | undefined;
@@ -289,6 +321,8 @@ function summarize(intent: HouseholdIntent): string {
         if (intent.parameters.recordsThing === true) return `Add ${String(intent.parameters.what ?? "it")} to the calendar and remind you ${when}`.replace(/\s+/g, " ");
         return `Remind you ${when} to ${String(intent.parameters.what ?? "do that")}`.replace(/\s+/g, " ");
       }
+    case "stop_reminder":
+      return `Stop the reminder to ${String(intent.parameters.title ?? intent.parameters.what ?? "do that")}`;
     case "plan_event":
       if (typeof intent.parameters.what === "string" && intent.parameters.protected === true) {
         return `Keep ${intent.parameters.windowResolved ? groundedWhen(intent, "window").replace(/^on /, "") : String(intent.parameters.window ?? "that time")} free for ${intent.parameters.what}`;
@@ -296,12 +330,15 @@ function summarize(intent: HouseholdIntent): string {
       {
         const when = intent.parameters.windowResolved ? groundedWhen(intent, "window").replace(/^on /, "") : String(intent.parameters.window ?? "the family");
         const what = typeof intent.parameters.what === "string" && intent.parameters.what.trim() ? intent.parameters.what.trim().replace(/^(?:a|an|some)\s+/i, "") : null;
-        const guests = Array.isArray(intent.parameters.guests) && intent.parameters.guests.length > 0 ? ` and invite ${joinWords((intent.parameters.guests as unknown[]).map(String))}` : "";
+        const guests = Array.isArray(intent.parameters.guests) && intent.parameters.guests.length > 0 ? ` with ${joinWords((intent.parameters.guests as unknown[]).map(String))}` : "";
         return what ? `Put ${what} on the calendar for ${when}${guests}` : `Plan something for ${when}${guests}`;
       }
     case "adjust_schedule":
       if (typeof intent.parameters.schoolItemId === "string") {
         return `Move ${typeof intent.parameters.childName === "string" ? `${intent.parameters.childName}'s ` : ""}${String(intent.parameters.title ?? "that")} to ${intent.parameters.toResolved ? groundedWhen(intent, "to").replace(/^on /, "") : String(intent.parameters.to ?? "a new day")}`;
+      }
+      if (typeof intent.parameters.movedTo === "string") {
+        return `Move ${String(intent.parameters.title ?? "that")} from ${String(intent.parameters.movedFrom)} to ${intent.parameters.movedTo}`;
       }
       return `Move ${intent.target.reference ?? "that"} to ${intent.parameters.toResolved ? groundedWhen(intent, "to").replace(/^on /, "") : String(intent.parameters.to ?? "a new time")}`;
     case "set_preference":
@@ -331,7 +368,7 @@ function summarize(intent: HouseholdIntent): string {
     case "order_items":
       return "Place the order";
     case "assign_responsibility":
-      return `Make ${groundedName(intent, "them")} responsible for ${String(intent.parameters.outcomeKey ?? "this").replace(/[._-]+/g, " ")}`;
+      return `Make ${groundedName(intent, "them")} responsible for ${String(intent.parameters.dutyName ?? intent.parameters.outcomeKey ?? "this").replace(/[._-]+/g, " ")}${typeof intent.parameters.ownerName === "string" ? `, instead of ${intent.parameters.ownerName}` : ""}`;
     case "record_health_appointment":
       // Recording an appointment books nothing with anyone (2026-11-20); the day and time said stay in it.
       return `Add your ${String(intent.parameters.typeText ?? "health")} appointment${typeof intent.parameters.when === "string" ? ` ${intent.parameters.when}` : ""}${typeof intent.parameters.time === "string" ? ` at ${intent.parameters.time}` : ""}`;
@@ -356,6 +393,8 @@ function describeChanges(intent: HouseholdIntent): string[] {
       return intent.parameters.recordsThing === true
         ? ["Record it where it belongs — the Calendar or Kids & School", "Show you a reminder under Notifications at that time — only you see it"]
         : ["Show you a reminder under Notifications at that time — only you see it"];
+    case "stop_reminder":
+      return ["End it for you, on every day it would have come"];
     case "remove_from_list":
       return ["Take it off the shopping list — what is at home stays as it is"];
     case "set_stock":
@@ -374,9 +413,11 @@ function describeChanges(intent: HouseholdIntent): string[] {
         "Re-check the outcomes they normally handle",
       ];
     case "assign_responsibility":
-      return ["Change who owns that outcome", "Notify both people affected"];
+      return ["Change who looks after it under Responsibilities"];
     case "adjust_schedule":
-      return ["Move the event", "Re-check anything that depended on the old time"];
+      return typeof intent.parameters.schoolItemId === "string"
+        ? ["Change its day under Kids & School"]
+        : ["Change its time on the family calendar, keeping how long it lasts", "Tell the others who are on it"];
     case "file_with_homesend":
       return ["Read it the way HomeSend reads anything you send", "Keep it in HomeSend until you confirm it — nothing is added before that"];
     case "complete_homesend_item":

@@ -173,7 +173,7 @@ describe("a payment message about an autopaid bill", () => {
 
   it("confirms the run when the amount agrees, and records nothing else", async () => {
     const tables = withProof(1500);
-    expect(await settlePaymentProof(fakeClient(tables), H, "i-1", now)).toBe("paid");
+    expect(await settlePaymentProof(fakeClient(tables), H, "i-1", now, null)).toBe("paid");
     expect(tables.obligation_autopay_runs![0]!.state).toBe("confirmed");
     expect(repo.markObligationPaid).not.toHaveBeenCalled();
     expect(repo.createObligation).not.toHaveBeenCalled();
@@ -182,7 +182,7 @@ describe("a payment message about an autopaid bill", () => {
 
   it("flags the run when the amount disagrees, never changing the payment", async () => {
     const tables = withProof(1750);
-    expect(await settlePaymentProof(fakeClient(tables), H, "i-1", now)).toBe("conflict");
+    expect(await settlePaymentProof(fakeClient(tables), H, "i-1", now, null)).toBe("conflict");
     expect(tables.obligation_autopay_runs![0]!.state).toBe("flagged");
     expect(repo.undoBillPayment).not.toHaveBeenCalled();
     expect(repo.markObligationPaid).toHaveBeenCalledTimes(1); // only the separate "Paid to Airtel" entry the nightly check asks about

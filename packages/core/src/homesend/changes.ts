@@ -42,16 +42,33 @@ function fromRow(row: Row): HomeSendChange {
 const SELECT_COLUMNS =
   "id, household_id, intake_id, domain, entity_id, created_by_member_id, created_at, undone_at, undone_by_member_id, change_type, previous, plan_key, fields, evidence";
 
-export async function listHomeSendChanges(supabase: SupabaseClient, householdId: string): Promise<HomeSendChange[]> {
-  const { data, error } = await supabase
-    .from("homesend_changes")
-    .select(SELECT_COLUMNS)
-    .eq("household_id", householdId)
-    .order("created_at", { ascending: false });
+/** The household's changes, newest first: some items' own (`intakeIds`), or those made `since` a day. */
+export async function listHomeSendChanges(
+  supabase: SupabaseClient,
+  householdId: string,
+  options: { intakeIds?: readonly string[]; since?: Date } = {},
+): Promise<HomeSendChange[]> {
+  if (options.intakeIds?.length === 0) return [];
+  const read = (columns: string) => {
+    let query = supabase.from("homesend_changes").select(columns).eq("household_id", householdId).order("created_at", { ascending: false }).limit(1000);
+    if (options.intakeIds) query = query.in("intake_id", [...options.intakeIds]);
+    if (options.since) query = query.gte("created_at", options.since.toISOString());
+    return query;
+  };
+  // The checking state comes with the row, in one read; a database without those columns lists every change as confirmed.
+  const full = await read(`${SELECT_COLUMNS}, confirmation_state, confidence`);
+  const { data, error } = full.error?.code === "42703" ? await read(SELECT_COLUMNS) : full;
 
   if (error) throw new Error(`listHomeSendChanges failed: ${error.code ?? "unknown"}`);
-  const changes = (data ?? []).map((row) => fromRow(row as Row));
-  return withConfirmation(supabase, householdId, changes);
+  return ((data ?? []) as unknown as Row[]).map((row) => ({ ...fromRow(row), ...confirmationOf(row) }));
+}
+
+function confirmationOf(row: Row | undefined): Pick<HomeSendChange, "confirmationState" | "confidence"> {
+  const confidence = row?.confidence === null || row?.confidence === undefined ? null : Number(row.confidence);
+  return {
+    confirmationState: row?.confirmation_state === "unconfirmed" ? "unconfirmed" : "confirmed",
+    confidence: Number.isFinite(confidence) ? confidence : null,
+  };
 }
 
 /**
@@ -68,11 +85,7 @@ export async function withConfirmation(supabase: SupabaseClient, householdId: st
     .in("id", changes.map((change) => change.id).slice(0, 500));
   if (error || !data) return changes.map((change) => ({ ...change, confirmationState: "confirmed", confidence: null }));
   const states = new Map((data as Row[]).map((row) => [row.id as string, row]));
-  return changes.map((change) => {
-    const row = states.get(change.id);
-    const confidence = row?.confidence === null || row?.confidence === undefined ? null : Number(row.confidence);
-    return { ...change, confirmationState: row?.confirmation_state === "unconfirmed" ? "unconfirmed" : "confirmed", confidence: Number.isFinite(confidence) ? confidence : null };
-  });
+  return changes.map((change) => ({ ...change, ...confirmationOf(states.get(change.id)) }));
 }
 
 /**

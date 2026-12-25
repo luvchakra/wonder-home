@@ -46,6 +46,7 @@ const DONE: Partial<Record<IntentAction, string>> = {
   set_stock: "📦",
   use_stock: "📦",
   set_reminder: "⏰",
+  stop_reminder: "⏰",
   plan_event: "📅",
   adjust_schedule: "📅",
   plan_meal: "🍽️",

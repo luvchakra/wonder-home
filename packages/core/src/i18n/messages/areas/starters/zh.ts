@@ -1,0 +1,33 @@
+import type { AreaCatalog } from "../types";
+import type { startersEn } from "./en";
+
+export const startersZh: AreaCatalog<typeof startersEn> = {
+  "hometalk.starter.needs": "今天有什么需要我处理？",
+  "hometalk.starter.tomorrow": "明天有什么安排？",
+  "hometalk.starter.week": "这周有什么安排？",
+  "hometalk.starter.ahead": "我们该提前准备什么？",
+  "hometalk.starter.outing": "计划一次周末家庭出游",
+  "hometalk.starter.billsDue": "这个月有哪些账单要付？",
+  "hometalk.starter.billWhen": "{name} 什么时候到期？",
+  "hometalk.starter.shopping": "购物清单上有什么？",
+  "hometalk.starter.runningLow": "什么快用完了？",
+  "hometalk.starter.coriander": "把香菜加到购物清单",
+  "hometalk.starter.dinner": "今晚吃什么？",
+  "hometalk.starter.cook": "明天可以做什么菜？",
+  "hometalk.starter.childDue": "{name} 在学校接下来有什么？",
+  "hometalk.starter.appointment": "我的下一个预约是什么时候？",
+  "hometalk.starter.duties": "家里谁负责什么？",
+  "hometalk.starter.goOut": "这个周末我们可以去哪儿？",
+  "hometalk.starter.family": "你了解我们哪些情况？",
+  "hometalk.starter.canDo": "你能做什么？",
+  "hometalk.starter.remindBefore": "提前一天提醒我",
+  "hometalk.starter.clash": "它和别的安排冲突吗？",
+  "hometalk.starter.lastBought": "我们上次是什么时候买的？",
+  "hometalk.starter.addThis": "把它加到购物清单",
+  "hometalk.starter.planThis": "安排在明天晚餐",
+  "hometalk.starter.planDish": "安排{name}",
+  "hometalk.starter.undo": "撤销",
+  "hometalk.starter.about": "“这个”指的是 {name}",
+  "hometalk.starter.aboutClear": "不再谈 {name}",
+  "hometalk.starter.next": "接下来可以做什么",
+};

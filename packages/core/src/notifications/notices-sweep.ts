@@ -13,6 +13,8 @@ import {
   eventChangeNotices,
   eventReplyNotices,
   goalCheckInNotices,
+  schoolWorkNotices,
+  type SchoolWorkRow,
   helperAbsenceNotices,
   homesendNotices,
   homesendQuestionNotices,
@@ -104,7 +106,7 @@ async function sweep(admin: SupabaseClient, householdId: string, now: Date, adap
   const since = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
   const today = localMoment(now, timeZone).dateKey;
 
-  const [members, roles, responsibilities, guardians, items, checks, addedToday, setAsideToday, needsOpen, events, absences, helpers, orders, changes, checkIns, chatMessages, chatThreads, chatParticipants, open, closed, keyAlerts, tidyRun, autopayRuns] = await Promise.all([
+  const [members, roles, responsibilities, guardians, items, checks, addedToday, setAsideToday, needsOpen, events, absences, helpers, orders, changes, checkIns, schoolWork, chatMessages, chatThreads, chatParticipants, open, closed, keyAlerts, tidyRun, autopayRuns] = await Promise.all([
     admin.from("household_members").select("id, profile_id, member_type, status, display_name, nickname").eq("household_id", householdId),
     admin.from("household_roles").select("member_id, role").eq("household_id", householdId),
     admin.from("responsibilities").select("outcome_key, primary_member_id, backup_member_id").eq("household_id", householdId),
@@ -126,6 +128,8 @@ async function sweep(admin: SupabaseClient, householdId: string, now: Date, adap
     admin.from("family_event_changes").select("id, event_id, kind, changed_by_member_id, new_starts_at, created_at").eq("household_id", householdId).gte("created_at", since(3)).limit(100),
     // A child's "Done" waiting for a grown-up; before the verification migration there is none (the read fails and is empty).
     admin.from("child_goal_checkins").select("id, goal_id, child_member_id, on_day, verified_at, child_goals(title)").eq("household_id", householdId).is("verified_at", null).gte("on_day", since(7).slice(0, 10)).limit(200),
+    // School work a child marked done, waiting the same way.
+    admin.from("school_items").select("id, child_member_id, title, status, completed_at").eq("household_id", householdId).eq("status", "submitted").gte("completed_at", since(7)).limit(200),
     // Chat: the last week's messages (their words only to see who is mentioned), the chats and who has read what.
     // Before the chat tables exist these reads fail and are empty.
     admin.from("chat_messages").select("thread_id, author_member_id, created_at, body, removed_at").eq("household_id", householdId).gte("created_at", since(7)).order("created_at", { ascending: false }).limit(500),
@@ -187,6 +191,7 @@ async function sweep(admin: SupabaseClient, householdId: string, now: Date, adap
     ),
     ...weather,
     ...checkInNotices((checkIns.data ?? []) as (CheckInRow & { child_goals: { title: string } | { title: string }[] | null })[], directory, names, now),
+    ...schoolWorkNotices((schoolWork.data ?? []) as SchoolWorkRow[], directory, names, now),
     ...eventChangeNotices((changes.data ?? []) as EventChangeRow[], eventRows, participantRows, directory, names, now, timeZone),
     ...aiKeyNotices((keyAlerts.data ?? []) as AiKeyAlertRow[], directory, now),
     ...chatNotices((chatThreads.data ?? []) as ChatThreadRow[], (chatParticipants.data ?? []) as ChatParticipantRow[], (chatMessages.data ?? []) as ChatMessageRow[], directory, names, now),
@@ -249,13 +254,14 @@ async function sweep(admin: SupabaseClient, householdId: string, now: Date, adap
  */
 export async function householdsWithNoticeChanges(admin: SupabaseClient, since: Date, limit = 200): Promise<string[]> {
   const iso = since.toISOString();
-  const [items, guests, orders, absences, changes, checkIns, chat, keys, autopay, autopaySettled] = await Promise.all([
+  const [items, guests, orders, absences, changes, checkIns, schoolWork, chat, keys, autopay, autopaySettled] = await Promise.all([
     admin.from("home_send_items").select("household_id").gte("updated_at", iso).limit(limit),
     admin.from("event_guests").select("household_id").gte("updated_at", iso).limit(limit),
     admin.from("orders").select("household_id").gte("updated_at", iso).limit(limit),
     admin.from("availability_exceptions").select("household_id").gte("created_at", iso).limit(limit),
     admin.from("family_event_changes").select("household_id").gte("created_at", iso).limit(limit),
     admin.from("child_goal_checkins").select("household_id").gte("created_at", iso).limit(limit),
+    admin.from("school_items").select("household_id").eq("status", "submitted").gte("completed_at", iso).limit(limit),
     admin.from("chat_messages").select("household_id").gte("created_at", iso).limit(limit),
     Promise.resolve()
       .then(() => admin.rpc("ai_key_alert_households", { p_since: iso }))
@@ -269,7 +275,7 @@ export async function householdsWithNoticeChanges(admin: SupabaseClient, since: 
       .catch(() => ({ data: [] })),
   ]);
   const ids = new Set<string>();
-  for (const result of [items, guests, orders, absences, changes, checkIns, chat, autopay, autopaySettled]) for (const row of (result.data ?? []) as { household_id: string }[]) ids.add(row.household_id);
+  for (const result of [items, guests, orders, absences, changes, checkIns, schoolWork, chat, autopay, autopaySettled]) for (const row of (result.data ?? []) as { household_id: string }[]) ids.add(row.household_id);
   for (const id of ((keys.data ?? []) as string[])) if (typeof id === "string") ids.add(id);
   // The daily HomeSend summary (2026-11-20): a household that had HomeSend activity today is swept once
   // as its evening begins (`SUMMARY_HOUR`, on its own clock), so the summary goes out with nothing else changing.

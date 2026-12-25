@@ -1,3 +1,5 @@
+import type { Instrumentation } from "next";
+
 import { assertConfiguration } from "@wonderhome/core/config/startup";
 
 /**
@@ -19,16 +21,33 @@ import { assertConfiguration } from "@wonderhome/core/config/startup";
  * Settings saved in the platform admin are laid over the environment here
  * too (`platform/settings/runtime-env.ts`): saved value, then the variable,
  * then the reader's default.
+ *
+ * Crash alerts (2026-12-24) are switched on here for the live site: an
+ * unhandled failure emails the platform's owner (`observability/crash-alerts.ts`).
  */
 export async function register() {
   assertConfiguration("public");
   if (process.env.NEXT_RUNTIME === "nodejs") {
-    const [{ enableContextStore }, { after }, { enablePlatformSettings }] = await Promise.all([
+    const [{ enableContextStore }, { after }, { enablePlatformSettings }, { enableCrashAlerts }, { adminClientFor, adminGrant }] = await Promise.all([
       import("@wonderhome/core/homebrain/context-store"),
       import("next/server"),
       import("@wonderhome/core/platform/settings/server"),
+      import("@wonderhome/core/observability/crash-alerts"),
+      import("@wonderhome/core/db/admin-context"),
     ]);
     enableContextStore({ schedule: (task) => after(task) });
+    enableCrashAlerts({
+      admin: () => adminClientFor(adminGrant.worker("crash-alerts", "record an unhandled failure and email the platform's owner")),
+      schedule: (task) => after(task),
+    });
     await enablePlatformSettings();
   }
 }
+
+/** Every exception a screen, an action or a route let through: Next calls this for each. */
+export const onRequestError: Instrumentation.onRequestError = async (error, _request, context) => {
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  const { crashedWith, whereOf } = await import("@wonderhome/core/observability/crash-alerts");
+  const digest = (error as { digest?: unknown } | null)?.digest;
+  crashedWith(error, whereOf(context.routePath), typeof digest === "string" ? digest : null);
+};

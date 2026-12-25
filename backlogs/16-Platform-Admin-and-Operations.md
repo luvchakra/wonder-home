@@ -10,7 +10,7 @@
 | 4 | P0 | 16-004 | Support access | Done | Grants bounded to 24h; household can read them |
 | 5 | P0 | 16-005 | Subscription administration | Done | operator/owner only; reason-coded, audited, reuses 20-004's changePlan |
 | 6 | P0 | 16-006 | AI operations | Done | Failed-run + tool-call monitoring; reuses module 14's prompt-free schema |
-| 7 | P1 | 16-007 | Privacy requests | Done | `fulfillMaturedDeletions` (the real deletion job 15-007 never built — scrubs a member's PII, keeps the row and its references readable); `privacy-requests.ts` gives staff list/refuse (operator/owner only), wired into `/platform/retention`'s existing sweep |
+| 7 | P1 | 16-007 | Privacy requests | Done | `fulfillMaturedDeletions` (the real deletion job 15-007 never built — since 2026-12-24 `fulfill_member_deletion` removes everything that is the person's, files and sign-in included, and keeps an emptied member row so shared records stay readable); `privacy-requests.ts` gives staff list/refuse (operator/owner only), wired into `/platform/retention`'s existing sweep |
 | 8 | P1 | 16-008 | Feature flags/audit | Done | `feature-flags.ts`: a reason-coded, audited `setHouseholdFeatureFlag` (operator/owner only, following 16-005's exact shape) turns a staged capability on or off for one household; a household reads its own flags via RLS, matching support-access grants' "the family this concerns can see it" precedent. `audit-log.ts`: `listPlatformAuditEvents` widens who may read the already-redacted `audit_events` rows fleet-wide, never what is safe to show |
 | 9 | P1 | 16-009 | Platform admin landing and Performance | Done | `/platform-admin` landing with section nav (Overview, Performance, Careers); `/platform-admin/performance` shows database, advisor, budget and tip panels, aggregate only, read-only. Staff-only RPC `platform_performance_snapshot` (service role + in-function staff check); tips in `packages/core/src/platform/performance.ts` |
 | 10 | P1 | 16-010 | Admin portal and settings out of Vercel | Done | Grouped sidebar (Run / Configure / Guard) after WonderWorks' admin; Overview, Households & people, Plans & billing, AI & providers, Integrations, Configuration, Secrets, Security. `platform_config` + Vault, registry in `platform/settings/registry.ts`, `runtimeEnv()` lays saved values over the environment (saved → env → default). PR "Admin portal" (2026-11-07). "Move all from Vercel" on Configuration (owner, password step-up): one transaction `platform_config_import`, never overwrites, read-back check, Copy list of Vercel variables to delete (2026-11-07) |
@@ -18,6 +18,9 @@
 | 12 | P1 | 16-012 | Editors in Plans & billing | Not Started | Follow-up of 16-010: plan feature policies and experiments are editable only through the API today; move the editors onto the page |
 | 13 | P2 | 16-013 | Claude model choice without a deploy | Not Started | Follow-up of 16-010: `ai/model-client.ts` model constants become per-call reads so `WONDERHOME_AI_*_MODEL` can move into the registry |
 | 14 | P1 | 16-014 | Actionable Overview | Done | Owner, 2026-11-07. `/platform-admin` opens with the state in a sentence, then Needs you (one action each, raised only from real signals: failing or stale background jobs, AI key alerts, HomeTalk/HomeSend/delivery failure spikes, billing differences, failed plan payments, advisor findings beyond baseline, open support grants, settings still from Vercel, Vercel variables to delete, quiet setups), Growth & use (7/30 days with deltas and sparklines, plans adding up to the total, HomeSend confirmed vs checking) and Health (jobs, HomeTalk p95, failures, advisor, migrations). One staff-only RPC `platform_overview`, kept per server for 60 s; `packages/core/src/platform/overview.ts`. Not watched yet: nightly E2E, deploy state (no GitHub/Vercel token in the portal), CSP reports (not stored) |
+| 15 | P1 | 16-015 | Send feedback | Done | Owner, 2026-12-23. More → Send feedback (and the account menu, and Get help): every member picks a kind (a feature, an idea, a problem, a comment) and a part of the app, writes it, and sees where it stands with any reply; private to them, editable while Sent, removable any time, 20 a day. Staff read and answer in Platform admin → Feedback (`feedback.manage`), and unread ones raise a Needs you on Overview |
+| 16 | P2 | 16-016 | Tell the sender their feedback was answered | Not Started | Follow-up of 16-015: a reply shows on Send feedback only; a notification kind (module 23 source, policy entry and words in every language) would tell them |
+| 17 | P1 | 16-017 | Crash alerts for the live app | Done | Owner, 2026-12-24. An unhandled failure on the live site (a screen, a save, an API request, a signed-in person's browser) emails the platform's owners and operators: at once for a new kind, then at most daily, a few a day in all, with nothing of a household in it. `site-watch.yml` asks from outside every 5 minutes whether the site is up and opens an issue that mentions the owner when it isn't. `docs/crash-alerts.md` |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 
@@ -241,6 +244,32 @@ alerts .
 - Bootstrap values (database keys, signing secrets, build-time values) stay in Vercel, each with its reason.
 
 **Evidence:** `packages/core/src/platform/settings/{registry,runtime-env,store}.test.ts`, `apps/web/app/platform-admin/settings-actions.test.ts`, `apps/web/app/platform-admin/menu.test.ts`, `scripts/test-platform-settings-rls.mjs`, `scripts/check-client-bundle.mjs`, `docs/progress/2026-11-07-admin-portal.md`.
+
+### Story 16-015 — Send feedback
+**Epic:** Platform operations
+**Priority:** P1
+**Goal:** People using WonderHome can tell the team about features, functionality, ideas, issues and anything else (owner, 2026-12-23), and the team can read and answer it in one place.
+
+**Acceptance criteria**
+- Every member, a child or a helper included, sends from `/feedback`; the kind and the part of the app are picked, only the words are typed, and only parts they are offered are listed.
+- Row-level security: the writer alone reads it; status and reply have no session grant; edits only while it is new; twenty a day per person, enforced in the database.
+- Staff with `feedback.manage` list, set the status and reply; everyone else gets the platform boundary's 404.
+- Words in all eight languages, with a Get help section and FAQ.
+
+**Evidence:** `packages/core/src/feedback/feedback.test.ts`, `scripts/test-app-feedback-rls.mjs`, `docs/progress/2026-12-23-send-feedback.md`
+
+### Story 16-017 — Crash alerts for the live app
+**Epic:** Platform operations
+**Priority:** P1
+**Goal:** The owner hears when the live app breaks, without a family having to say so.
+
+**Acceptance criteria**
+- A failure nobody handled emails active owners and operators once per kind, again at most daily while it goes on; two servers never both send.
+- Only the live site sends; redirects, refusals and missing pages never do.
+- No household, person, address with ids or typed words in an alert.
+- The site or its database being down is told from outside the app, and GitHub stopping is told from inside it.
+
+**Evidence:** `packages/core/src/observability/crash-alerts.test.ts`, `scripts/site-watch.test.mjs`, `docs/progress/2026-12-24-crash-alerts.md`
 
 ## Module Completion Rule
 Complete dependency-ready P0 stories before P1/P2, but do not block unrelated work on unavailable external providers.

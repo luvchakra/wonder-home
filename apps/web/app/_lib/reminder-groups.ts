@@ -101,6 +101,7 @@ export function rowViewOf(group: ReminderGroup, words: GroupWords): ReminderRowV
     when: lead.when,
     urgent: group.views.some(isUrgent),
     unread: group.views.some((view) => view.unread),
+    repeats: group.views.every((view) => view.repeats),
     open: lead.open,
     closedAs: lead.closedAs,
     primary,
@@ -126,6 +127,8 @@ export type ReminderRowView = {
   when: string;
   urgent: boolean;
   unread: boolean;
+  /** Everything the row stands for comes back on its own. */
+  repeats: boolean;
   open: boolean;
   closedAs: string | null;
   /** The one thing to do. */

@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   isAdmin: true,
-  setAutonomyForOutcomes: vi.fn(async (_supabase: unknown, _input: Record<string, unknown>) => 2),
+  setAutonomyForOutcomes: vi.fn<(supabase: unknown, input: Record<string, unknown>) => Promise<number>>(async () => 2),
+  savePolicy: vi.fn<(supabase: unknown, input: Record<string, unknown>) => Promise<{ downstream: string[] }>>(async () => ({ downstream: [] })),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -15,15 +16,16 @@ vi.mock("@wonderhome/core/identity/households", () => ({
       const { ApiError } = await import("@wonderhome/core/api/errors");
       throw ApiError.forbidden("Only an administrator can change this.");
     }
-    return { memberId: "44444444-4444-4444-8444-444444444444", household: { ownerMemberId: null } };
+    return { memberId: "44444444-4444-4444-8444-444444444444", household: { ownerMemberId: null }, locale: { household: { currency: "INR" } } };
   },
 }));
 vi.mock("@wonderhome/core/household/configuration-repository", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@wonderhome/core/household/configuration-repository")>()),
   setAutonomyForOutcomes: state.setAutonomyForOutcomes,
+  savePolicy: state.savePolicy,
 }));
 
-const { setGroupAutonomyAction } = await import("./configuration-actions");
+const { savePolicyAction, setGroupAutonomyAction } = await import("./configuration-actions");
 
 const HOUSEHOLD = "33333333-3333-4333-8333-333333333333";
 
@@ -71,5 +73,32 @@ describe("setGroupAutonomyAction", () => {
 
     expect(state.setAutonomyForOutcomes).not.toHaveBeenCalled();
     expect(result.error).toBe("Only an administrator can change this.");
+  });
+});
+
+describe("savePolicyAction", () => {
+  const limit = (fields: Record<string, string>) => {
+    const form = new FormData();
+    for (const [name, value] of Object.entries({ householdId: HOUSEHOLD, name: "Groceries", limit: "2000.50", conditionStartHour: "", conditionEndHour: "", ...fields })) form.set(name, value);
+    return form;
+  };
+  beforeEach(() => {
+    state.isAdmin = true;
+    state.savePolicy.mockClear();
+  });
+
+  it("saves a decimal amount in the household's currency, with empty hours as no hours", async () => {
+    await savePolicyAction({}, limit({}));
+    expect(state.savePolicy.mock.calls[0]![1]).toMatchObject({ category: "spending", name: "Groceries", rule: { limitMinor: 200050, currency: "INR" }, condition: null });
+  });
+
+  it("can never reach one of WonderHome's own settings, whatever category is sent (editing \"AI data use\" switched all sharing on)", async () => {
+    await savePolicyAction({}, limit({ category: "privacy", name: "AI data use" }));
+    expect(state.savePolicy.mock.calls[0]![1]).toMatchObject({ category: "spending" });
+  });
+
+  it.each([{ limit: "" }, { limit: "lots" }, { conditionStartHour: "18" }] as Record<string, string>[])("refuses %j and saves nothing", async (fields) => {
+    expect((await savePolicyAction({}, limit(fields))).error).toBeTruthy();
+    expect(state.savePolicy).not.toHaveBeenCalled();
   });
 });

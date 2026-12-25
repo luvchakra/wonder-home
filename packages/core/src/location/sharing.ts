@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { ApiError } from "../api/errors";
+import { relativeTimeFormat } from "../lib/intl";
 
 /**
  * Where each family member is, by consent (the owner, 2026-10-20: "show
@@ -162,7 +163,7 @@ export async function reportLocation(supabase: SupabaseClient, input: { househol
 /** "4 minutes ago", "2 hours ago", "yesterday", in the reader's language. */
 export function agoText(language: string, at: Date, now = new Date()): string {
   const minutes = Math.max(0, Math.round((now.getTime() - at.getTime()) / 60_000));
-  const format = new Intl.RelativeTimeFormat(language, { numeric: "auto" });
+  const format = relativeTimeFormat(language, { numeric: "auto" });
   if (minutes < 60) return format.format(-minutes, "minute");
   const hours = Math.round(minutes / 60);
   if (hours < 24) return format.format(-hours, "hour");

@@ -7,7 +7,8 @@ import { recordChannelEvent } from "@wonderhome/core/hometalk/channel-events";
 import { requireMembership } from "@wonderhome/core/identity/households";
 import { log } from "@wonderhome/core/observability/logger";
 import { hitRateLimitFair, rateLimitMessage } from "@wonderhome/core/security/rate-limit";
-import { mintGeminiLiveToken } from "@wonderhome/core/voicelink/gemini-live";
+import { loadVoiceSettings } from "@wonderhome/core/voice/repository";
+import { geminiLiveVoice, mintGeminiLiveToken } from "@wonderhome/core/voicelink/gemini-live";
 
 import { geminiLiveGate } from "@/app/_lib/gemini-live";
 
@@ -39,7 +40,11 @@ export async function POST(request: Request, { params }: Params) {
   return defineRoute({ authenticate: requireUser }, async () => {
     const supabase = await createClient();
     const membership = await requireMembership(supabase, householdId);
-    const { availability, key } = await geminiLiveGate(supabase, householdId);
+    // The household's voice settings start alongside the gate: they name the session's one voice.
+    const [{ availability, key }, voiceSettings] = await Promise.all([
+      geminiLiveGate(supabase, householdId),
+      loadVoiceSettings(supabase, householdId).catch(() => null),
+    ]);
     if (!availability.available) throw ApiError.forbidden(availability.reason);
     const admin = adminClientFor(adminGrant.member(membership, "open a voice session"));
     const event = (outcome: "session_opened" | "provider_error" | "rate_limited", latencyMs?: number) =>
@@ -51,9 +56,9 @@ export async function POST(request: Request, { params }: Params) {
 
     const startedAt = Date.now();
     try {
-      const minted = await mintGeminiLiveToken(key.key!);
+      const minted = await mintGeminiLiveToken(key.key!, { voice: geminiLiveVoice(voiceSettings?.gender) });
       await event("session_opened", Date.now() - startedAt);
-      return { token: minted.token, model: minted.model, expiresAt: minted.expiresAt, newSessionBy: minted.newSessionBy, sessionId: crypto.randomUUID() };
+      return { token: minted.token, model: minted.model, voice: minted.voice, expiresAt: minted.expiresAt, newSessionBy: minted.newSessionBy, sessionId: crypto.randomUUID() };
     } catch (thrown) {
       await event("provider_error", Date.now() - startedAt);
       log.warn("gemini live: token not minted", { reason: thrown instanceof Error ? thrown.name : "unknown", allow: ["reason"] });

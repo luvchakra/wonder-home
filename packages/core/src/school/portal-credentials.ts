@@ -2,6 +2,7 @@ import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 
 import { auditChange } from "../api/audit";
 import { ApiError } from "../api/errors";
+import { openSecret, sealSecret, sealedOwner } from "../security/sealed-secret";
 
 /**
  * A connected school portal's sign-in (story 08-032).
@@ -15,6 +16,8 @@ import { ApiError } from "../api/errors";
  *
  * The same bargain household_ai_credentials strikes, for the same reason: a
  * portal with no API has nowhere else to keep a parent's username and password.
+ * The password is encrypted before it is written, with a key the database never
+ * holds (`security/sealed-secret.ts`).
  */
 
 export type SchoolPortalCredential = {
@@ -63,7 +66,7 @@ export async function setSchoolPortalCredentials(
     integration_id: input.integrationId,
     portal_url: input.portalUrl,
     username: input.username,
-    password: input.password,
+    password: sealSecret(input.password, sealedOwner.schoolPortal(input.integrationId)),
     set_by_member_id: input.setByMemberId,
   });
 
@@ -96,7 +99,7 @@ export async function updateSchoolPortalCredentials(
   input: { householdId: string; integrationId: string; portalUrl: string; username: string; password?: string | null; actorMemberId: string },
 ): Promise<void> {
   const changes: Record<string, string> = { portal_url: input.portalUrl, username: input.username };
-  if (input.password) changes.password = input.password;
+  if (input.password) changes.password = sealSecret(input.password, sealedOwner.schoolPortal(input.integrationId));
 
   const { error } = await supabase
     .from("school_portal_credentials")
@@ -179,6 +182,6 @@ export async function readSchoolPortalCredentials(
     integrationId: row.integration_id as string,
     portalUrl: row.portal_url as string,
     username: row.username as string,
-    password: row.password as string,
+    password: openSecret(row.password as string, sealedOwner.schoolPortal(row.integration_id as string)),
   };
 }

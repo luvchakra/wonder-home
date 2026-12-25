@@ -83,6 +83,7 @@ export const SETTINGS_REGISTRY: RegistryEntry[] = [
   e("ai-direct-money", "ai-acting", "settingsPage.ai.recordFirst.moneyHealth.title", "/settings/ai#money-health", "everyone", { kw: true }),
   e("ai-new-senders", "ai-acting", "settingsPage.ai.recordFirst.outsideSenders.title", "/settings/ai#new-senders", "everyone", { kw: true }),
   e("ai-homesend-tidy", "ai-acting", "settingsPage.ai.homesendTidy.title", "/settings/ai#homesend-tidy", "everyone", { kw: true, desc: "settingsPage.ai.homesendTidy.detail" }),
+  e("ai-words", "ai-acting", "settingsPage.ai.aiWords.title", "/settings/ai#ai-words", "everyone", { kw: true, desc: "settingsPage.ai.aiWords.detail" }),
   e("ai-health-filers", "ai-acting", "settingsPage.ai.healthFilers.title", "/settings/ai#health-filers", "everyone", { kw: true }),
   e("ai-homesend-learned", "ai", "settingsPage.ai.learned.title", "/settings/ai#homesend-learned", "everyone", { kw: true }),
   e("ai-key", "ai", "settingsPage.ai.section.key", "/settings/ai#provider-key", "everyone", { kw: true }),
@@ -92,7 +93,6 @@ export const SETTINGS_REGISTRY: RegistryEntry[] = [
   e("ai-share", "ai", "settingsPage.ai.section.share", "/settings/ai#share", "everyone", { kw: true }),
   e("ai-share-allow", "ai-share", "settingsPage.dataUseForm.allow", "/settings/ai#share", "everyone", { kw: true }),
   e("ai-share-include", "ai-share", "settingsPage.dataUseForm.include", "/settings/ai#share", "everyone", { kw: true }),
-  e("ai-share-retention", "ai-share", "settingsPage.dataUseForm.retention", "/settings/ai#share", "everyone", { kw: true }),
   e("ai-share-google-voice", "ai-share", "settingsPage.dataUseForm.googleVoice", "/settings/ai#google-voice", "everyone", { kw: true }),
 
   // ── Assistant: Voice ──────────────────────────────────────────────────────
@@ -162,6 +162,7 @@ export const SETTINGS_REGISTRY: RegistryEntry[] = [
   e("privacy", "profile", "settingsHome.privacy.title", "/settings/privacy", "everyone", { kw: true }),
   e("privacy-retention", "privacy", "settingsPage.privacy.section.retention", "/settings/privacy#retention", "everyone", { kw: true }),
   e("privacy-export", "privacy", "settingsPage.privacy.section.export", "/settings/privacy#export", "everyone", { kw: true }),
+  e("privacy-ownership", "privacy", "settingsPage.privacy.ownership.title", "/settings/privacy#ownership", "owner", { kw: true }),
   e("privacy-delete", "privacy", "settingsPage.privacy.section.delete", "/settings/privacy#delete", "everyone", { kw: true }),
   e("location", "privacy", "location.title", "/settings/location", "everyone", { kw: true }),
   e("location-sharing", "location", "location.turnOn", "/settings/location#sharing", "nonChild", { kw: true }),

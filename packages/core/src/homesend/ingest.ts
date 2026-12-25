@@ -1,4 +1,4 @@
-import { applyLearnedRule, buildUnderstanding, dayFromDateText, decideItem, decisionFromModel, decisionFromReading, defaultClassify, defaultTranscribe, detectInstructionInjection, examplesText, fillFromEvidence, gateTranscript, learnedRuleFor, learnedRuleLine, listHouseholdRules, logTranscriptionFailure, newKindSentence, openExams, paymentTitle, readPaymentProof, recordsWhatWasHeard, recoverWhen, rememberDecision, senderKey, similarDecisions, strongerClassify, suspectedScam, uncertainTranscriptPrompt, unreadableUnderstanding, type ClassifyResult, type Embedder, type InjectionScan, type IntakeUnderstanding, type PaymentProof, type TranscribeResult, type UnderstandingMeta } from "../homebrain/intake-api";
+import { applyLearnedRule, buildUnderstanding, dayFromDateText, decideItem, decisionFromModel, decisionFromReading, defaultClassify, defaultTranscribe, detectInstructionInjection, withoutInstructedPeople, examplesText, fillFromEvidence, gateTranscript, learnedRuleFor, learnedRuleLine, listHouseholdRules, logTranscriptionFailure, newKindSentence, openExams, paymentTitle, readPaymentProof, recordsWhatWasHeard, recoverWhen, rememberDecision, senderKey, similarDecisions, strongerClassify, suspectedScam, uncertainTranscriptPrompt, unreadableUnderstanding, type ClassifyResult, type Embedder, type InjectionScan, type IntakeUnderstanding, type PaymentProof, type TranscribeResult, type UnderstandingMeta } from "../homebrain/intake-api";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { listEnrolments, type Enrolment } from "../school/enrolments";
 import { listExams } from "../school/exams";
@@ -36,7 +36,7 @@ export type IngestActor = { householdId: string; memberId: string };
 
 
 export type IngestDeps = {
-  classify?: (householdId: string, source: IntakeSource, context: IntakeContext) => Promise<ClassifyResult>;
+  classify?: (householdId: string, source: IntakeSource, context: IntakeContext, supabase: SupabaseClient) => Promise<ClassifyResult>;
   transcribe?: (supabase: SupabaseClient, householdId: string, clip: AudioClip) => Promise<TranscribeResult>;
   fetchLink?: (url: string) => Promise<LinkContent>;
   scan?: (bytes: Uint8Array, contentType: string) => Promise<MalwareScanOutcome>;
@@ -56,6 +56,8 @@ export type IngestOutcome = {
    * reading is worth retrying later. Distinct from "no provider at all".
    */
   classifyFailed?: boolean;
+  /** Kept without being read: the household doesn't share what it sends in with an AI provider (HOME-26). Never retried. */
+  notShared?: true;
   /** The same content was already waiting; nothing new was created (§15). */
   duplicate: boolean;
   state: IngestState;
@@ -227,7 +229,7 @@ export async function understand(
 
   let result: ClassifyResult;
   try {
-    result = await classify(householdId, input.source, context);
+    result = await classify(householdId, input.source, context, supabase);
   } catch {
     result = null;
   }
@@ -235,7 +237,7 @@ export async function understand(
   const sentText = "text" in input.source ? input.source.text : null;
   // Why there is no reading, when there is none (2026-11-21): an older stand-in's null means the provider failed.
   const failure = result === null ? ({ failed: "unreachable" } as const) : isClassifyFailure(result) ? result : null;
-  if (result === "no_provider" || failure) {
+  if (result === "no_provider" || result === "not_shared" || failure) {
     if (suspectedScam(input.context?.subject, sentText)) return scamOutcome(supabase, householdId, itemId, input.text ?? null, meta(inputScan));
     // A bank, card or UPI message needs no model: read on its own words (decision 2).
     const paidText = inputScan.flagged ? null : readPaymentProof(input.context?.subject, sentText).proof;
@@ -245,6 +247,7 @@ export async function understand(
       await setHomeSendClassification(supabase, householdId, itemId, { classifiedKind: "receipt", extracted, understanding, rawText: input.text ? input.text.slice(0, MAX_STORED_TEXT) : null, transcriptConfidence: input.transcriptConfidence ?? undefined });
       return { itemId, duplicate: false, state: "needs_review", notice: "Read as a payment you made. WonderHome records it; it never pays.", item: { id: itemId, classifiedKind: "receipt", extracted, understanding } };
     }
+    if (result === "not_shared") return notSharedOutcome(supabase, householdId, itemId, input.text ?? null, meta(inputScan), input.transcriptConfidence ?? null);
     const understanding = unreadableUnderstanding(meta(inputScan));
     const rawText = input.text ? input.text.slice(0, MAX_STORED_TEXT) : null;
     // The provider refused the key or couldn't be reached: that is not "unknown content" (2026-11-21). Kept as
@@ -300,7 +303,8 @@ export async function understand(
   }
 
   // A detail the text sent states and the reading lost ("Add 2 litres of oil") is taken from it before anything is asked (`completeness.ts`).
-  const reading = fillFromEvidence(result.kind, result, sentText);
+  // A person named only by words that try to instruct WonderHome is never who it is for.
+  const reading = withoutInstructedPeople(fillFromEvidence(result.kind, result, sentText), input.context?.subject, sentText);
   // A bank, card or UPI message saying it was paid (decision 2): read from what was sent, or what the reading quoted off a
   // screenshot. Never from content that tried to instruct WonderHome, and never from one asking for a payment.
   // Asks for a PIN or OTP, or demands payment through a link under a threat: never a bill (owner, 2026-11-22).
@@ -368,6 +372,24 @@ async function scamOutcome(supabase: SupabaseClient, householdId: string, itemId
     item: { id: itemId, classifiedKind: "unknown", extracted, understanding },
   };
 }
+/**
+ * Kept, not read (HOME-26): the household's "What the assistant may share"
+ * keeps this from an AI provider. It waits, unread, for a person to say what
+ * it is; nothing reads it again on its own.
+ */
+async function notSharedOutcome(supabase: SupabaseClient, householdId: string, itemId: string, text: string | null, about: UnderstandingMeta, transcriptConfidence: number | null): Promise<IngestOutcome> {
+  const understanding: IntakeUnderstanding = { ...unreadableUnderstanding(about), notShared: true };
+  await setHomeSendClassification(supabase, householdId, itemId, {
+    classifiedKind: "unknown",
+    extracted: emptyExtraction(),
+    understanding,
+    rawText: text ? text.slice(0, MAX_STORED_TEXT) : null,
+    transcriptConfidence: transcriptConfidence ?? undefined,
+  });
+  return { itemId, duplicate: false, state: "needs_review", notShared: true, notice: NOT_SHARED_NOTICE, item: { id: itemId, classifiedKind: "unknown", extracted: null, understanding } };
+}
+const NOT_SHARED_NOTICE = "Kept, but not read: your household has switched off sharing this with AI. Fill in the details below by hand.";
+
 const SCAM_NOTICE_TITLE = "Suspected scam — not recorded";
 
 /** What was sent, as text, for finding similar past decisions. */
@@ -682,6 +704,7 @@ async function hearVoiceNote(supabase: SupabaseClient, actor: IngestActor, itemI
     logTranscriptionFailure("unknown", clip, error);
     return { status: "failed" };
   });
+  if (heard.status === "not_shared") return notSharedOutcome(supabase, actor.householdId, itemId, null, { channel: "audio_note", contentType: clip.mimeType, injection: detectInstructionInjection(null) }, null);
   if (heard.status !== "transcribed") {
     const reason = heard.status === "unavailable" ? "transcription_unavailable" : "transcription_failed";
     await markHomeSendFailed(supabase, actor.householdId, itemId, reason);

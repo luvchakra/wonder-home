@@ -16,7 +16,8 @@ import {
 import { invalidatesContext } from "../context/invalidation";
 import { examPaperEvents, listExams } from "../school/exams";
 import type { EventCategory, EventVisibility } from "../calendar/projection";
-import type { RecurrenceRule } from "../calendar/recurrence";
+import { localMoment } from "../calendar/dates";
+import { expandSeries, parseRecurrence, type OccurrenceException, type RecurrenceRule } from "../calendar/recurrence";
 
 /**
  * Reading the family calendar (module 12).
@@ -41,6 +42,9 @@ export async function listEvents(
      * Also each child's exam papers in the window, as events (2026-11-21,
      * `school/exams.ts` `examPaperEvents`), on the household's clock. Only
      * screens that list events for people ask; HomeSend's matching never does.
+     * The same screens get a repeating event on each of its dates in the
+     * window (the next one only, when the window has no end), and each
+     * birthday and special day every year: the rows hold one date only.
      */
     exams?: { timeZone: string };
   } = {},
@@ -48,7 +52,11 @@ export async function listEvents(
   if (options.exams) {
     const { exams, ...rest } = options;
     const [events, papers] = await Promise.all([
-      listEvents(supabase, householdId, rest),
+      listEvents(supabase, householdId, rest).then(async (rows) => {
+        const repeating = await repeatingEvents(supabase, householdId, { ...rest, timeZone: exams.timeZone });
+        const expanded = new Set(repeating.ids);
+        return [...rows.filter((row) => !expanded.has(row.id)), ...repeating.events];
+      }),
       listExams(supabase, householdId)
         .then((rows) => examPaperEvents(rows, exams.timeZone, { from: options.from, to: options.to }))
         .catch(() => [] as FamilyEvent[]),
@@ -58,9 +66,7 @@ export async function listEvents(
   }
   let query = supabase
     .from("family_events")
-    .select(
-      "id, title, kind, starts_at, ends_at, protected, owner_member_id, status, action_state, action_due_at, all_day, location, source_subscription_id, event_participants(member_id, response, required)",
-    )
+    .select(EVENT_COLUMNS)
     .eq("household_id", householdId)
     .is("soft_deleted_at", null)
     .order("starts_at", { ascending: true });
@@ -72,7 +78,89 @@ export async function listEvents(
   const { data, error } = await query;
   if (error) throw new Error(`listEvents failed: ${error.code ?? "unknown"}`);
 
-  return (data ?? []).map((row: Row) => ({
+  return ((data ?? []) as unknown as Row[]).map(toFamilyEvent);
+}
+
+const EVENT_COLUMNS =
+  "id, title, kind, starts_at, ends_at, protected, owner_member_id, status, action_state, action_due_at, all_day, location, visibility, source_subscription_id, event_participants(member_id, response, required)";
+
+/** With no end to the window, how far ahead the next date of a yearly event can be. */
+const NEXT_WITHIN_DAYS = 400;
+
+/**
+ * The events that come round again, on their dates in the window: a repeating
+ * event by its own rule, less the dates called off and with the ones moved;
+ * and the database's birthday and special-day rows, which hold a single year,
+ * every year. `ids` are the rows it stands in for. A read that fails leaves
+ * the plain list as it was.
+ */
+async function repeatingEvents(
+  supabase: SupabaseClient,
+  householdId: string,
+  options: { from?: Date; to?: Date; timeZone: string },
+): Promise<{ ids: string[]; events: FamilyEvent[] }> {
+  const { data, error } = await supabase
+    .from("family_events")
+    .select(`${EVENT_COLUMNS}, recurrence, timezone, external_id`)
+    .eq("household_id", householdId)
+    .is("soft_deleted_at", null)
+    .or("recurrence.not.is.null,external_id.like.member_birthday:*,external_id.like.member_special_occasion:*")
+    .limit(500);
+  const rows = error ? [] : ((data ?? []) as unknown as Row[]);
+  if (rows.length === 0) return { ids: [], events: [] };
+
+  const { data: changed, error: changedError } = await supabase
+    .from("event_exceptions")
+    .select("event_id, occurrence_date, cancelled, title, starts_at, ends_at, location")
+    .eq("household_id", householdId)
+    .in("event_id", rows.map((row) => row.id as string))
+    .limit(1000);
+  if (changedError) return { ids: [], events: [] };
+  const exceptions = new Map<string, OccurrenceException[]>();
+  for (const row of (changed ?? []) as Row[]) {
+    exceptions.set(row.event_id as string, [
+      ...(exceptions.get(row.event_id as string) ?? []),
+      {
+        occurrenceDate: row.occurrence_date as string,
+        cancelled: row.cancelled === true,
+        title: (row.title as string | null) ?? null,
+        location: (row.location as string | null) ?? null,
+        startsAt: row.starts_at ? new Date(row.starts_at as string) : null,
+        endsAt: row.ends_at ? new Date(row.ends_at as string) : null,
+      },
+    ]);
+  }
+
+  const from = options.from ?? new Date();
+  const until = options.to ?? new Date(from.getTime() + NEXT_WITHIN_DAYS * 86_400_000);
+  const events: FamilyEvent[] = [];
+  const ids: string[] = [];
+  for (const row of rows) {
+    const event = toFamilyEvent(row);
+    const rule: RecurrenceRule | null = parseRecurrence(row.recurrence) ?? (row.external_id ? { freq: "yearly" } : null);
+    if (!rule) continue;
+    ids.push(event.id);
+    const timeZone = (row.timezone as string | null) ?? options.timeZone;
+    const occurrences = expandSeries(
+      { start: event.startsAt, end: event.endsAt, allDay: event.allDay === true, timeZone, rule },
+      { from: localMoment(from, timeZone).dateKey, to: localMoment(until, timeZone).dateKey },
+      exceptions.get(event.id) ?? [],
+    ).filter((occurrence) => occurrence.end >= from && occurrence.start <= until);
+    for (const occurrence of options.to ? occurrences : occurrences.slice(0, 1)) {
+      events.push({
+        ...event,
+        title: occurrence.exception?.title ?? event.title,
+        location: occurrence.exception?.location ?? event.location,
+        startsAt: occurrence.start,
+        endsAt: occurrence.end,
+      });
+    }
+  }
+  return { ids, events };
+}
+
+function toFamilyEvent(row: Row): FamilyEvent {
+  return {
     id: row.id as string,
     title: row.title as string,
     kind: row.kind as EventKind,
@@ -90,8 +178,10 @@ export async function listEvents(
     })),
     allDay: row.all_day === true,
     location: (row.location as string | null) ?? null,
+    // Unread is never "everyone": the narrowest, so a copy read without RLS fails closed.
+    visibility: (row.visibility as FamilyEvent["visibility"]) ?? "private",
     sourceSubscriptionId: (row.source_subscription_id as string | null) ?? null,
-  }));
+  };
 }
 
 /**

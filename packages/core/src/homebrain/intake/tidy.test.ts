@@ -65,6 +65,13 @@ describe("rules first, from evidence", () => {
     expect(rules(item({ kind: "grocery_item", extracted: { title: "Milk" } }), { reconciliation: update })).toEqual({ action: "keep", why: "needs_person", askAi: false });
   });
 
+  it("asks the model whether a newer item from the same sender replaced one with a day ahead (S11)", () => {
+    const ahead = item({ extracted: { title: "PTM on Friday", dueDate: "2026-11-20" } });
+    const newer = item({ id: "i2", extracted: { title: "PTM moved to Monday", dueDate: "2026-11-23" }, createdAt: "2026-10-25T05:00:00Z" });
+    expect(rules(ahead, { others: [newer] })).toEqual({ action: "keep", why: "future_date", askAi: true });
+    expect(rules(ahead, { others: [{ ...newer, sender: "member:kunal" }] })).toEqual({ action: "keep", why: "future_date", askAi: false });
+  });
+
   it("archives the older of two from the same sender about the same thing", () => {
     const newer = item({ id: "i2", extracted: { title: "Sports Day!" }, createdAt: "2026-10-25T05:00:00Z" });
     expect(rules(item(), { others: [newer] })).toMatchObject({ action: "archive", reason: "superseded", evidence: [{ field: "newer", value: "i2" }] });

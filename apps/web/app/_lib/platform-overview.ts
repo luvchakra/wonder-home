@@ -1,6 +1,7 @@
 import "server-only";
 
 import { adminClientFor, adminGrant } from "@wonderhome/core/db/admin-context";
+import { countNewFeedback } from "@wonderhome/core/feedback/repository";
 import type { PlatformAdmin } from "@wonderhome/core/platform/admin";
 import { parseHomeSendDecisions, parseNothingWaits, type HomeSendDecisionMetrics, type NothingWaitsMetrics } from "@wonderhome/core/homesend/metrics";
 import { parseOverview, type AdvisorSignal, type OverviewSnapshot } from "@wonderhome/core/platform/overview";
@@ -15,7 +16,7 @@ import { advisorCounts } from "./platform-performance";
  */
 const TTL_MS = 60_000;
 
-export type OverviewData = { snapshot: OverviewSnapshot | null; advisor: AdvisorSignal | null; nothingWaits: NothingWaitsMetrics | null; decisions: HomeSendDecisionMetrics | null };
+export type OverviewData = { snapshot: OverviewSnapshot | null; advisor: AdvisorSignal | null; nothingWaits: NothingWaitsMetrics | null; decisions: HomeSendDecisionMetrics | null; unreadFeedback: number | null };
 
 let kept: { at: number; value: Promise<OverviewData> } | null = null;
 
@@ -52,8 +53,10 @@ async function load(staff: PlatformAdmin): Promise<OverviewData> {
   const advisor = advisorCounts()
     .then((a): AdvisorSignal => ({ source: a.source === "live" ? "live" : "baseline", gated: a.gated, accepted: a.accepted }))
     .catch(() => null);
-  const [s, a, n, d] = await Promise.all([snapshot, advisor, nothingWaits, decisions]);
-  return { snapshot: s, advisor: a, nothingWaits: n, decisions: d };
+  // Feedback nobody has looked at yet (16-015).
+  const unreadFeedback = countNewFeedback(adminClientFor(adminGrant.platformAdmin(staff, "count new feedback")), staff).catch(() => null);
+  const [s, a, n, d, f] = await Promise.all([snapshot, advisor, nothingWaits, decisions, unreadFeedback]);
+  return { snapshot: s, advisor: a, nothingWaits: n, decisions: d, unreadFeedback: f };
 }
 
 /** The aggregates, at most a minute old. A failed read is not kept, so the next request tries again. */

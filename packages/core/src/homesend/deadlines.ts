@@ -14,7 +14,7 @@ export const CLASS_OPEN = "homesend_class:open";
  *
  * Pure. Decides from what HomeSend already stored (the item's status, kind,
  * whether it was readable, how many times it was read again, its words) and
- * never from a model. `hometalk/needs-you-run.ts` reads, writes and audits.
+ * the household model's verdicts the caller already has (S14, `notHousehold`). `hometalk/needs-you-run.ts` reads, writes and audits.
  */
 
 // --- 1. Not household information ------------------------------------------
@@ -29,6 +29,8 @@ export type EndingInput = {
   kind: HomeSendKind | null;
   /** False when nothing could be read; null when not known. */
   readable: boolean | null;
+  /** Kept unread because the household doesn't share it with an AI provider (HOME-26). */
+  notShared?: boolean;
   failureReason: HomeSendFailureReason | null;
   rawText: string | null;
   /** Times it was read again (by a person or by this step). */
@@ -85,6 +87,13 @@ export type EndingInput = {
    * aside with its reason (the owner, 2026-11-20 review).
    */
   senderActive?: boolean;
+  /**
+   * The household's model's verdict on whether an unread or unplaced item is
+   * general content rather than the household's own (`judgeHouseholdInformation`,
+   * plan "AI for every decision", S14): true set aside, false kept. Absent: the
+   * web-sign rule decides.
+   */
+  notHousehold?: boolean | null;
 };
 
 /** How long a read-again has before the sender is asked to send it again. */
@@ -151,9 +160,11 @@ export function endingFor(item: EndingInput): Ending {
   if (item.status !== "received" && item.status !== "classified" && item.status !== "failed") return { action: "wait" };
   // Kept for want of a model (2026-11-21): no deadline starts and nothing is asked; the retry reads it (`model-unavailable.ts`).
   if (item.status === "failed" && (item.failureReason === "model_unavailable" || item.failureReason === "output_rejected")) return { action: "wait" };
+  // Kept unread by the household's own choice (HOME-26): it stays on the HomeSend page for a person to fill in, until the 30-day archive.
+  if (item.notShared === true && item.status !== "failed") return { action: "wait" };
   const unreadable = item.status === "failed" ? item.failureReason !== null && READ_AGAIN.has(item.failureReason) : item.readable === false;
   const unplaced = unreadable || !item.kind || item.kind === "unknown";
-  if (unplaced && notHouseholdInformation(item.rawText)) return { action: "set_aside", reason: "not_household" };
+  if (unplaced && (typeof item.notHousehold === "boolean" ? item.notHousehold : notHouseholdInformation(item.rawText))) return { action: "set_aside", reason: "not_household" };
 
   if (item.status === "failed") {
     // A failure a second read can't help (refused by the safety check, a file type not read, too large, a private link): nothing to ask.

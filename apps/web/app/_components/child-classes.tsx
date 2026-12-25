@@ -12,6 +12,7 @@ import { IconTile } from "@wonderhome/core/ui/icon-tile";
 import { weekdayNames } from "../_lib/child-detail-words";
 import { formatDate } from "../_lib/session";
 import { ActivityNoteSheet, ActivitySheet, StandDownButton, type ChildDetailWords } from "../school/child-details";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 /**
  * A child's classes outside school (story 08-011), as folded rows: the class,
@@ -41,7 +42,7 @@ export function ChildClasses({
 }) {
   const t = requestT();
   const dayNames = weekdayNames(language);
-  const clock = new Intl.DateTimeFormat(language, { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
+  const clock = dateTimeFormat(language, { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
   const clockOf = (time: string) => clock.format(Date.UTC(2026, 0, 1, Number(time.slice(0, 2)), Number(time.slice(3, 5))));
   const today = isoDateIn(new Date(), timezone);
   // "Tue, Thu · 5:00 – 6:00 pm": what a folded class says about when it meets.

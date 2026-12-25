@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { PersonLike } from "../context/builders";
+import { pseudonymiseText } from "../ai/privacy";
+import type { Judge } from "../homebrain/judge";
 import { amountOf, type PlainCorrection } from "../conversation/plain-corrections";
 import { recordCorrectionEvidence, type CorrectionEvidence } from "../evaluation/evidence";
 import { confirmHomeSendEntry } from "../homesend/changes";
@@ -114,6 +116,8 @@ export async function correctRecentEntry(
     now: Date;
     /** The server's client, for the evidence row (written by the server only). */
     admin?: SupabaseClient;
+    /** The household's model, for which of several recent entries is meant (T5); left out, the newest. */
+    judgeFor?: () => Promise<Judge | null>;
   },
 ): Promise<EntryCorrection | null> {
   if (detectInstructionInjection(input.utterance).flagged) return null;
@@ -131,6 +135,8 @@ export async function correctRecentEntry(
     .limit(10);
   if (error || !data) return null;
 
+  // Every entry of theirs the correction could fix, newest first.
+  const eligible: { item: RecentRow; kind: HomeSendKind; spec: NonNullable<(typeof FIELDS)[Field][HomeSendKind]>; extracted: Record<string, unknown>; patch: Record<string, unknown>; before: Record<string, unknown> }[] = [];
   for (const item of data as RecentRow[]) {
     const kind = item.classified_kind;
     if (!kind) continue;
@@ -148,7 +154,14 @@ export async function correctRecentEntry(
     const before: Record<string, unknown> = Object.fromEntries(Object.keys(patch).map((key) => [key, extracted[key] ?? null]));
     // Already so: not a correction of this one.
     if (Object.keys(patch).every((key) => before[key] === patch[key])) continue;
+    eligible.push({ item, kind, spec, extracted, patch, before });
+  }
+  if (eligible.length === 0) return null;
+  // Several could fit: the household's model picks which one the person meant (plan "AI for every decision", T5); unsure, the newest.
+  const chosen = eligible.length > 1 && input.judgeFor ? await whichEntry(input, eligible, await input.judgeFor().catch(() => null)) : null;
+  const order = chosen ? [chosen, ...eligible.filter((entry) => entry !== chosen)] : eligible;
 
+  for (const { item, kind, spec, extracted, patch, before } of order) {
     const applied = await applyHomeSendPatch(client, { householdId: input.householdId, actorMemberId: input.actorMemberId, item, field: spec.detail, patch, timezone: input.timezone });
     if (!applied) continue;
     await client.from("home_send_items").update({ extracted: { ...extracted, ...patch } }).eq("household_id", input.householdId).eq("id", item.id);
@@ -160,6 +173,38 @@ export async function correctRecentEntry(
     return { itemId: item.id, kind, title: typeof extracted.title === "string" ? extracted.title : "it", field: input.correction.field, before, after: patch, confirmed };
   }
   return null;
+}
+
+/**
+ * Which of several recent entries a correction is about, by the household's
+ * model (plan "AI for every decision", phase 3, T5): only the speaker's own
+ * entries from the last 48 hours that the correction fits are shown, with
+ * people's names replaced by roles; unsure, none or no model is null (the
+ * newest, as before).
+ */
+export async function whichEntry<T extends { kind: HomeSendKind; extracted: Record<string, unknown>; before: Record<string, unknown> }>(
+  input: { utterance: string; people: readonly PersonLike[] },
+  eligible: readonly T[],
+  judge: Judge | null,
+): Promise<T | null> {
+  if (!judge || eligible.length < 2) return null;
+  const people = input.people.map((person) => ({ id: person.id, displayName: person.displayName, memberType: person.memberType ?? "adult" }));
+  const masked = (text: string) => pseudonymiseText(text, people);
+  const shown = eligible.slice(0, 8);
+  const pick = await judge
+    .pick({
+      decision: "hometalk.correction_target",
+      ask: "A person corrected one of the things they sent their home assistant recently. Which entry is the correction about? Judge by the words and what each entry is. Answer none if it is not clear.",
+      subject: masked(input.utterance),
+      candidates: shown.map((entry, index) => ({
+        label: `C${index + 1}`,
+        facts: masked(JSON.stringify({ kind: entry.kind, title: entry.extracted.title ?? null, now: Object.values(entry.before)[0] ?? null })),
+      })),
+      allowNone: true,
+    })
+    .catch(() => null);
+  if (!pick || pick.pick === "none") return null;
+  return shown[Number(pick.pick.slice(1)) - 1] ?? null;
 }
 
 /** Undo: the old value back through the same write. */

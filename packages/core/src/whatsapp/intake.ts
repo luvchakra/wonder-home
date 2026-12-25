@@ -1,5 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { readDanger } from "../safety/danger";
+import { safetyReply } from "../safety/reply";
+import { whatsappReplyText } from "./hometalk";
 import { auditChange } from "../api/audit";
 import { isLeaveIt } from "../conversation/leave-it";
 import { searchWords } from "../commerce/catalog-curated";
@@ -217,6 +220,12 @@ export async function processWhatsAppMessage(admin: SupabaseClient, messageId: s
   }
 }
 
+/** The safety answer when HomeTalk could not give it: the same words, naming no country's numbers, since the home's isn't known here. */
+async function helplinesAlone(said: string, t: Translate): Promise<string> {
+  const danger = readDanger(said)!;
+  return whatsappReplyText({ displayText: safetyReply({ danger, isChild: false, region: "", told: null, t }).text });
+}
+
 async function readMessage(admin: SupabaseClient, messageId: string, deps: WhatsAppIntakeDeps, typing: TypingIndicator): Promise<ProcessResult> {
   const { data } = await admin
     .from("whatsapp_messages")
@@ -303,6 +312,21 @@ async function readMessage(admin: SupabaseClient, messageId: string, deps: Whats
     await settle({ processing_status: "processing", attempts: row.attempts + 1 });
     showTyping(row.provider_message_id);
   }
+  // Someone who may be in danger is answered first, whatever else the message could be (04-037): before the hourly
+  // limit, the open question, the route and HomeSend. Never a forward, which is somebody else's words. What was said
+  // is taken off the record once answered; the row stays, so a redelivery is not answered twice.
+  const inDanger = deps.ask ? [row, ...burst].find((entry) => entry.message_type === "text" && !entry.forwarded && entry.text_content && readDanger(entry.text_content)) : undefined;
+  if (inDanger) {
+    const answer = await deps.ask!({ householdId: row.household_id, memberId: row.member_id, text: inDanger.text_content!, requestId: inDanger.provider_message_id }).catch(() => null);
+    await say(answer ?? (await helplinesAlone(inDanger.text_content!, await words())));
+    await settle({ processing_status: "ignored" });
+    await admin.from("whatsapp_messages").update({ text_content: "…", processing_status: "ignored" }).eq("id", inDanger.id);
+    const others = burst.filter((entry) => entry.id !== inDanger.id).map((entry) => entry.id);
+    if (others.length > 0) await admin.from("whatsapp_messages").update({ processing_status: "ignored" }).in("id", others);
+    await recordWhatsAppEvents(admin, events);
+    return "read";
+  }
+
   let together = burst.length > 0;
   const settleBurst = async (patch: Record<string, unknown>) => {
     if (together) await admin.from("whatsapp_messages").update(patch).in("id", burst.map((entry) => entry.id));
@@ -428,10 +452,12 @@ async function readMessage(admin: SupabaseClient, messageId: string, deps: Whats
         deps.ingest,
       );
       const gate = heard?.status === "transcribed" ? gateTranscript(heard) : null;
-      const sure = gate ? heardForHomeTalk(gate) : null;
+      // Words about being in danger are answered however unsure the hearing was (04-037).
+      const danger = deps.ask && heard?.status === "transcribed" && !row.forwarded && readDanger(heard.text) ? { text: heard.text, confidence: 1 } : null;
+      const sure = danger ?? (gate ? heardForHomeTalk(gate) : null);
       if (sure) {
         const spoken = sure.text;
-        const forHomeTalk = deps.ask ? (await decide(spoken, false)).route === "hometalk" : isQuestionForWonderHome(spoken);
+        const forHomeTalk = danger ? true : deps.ask ? (await decide(spoken, false)).route === "hometalk" : isQuestionForWonderHome(spoken);
         const awaited =
           !forHomeTalk && deps.ask && spoken.length <= 160 && (await answersHomeTalk(admin, row)) ? await homeTalkAwaitsAnswer(admin, row, now).catch(() => false) : false;
         if (forHomeTalk || awaited) {
@@ -441,7 +467,7 @@ async function readMessage(admin: SupabaseClient, messageId: string, deps: Whats
           if (answer || forHomeTalk) {
             events.push({ kind: !answer ? "question_redirected" : forHomeTalk ? "question_answered" : "clarification_answered", householdId: row.household_id, latencyMs: elapsed() });
             await settle({ processing_status: "ignored" });
-            await (answer ? sayHomeTalk(answer) : say((await words())("whatsapp.questionReply")));
+            await (danger ? say(answer ?? (await helplinesAlone(spoken, await words()))) : answer ? sayHomeTalk(answer) : say((await words())("whatsapp.questionReply")));
             await recordWhatsAppEvents(admin, events);
             return "read";
           }
@@ -1182,6 +1208,8 @@ export function acknowledgementFor(
   if (outcome.duplicate) return { text: t("whatsapp.ack.duplicate"), asks: false };
   // A suspected scam (owner, 2026-11-22): a fixed warning, never its amount or its link.
   if (outcome.setAside === "suspected_scam") return { text: t("whatsapp.ack.suspectedScam"), asks: false };
+  // Kept unread by the household's own choice (HOME-26): said plainly, with where to fill it in.
+  if (outcome.notShared) return { text: t("whatsapp.ack.notShared"), asks: false };
   // The model couldn't be reached: the truth, and a promise the retry keeps (`homesend/model-unavailable.ts`).
   if (outcome.failureReason === "model_unavailable") return { text: t("whatsapp.ack.modelUnavailable"), asks: false };
   if (outcome.failureReason === "output_rejected") return { text: t("whatsapp.ack.readAgain"), asks: false };

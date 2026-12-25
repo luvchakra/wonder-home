@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { DEFAULT_LEGAL_NAME } from "../../config/legal-identity";
 import { cleanRazorpayKeyId, cleanRazorpayKeySecret, type CleanedKey } from "./razorpay-keys";
 
 /**
@@ -33,6 +34,8 @@ export const SETTING_GROUPS = {
   billing: { label: "Payments", page: "integrations" },
   jobs: { label: "Background jobs", page: "integrations" },
   features: { label: "Features", page: "configuration" },
+  retention: { label: "Old data", page: "configuration" },
+  legal: { label: "Legal pages", page: "configuration" },
 } as const satisfies Record<string, { label: string; page: SettingPage }>;
 
 export type SettingPage = "ai" | "integrations" | "configuration";
@@ -457,8 +460,19 @@ const entries = [
     input: { type: "text" },
     schema: text(200),
     defaultValue: null,
-    description: 'Who mail says it is from, like "WonderHome <connect@wonderapps.biz>". Empty: "WonderHome <mailbox>".',
+    description: 'The name people see on WonderHome mail, like "WonderHome". It is sent from the mailbox above. Empty: "WonderHome".',
     editableBy: "operator",
+  },
+  {
+    key: "WONDERHOME_AUTH_EMAIL_HOOK_SECRET",
+    label: "Sign-in email key",
+    group: "email",
+    kind: "secret",
+    input: { type: "text" },
+    schema: secret(32, 200).regex(/^v1,whsec_[A-Za-z0-9+/=]+$/, "must start with v1,whsec_"),
+    defaultValue: null,
+    description: "Lets Supabase hand sign-up and password-reset emails to this mailbox. It must be the same as the Send Email hook's secret in Supabase, or those emails stop.",
+    editableBy: "owner",
   },
   {
     key: "WONDERHOME_LINK_SECRET",
@@ -683,6 +697,18 @@ const entries = [
   },
   // School
   {
+    key: "WONDERHOME_SCHOOL_PORTAL",
+    label: "Connect a school's website",
+    group: "school",
+    kind: "config",
+    input: { type: "choice", options: onOff },
+    schema: choice("on", "off"),
+    defaultValue: "off",
+    description: "Shows signing in to a school's website on Connections. Off hides it everywhere and keeps what is saved. It has only ever read practice sites, never a real school.",
+    editableBy: "operator",
+    emptyWhen: "off",
+  },
+  {
     key: "WONDERHOME_SCHOOL_DEMO",
     label: "Demo school portal",
     group: "school",
@@ -899,6 +925,92 @@ const entries = [
     description: "Kill-switch for HomeBrain's kept household context. Off makes every turn read the records afresh.",
     editableBy: "operator",
   },
+  // Old data
+  {
+    key: "WONDERHOME_LEGAL_NAME",
+    label: "Legal name",
+    group: "legal",
+    kind: "config",
+    input: { type: "text" },
+    schema: text(120),
+    defaultValue: DEFAULT_LEGAL_NAME,
+    description: "Who runs WonderHome. Shown to everyone on the Terms and privacy page. A change shows within about 5 minutes.",
+    editableBy: "owner",
+  },
+  {
+    key: "WONDERHOME_LEGAL_ADDRESS",
+    label: "Legal address",
+    group: "legal",
+    kind: "config",
+    input: { type: "text" },
+    schema: text(300),
+    defaultValue: null,
+    description: "Postal address, on one line. Shown to everyone on the Terms and privacy page. Until it is saved, the page shows no address.",
+    editableBy: "owner",
+  },
+  {
+    key: "WONDERHOME_RETENTION_DAYS",
+    label: "Delete old entries after",
+    group: "retention",
+    kind: "config",
+    input: {
+      type: "choice",
+      options: [
+        { value: "30", label: "1 month" },
+        { value: "60", label: "2 months" },
+        { value: "90", label: "3 months" },
+        { value: "180", label: "6 months" },
+        { value: "365", label: "1 year" },
+        { value: "off", label: "Never (keep everything)" },
+      ],
+    },
+    schema: choice("30", "60", "90", "180", "365", "off"),
+    defaultValue: "60",
+    description:
+      "How long passed plans, helpers' past days off, settled notifications and items HomeSend set aside are kept. After this they are hidden or deleted overnight; hidden ones are deleted for good 30 days later. A household's own choice in Settings → Privacy & security always wins. Health, money, school and safety records are never deleted.",
+    editableBy: "operator",
+  },
+  {
+    key: "WONDERHOME_WHATSAPP_RETENTION_DAYS",
+    label: "Delete WhatsApp messages after",
+    group: "retention",
+    kind: "config",
+    input: {
+      type: "choice",
+      options: [
+        { value: "30", label: "1 month" },
+        { value: "60", label: "2 months" },
+        { value: "90", label: "3 months" },
+        { value: "180", label: "6 months" },
+        { value: "365", label: "1 year" },
+      ],
+    },
+    schema: choice("30", "60", "90", "180", "365"),
+    defaultValue: "60",
+    description:
+      "How long WonderHome keeps its copy of the messages people send to its WhatsApp number, counted from when each was sent. After this they are deleted for good overnight, for every household. What a message added stays. There is no undo.",
+    editableBy: "operator",
+  },
+  {
+    key: "WONDERHOME_FEEDBACK_RETENTION_DAYS",
+    label: "Delete feedback after",
+    group: "retention",
+    kind: "config",
+    input: {
+      type: "choice",
+      options: [
+        { value: "90", label: "3 months" },
+        { value: "180", label: "6 months" },
+        { value: "365", label: "1 year" },
+        { value: "730", label: "2 years" },
+      ],
+    },
+    schema: choice("90", "180", "365", "730"),
+    defaultValue: "365",
+    description:
+      "How long what people write in Send feedback is kept, with its reply, counted from when it was sent and whatever its status. After this it is deleted for good overnight. There is no undo.",
+    editableBy: "operator",
+  },
 ] as const satisfies readonly SettingDefinition[];
 
 export type SettingKey = (typeof entries)[number]["key"];
@@ -965,6 +1077,7 @@ export const STAYS_IN_VERCEL: readonly { key: string; why: string }[] = [
   { key: "NEXT_PUBLIC_SUPABASE_URL", why: "Needed to reach the database the portal's settings live in, and built into the pages." },
   { key: "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", why: "Needed to reach the database the portal's settings live in, and built into the pages." },
   { key: "SUPABASE_SERVICE_ROLE_KEY", why: "The server reads the settings store with it." },
+  { key: "CONNECTION_SECRETS_KEY", why: "It encrypts the passwords families save for other websites, so it is never kept in the database that holds them." },
   { key: "SUPABASE_ACCESS_TOKEN", why: "It controls the whole database project, so it is never kept inside that database." },
   { key: "WONDERHOME_PLATFORM_ADMINS", why: "Who may open Platform admin. It can't be decided inside Platform admin, or anyone who could write the settings store could make themselves staff. Optional." },
   { key: "CSP_MODE", why: "Read by the request proxy on every page, which can run before this server has read the store." },

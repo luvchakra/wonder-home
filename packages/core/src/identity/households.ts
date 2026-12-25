@@ -3,6 +3,7 @@ import { cache } from "react";
 
 import { auditChange } from "../api/audit";
 import { ApiError } from "../api/errors";
+import { offerSubscriptionRow, type SubscriptionRow } from "../billing/subscription-row";
 import { parseHouseholdSettings, parseLocaleSetup, parseMemberChoices } from "../i18n/preferences";
 import { hoursFromRow, type DayHours } from "../household/day-hours";
 import { completedYears, parseDateOfBirth } from "./age";
@@ -38,6 +39,7 @@ type HouseholdRow = {
   currency?: string | null;
   measurement_system?: string | null;
   default_language?: string | null;
+  household_subscriptions?: SubscriptionRow | SubscriptionRow[] | null;
 };
 
 type MembershipRow = {
@@ -128,14 +130,22 @@ export const listMemberships = cache(async (supabase: SupabaseClient): Promise<H
   const { data, error } = await supabase
     .from("household_members")
     .select(
-      "id, display_name, nickname, nickname_preferred, member_type, date_of_birth, first_seen_at, avatar_path, language, date_format, time_format, measurement_system, locale_setup_status, locale_setup_step, locale_prompt_dismissed_at, households!household_members_household_id_fkey(id, name, timezone, status, owner_member_id, key_member_id, region, currency, measurement_system, default_language), household_roles(role, created_at)",
+      "id, display_name, nickname, nickname_preferred, member_type, date_of_birth, first_seen_at, avatar_path, language, date_format, time_format, measurement_system, locale_setup_status, locale_setup_step, locale_prompt_dismissed_at, households!household_members_household_id_fkey(id, name, timezone, status, owner_member_id, key_member_id, region, currency, measurement_system, default_language, household_subscriptions(plan_key, status, current_period_start)), household_roles(role, created_at)",
     )
     .eq("status", "active")
     .eq("profile_id", userId);
 
   if (error) throw new Error(`listMemberships failed: ${error.code ?? "unknown"}`);
 
-  return ((data ?? []) as unknown as MembershipRow[]).flatMap(toMembership);
+  const rows = (data ?? []) as unknown as MembershipRow[];
+  // The plan comes with the membership, so no screen waits a round trip to ask what it includes.
+  for (const row of rows) {
+    const household = Array.isArray(row.households) ? row.households[0] : row.households;
+    if (household?.household_subscriptions === undefined) continue;
+    const plan = household.household_subscriptions;
+    offerSubscriptionRow(supabase, household.id, Array.isArray(plan) ? (plan[0] ?? null) : plan);
+  }
+  return rows.flatMap(toMembership);
 });
 
 export function toMembership(row: MembershipRow): HouseholdMembership[] {

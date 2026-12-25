@@ -1106,7 +1106,7 @@ export function buildOpenApiDocument(): Json {
         get: {
           summary: "A member's health-domain settings",
           description:
-            "`memberId` query parameter names whose settings to read — the caller's own by default. RLS (`wh.may_see_health`), not this route, decides whether the caller may see it: the subject, everyone once the row is `household_operational`, a guardian for their child, or a member explicitly granted `selected_family` access.",
+            "`memberId` query parameter names whose settings to read — the caller's own by default. RLS, not this route, decides whether the caller may see it: the subject, everyone once the row is `household_operational`, a guardian for their child, or a member explicitly granted `selected_family` access.",
           parameters: [
             { name: "memberId", in: "query", required: false, schema: { type: "string", format: "uuid" } },
           ],
@@ -1633,6 +1633,23 @@ export function buildOpenApiDocument(): Json {
           },
         },
       },
+      "/households/{householdId}/conversation/starters": {
+        parameters: [
+          { name: "householdId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+        ],
+        get: {
+          summary: "What HomeTalk offers to be asked",
+          description: "Suggestions for this member and, with `from`, for the screen they came from. Read-only. Empty when the plan does not include HomeTalk.",
+          parameters: [
+            { name: "from", in: "query", required: false, schema: { type: "string", maxLength: 200 } },
+          ],
+          responses: {
+            "200": { description: "`{ about, near, anytime }`: what the screen is about, suggestions about it, and general ones" },
+            "400": { $ref: "#/components/responses/BadRequest" },
+            "404": { $ref: "#/components/responses/NotFound" },
+          },
+        },
+      },
       "/households/{householdId}/agents/run": {
         parameters: [
           { name: "householdId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
@@ -1874,6 +1891,18 @@ export function buildOpenApiDocument(): Json {
           },
         },
       },
+      "/security/crash": {
+        post: {
+          summary: "The app says a screen broke in this member's browser",
+          description:
+            "Sent by the error screen. On the live site the platform's owner is emailed (at most a few a day); the page's pattern and the error's type are kept, never its address, its data or who sent it. Ten an hour per person; the answer is the same past that.",
+          responses: {
+            "200": { description: "Received" },
+            "400": { $ref: "#/components/responses/BadRequest" },
+            "401": { $ref: "#/components/responses/Unauthenticated" },
+          },
+        },
+      },
       "/notifications/dispatch": {
         get: {
           summary: "The same tick, as Vercel Cron calls it",
@@ -2032,6 +2061,20 @@ export function buildOpenApiDocument(): Json {
             "200": { description: "Acknowledged — applied, recorded in the ledger, a duplicate delivery, or an event this endpoint does not act on" },
             "400": { description: "A verified body that could not be read; nothing changed" },
             "401": { $ref: "#/components/responses/Unauthenticated" },
+          },
+        },
+      },
+      "/auth/email-hook": {
+        post: {
+          summary: "Sign-up and password-reset emails, handed over by Supabase Auth",
+          description:
+            "Supabase Auth's Send Email hook, not a household session: authorised by a Standard Webhooks signature (webhook-id, webhook-timestamp, webhook-signature) over the raw body. Sends the email through the mailbox saved in Platform admin. 401 for a bad signature and for a deployment with no hook secret alike.",
+          security: [],
+          responses: {
+            "200": { description: "Sent, or handed to a slow mail server that is still being waited for" },
+            "401": { $ref: "#/components/responses/Unauthenticated" },
+            "422": { description: "A verified call for a kind of email WonderHome doesn't send" },
+            "500": { description: "No mailbox is set, or the mail server refused" },
           },
         },
       },

@@ -105,7 +105,7 @@ export const healthZh: AreaCatalog<typeof healthEn> = {
   "healthForm.privacy.label": "谁可以查看你的健康数据",
   "healthForm.privacy.hint.private": "家中其他人都看不到。",
   "healthForm.privacy.hint.selected_family": "只有你在下方专门共享的人。",
-  "healthForm.privacy.hint.household_operational": "家中任何人——只用于“下午 5–6 点没空”这类信息，不含细节。",
+  "healthForm.privacy.hint.household_operational": "全家只能看到你因预约而没空的时间，例如“下午 5–6 点没空”，绝不会看到是什么事。以这种方式共享的其他内容都不会显示给他们。想让某人看到细节，请选择“我指定的人”。",
   "healthForm.ai.title": "允许 HomeBrain 使用",
   "healthForm.ai.body": "开启后，WonderHome 在为家庭考虑事情时，可以参考你的健康数据——预约、提醒等。上方隐私设置排除的人永远看不到这些数据。",
   "healthForm.ai.switch": "允许 HomeBrain 使用该成员的健康数据",

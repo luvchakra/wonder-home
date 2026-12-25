@@ -36,8 +36,14 @@ export const metadata = { title: "HomeSend" };
 
 /** "Added recently" looks back this many days (the owner, 2026-11-03). */
 const RECENT_DAYS = 7;
+/** Changes are read further back than the list, so an item changed this week still shows what it did before. */
+const CHANGES_DAYS = 60;
 /** Set-aside items shown on the page; the rest are behind "See everything set aside". */
 const SET_ASIDE_SHOWN = 10;
+/** Items kept unread because AI sharing is off, shown at once; the rest appear as these are filled in. */
+const UNREAD_SHOWN = 30;
+/** How long a link to an unread item's file works: long enough to fill the form in. */
+const FILE_LINK_SECONDS = 3600;
 
 export const dynamic = "force-dynamic";
 
@@ -145,10 +151,13 @@ export default async function HomeSendPage({
   const whatsappNumber = whatsappConfigFromEnv() ? whatsappBusinessNumber() : null;
   const emailConfigured = platformHomeSendEmailDomain() !== null;
   const isAdmin = isHouseholdAdmin(membership);
-  const [allItems, members, changes, address, whatsappLinks, activities, archivedCount, setAside, needsYou, setAsideToday] = await Promise.all([
-    listHomeSendItems(supabase, householdId).catch(() => []),
+  const now = new Date();
+  // Only what this screen can show: the items touched in the week it covers, and their recent changes.
+  const recently = new Date(now.getTime() - RECENT_DAYS * 86_400_000);
+  const [touched, members, changes, address, whatsappLinks, activities, archivedCount, setAside, needsYou, setAsideToday, unread] = await Promise.all([
+    listHomeSendItems(supabase, householdId, { touchedSince: recently }).catch(() => []),
     listMembers(supabase, householdId, membership.household.ownerMemberId).catch(() => []),
-    listHomeSendChanges(supabase, householdId).catch(() => []),
+    listHomeSendChanges(supabase, householdId, { since: new Date(now.getTime() - CHANGES_DAYS * 86_400_000) }).catch(() => []),
     getHomeSendAddress(supabase, householdId).catch(() => null),
     whatsappNumber ? listWhatsAppLinks(supabase, householdId).catch(() => []) : Promise.resolve([]),
     // Each child's own classes, so a class outside school is picked, not typed (rule 20).
@@ -160,8 +169,20 @@ export default async function HomeSendPage({
     loadNeedsYou(supabase, householdId).catch(() => ({ shown: [], total: 0 })),
     // What HomeSend set aside on its own in the last day, for today's report (2026-11-20).
     listSetAsideLastDay(supabase, householdId).catch(() => []),
+    // Kept unread because the household doesn't share it with an AI provider: a person fills these in (HOME-26).
+    listHomeSendItems(supabase, householdId, { notShared: true, limit: UNREAD_SHOWN }).catch(() => []),
   ]);
-  const setAsideReasons = await listArchiveReasons(supabase, householdId, setAside.map((item) => item.id)).catch(() => new Map());
+  // An older item that something was added from this week, though the item itself was not touched: read only when there is one.
+  const loaded = new Set(touched.map((item) => item.id));
+  const older = [...new Set(changes.filter((change) => Date.parse(change.createdAt) >= recently.getTime() && !loaded.has(change.intakeId)).map((change) => change.intakeId))];
+  const allItems = older.length > 0 ? [...touched, ...(await listHomeSendItems(supabase, householdId, { ids: older.slice(0, 100) }).catch(() => []))].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : touched;
+  const unreadPaths = unread.flatMap((item) => (item.filePath ? [item.filePath] : []));
+  const [setAsideReasons, unreadFiles] = await Promise.all([
+    listArchiveReasons(supabase, householdId, setAside.map((item) => item.id)).catch(() => new Map()),
+    // Signed as this person, so the file rules decide who gets a link.
+    unreadPaths.length > 0 ? supabase.storage.from("home-send").createSignedUrls(unreadPaths, FILE_LINK_SECONDS).then(({ data }) => data ?? [], () => []) : Promise.resolve([]),
+  ]);
+  const fileUrls = new Map(unreadFiles.map((file) => [file.path, file.signedUrl]));
 
   // One list, no channel tabs (the owner, 2026-11-03): where something came from is in its detail.
   // A waiting item's day and time, from its own words, whatever kind it was
@@ -173,12 +194,12 @@ export default async function HomeSendPage({
   const myWhatsApp = whatsappLinks.find((link) => link.memberId === membership.memberId) ?? null;
 
   const kids = childrenWithClasses(members, activities);
-  // "Nothing waits" (2026-11-14): nothing is reviewed here any more. What needs a person is one
+  // "Nothing waits" (2026-11-14): nothing is reviewed here any more, except what the household's own
+  // AI-sharing choice left unread, which only a person can fill in. What needs a person is one
   // question in the "Needs you" list at the top of HomeTalk, with a default after 24 hours; this
   // page is the send box, what was added recently (with Undo) and what was set aside (with Restore).
-  const now = new Date();
   // "Added recently": what was added (and anything undone) in the last week, by its newest change.
-  const since = now.getTime() - RECENT_DAYS * 86_400_000;
+  const since = recently.getTime();
   const lastChange = new Map<string, number>();
   for (const change of changes) lastChange.set(change.intakeId, Math.max(lastChange.get(change.intakeId) ?? 0, Date.parse(change.createdAt) || 0));
   const history = items
@@ -201,14 +222,19 @@ export default async function HomeSendPage({
           : null
     : null;
   // The opening sentence (rule 7): how many things need a word, and where they are.
-  const lead = needsYou.total > 0 ? t("homesend.lead.needsYou", { count: needsYou.total }) : t("homesend.lead.allClear");
+  const lead = needsYou.total > 0 ? t("homesend.lead.needsYou", { count: needsYou.total }) : unread.length > 0 ? t("homesend.lead.notShared", { count: unread.length }) : t("homesend.lead.allClear");
   // "Also added to Groceries: White T-shirt" — each need by name, so two of
   // them from one notice can be told apart (and undone) separately.
-  const groceryIds = changes.filter((change) => change.domain === "grocery_item").map((change) => change.entityId);
-  const groceryNames = await consumableNames(supabase, householdId, groceryIds).catch(() => ({}));
+  // Only what the shown items did goes to the browser, and only those names are looked up.
+  const shownIds = new Set([...history.map((item) => item.id), ...(sharedItem ? [sharedItem.id] : [])]);
+  const shownChanges = changes.filter((change) => shownIds.has(change.intakeId));
+  const groceryIds = shownChanges.filter((change) => change.domain === "grocery_item").map((change) => change.entityId);
   // A receipt's lines, each by what was bought (09-009).
-  const purchaseIds = changes.filter((change) => change.domain === "purchase").map((change) => change.entityId);
-  const purchaseNames = await purchaseLabels(supabase, householdId, purchaseIds).catch(() => ({}));
+  const purchaseIds = shownChanges.filter((change) => change.domain === "purchase").map((change) => change.entityId);
+  const [groceryNames, purchaseNames] = await Promise.all([
+    consumableNames(supabase, householdId, groceryIds).catch(() => ({})),
+    purchaseLabels(supabase, householdId, purchaseIds).catch(() => ({})),
+  ]);
 
   const labels = homesendPageLabels(t, locale.preferences.language);
   // Today's report (2026-11-20: the daily summary replaces "Looks right?"): what was added, how many are
@@ -243,15 +269,15 @@ export default async function HomeSendPage({
           viewerMemberId={membership.memberId}
           viewerType={membership.memberType}
           clearCounts={null}
-          pending={[]}
-          pendingTotal={0}
+          pending={unread}
+          pendingTotal={unread.length}
           moreHref={null}
           failed={[]}
           failedInfo={{}}
           archived={null}
           history={history}
-          changes={changes}
-          reviews={{}}
+          changes={shownChanges}
+          reviews={Object.fromEntries(unread.map((item) => [item.id, { subject: null, reconciliation: null, reason: t("homesend.why.notShared"), fileUrl: (item.filePath && fileUrls.get(item.filePath)) || null }]))}
           groceryNames={groceryNames}
           purchaseNames={purchaseNames}
           labels={labels}

@@ -9,11 +9,17 @@ import { loadDataUse, saveDataUse } from "@wonderhome/core/ai/privacy-repository
 import { toErrorBody } from "@wonderhome/core/api/errors";
 import { createClient, verifyUser } from "@wonderhome/core/db/server";
 import { createIsolatedClient } from "@wonderhome/core/db/isolated";
+import { adminGrant } from "@wonderhome/core/db/admin-context";
+import { loadBillingTerms } from "@wonderhome/core/billing/account";
+import { ownerCandidates, transferOwnership } from "@wonderhome/core/household/ownership";
+import { isHouseholdOwner } from "@wonderhome/core/household/reset-policy";
 import { requireHouseholdAdmin, requireMembership } from "@wonderhome/core/identity/households";
-import { cancelDeletion, requestDeletion } from "@wonderhome/core/privacy/repository";
+import { cancelDeletion, deletionStanding, requestDeletion } from "@wonderhome/core/privacy/repository";
 import { STEP_UP_PURPOSES } from "@wonderhome/core/security/step-up";
-import { verifyStepUp } from "@wonderhome/core/security/step-up-repository";
+import { recordFreshSignIn, verifyStepUp } from "@wonderhome/core/security/step-up-repository";
 
+import type { OwnershipState } from "../_lib/ownership-state";
+import { confirmStaffPassword, staffStepUp } from "../_lib/platform-step-up";
 import { safeReturnTo } from "../_lib/return-to";
 import type { ActionState } from "./actions";
 
@@ -33,7 +39,6 @@ import type { ActionState } from "./actions";
 const dataUseSchema = z.object({
   householdId: z.uuid(),
   allowProviderContent: z.literal(["on", "off"]).optional(),
-  allowRetention: z.literal(["on", "off"]).optional(),
   maxItems: z.coerce.number().int().min(1).max(50).optional(),
   /** Voice to Google: "default" follows WonderHome's platform default; "on"/"off" is the household's own answer. */
   googleVoice: z.literal(["default", "on", "off"]).optional(),
@@ -48,7 +53,7 @@ export async function saveDataUseAction(
     return { error: parsed.error.issues[0]?.message ?? "Please check the choices above." };
   }
 
-  const { householdId, allowProviderContent, allowRetention, maxItems, googleVoice } = parsed.data;
+  const { householdId, allowProviderContent, maxItems, googleVoice } = parsed.data;
 
   const ticked = formData
     .getAll("allowedClasses")
@@ -69,7 +74,8 @@ export async function saveDataUseAction(
         allowProviderContent: allowProviderContent === "on",
         allowedProviders: DEFAULT_DATA_USE.allowedProviders,
         allowedClasses: ticked,
-        allowRetention: allowRetention === "on",
+        // Never offered as a choice: no provider call can honour it (HOME-31).
+        allowRetention: false,
         maxItems: maxItems ?? DEFAULT_DATA_USE.maxItems,
         ...(typeof voiceAnswer === "boolean" ? { googleVoice: voiceAnswer } : {}),
       },
@@ -149,10 +155,24 @@ export async function requestDeletionAction(
     const supabase = await createClient();
     const membership = await requireMembership(supabase, parsed.data.householdId);
 
+    // An account that signs in with Google alone has no password to confirm: a
+    // fresh Google sign-in, read from the verified session, is its proof.
+    const isOwner = membership.roles.includes("head");
+    const [candidates, terms] = isOwner
+      ? await Promise.all([ownerCandidates(supabase, parsed.data.householdId, membership.memberId), loadBillingTerms(supabase, parsed.data.householdId)])
+      : [[], null];
+    const standing = deletionStanding({ isOwner, candidates: candidates.length, terms });
+    if (standing === "member" || standing === "closes_home") {
+      const proof = await staffStepUp();
+      if (proof.method === "google" && proof.freshUntil) {
+        await recordFreshSignIn({ householdId: parsed.data.householdId, memberId: membership.memberId, purpose: "deletion" });
+      }
+    }
+
     const { actsAt } = await requestDeletion(supabase, {
       householdId: parsed.data.householdId,
       memberId: membership.memberId,
-      isHead: membership.roles.includes("head"),
+      standing,
     });
 
     revalidatePath("/settings/privacy");
@@ -188,4 +208,40 @@ export async function cancelDeletionAction(
   } catch (thrown) {
     return { error: toErrorBody(thrown, "privacy").body.error.message };
   }
+}
+
+const ownershipSchema = z.object({
+  householdId: z.uuid(),
+  newOwnerMemberId: z.uuid(),
+  password: z.string().max(200).optional(),
+});
+
+/**
+ * Handing the home to another adult. The same order of checks as Reset home:
+ * signed in and the owner, then a fresh step-up, then a grant only the owner
+ * can be given and a database function that checks both people again.
+ */
+export async function handOverOwnershipAction(_previous: OwnershipState, formData: FormData): Promise<OwnershipState> {
+  const parsed = ownershipSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { code: "invalid" };
+  const { householdId, newOwnerMemberId, password } = parsed.data;
+
+  const supabase = await createClient();
+  const user = await verifyUser(supabase);
+  if (!user) return { code: "not_owner" };
+  const membership = await requireMembership(supabase, householdId).catch(() => null);
+  if (!membership || !isHouseholdOwner(membership)) return { code: "not_owner" };
+
+  const check = await confirmStaffPassword(password ?? "");
+  if (check !== "ok") return { code: check };
+
+  const outcome = await transferOwnership(adminGrant.householdOwner(membership, "hand over ownership"), {
+    householdId,
+    actorProfileId: user.id,
+    newOwnerMemberId,
+  });
+  if (outcome !== "ok") return { code: outcome };
+
+  revalidatePath("/", "layout");
+  redirect("/settings/privacy?handedOver=1#ownership");
 }

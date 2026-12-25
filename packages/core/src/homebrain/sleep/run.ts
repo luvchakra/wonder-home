@@ -18,6 +18,7 @@ import { createSleepModel, type SleepModel } from "./sleep-model";
 import { cosine } from "./similarity";
 import { verifyHousehold, type NeedsSink } from "../verify-night-run";
 import { defaultNeedsSink } from "../needs-sink";
+import { dateTimeFormat } from "../../lib/intl";
 
 /**
  * One household's night (HomeBrain Sleep): read everything it remembers,
@@ -316,7 +317,8 @@ export async function sleepHousehold(
     }
 
     const planOptions = { today, localDate: (iso: string) => isoDateIn(new Date(iso), timezone), similarity };
-    let plan: SleepPlan = planSleep(memories, people, planOptions);
+    // With a model, it judges the near-identical pairs too (plan "AI for every decision", B1); the rule merges only what it leaves.
+    let plan: SleepPlan = planSleep(memories, people, { ...planOptions, modelFirst: model !== null });
     const sourceOf = new Map(memories.map((memory) => [memory.id, memory]));
     if (model && (plan.borderline.length > 0 || plan.unread.length > 0)) {
       const names = namesIn(items);
@@ -383,7 +385,7 @@ export async function sleepHousehold(
 export const SLEEP_HOURS = { from: 2, to: 5 };
 
 export function hourIn(now: Date, timezone: string): number {
-  const hour = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: timezone }).format(now);
+  const hour = dateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: timezone }).format(now);
   return Number(hour);
 }
 

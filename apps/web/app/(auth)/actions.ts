@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { googleAuthEnabled, phoneAuthEnabled } from "@wonderhome/core/config/auth-providers";
 import { claimMembers, formatPhone, normalPhone } from "@wonderhome/core/identity/member-phone";
+import { adminClientFor, adminGrant } from "@wonderhome/core/db/admin-context";
 import { createAdminClient } from "@wonderhome/core/db/admin";
 import { createClient } from "@wonderhome/core/db/server";
 import { clientIpFromHeaders, hashClientIp } from "@wonderhome/core/homesend/rate-limit";
@@ -14,10 +15,13 @@ import { recordOnboardingEvent, startOnboarding } from "@wonderhome/core/househo
 import { createHousehold } from "@wonderhome/core/identity/households";
 import { createHouseholdSchema } from "@wonderhome/core/identity/schemas";
 import { signOut as sharedSignOut } from "@wonderhome/core/identity/session-actions";
+import { justCreated, recordTermsAcceptance } from "@wonderhome/core/legal/terms";
 import { log } from "@wonderhome/core/observability/logger";
 import { applyPlatformAdminsVariable } from "@wonderhome/core/platform/admins-variable";
 import { hitRateLimit, rateLimitMessage } from "@wonderhome/core/security/rate-limit";
 import { sameSitePath } from "@wonderhome/core/security/same-site-path";
+
+import { afterSignUp } from "../_lib/after-sign-up";
 
 /**
  * Authentication and onboarding actions.
@@ -57,6 +61,9 @@ async function authAttemptAllowed(): Promise<boolean> {
   }
 }
 
+/** The terms record is the server's alone to write, and a new account has no session yet. */
+const termsClient = () => adminClientFor(adminGrant.signedRequest("supabase-auth", "record that a new account agreed to the terms"));
+
 const AUTH_PAUSED = rateLimitMessage("auth.attempt");
 
 /** The one message both failure modes return, so neither reveals which it was. */
@@ -85,6 +92,19 @@ export async function signIn(_previous: ActionState, formData: FormData): Promis
   redirect(safeNext(formData.get("next")));
 }
 
+/** Our mail failed, not their address: "try a different email" would send them in circles. */
+const CONFIRMATION_NOT_SENT = "We could not send the confirmation email just now. Please try again in a little while.";
+
+function confirmationNotSent(error: { code?: string; status?: number }): boolean {
+  return (
+    error.code === "over_email_send_rate_limit" ||
+    error.code === "email_address_not_authorized" ||
+    // The hook that sends our email failed or was late, or the mail server refused (`email/auth-email-hook.ts`).
+    Boolean(error.code?.startsWith("hook_")) ||
+    (error.code === "unexpected_failure" && (error.status ?? 0) >= 500)
+  );
+}
+
 export async function signUp(_previous: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = signUpSchema.safeParse({
     email: formData.get("email"),
@@ -96,17 +116,26 @@ export async function signUp(_previous: ActionState, formData: FormData): Promis
   }
   if (!(await authAttemptAllowed())) return { error: AUTH_PAUSED };
 
+  const next = afterSignUp(formData.get("next"));
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
-    options: { data: { display_name: parsed.data.displayName } },
+    options: {
+      data: { display_name: parsed.data.displayName },
+      // Without this the emailed link lands on the front page, which exchanges nothing.
+      emailRedirectTo: `${await siteOrigin()}/auth/callback?next=${encodeURIComponent(next)}`,
+    },
   });
 
   if (error) {
     log.warn("sign-up rejected", { reason: error.code ?? "unknown" });
+    if (confirmationNotSent(error)) return { error: CONFIRMATION_NOT_SENT };
     return { error: "We could not create that account. Try a different email address." };
   }
+
+  // For an address that already has an account Supabase answers with a made-up user that has no identities.
+  if (data.user?.identities?.length) await recordTermsAcceptance(termsClient(), data.user.id, "email");
 
   // With email confirmation switched on there is no session yet; say so rather
   // than dropping the person on a gated page that bounces them straight back.
@@ -116,7 +145,7 @@ export async function signUp(_previous: ActionState, formData: FormData): Promis
     return { notice: "Check your email to confirm your address, then sign in." };
   }
 
-  redirect("/welcome");
+  redirect(next);
 }
 
 const emailSchema = z.object({ email: z.email({ error: "Enter a valid email address." }) });
@@ -244,11 +273,12 @@ export async function verifyPhoneCode(previous: PhoneSignInState, formData: Form
   if (!phone) return { error: "Start again with your phone number." };
   if (!/^[0-9]{4,10}$/.test(token)) return { ...previous, phone, error: "Enter the code from the text message." };
   const supabase = await createClient();
-  const { error } = await supabase.auth.verifyOtp({ phone, token, type: "sms" });
+  const { data: verified, error } = await supabase.auth.verifyOtp({ phone, token, type: "sms" });
   if (error) {
     log.warn("phone code rejected", { reason: error.code ?? "unknown" });
     return { phone, error: "That code didn't work. It may have expired — ask for a new one." };
   }
+  if (verified.user && justCreated(verified.user)) await recordTermsAcceptance(termsClient(), verified.user.id, "phone");
   // A member the household recorded with this number becomes this account now.
   await claimMembers(supabase);
   redirect(safeNext(formData.get("next")));

@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { FamilyEvent } from "../family/schedule";
 import type { HouseholdMember } from "../identity/households";
 import { gatherHouseholdContext, loadHouseholdContext, setContextStoreReader, type ContextSnapshot } from "../context/repository";
-import { STORE_MAX_BYTES, buildStoreItems, fitToCap, keepStoresWarm, storeIsCurrent, storeIsOnlyAged, storedItemsForViewer } from "./context-store";
+import { STORE_MAX_BYTES, buildStoreItems, fitToCap, keepStoresWarm, storeIsCurrent, storeIsOnlyAged, saysWhoMaySeeEvents, storedItemsForViewer, withoutHiddenOccurrences } from "./context-store";
+import { filterForViewer } from "../context/privacy";
 import type { ContextScope, ContextViewer, HouseholdContextItem } from "../context/types";
 
 const HOUSEHOLD = "h0000000-0000-4000-8000-000000000001";
@@ -220,5 +221,49 @@ describe("keeping the stores warm (HomeBrain 4.0 §3.8, story 14-031)", () => {
     } as unknown as Parameters<typeof keepStoresWarm>[0];
     await keepStoresWarm(admin, now, 4);
     expect(asked).toEqual(["old", "marked"]);
+  });
+});
+
+describe("a private event stays private in the store (2026-12-24)", () => {
+  const surprise: FamilyEvent = { ...birthday, id: "e-surprise", title: "Surprise gift shopping", ownerMemberId: "m-upasana", participants: [], visibility: "private" };
+  const evening: FamilyEvent = { ...birthday, id: "e-evening", title: "Parents' evening out", participants: [{ memberId: "m-kunal", response: "yes", required: true }], visibility: "participants" };
+  const items = buildStoreItems({ members: MEMBERS, events: [{ ...birthday, visibility: "household" }, surprise, evening] }, [], SCOPE);
+  const seenBy = (memberId: string) => {
+    const viewer: ContextViewer = { memberId, permissions: ["finance.view", "school.manage"], tone: "adult", guardianOf: [] };
+    return filterForViewer(items, { ...SCOPE, viewer }).items.filter((item) => item.entityType === "event").map((item) => item.entityId).sort();
+  };
+
+  it("gives it to its owner alone, an Admin included, and a shared one to those taking part", () => {
+    expect(seenBy("m-upasana")).toEqual(["e-birthday", "e-evening", "e-surprise"]);
+    expect(seenBy("m-kunal")).toEqual(["e-birthday", "e-evening"]);
+    expect(seenBy("m-asmi")).toEqual(["e-birthday"]);
+  });
+
+  it("does not trust a row built before events said who may see them", () => {
+    expect(saysWhoMaySeeEvents(items)).toBe(true);
+    expect(saysWhoMaySeeEvents(items.map((item) => ({ ...item, attributes: { ...item.attributes, visibility: undefined } })))).toBe(false);
+  });
+
+  it("keeps a changed day only of an event the person may see, and none when that cannot be asked", async () => {
+    const day = (eventId: string) => ({ ...items[0]!, id: `day:${eventId}`, entityType: "record", source: { ...items[0]!.source, type: "event_exceptions" }, attributes: { eventId } }) as HouseholdContextItem;
+    const client = (answer: { data: unknown; error: unknown }) => ({ from: () => ({ select: () => ({ in: async () => answer }) }) }) as never;
+    const list = [day("e-birthday"), day("e-surprise")];
+    expect((await withoutHiddenOccurrences(client({ data: [{ id: "e-birthday" }], error: null }), list)).map((item) => item.id)).toEqual(["day:e-birthday"]);
+    expect(await withoutHiddenOccurrences(client({ data: null, error: { code: "x" } }), list)).toEqual([]);
+  });
+});
+
+describe("what was sent to HomeSend stays with grown-ups and its sender (HOME-25)", () => {
+  const sent = { ...buildStoreItems({ members: MEMBERS, events: [{ ...birthday, visibility: "household" }] }, [], SCOPE)[0]!, id: "homesend_item:i1", entityType: "homesend_item", entityId: "i1", subjectMemberIds: ["m-kunal"], privacyClass: "general" } as HouseholdContextItem;
+  const seen = (memberId: string, tone: ContextViewer["tone"]) => {
+    const viewer: ContextViewer = { memberId, permissions: ["finance.view", "school.manage"], tone, guardianOf: [] };
+    return filterForViewer([sent], { ...SCOPE, viewer }).items.length;
+  };
+
+  it("shows it to any adult, and to a helper or a child only when they sent it", () => {
+    expect(seen("m-upasana", "adult")).toBe(1);
+    expect(seen("m-asmi", "child")).toBe(0);
+    expect(seen("m-helper", "helper")).toBe(0);
+    expect(seen("m-kunal", "helper")).toBe(1);
   });
 });

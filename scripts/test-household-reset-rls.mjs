@@ -232,6 +232,19 @@ test("everyone's download is exactly what their own session reads, table by tabl
   assert.ok(total(HELPER_A) < total(OWNER_A), "a helper's download is smaller than the owner's");
 });
 
+test("the download refuses every table and view that is not a household table, and a name that is nothing", () => {
+  const others = psql(
+    `select string_agg(c.relname, ' ' order by c.relname) from pg_class c
+      where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm', 'f')
+        and c.relname not in (select t from wh.household_tables() t);`,
+    options,
+  ).split(" ");
+  assert.ok(others.includes("plans") && others.includes("households"));
+  for (const name of [...others, "no_such_table", "recipes; drop table recipes", "public.recipes", "Recipes"]) {
+    assert.throws(() => asProfile(OWNER_A, `select public.household_export_rows('${ids.a}', '${name}', 0, 1);`, options), /not_a_household_table/, name);
+  }
+});
+
 test("a member's private health record and private HomeTalk conversation never reach another member's download", () => {
   const rows = (profile, table) =>
     asProfile(profile, `select public.household_export_rows('${ids.a}', '${table}', 0, 1000)::text;`, options);

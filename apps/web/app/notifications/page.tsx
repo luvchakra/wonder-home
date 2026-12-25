@@ -1,5 +1,6 @@
 import { BellOff, ChevronDown, HandHeart, Settings2 } from "lucide-react";
 import Link from "next/link";
+import { after } from "next/server";
 import type { ReactNode } from "react";
 
 import { createAdminClient } from "@wonderhome/core/db/admin";
@@ -65,12 +66,13 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   const now = new Date();
 
   // Reminders follow the household's records: a bill paid since the last
-  // look is resolved, and one newly due appears, before this reads.
-  await reconcileRemindersNow(membership.household.id);
+  // look is resolved, and one newly due appears. The lists are read alongside
+  // that check, and again only when it did change something.
+  const pass = reconcileRemindersNow(membership.household.id);
 
   const endOfTomorrow = atLocal(shiftDate(localMoment(now, timeZone).dateKey, 2), 0, timeZone);
   const weekAgo = new Date(now.getTime() - 7 * 86_400_000).toISOString();
-  const [{ data: openData }, { data: closedData }, { data: digestPref }, requests, { data: deviceRows }, needsYouAll] = await Promise.all([
+  const readLists = () => Promise.all([
     supabase
       .from("notifications")
       .select(REMINDER_COLUMNS)
@@ -102,6 +104,8 @@ export default async function NotificationsPage({ searchParams }: { searchParams
     // The one "Needs you" list (bounded in the repository: 100 questions, 10 proposals, 10 approvals).
     loadNeedsYou(supabase, membership.household.id, { now, limit: 100 }).catch(() => ({ shown: [], total: 0 })),
   ]);
+  const [ran, firstRead] = await Promise.all([pass, readLists()]);
+  const [{ data: openData }, { data: closedData }, { data: digestPref }, requests, { data: deviceRows }, needsYouAll] = ran ? await readLists() : firstRead;
   const myEndpoints = ((deviceRows ?? []) as { endpoint: string }[]).map((row) => row.endpoint);
   const asked = new Set(requests.map((request) => request.id));
   // A request shown below with its own Approve and Decline is not on "Needs you" too (rule 14).
@@ -149,7 +153,8 @@ export default async function NotificationsPage({ searchParams }: { searchParams
 
   // What they have now looked at is seen — the badge counts only what is new.
   const unseen = due.filter((row) => row.status === "generated" || row.status === "delivered").map((row) => row.id);
-  if (unseen.length > 0) await markNotificationsSeen(supabase, unseen, now);
+  // Marked once the page is on its way: nothing on it waits for the write.
+  if (unseen.length > 0) after(() => markNotificationsSeen(supabase, unseen, now).catch(() => undefined));
 
   // A chip only for a category that has something open in it.
   const present = new Set(openRows.map((row) => row.category));
@@ -180,6 +185,10 @@ export default async function NotificationsPage({ searchParams }: { searchParams
         ? t("notifications.done.done")
         : query.done === "done_all"
           ? t("notifications.done.doneAll")
+          : query.done === "sent"
+            ? t("kids.waitingSent")
+          : query.done === "stopped"
+            ? t("notifications.done.stopped")
           : query.done === "dismissed"
             ? t("notifications.done.dismissed")
             : query.done === "snoozed" && snoozedUntil
@@ -394,6 +403,7 @@ function rowLabels(t: Translate): ReminderRowLabels {
       setting: t("notifications.snooze.setting"),
     },
     dismiss: t("notifications.dismissShort"),
+    stopRepeating: t("notifications.stopRepeating"),
     more: t("notifications.more"),
   };
 }

@@ -6,6 +6,7 @@ import { Card } from "@wonderhome/core/ui/card";
 
 import { careersConnection } from "../../_lib/careers";
 import { WithdrawForm } from "./withdraw-form";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ type Props = { searchParams: Promise<{ t?: string | string[] }> };
 
 const day = (iso: string) => {
   const at = new Date(iso);
-  return Number.isNaN(at.getTime()) ? iso : new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(at);
+  return Number.isNaN(at.getTime()) ? iso : dateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(at);
 };
 
 function ApplicationDetails({ application }: { application: ApplicationStatus }) {

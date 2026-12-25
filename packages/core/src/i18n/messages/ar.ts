@@ -15,6 +15,7 @@ import { eventsAr } from "./areas/events/ar";
 import { calendarAr } from "./areas/calendar/ar";
 import { memberInviteAr } from "./areas/memberinvite/ar";
 import { whatsNewAr } from "./areas/whatsnew/ar";
+import { feedbackAr } from "./areas/feedback/ar";
 import { resetHomeAr } from "./areas/reset/ar";
 import { settingsSearchAr } from "./areas/settings-search/ar";
 import { todayAr } from "./areas/today/ar";
@@ -24,7 +25,9 @@ import { groceryAr } from "./areas/grocery/ar";
 import { loadingAr } from "./areas/loading/ar";
 import { welcomeAr } from "./areas/welcome/ar";
 import { whatsappAr } from "./areas/whatsapp/ar";
+import { safetyAr } from "./areas/safety/ar";
 import { choicesAr } from "./areas/choices/ar";
+import { startersAr } from "./areas/starters/ar";
 
 export const ar: Catalog = {
   "common.next": "التالي",
@@ -389,6 +392,12 @@ export const ar: Catalog = {
   "reminder.isTomorrow": "{title} غدًا.",
   "reminder.isTodayAt": "{title} اليوم في {time}.",
   "reminder.isTomorrowAt": "{title} غدًا في {time}.",
+  "reminder.dueOn": "{title}: الموعد {date}.",
+  "reminder.wasDueOn": "{title}: كان الموعد {date}.",
+  "reminder.asset.service": "صيانة {asset}",
+  "reminder.asset.warranty": "ضمان {asset}",
+  "reminder.asset.amc": "عقد صيانة {asset}",
+  "reminder.asset.coverEnds": "{cover}: ينتهي في {date}. إن كان فيه أي عطل فأبلغ عنه قبل ذلك.",
   "reminder.dueToday": "موعد تسليم {title} اليوم.",
   "reminder.dueTomorrow": "موعد تسليم {title} غدًا.",
   "reminder.dueTodayBy": "موعد تسليم {title} اليوم قبل {time}.",
@@ -400,6 +409,8 @@ export const ar: Catalog = {
   "reminder.bill.dueTomorrow": "مستحقة غدًا",
   "reminder.bill.dueToday": "مستحقة اليوم",
   "reminder.bill.wasDueYesterday": "كانت مستحقة أمس",
+  "reminder.bill.wasDueOn": "كانت مستحقة في {date}",
+  "reminder.bill.earlierUnpaid": "{body} والمستحقة في {date} لا تزال أيضًا غير مدفوعة.",
   "reminder.bill.body": "{when}. ادفع قبل {date}.",
   "reminder.bill.bodyAmount": "{when} · {amount}. ادفع قبل {date}.",
   "reminder.bill.unpaid": "{when}. لا تزال تظهر غير مدفوعة.",
@@ -477,6 +488,8 @@ export const ar: Catalog = {
   "reminder.pet.kind.exercise": "التمرين",
   "reminder.family.startsAt": "يبدأ في {time}.",
   "reminder.family.startsTomorrowAt": "يبدأ غدًا في {time}.",
+  "reminder.occasion.birthday": "عيد ميلاد {name}",
+  "reminder.occasion.specialDay": "اليوم المميز لـ {name}",
 
   "notifications.title": "الإشعارات",
   "notifications.backHome": "العودة إلى الرئيسية",
@@ -518,6 +531,7 @@ export const ar: Catalog = {
   "notifications.done.done": "تم تعليمه كمنجَز. أُزيلت تذكيراته.",
   "notifications.done.doneAll": "تم تعليم كل ما في الأطفال والمدرسة كمنجَز. أُزيلت تذكيراتها.",
   "notifications.done.dismissed": "تم التجاهل. إن كان هناك تذكير لاحق بشأنه، فسيأتي مع ذلك.",
+  "notifications.done.stopped": "تم الإيقاف. لن يعود هذا التذكير.",
   "notifications.done.snoozedToday": "تم التأجيل. سيعود اليوم في {time}.",
   "notifications.done.snoozedOn": "تم التأجيل. سيعود في {date} في {time}.",
   "notifications.priority.high": "عالية",
@@ -600,6 +614,7 @@ export const ar: Catalog = {
   "notifications.section.today": "اليوم",
   "notifications.more": "خيارات أخرى",
   "notifications.dismissShort": "لا حاجة",
+  "notifications.stopRepeating": "إيقاف التكرار",
   "notifications.complete.paid": "تعليم كمدفوعة",
   "notifications.complete.done": "تعليم كمنجز",
   "notifications.complete.ready": "تعليم كجاهز",
@@ -624,12 +639,6 @@ export const ar: Catalog = {
   "hometalk.ui.helpQuestion": "كيف يمكنني مساعدتك اليوم؟",
   "hometalk.ui.intro": "اسأل بكلماتك. سأتحقق من شؤون المنزل وأنفّذ ما تطلبه وأخبرك كيف تتراجع عنه. الدفع وتغييرات الوصول تنتظر موافقتك دائمًا.",
   "hometalk.ui.suggestionsHeading": "إليك بعض ما يمكنك سؤاله",
-  "hometalk.ui.suggestion.outing": "خطّط لنزهة عائلية في عطلة نهاية الأسبوع",
-  "hometalk.ui.suggestion.coriander": "أضف الكزبرة إلى قائمة البقالة",
-  "hometalk.ui.suggestion.project": "كيف يسير مشروع أنايا؟",
-  "hometalk.ui.suggestion.schedule": "اعرض جدول الغد",
-  "hometalk.ui.suggestion.bill": "ادفع فاتورة الكهرباء",
-  "hometalk.ui.suggestion.schoolRun": "بريا ستتولى توصيل الأطفال إلى المدرسة من الآن",
   "hometalk.ui.confirm": "تأكيد",
   "hometalk.ui.askAdult": "اسأل أحد الكبار",
   "hometalk.ui.waitingFor": "بانتظار موافقة {name}",
@@ -842,6 +851,22 @@ export const ar: Catalog = {
   "family.fact.siblings": "الإخوة",
   "family.fact.notes": "ملاحظات",
   "family.fact.species": "النوع",
+  "family.petCare.title": "تذكيرات العناية",
+  "family.petCare.empty": "لا توجد تذكيرات عناية بعد. أضف الطعام أو الدواء أو زيارة الطبيب البيطري أو أي شيء آخر يحتاجه {name}.",
+  "family.petCare.sheet": "العناية بـ{name}",
+  "family.petCare.kind": "ماذا",
+  "family.petCare.often": "كم مرة",
+  "family.petCare.next": "التاريخ القادم",
+  "family.petCare.often.0": "مرة واحدة",
+  "family.petCare.often.1": "كل يوم",
+  "family.petCare.often.7": "كل أسبوع",
+  "family.petCare.often.14": "كل أسبوعين",
+  "family.petCare.often.30": "كل شهر",
+  "family.petCare.often.90": "كل 3 أشهر",
+  "family.petCare.often.182": "كل 6 أشهر",
+  "family.petCare.often.365": "كل سنة",
+  "family.petCare.oftenDays": "كل {count} يومًا",
+  "family.petCare.nextOn": "القادم {date}",
   "family.petPrefs.title": "ما يحبه والمفضّل",
   "family.petPrefs.empty": "لا يوجد شيء مسجّل بعد عمّا يحبه {name}.",
   "family.petPrefs.add": "إضافة",
@@ -1070,6 +1095,10 @@ export const ar: Catalog = {
   "mealForm.picker.proteinOnly": "{protein} g بروتين للحصة",
   "mealForm.picker.notCounted": "لم تُحسب السعرات والبروتين بعد",
   "mealForm.picker.time": "{minutes} د · تكفي {serves}",
+  "mealForm.allergy.notSafe": "غير آمن لـ {name} ({food}): يحتوي على {ingredient}.",
+  "mealForm.allergy.notSafeHousehold": "غير آمن لمنزلك ({food}): يحتوي على {ingredient}.",
+  "mealForm.allergy.planAnyway": "خطّط له على أي حال",
+  "meals.week.leftOut": "تُرك بسبب حساسية: {names}.",
   "mealForm.picker.notFor": "لا تناسب {name} ({diet}): {reason}",
   "mealForm.picker.empty": "لا توجد وصفة تطابق هذه الفلاتر.",
   "mealForm.picker.savedOnPlan": "عند التخطيط لها تُحفظ {name} في وصفاتك، حيث يمكنك تغيير أي شيء.",
@@ -1207,6 +1236,7 @@ export const ar: Catalog = {
   ...eventsAr,
   ...calendarAr,
   ...whatsNewAr,
+  ...feedbackAr,
   ...resetHomeAr,
   ...settingsSearchAr,
   ...todayAr,
@@ -1217,5 +1247,7 @@ export const ar: Catalog = {
   ...loadingAr,
   ...welcomeAr,
   ...whatsappAr,
+  ...safetyAr,
   ...choicesAr,
+  ...startersAr,
 };

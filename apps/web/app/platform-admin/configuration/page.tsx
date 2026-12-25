@@ -12,6 +12,7 @@ const STAYS_IN_VERCEL = [
   { name: "Database address and keys", why: "Needed to reach the database these settings live in." },
   { name: "Cron and webhook secrets", why: "They check that a call in really came from the scheduler, Meta, Alexa or a payment provider." },
   { name: "Supabase access token", why: "It controls the whole database project, so it isn't kept inside it." },
+  { name: "The key that encrypts saved passwords", why: "The passwords are in the database, so their key isn't." },
   { name: "Build-time values (NEXT_PUBLIC_…)", why: "Built into the pages people's browsers load." },
   { name: "Security headers and log level", why: "Read on every request, before the database is." },
 ];

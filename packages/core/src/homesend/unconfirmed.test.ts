@@ -5,7 +5,7 @@ const audited: { eventType: string; metadata?: Record<string, unknown> }[] = [];
 vi.mock("../api/audit", () => ({ auditChange: async (entry: { eventType: string; metadata?: Record<string, unknown> }) => void audited.push(entry) }));
 vi.mock("../webhooks/dispatch", () => ({ dispatchWebhookEvent: async () => undefined }));
 
-const { confirmHomeSendEntry, recordHomeSendChange, unconfirmedEntityIds, withConfirmation } = await import("./changes");
+const { confirmHomeSendEntry, listHomeSendChanges, recordHomeSendChange, unconfirmedEntityIds, withConfirmation } = await import("./changes");
 
 type Row = Record<string, unknown>;
 
@@ -109,5 +109,37 @@ describe("an entry HomeSend added, and whether it is still being checked (the ow
     const rows: Row[] = [{ id: "a", household_id: "h1", intake_id: "i1", domain: "bill", entity_id: "b1", confirmation_state: "unconfirmed", undone_at: null }];
     await confirmHomeSendEntry(table(rows), "h1", "i1", { memberId: "m1", how: "answers", confidence: 0.97 });
     expect(rows[0]).toMatchObject({ confirmation_state: "confirmed", confirmed_by_member_id: null, confidence: 0.97 });
+  });
+
+  it("lists changes with their checking state in one read, for the items asked about", async () => {
+    const rows: Row[] = [
+      { id: "a", household_id: "h1", intake_id: "i1", confirmation_state: "unconfirmed", confidence: "0.8", created_at: "2026-11-03" },
+      { id: "b", household_id: "h1", intake_id: "i2", confirmation_state: "confirmed", confidence: null, created_at: "2026-11-02" },
+    ];
+    expect((await listHomeSendChanges(table(rows), "h1")).map((change) => [change.id, change.confirmationState, change.confidence])).toEqual([["a", "unconfirmed", 0.8], ["b", "confirmed", null]]);
+    expect((await listHomeSendChanges(table(rows), "h1", { intakeIds: ["i2"] })).map((change) => change.id)).toEqual(["b"]);
+    expect(await listHomeSendChanges(table(rows), "h1", { intakeIds: [] })).toEqual([]);
+  });
+
+  it("lists every change as confirmed on a database without the columns yet", async () => {
+    const rows: Row[] = [{ id: "a", household_id: "h1", intake_id: "i1" }];
+    expect(await listHomeSendChanges(table(rows, false), "h1")).toMatchObject([{ id: "a", confirmationState: "confirmed", confidence: null }]);
+  });
+
+  it("never lists another household's change, even when its item is asked for by id", async () => {
+    const rows: Row[] = [{ id: "theirs", household_id: "h2", intake_id: "i9" }];
+    expect(await listHomeSendChanges(table(rows), "h1", { intakeIds: ["i9"] })).toEqual([]);
+  });
+
+  it("throws on any other database error, and does not pass it off as an old database", async () => {
+    let reads = 0;
+    const failing = { from: () => { reads += 1; const b: Record<string, unknown> = new Proxy({}, { get: (_, name) => (name === "then" ? (ok: (v: unknown) => void) => ok({ data: null, error: { code: "57014" } }) : () => b) }); return b; } } as unknown as SupabaseClient;
+    await expect(listHomeSendChanges(failing, "h1")).rejects.toThrow("57014");
+    expect(reads).toBe(1);
+  });
+
+  it("reads a score that is not a number as no score, and an unknown state as confirmed", async () => {
+    const rows: Row[] = [{ id: "a", household_id: "h1", intake_id: "i1", confirmation_state: "something new", confidence: "not a number" }];
+    expect(await listHomeSendChanges(table(rows), "h1")).toMatchObject([{ confirmationState: "confirmed", confidence: null }]);
   });
 });

@@ -6,11 +6,12 @@ import { Card } from "@wonderhome/core/ui/card";
 
 import { platformStaff } from "../../_lib/platform-staff";
 import { LandingVariantForm } from "./variant-form";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Landing page", robots: { index: false, follow: false } };
 
-const when = (iso: string) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(iso));
+const when = (iso: string) => dateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(iso));
 
 /** Which public home page signed-out visitors see. Takes effect with no redeploy, within the cache's 30 seconds. */
 export default async function LandingSettingPage() {

@@ -11,7 +11,7 @@ export const amafDe: AreaCatalog<typeof amafEn> = {
   "amaf.stop#other": "Danke! WonderHome hat heute {count} neue Dinge gelernt. Sag „Frag mich zur Familie“, wenn du weitermachen möchtest.",
   "amaf.stopNone": "Okay, wir hören hier auf. Sag „Frag mich zur Familie“, wenn du weitermachen möchtest.",
 
-  "amaf.q.household.allergies": "Hat jemand in der Familie eine Lebensmittelallergie? Sag mir, wer und wogegen – zum Beispiel „Asmi ist gegen Erdnüsse allergisch“.",
+  "amaf.q.household.allergies": "Hat jemand in der Familie eine Lebensmittelallergie? Sag mir, wer und wogegen – zum Beispiel „Anaya ist gegen Erdnüsse allergisch“.",
   "amaf.q.household.allergies.check": "Hat jemand in der Familie eine Lebensmittelallergie, von der WonderHome wissen sollte?",
   "amaf.q.member.birthday": "Wann hat {name} Geburtstag? Tag und Jahr, zum Beispiel 14. Februar 2016.",
   "amaf.q.member.birthday.you": "Wann hast du Geburtstag? Tag und Jahr, zum Beispiel 14. Februar 1988.",

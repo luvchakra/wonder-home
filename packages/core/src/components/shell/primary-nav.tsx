@@ -34,7 +34,7 @@ import { currentNavHref } from "../../navigation/current-nav";
 import type { SecondaryNavItem } from "../../navigation/secondary-navigation";
 import { Wordmark } from "../ui/brand";
 import { IconTile, type IconTone } from "../ui/icon-tile";
-import { notificationsLabel, type ShellLabels, type ShellViewer } from "./mobile-header";
+import type { ShellLabels, ShellViewer } from "./mobile-header";
 import { MoreTabButton } from "./nav-drawer";
 import { NotificationsBell } from "./notifications-bell";
 import { TalkButtonDisc } from "./talk-activity";
@@ -128,7 +128,7 @@ export function PrimaryNav({ active, variant, secondary = [], pathname, labels, 
             {/* The tagline wraps under the name rather than running past the sidebar edge (rule 15). */}
             <Wordmark tagline taglineClassName="whitespace-normal" />
           </Link>
-          {viewer ? <NotificationsBell unread={viewer.unread ?? 0} label={notificationsLabel(viewer)} /> : null}
+          {viewer ? <NotificationsBell unread={viewer.unread ?? 0} /> : null}
         </div>
 
         <ul className="shrink-0 space-y-0.5 px-3">

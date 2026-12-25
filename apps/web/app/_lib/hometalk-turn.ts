@@ -16,8 +16,10 @@ import { forgetHouseholdContext, householdContext, householdMemory, type Househo
 import { personItems, type PersonLike } from "@wonderhome/core/context/builders";
 import { converse, pendingFrom, previewOf, PROPOSAL_TTL_MINUTES, resolveDeterministicIntent, type ConversationTurn, type RuntimeContext, type Understanding } from "@wonderhome/core/conversation/engine";
 import { canExecute, executeIntent, failedReply, notYetDoable, undoExecuted, zonedTimeToUtcIso, type ExecutionContext } from "@wonderhome/core/conversation/executor";
-import { asksAgenda, asksCalendar, documentQuestionOf, lookAheadOf, turnShape } from "@wonderhome/core/conversation/turn-lead";
+import { asksAgenda, asksCalendar, documentQuestionOf, lookAheadOf, looksLikeQuestion, mayBeForHomeBrain, turnShape } from "@wonderhome/core/conversation/turn-lead";
 import { UNDO_LINE, warmReply, warmUndo } from "@wonderhome/core/conversation/warmth";
+import { REWORD_FULL_BUDGET_MS, rewordWithModel, worthRewording, type RewordOutcome, type RewordPurpose } from "@wonderhome/core/homebrain/reword";
+import { loadAiWords } from "@wonderhome/core/conversation/reply-words-repository";
 import { loadConfirmRequested } from "@wonderhome/core/conversation/consent-repository";
 import { approvalRefusal } from "@wonderhome/core/conversation/approval";
 import { referToAdult } from "@wonderhome/core/conversation/referral";
@@ -25,10 +27,12 @@ import { loadDirectAdd } from "@wonderhome/core/household/direct-add-repository"
 import { readPlainCorrection } from "@wonderhome/core/conversation/plain-corrections";
 import { applyCorrection, describeCorrection, readCorrection, TARGET_KIND_FOR_ACTION, type CorrectableAction } from "@wonderhome/core/conversation/corrections";
 import { heldBecause, leansOnEarlier, partialSummary, type PartOutcome } from "@wonderhome/core/conversation/decompose";
-import { confidenceLead, groundIntent, type GroundingEnv, type SchoolItemRef } from "@wonderhome/core/conversation/grounding";
+import { confidenceLead, type GroundingEnv, type SchoolItemRef } from "@wonderhome/core/conversation/grounding";
+import { groundWithPicker, type ReferentPicker } from "@wonderhome/core/conversation/ground-judge";
+import { createJudge } from "@wonderhome/core/homebrain/judge";
 import { classifyShortReply, type HouseholdIntent } from "@wonderhome/core/conversation/intent";
 import { UNDOABLE } from "@wonderhome/core/conversation/undo-offer";
-import { attributeMemory } from "@wonderhome/core/conversation/memory";
+import { approvedMemory, attributeMemory } from "@wonderhome/core/conversation/memory";
 import { localDateTime, pendingWords, roleWords } from "@wonderhome/core/conversation/moment";
 import {
   beginEditMessage,
@@ -81,10 +85,14 @@ import { hometalkCorrectionEvidence, recordCorrectionEvidence } from "@wonderhom
 import { log } from "@wonderhome/core/observability/logger";
 import { hitRateLimit, hitRateLimitFair, rateLimitMessage, retryAfterSeconds } from "@wonderhome/core/security/rate-limit";
 import { createClient } from "@wonderhome/core/db/server";
+import { listOwnReminders } from "@wonderhome/core/notifications/repeating";
+import { listMovableEvents } from "@wonderhome/core/family/event-detail";
 import { listEvents } from "@wonderhome/core/family/repository";
+import { listDuties } from "@wonderhome/core/household/configuration-repository";
 import { listHomeSendChanges } from "@wonderhome/core/homesend/changes";
 import { getHomeSendItem, listHomeSendItems } from "@wonderhome/core/homesend/repository";
 import { answerDocumentChanges, documentReplyClasses, documentReplyText } from "@wonderhome/core/homesend/talk";
+import { mealAllergy } from "@wonderhome/core/meals/allergy-check";
 import { listCatalogRecipes } from "@wonderhome/core/meals/recipe-catalog";
 import { listObligations } from "@wonderhome/core/finance/repository";
 import { ingredientNames, listRecipeNames } from "@wonderhome/core/meals/repository";
@@ -93,6 +101,11 @@ import { listAssets } from "@wonderhome/core/home/repository";
 import { listSchoolItems } from "@wonderhome/core/school/repository";
 import { listEnrolments } from "@wonderhome/core/school/enrolments";
 import { openScreenReply } from "@wonderhome/core/conversation/screens";
+import { pointsAtRecord, recordOnPath, recordPhrase, screenFocus, withScreenRecord } from "@wonderhome/core/conversation/screen-record";
+import { nextStepsFor, type Starter } from "@wonderhome/core/conversation/starters";
+import { asksForDishIdeas, planDishUtterance, sayDishIdeas, sayNoDishIdeas } from "@wonderhome/core/meals/dish-ideas-talk";
+import { asksToPlan, worthPlanning } from "@wonderhome/core/ai/predictions";
+import { householdPredictions } from "@wonderhome/core/ai/predictions-repository";
 import { screenShowing } from "@wonderhome/core/navigation/app-path";
 import { composeFamilyLikes, composeLikes, likesRecordsFrom, personNamed } from "@wonderhome/core/conversation/likes";
 import { composeRelations } from "@wonderhome/core/conversation/relations";
@@ -112,6 +125,7 @@ import { listWorkPlaces } from "@wonderhome/core/household/work-place";
 import { placesProviderFromEnv } from "@wonderhome/core/places/google";
 import { modeFor, type BrainMode } from "@wonderhome/core/homebrain/answer";
 import { focusFromAnswer } from "@wonderhome/core/homebrain/focus";
+import { heldWords } from "@wonderhome/core/homebrain/reply-stream";
 import { answerWithHomeBrain, type HomeBrainAnswer } from "@wonderhome/core/homebrain/turn";
 import type { QuestionReader } from "@wonderhome/core/homebrain/question-model";
 import { explain, type WhyTopic } from "@wonderhome/core/homebrain/why";
@@ -126,8 +140,11 @@ import { agendaAllows, channelAllowsAction, channelRefusal, narrowToChannel, VOI
 
 import { addIfAllowed } from "@/app/(auth)/home-send-auto";
 import { reconcileRemindersNow } from "@/app/_lib/reminders";
+import { safetyTurn } from "@/app/_lib/safety-turn";
 import { householdAgenda, narrowAgenda, type HouseholdAgenda } from "@/app/_lib/agenda";
 import { continueAmaf, pendingAmaf, startAmaf } from "@/app/_lib/hometalk-amaf";
+import { dishIdeasFor } from "@/app/_lib/dish-ideas";
+import { readScreenRecord, shownStarters, type ShownStarter } from "@/app/_lib/hometalk-starters";
 import { continueWelcome, pendingWelcome } from "@/app/_lib/hometalk-welcome";
 
 /**
@@ -148,6 +165,8 @@ const sayScheme = z.object({
   transcriptConfidence: z.number().min(0).max(1).optional(),
   /** Editing the household's own last message (story 04-003), rather than a fresh turn. */
   editMessageId: z.uuid().optional(),
+  /** The screen HomeTalk was opened from, on the first turn after it: what "this" points at. A path only; what it names is read here. */
+  screen: z.string().max(200).optional(),
 });
 
 const decideScheme = z.object({
@@ -221,6 +240,12 @@ export type HomeTalkInput = {
    * model. Every gate downstream runs the same either way.
    */
   rulesFirst?: boolean;
+  /**
+   * The reply as it is written, for a screen that shows it (14-057): all of it
+   * so far, whole sentences, each validated. Only a HomeBrain answer in English
+   * comes this way; what the turn returns is the reply and replaces it.
+   */
+  onWords?: (text: string) => void;
 };
 
 /**
@@ -240,9 +265,14 @@ export type HomeTalkInput = {
  * for a reply the household has not agreed may reach a model provider.
  */
 export async function homeTalkTurn(input: HomeTalkInput) {
+  // Someone who may be in danger is answered before anything else is read, asked, counted or written (04-037).
+  if ("utterance" in input.body) {
+    const answer = await safetyTurn(input.supabase, input.householdId, input.body.utterance, input.source ?? "web");
+    if (answer) return answer;
+  }
   const speaking: Speaking = { carried: new Set<ContentClass>(["general"]), membership: null, people: null };
   const result = await turnInEnglish(input, speaking);
-  return inTheirLanguage(input, result, speaking);
+  return withNextSteps(input, await inTheirLanguage(input, result, speaking), speaking);
 }
 
 async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
@@ -251,10 +281,17 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   // spoken lead-ins and wrappers taken off (HomeBrain 4.0 §3.1) — is what
   // every reader below works from.
   const said = "utterance" in input.body ? input.body.utterance : null;
-  const body: HomeTalkBody = "utterance" in input.body ? { ...input.body, utterance: normaliseUtterance(input.body.utterance).canonical } : input.body;
   const source = input.source ?? "web";
   const membership = await requireMembership(supabase, householdId);
   speaking.membership = membership;
+  // "Remind me about this tomorrow", said on arriving from a bill (2026-12-23): the record that was open is read
+  // through this person's own session, and its name stands in for "this" before anyone reads the sentence. Only in
+  // the app, where there is a screen, and only on the first turn after it: any other turn reads nothing here.
+  const canonical = said === null ? "" : normaliseUtterance(said).canonical;
+  const screenRef = "utterance" in input.body && input.body.screen && !limits && source === "web" ? recordOnPath(input.body.screen) : null;
+  const open = screenRef ? await readScreenRecord(supabase, membership, screenRef).catch(() => null) : null;
+  const pointed = open && pointsAtRecord(canonical, open) ? open : null;
+  const body: HomeTalkBody = "utterance" in input.body ? { ...input.body, utterance: pointed ? withScreenRecord(canonical, pointed) : canonical } : input.body;
   const actor = { memberId: membership.memberId, roles: membership.roles, memberType: membership.memberType };
   const admin = createAdminClient();
   const channelLimits = limits ? { allows: (intent: HouseholdIntent) => channelAllowsAction(intent.action, limits), refusal: channelRefusal(limits) } : null;
@@ -282,7 +319,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     const sessionId = await openSession(admin, { householdId, memberId: membership.memberId, channel: "text" });
     const people = await listPeople(supabase, householdId);
     speaking.people = people;
-    carry(speaking, replyClassesFor(action.actionType));
+    carry(speaking, replyClassesFor(action.actionType, { allergy: true }));
     const settled = action.refused
       ? { text: approvalRefusal(action.refused), action }
       : body.decision === "approved"
@@ -346,7 +383,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   }
   const overFairUse = entitlement.fairUse === "over";
 
-  const [entitled, sessionId, autonomyFor, people, confirmRequestedChanges, moneyHealthReview] = await Promise.all([
+  const [entitled, sessionId, autonomyFor, people, confirmRequestedChanges, moneyHealthReview, aiWords] = await Promise.all([
     consequentialEntitlements(supabase, householdId),
     openSession(admin, { householdId, memberId: membership.memberId, channel: body.channel, surface: surfaceForChannel(source) }),
     autonomyLookup(supabase, householdId),
@@ -354,6 +391,8 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     loadConfirmRequested(supabase, householdId),
     // Decision 2 switched back: a bill or appointment said in HomeTalk is asked first ("Wait for review").
     loadDirectAdd(supabase, householdId).then((add) => ({ money: !add.money, health: !add.health })),
+    // "Every reply in the AI's words" (plan "AI for every decision", phase 4): off unless an Admin turned it on.
+    loadAiWords(supabase, householdId).catch(() => false),
   ]);
   speaking.people = people;
 
@@ -371,7 +410,8 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   // AMAF or the welcome answers leaves the rest, and fails only as it did.
   const modes = !body.editMessageId && !limits;
   const amafRead = modes && !isAmafStart(body.utterance) ? pendingAmaf(admin, sessionId) : Promise.resolve(null);
-  const welcomeRead = modes ? pendingWelcome(admin, sessionId) : Promise.resolve(null);
+  // Only a grown-up's answer to the welcome is kept (`startWelcome`).
+  const welcomeRead = modes && membership.memberType === "adult" ? pendingWelcome(admin, sessionId) : Promise.resolve(null);
   const turnReads = Promise.all([
     pendingAction(admin, sessionId),
     recentTurns(admin, sessionId, 6),
@@ -440,7 +480,8 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     role: roleWords(membership),
     localDateTime: localDateTime(new Date(), membership.household.timezone),
     pending: pendingWords(clarifying ? { question: clarifying.question } : pending ? { summary: pending.summary } : null),
-    recent: [...new Set(lastFocus.map((entity) => entity.label))].slice(0, 5),
+    // What was open on the screen first: how "this" said in another language finds it.
+    recent: [...new Set([...(open ? [recordPhrase(open)] : []), ...lastFocus.map((entity) => entity.label)])].slice(0, 5),
     language: languageOf(membership),
   };
   const routing = await decideProviderRouting(supabase, householdId, body.utterance, history, people, moment, overFairUse);
@@ -466,6 +507,65 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   const quick = resolveDeterministicIntent(body.utterance, { actorMemberId: membership.memberId, channel: body.channel });
   const rulesRead = input.rulesFirst === true && quick.action !== "unknown" && quick.confidence >= 0.8;
   const answersWaiting = pending !== null && classifyShortReply(body.utterance) !== "unclear";
+
+  // The HomeBrain reads the home while the request is being
+  // understood — the two need nothing from each other, and together they
+  // are most of a turn.
+  const view = buildPersonalView(membership, ageBandFor(parseDateOfBirth(membership.dateOfBirth)));
+  // Any question may be answered from the facts, with or without a model
+  // (a deterministic answer needs them too), so the read starts whenever
+  // the turn might be one.
+  const readBrain = () =>
+    householdMemory(householdId, `agenda:${membership.memberId}`, () => householdAgenda(supabase, householdId, view)).then(async (full) => {
+      const agenda = limits ? narrowAgenda(full, (key) => agendaAllows(key, limits.scopes)) : full;
+      return {
+      agenda,
+      context: scopedContext(await householdContext(supabase, {
+        householdId,
+        householdName: membership.household.name,
+        timezone: membership.household.timezone,
+        viewer: view,
+        agenda: { needsYou: agenda.needsYou, handled: agenda.handled, checked: agenda.checked, unavailable: agenda.domains.filter((domain) => domain.failed).map((domain) => domain.label) },
+      }), limits),
+      };
+    });
+  // When the household's facts were in hand, for the turn's timings (14-027).
+  let storeReadAt: number | null = null;
+  const mayBeQuestion = routing.compose !== undefined || quick.action === "ask_status" || quick.action === "unknown";
+  const brainRead = mayBeQuestion
+    ? readBrain().then((read) => {
+        storeReadAt = Date.now();
+        return read;
+      })
+    : null;
+  brainRead?.catch(() => undefined);
+  // What the question is close to in meaning (HomeBrain Sleep), alongside the read, bounded and never awaited past its budget.
+  const brainMeaning = mayBeQuestion
+    ? meaningForTurn(admin, { householdId, question: body.utterance, names: people.flatMap((person) => [person.displayName, person.displayName.split(/\s+/)[0] ?? ""]).filter((name) => name.length >= 2), policy: routing.policy })
+    : undefined;
+
+  // HomeBrain's answer, asked for once however the turn gets there. A plain question starts it now, while the model
+  // is still reading what kind of turn this is (14-056): the two need nothing from each other, and one after the
+  // other they were most of the wait. Nothing it finds is used, shown or recorded unless the turn proves to be one
+  // HomeBrain answers, below.
+  const previousQuestion = [...history].reverse().find((turn) => turn.role === "member")?.text ?? null;
+  // "Can you check the WonderHome database and find out?" asks the last question again, harder (HomeBrain 4.0 §3.7).
+  const lookAgain = normaliseUtterance(said ?? body.utterance).deeper;
+  // Shown as it is written only in English: another language is translated whole, once the answer is settled.
+  const words = heldWords(languageOf(membership) === null && !limits ? input.onWords : null);
+  let brainAsked: Promise<HomeBrainAnswer | null> | null = null;
+  const askBrain = () =>
+    (brainAsked ??= askHomeBrain({ routing, question: lookAgain && previousQuestion ? previousQuestion : body.utterance, previousQuestion, people, view, membership, read: brainRead, supabase, limits, deeper: lookAgain, semantic: lookAgain ? undefined : brainMeaning, onWords: words.say }));
+  const startedEarly = routing.compose !== undefined && !rulesRead && !pending && !clarifying && mayBeForHomeBrain(body.utterance, quick);
+  if (startedEarly) void askBrain();
+  const brainAnswerNow = async () => {
+    words.open();
+    const answered = await askBrain();
+    words.close();
+    if (answered) noteHomeBrain(householdId, answered);
+    return answered;
+  };
+
   const leadRead: Promise<HouseholdIntent | null> =
     routing.understand && !rulesRead && !answersWaiting
       ? Promise.resolve()
@@ -494,6 +594,37 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   // The engine reads this turn from the model's answer already in hand, never by asking again.
   const leadUnderstand: Understanding | undefined = lead ? (spoken) => ({ ...lead, utterance: spoken }) : undefined;
 
+  // "What can we cook for dinner tomorrow?" (2026-12-23): the ideas Meals offers, from what is at home and checked
+  // against it and what the family avoids, said here, each one tap from the plan. Not while a question or a
+  // proposal is waiting, and not over a voice link, whose scopes do not open the pantry to it.
+  const dishAsk = !limits && !pending && !clarifying && shape.kind === "request" ? asksForDishIdeas(body.utterance) : null;
+  if (dishAsk) {
+    const serves = Math.min(20, Math.max(1, people.filter((person) => person.memberType !== "helper").length));
+    const [found, recipes] = await Promise.all([
+      dishIdeasFor(supabase, { householdId, slot: dishAsk.slot, serves, alreadyCounted: true }).catch(() => ({ ok: false as const, reason: "failed" as const, message: "I couldn't work out ideas just now." })),
+      listRecipeNames(supabase, householdId).catch(() => []),
+    ]);
+    const text = warmReply(found.ok ? sayDishIdeas(found.ideas, dishAsk) : sayNoDishIdeas(found.message, recipes.map((recipe) => recipe.name)), { action: "ask_status", proposal: "answer", ok: true, explained: false, classes: speaking.carried });
+    const memberMessageId = await memberMessageWrite;
+    const at = new Date().toISOString();
+    const id = await recordMessage(admin, {
+      householdId,
+      sessionId,
+      role: "assistant",
+      content: text,
+      // The dishes offered are what "that" means next.
+      metadata: { kind: "dish_ideas", mode: "answer", provider: routing.code, focus: found.ok ? found.ideas.map((idea) => ({ entityType: "meal", entityId: null, label: idea.name, source: "mention", at })) : [] },
+    });
+    const next: Starter[] = found.ok ? found.ideas.map((idea) => ({ key: "planDish", topic: "meals", utterance: planDishUtterance(idea.name, dishAsk), name: idea.name })) : [];
+    return {
+      sessionId,
+      memberMessageId,
+      reply: { id, text, action: null, preview: null, proposal: "answer", mode: "answer" as BrainMode },
+      privacy: { provider: routing.code, disclosure: routing.disclosure },
+      nextStarters: next,
+    };
+  }
+
   // "What did the school notice change?" (DDU 2.0 §33) is answered from what
   // the document actually did — its receipt and the change rows undo reads —
   // never from what a model read in it. Anything the rules do not place as
@@ -521,27 +652,6 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   // (owner, 2026-12-09). `quick` is only a hint for starting the HomeBrain
   // read early, never a decision.
 
-  // The HomeBrain reads the home while the request is being
-  // understood — the two need nothing from each other, and together they
-  // are most of a turn.
-  const view = buildPersonalView(membership, ageBandFor(parseDateOfBirth(membership.dateOfBirth)));
-  // Any question may be answered from the facts, with or without a model
-  // (a deterministic answer needs them too), so the read starts whenever
-  // the turn might be one.
-  const readBrain = () =>
-    householdMemory(householdId, `agenda:${membership.memberId}`, () => householdAgenda(supabase, householdId, view)).then(async (full) => {
-      const agenda = limits ? narrowAgenda(full, (key) => agendaAllows(key, limits.scopes)) : full;
-      return {
-      agenda,
-      context: scopedContext(await householdContext(supabase, {
-        householdId,
-        householdName: membership.household.name,
-        timezone: membership.household.timezone,
-        viewer: view,
-        agenda: { needsYou: agenda.needsYou, handled: agenda.handled, checked: agenda.checked, unavailable: agenda.domains.filter((domain) => domain.failed).map((domain) => domain.label) },
-      }), limits),
-      };
-    });
   // A request with several parts (Wave 4 §10) is carried out part by part
   // below; a correction is always one request about one earlier one.
   // One HomeBrain decision for every channel (the owner, 2026-11-22: "experience on HomeBrain or HomeTalk should
@@ -552,20 +662,6 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   const keep = await keepRead.catch(() => false);
   // Several requests in one message: the parts the model read (checked word by word), or the rules' split.
   const parts = !keep && shape.kind === "several" ? shape.parts : [body.utterance];
-  const mayBeQuestion = parts.length === 1 && (routing.compose !== undefined || quick.action === "ask_status" || quick.action === "unknown");
-  // When the household's facts were in hand, for the turn's timings (14-027).
-  let storeReadAt: number | null = null;
-  const brainRead = mayBeQuestion
-    ? readBrain().then((read) => {
-        storeReadAt = Date.now();
-        return read;
-      })
-    : null;
-  brainRead?.catch(() => undefined);
-  // What the question is close to in meaning (HomeBrain Sleep), alongside the read, bounded and never awaited past its budget.
-  const brainMeaning = mayBeQuestion
-    ? meaningForTurn(admin, { householdId, question: body.utterance, names: people.flatMap((person) => [person.displayName, person.displayName.split(/\s+/)[0] ?? ""]).filter((name) => name.length >= 2), policy: routing.policy })
-    : undefined;
 
   // Corrections (Wave 4 §9): "No, I meant Manan", "actually make that
   // Friday", "not milk, almond milk" — read against what this conversation
@@ -630,7 +726,10 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   const turnStartedAt = new Date();
   let referenceRead: Promise<ReferenceState> | null = null;
   const references = () =>
-    (referenceRead ??= loadReferences({ admin, supabase, householdId, sessionId, pending, clarifying, now: turnStartedAt }));
+    (referenceRead ??= loadReferences({ admin, supabase, householdId, sessionId, pending, clarifying, now: turnStartedAt }).then((state) =>
+      // "It", on arriving from a record, may be that record: one more thing it can point at, never the only one.
+      open ? { ...state, conversation: [screenFocus(open, turnStartedAt.toISOString()), ...state.conversation] } : state,
+    ));
   const peopleItems = personItems(people, { householdId, now: turnStartedAt });
   // Recipes and what a meal needs, read only when a plan might be a meal
   // or "make sure we have everything" needs the list (Wave 4 §11).
@@ -638,6 +737,8 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   let schoolRead: Promise<SchoolItemRef[]> | null = null;
   let assetRead: Promise<{ id: string; name: string }[]> | null = null;
   let billRead: Promise<{ id: string; name: string; billType: string | null }[]> | null = null;
+  let eventRead: ReturnType<typeof listMovableEvents> | null = null;
+  let dutyRead: ReturnType<typeof listDuties> | null = null;
   let householdRulesRead: Promise<HouseholdRule[]> | undefined;
   const groundingEnv = (read: () => Promise<ReferenceState>): GroundingEnv => ({
     people: peopleItems,
@@ -647,6 +748,10 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     references: read,
     recipes: () => (recipeRead ??= listRecipeNames(supabase, householdId).catch(() => [])),
     catalogRecipes: () => listCatalogRecipes(supabase, publicEnv().NEXT_PUBLIC_SUPABASE_URL).catch(() => []),
+    allergies: async (dish) => {
+      const found = await mealAllergy(supabase, { householdId, ...dish, supabaseUrl: publicEnv().NEXT_PUBLIC_SUPABASE_URL });
+      return found && { ...found, discreet: source === "whatsapp" };
+    },
     ingredients: (of) => ingredientNames(supabase, householdId, of).catch(() => []),
     groceries: () => listGroceries(supabase, householdId).catch(() => []),
     // The household's learned rules (14-069): what its words for a grocery mean.
@@ -660,6 +765,10 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
       (billRead ??= listObligations(supabase, householdId)
         .then((items) => items.filter((entry) => !["paid", "cancelled", "waived"].includes(entry.status)).map((entry) => ({ id: entry.id, name: entry.name, billType: entry.billType ?? null })))
         .catch(() => [])),
+    // What a move could be about, and who looks after what: read only when one is asked for.
+    events: () => (eventRead ??= listMovableEvents(supabase, householdId, turnStartedAt).catch(() => [])),
+    reminders: () => listOwnReminders(supabase, { householdId, memberId: membership.memberId }).catch(() => []),
+    duties: () => (dutyRead ??= listDuties(supabase, householdId).catch(() => [])),
     assets: () => (assetRead ??= listAssets(supabase, householdId).then((items) => items.filter((entry) => entry.status === "active").map((entry) => ({ id: entry.id, name: entry.name }))).catch(() => [])),
   });
 
@@ -726,7 +835,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
         }
         const decided = await decideAction(admin, { householdId, actionId: entry.id, memberId: membership.memberId, decision: approve ? "approved" : "rejected" });
         if (!decided) continue;
-        carry(speaking, replyClassesFor(decided.actionType));
+        carry(speaking, replyClassesFor(decided.actionType, { allergy: true }));
         const settled = decided.refused
           ? { text: approvalRefusal(decided.refused), action: decided, focus: [] as FocusEntity[] }
           : approve ? await carryOutApproved({ admin, supabase, householdId, membership, action: decided, people, source, modality: body.channel }) : { text: `Left alone: ${entry.summary.charAt(0).toLowerCase()}${entry.summary.slice(1)}.`, action: decided, focus: [] as FocusEntity[] };
@@ -782,7 +891,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
         understand: routing.understandPart?.(part),
         history: routing.history,
         clarifying: null,
-        ground: (intent) => groundIntent(intent, groundingEnv(read)),
+        ground: (intent) => groundWithPicker(intent, groundingEnv(read), routing.pickReferent),
       });
 
       if (turn.kind !== "reply") {
@@ -792,7 +901,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
         continue;
       }
 
-      carry(speaking, replyClassesFor(turn.intent.action));
+      carry(speaking, replyClassesFor(turn.intent.action, turn.intent.parameters));
       let text = turn.text;
       // "Open the grocery list and add milk": the screen opens, and the add is its own part.
       const opened = turn.intent.action === "open_screen" ? screenReply(turn.intent, view, source) : null;
@@ -804,9 +913,9 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
       if (turn.record) {
         focus.push(...focusFromProposal({ actionType: turn.intent.action, parameters: turn.intent.parameters, targetReference: turn.intent.target.reference ?? null, at: new Date().toISOString() }));
       }
-      if (turn.memory) await remember(admin, householdId, attributeMemory(turn.memory, people), { memberId: membership.memberId, displayName: membership.displayName });
       if (turn.proposal.kind === "executed") {
         const done = await executeIntent(turn.intent, execution);
+        if (done.ok && turn.memory) await remember(admin, householdId, attributeMemory(turn.memory, people), { memberId: membership.memberId, displayName: membership.displayName });
         text = done.ok ? done.text : failedReply(done);
         outcome = done.ok ? { status: "executed", result: done.result } : { status: "failed", result: { reason: done.reason } };
         partOutcome = done.ok ? "done" : "failed";
@@ -902,12 +1011,15 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     understand: corrected ? () => corrected : filed ? () => filed : rulesRead ? undefined : (leadUnderstand ?? routing.understand),
     history: routing.history,
     clarifying: corrected ? null : clarifying,
-    ground: (intent) => groundIntent(intent, groundingEnv(references)),
+    ground: (intent) => groundWithPicker(intent, groundingEnv(references), routing.pickReferent),
+    // What was open on the screen is already on record: a reminder about it never adds it a second time.
+    alreadyOnRecord: pointed !== null,
   });
   const understoodAt = Date.now();
-  if (result.kind === "reply") carry(speaking, replyClassesFor(result.intent.action));
+  if (result.kind === "reply") carry(speaking, replyClassesFor(result.intent.action, result.intent.parameters));
   // A grocery picked from "Should I use …?" is remembered for those words (14-069), after the response.
-  const picked = result.kind === "reply" && !corrected ? groceryPickLesson(clarifying, result.intent) : null;
+  // A grown-up's pick only: a child's or helper's answer changes nothing for the household on its own.
+  const picked = result.kind === "reply" && !corrected && membership.memberType === "adult" ? groceryPickLesson(clarifying, result.intent) : null;
   if (picked) {
     after(() =>
       learnFromAnswer(supabase, { householdId, memberId: membership.memberId, kind: "grocery_item", field: "item", phrase: picked.phrase, to: { text: picked.item }, source: "pick" }).then(
@@ -964,13 +1076,13 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     );
   }
 
+  // The record "this" meant stays what the next turn's "it" can mean.
+  if (pointed && !turnFocus.some((entity) => entity.entityId === pointed.id)) turnFocus.push(screenFocus(pointed, turnStartedAt.toISOString()));
+
   // What this turn is (Wave 2 §11): answer, clarify, prepare, approval, or
   // done — and "done" only once an executor has confirmed the change.
   let brainAnswer: HomeBrainAnswer | null = null;
   let explained = false;
-  const previousQuestion = [...history].reverse().find((turn) => turn.role === "member")?.text ?? null;
-  // "Can you check the WonderHome database and find out?" asks the last question again, harder (HomeBrain 4.0 §3.7).
-  const lookAgain = normaliseUtterance(said ?? body.utterance).deeper;
   const lastAssistantText = [...history].reverse().find((turn) => turn.role === "assistant")?.text ?? null;
 
   let places: PlaceSuggestion[] | null = null;
@@ -980,6 +1092,11 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   let placeQuestion: PendingClarification | null = null;
   let navigate: string | null = null;
   let followUp: PendingClarification | null = null;
+  // The rules found the answer; the household's model says it (owner, 2026-12-10: "use AI for all these
+  // activities"), validated, with the rules' words kept when it can't (`homebrain/reword.ts`).
+  let reword: RewordPurpose | null = null;
+  let reworded: RewordOutcome | null = null;
+  let undoTail = false;
   if (result.kind === "reply" && result.intent.action === "open_screen") {
     // "Take me to the grocery list": the screen's name and its path, by
     // rules. The browser goes there and the conversation carries on.
@@ -988,6 +1105,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     text = opened.text;
     navigate = opened.navigate;
     brain = { source: "deterministic", factsSent: 0 };
+    if (aiWords) reword = "reword";
   } else if (result.kind === "reply" && result.intent.action === "find_places") {
     // HomePlaces: real places near home or a child's school, open when asked,
     // ranked by the rules and by what the family saved before. The request is
@@ -1012,7 +1130,9 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
         }
       : null;
     carry(speaking, ["location"]);
+    // The places themselves show as cards; their line is short and said as found.
     brain = { source: "deterministic", factsSent: 0 };
+    if (aiWords) reword = "reword";
   } else if (
     result.kind === "reply" &&
     result.intent.action === "ask_status" &&
@@ -1041,6 +1161,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     }
     composedAt = Date.now();
     brain = { source: "deterministic", factsSent: 0 };
+    reword = "reword";
   } else if (
     result.kind === "reply" &&
     result.intent.action === "ask_status" &&
@@ -1063,6 +1184,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     text = told.text;
     carry(speaking, told.memberIds.some((id) => people.find((entry) => entry.id === id)?.memberType === "child") ? ["child"] : []);
     brain = { source: "deterministic", factsSent: 0 };
+    reword = "reword";
   } else if (result.kind === "reply" && result.intent.action === "ask_status" && result.proposal.kind === "answer" && result.intent.parameters.scope === "people") {
     // Who is in the household: the whole member list, by rules (roster.ts).
     // "What do you know about the family?" (`overview`) is the same list, each
@@ -1089,6 +1211,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     });
     carry(speaking, people.some((person) => person.memberType === "child") ? ["child"] : []);
     brain = { source: "deterministic", factsSent: 0 };
+    reword = "reword";
   } else if (
     result.kind === "reply" &&
     result.intent.action === "ask_status" &&
@@ -1107,6 +1230,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     text = calendarSpanReply({ span, entries: read.entries, failedSources: read.failedSources, timeZone: membership.household.timezone, only: calendarKindIn(body.utterance) });
     carry(speaking, people.some((person) => person.memberType === "child") ? ["child"] : []);
     brain = { source: "deterministic", factsSent: 0 };
+    reword = "reword";
   } else if (
     result.kind === "reply" &&
     ((result.intent.action === "ask_status" && result.proposal.kind === "answer" && typeof result.intent.parameters.explain !== "string") ||
@@ -1134,6 +1258,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     });
     carry(speaking, people.some((person) => person.memberType === "child") ? ["child"] : []);
     brain = { source: "deterministic", factsSent: 0 };
+    reword = "reword";
   } else if (
     result.kind === "reply" &&
     ((result.intent.action === "ask_status" && result.proposal.kind === "answer" && typeof result.intent.parameters.explain !== "string") ||
@@ -1146,11 +1271,28 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     // HomeBrain's facts stop at a week and hold no holidays, which is how
     // "your week is clear" once answered a question about the next event.
     const now = new Date();
-    const read = await readCalendarSpan(supabase, membership, lookAheadSpan(now, membership.household.timezone));
+    // "What should we plan for?" is also what the Calendar's Looking ahead shows (2026-12-23): bills bunching up, an
+    // exam in a full week, one shop for several things. The same arithmetic over the same rows, through this
+    // person's own session, for the people that screen shows it to.
+    const planning = !limits && view.tone === "adult" && asksToPlan(body.utterance);
+    const [read, predictions] = await Promise.all([
+      readCalendarSpan(supabase, membership, lookAheadSpan(now, membership.household.timezone)),
+      planning ? householdPredictions(supabase, householdId, membership.household.ownerMemberId, now).catch(() => []) : Promise.resolve([]),
+    ]);
     composedAt = Date.now();
-    text = lookAheadReply({ lookAhead: lookAheadOf(result.intent, body.utterance)!, entries: read.entries, failedSources: read.failedSources, now, timeZone: membership.household.timezone });
-    carry(speaking, people.some((person) => person.memberType === "child") ? ["child"] : []);
+    const visible = predictions.filter((prediction) => prediction.domain !== "bills" || view.permissions.includes("finance.view"));
+    text = [
+      lookAheadReply({ lookAhead: lookAheadOf(result.intent, body.utterance)!, entries: read.entries, failedSources: read.failedSources, now, timeZone: membership.household.timezone }),
+      worthPlanning(visible),
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+    carry(speaking, [
+      ...(people.some((person) => person.memberType === "child") ? (["child"] as const) : []),
+      ...(visible.some((prediction) => prediction.domain === "bills") ? (["financial"] as const) : []),
+    ]);
     brain = { source: "deterministic", factsSent: 0 };
+    reword = "reword";
   } else if (result.kind === "reply" && result.intent.action === "ask_status" && result.proposal.kind === "answer" && typeof result.intent.parameters.explain === "string") {
     // "Why?", "where did this come from?", "what did I just send?" — from
     // the recorded evidence, assembled here; never a model (§10).
@@ -1188,7 +1330,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
       agenda
         ? answerStatus(supabase, householdId, membership, result.intent, agenda).catch(() => HOME_UNREADABLE)
         : Promise.resolve(HOME_UNREADABLE),
-      askHomeBrain({ routing, question: lookAgain && previousQuestion ? previousQuestion : body.utterance, previousQuestion, people, view, membership, read: brainRead, supabase, limits, deeper: lookAgain, semantic: lookAgain ? undefined : brainMeaning }),
+      brainAnswerNow(),
     ]);
     composedAt = Date.now();
     brainAnswer = answered;
@@ -1196,6 +1338,8 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     // The answer carries what it rests on; the agenda summary rests on the whole home.
     carry(speaking, answered?.text ? classesOf(answered) : EVERY_SENSITIVE_CLASS);
     brain = answered?.text ? { source: answered.source, factsSent: answered.factsSent } : { source: "deterministic", factsSent: answered?.factsSent ?? 0 };
+    // The model already wrote a HomeBrain answer; the rules' one (or the agenda summary) is said again by it.
+    if (text !== HOME_UNREADABLE && !(answered?.source === "model" || answered?.source === "model_regenerated")) reword = "reword";
     // "When should we go away?" (14-033, 14-034) is answered from the calendar;
     // where to go comes with it (14-035), by the same place search a place
     // question uses: budgeted, near home, only where this channel may search.
@@ -1219,7 +1363,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   ) {
     // Not a request the engine knows, and not a model outage: before saying
     // "I did not follow that", see whether the home's own facts answer it.
-    const answered = await askHomeBrain({ routing, question: lookAgain && previousQuestion ? previousQuestion : body.utterance, previousQuestion, people, view, membership, read: brainRead, supabase, limits, deeper: lookAgain, semantic: lookAgain ? undefined : brainMeaning });
+    const answered = await brainAnswerNow();
     composedAt = Date.now();
     const usable =
       answered?.text &&
@@ -1235,8 +1379,8 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
       brain = { source: "none", factsSent: answered.factsSent };
     }
   } else if (result.kind === "reply" && result.proposal.kind === "executed") {
-    if (result.memory) await remember(admin, householdId, attributeMemory(result.memory, people), { memberId: membership.memberId, displayName: membership.displayName });
     const done = await executeIntent(result.intent, execution);
+    if (done.ok && result.memory) await remember(admin, householdId, attributeMemory(result.memory, people), { memberId: membership.memberId, displayName: membership.displayName });
     text = done.ok ? done.text : failedReply(done);
     // What the executor asked next — HomeTalk's question about a HomeSend item — stays open for the next turn.
     if (done.ok && isIntakeQuestion(done.result.clarify)) followUp = done.result.clarify;
@@ -1248,13 +1392,38 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     if (done.ok) turnFocus.push(...focusFromResult(result.intent.action, done.result, new Date().toISOString()));
     if (done.ok) forgetHouseholdContext(householdId);
     // Done because it was asked: said with how to take it back (HomeBrain 4.0 §3.9).
-    if (done.ok && UNDOABLE.has(result.intent.action) && !unchangedResult(done.result)) text = `${text}\n${UNDO_LINE}`;
+    if (done.ok && UNDOABLE.has(result.intent.action) && !unchangedResult(done.result)) undoTail = true;
+    // What was done is said in WonderHome's own words: a person who asked for something waits for nothing more
+    // (owner, 2026-12-10: "make the performance fast"); a failure stays plain (CLAUDE.md, reply style).
     // Then to the screen that shows it, refreshed (the owner, 2026-10-20): "add tomato" lands on the list with tomato on it.
     if (done.ok && source !== "alexa") navigate = screenShowing(text);
-  } else if (result.kind === "reply" && result.memory) {
-    await remember(admin, householdId, attributeMemory(result.memory, people), { memberId: membership.memberId, displayName: membership.displayName });
-    forgetHouseholdContext(householdId);
+    // Unless the household chose every reply in the AI's words (phase 4): then what was done is said by the model, checked.
+    if (done.ok && aiWords) reword = "confirm";
   }
+
+  // Only a longer reply is said again: a short one is as clear in the rules' words and about 2 s sooner (`worthRewording`).
+  // With "Every reply in the AI's words" on, every reply is, with a longer wait (phase 4).
+  // Not after HomeBrain's own two drafts were refused: that person has waited for two calls, and on production every
+  // third one ran out of time and left the rules' words anyway (4 of 4, December 2026).
+  const draftsRefused = !aiWords && (brainAnswer?.validation.attempts ?? 0) > 1;
+  if (reword && !draftsRefused && text && result.kind === "reply" && routing.quickCompose && (aiWords || worthRewording(text)) && mayTranslate(routing.policy, speaking.carried)) {
+    reworded = await rewordWithModel({
+      text,
+      purpose: reword,
+      question: routing.sentUtterance ?? body.utterance,
+      history: routing.history ?? [],
+      people,
+      compose: routing.quickCompose,
+      viewer: view.roleLabel,
+      now: new Date(),
+      timezone: membership.household.timezone,
+      ...(aiWords ? { budgetMs: REWORD_FULL_BUDGET_MS } : {}),
+    });
+    text = reworded.text;
+    composedAt = Date.now();
+  }
+  // How to take it back is WonderHome's own line, after whatever said what was done.
+  if (undoTail) text = `${text}\n${UNDO_LINE}`;
 
   if (correctionNote && result.kind === "reply" && result.proposal.kind !== "clarify") {
     text = `Changed: ${correctionNote}. ${text}`;
@@ -1336,6 +1505,11 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
       // Who read what kind of turn this was (AI first, 2026-12-09): the model, or the rules where none did.
       turnReadBy: shape.by,
       brain: brain.source,
+      // Who read the question HomeBrain answered (model or rules) and how long that took: a model too slow
+      // for its 3.5 s budget hands the question to the rules, and this is the only place that shows.
+      ...(brainAnswer?.questionRead ? { brainRead: brainAnswer.questionRead.by, brainReadMs: brainAnswer.questionRead.ms } : {}),
+      // Who said the answer the rules found (model or rules) and, when the rules' words stood, why. Codes only.
+      ...(reworded ? { reworded: reworded.by, ...(reworded.kept ? { rewordKept: reworded.kept } : {}), ...(reworded.rejected.length > 0 ? { rewordRejected: reworded.rejected } : {}) } : {}),
       // What HomeBrain's validation refused, if anything (Wave 2 §7): codes
       // and a count of drafts, never the draft itself.
       ...(brainAnswer && brainAnswer.validation.attempts > 0 ? { brainValidation: brainAnswer.validation } : {}),
@@ -1353,6 +1527,9 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
         ...(storeReadAt !== null ? { store: storeReadAt - startedAt } : {}),
         ...(brainAnswer?.timings ? { retrieve: brainAnswer.timings.retrieveMs } : {}),
         ...(brainAnswer?.timings?.firstTokenAt ? { firstToken: brainAnswer.timings.firstTokenAt - startedAt } : {}),
+        // Whether HomeBrain started before the turn was understood (14-056), and when the person first saw words (14-057).
+        ...(brainAnswer ? { early: startedEarly } : {}),
+        ...(words.firstShownAt() !== null ? { firstWords: words.firstShownAt()! - startedAt } : {}),
         ...(brainAnswer?.timings?.usage ? { tokens: brainAnswer.timings.usage } : {}),
       },
     },
@@ -1383,7 +1560,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
       memberId: membership.memberId,
       decision: result.kind === "approve" ? "approved" : "rejected",
     });
-    if (action) carry(speaking, replyClassesFor(action.actionType));
+    if (action) carry(speaking, replyClassesFor(action.actionType, { allergy: true }));
     if (action?.refused) {
       text = approvalRefusal(action.refused);
       await admin.from("conversation_messages").update({ content: text }).eq("id", replyId);
@@ -1479,6 +1656,8 @@ async function carryOutApproved(input: {
   people: Person[];
   source: string;
   modality: "text" | "voice";
+  /** A grown-up OKs a child's or helper's request: "undo" belongs to the conversation that asked, so it is not offered here. */
+  forSomeoneElse?: boolean;
 }): Promise<{ text: string; action: ConversationAction; focus: FocusEntity[] }> {
   const stored = await loadAction(input.admin, { householdId: input.householdId, actionId: input.action.id });
   if (!stored) return { text: "I have your go-ahead, but I could not find what it was for, so nothing was changed.", action: input.action, focus: [] };
@@ -1516,7 +1695,14 @@ async function carryOutApproved(input: {
     members: input.people,
     timezone: input.membership.household.timezone,
     admin: input.admin,
+    surface: surfaceForChannel(input.source),
   });
+  // "Remember that …" is kept now that it has its yes, as the words of whoever said it; until then nothing was.
+  const approved = done.ok && stored.sessionId ? approvedMemory({ intent, summary: stored.preview?.summary }, { sessionId: stored.sessionId }) : null;
+  if (approved) {
+    const saidBy = input.people.find((person) => person.id === input.membership.memberId);
+    await remember(input.admin, input.householdId, attributeMemory(approved, input.people), { memberId: input.membership.memberId, displayName: saidBy?.displayName ?? input.membership.displayName });
+  }
   const status = done.ok ? "executed" : "failed";
   await markActionResult(input.admin, {
     actionId: input.action.id,
@@ -1527,7 +1713,9 @@ async function carryOutApproved(input: {
   if (done.ok) forgetHouseholdContext(input.householdId);
 
   return {
-    text: done.ok ? warmReply(done.text, { action: intent.action, proposal: "executed", ok: true }) : failedReply(done, "I have your go-ahead, and it did not go through"),
+    text: done.ok
+      ? `${warmReply(done.text, { action: intent.action, proposal: "executed", ok: true })}${!input.forSomeoneElse && UNDOABLE.has(intent.action) && !unchangedResult(done.result) ? `\n${UNDO_LINE}` : ""}`
+      : failedReply(done, "I have your go-ahead, and it did not go through"),
     action: { ...input.action, status, ...(done.ok && unchangedResult(done.result) ? { unchanged: true } : {}) },
     focus: done.ok ? focusFromResult(intent.action, done.result, new Date().toISOString()) : [],
   };
@@ -1584,11 +1772,13 @@ async function askHomeBrain(input: {
   deeper?: boolean;
   /** Records close in meaning to the question (HomeBrain Sleep), started with the read. */
   semantic?: Promise<ReadonlyMap<string, number>>;
+  /** The answer as it is written, sentence by checked sentence (14-057). */
+  onWords?: (text: string) => void;
 }): Promise<HomeBrainAnswer | null> {
   if (!input.read) return null;
   try {
     const { context } = await input.read;
-    const answer = await answerWithHomeBrain({
+    return await answerWithHomeBrain({
       // Read again live, through this person's own session (RLS decides), and
       // narrowed to what their channel may reach — never the store, never wider.
       deepRead: (domains) =>
@@ -1609,22 +1799,24 @@ async function askHomeBrain(input: {
       factBudget: FACT_BUDGET,
       heldForAdults: context.snapshot.heldForAdults,
       semantic: input.semantic,
+      onWords: input.onWords,
     });
-    if (answer.deepRead) recordDeepRead(input.membership.household.id, answer.deepRead);
-    // The memories this answer stood on stay strong (HomeBrain Sleep): counted after the response.
-    const recalled = recalledMemoryIds(answer.facts);
-    if (recalled.length > 0) {
-      const householdId = input.membership.household.id;
-      try {
-        after(() => recordRecall(createAdminClient(), householdId, recalled));
-      } catch {
-        void recordRecall(createAdminClient(), householdId, recalled).catch(() => undefined);
-      }
-    }
-    return answer;
   } catch (thrown) {
     console.error("[conversation] HomeBrain failed", { error: thrown instanceof Error ? thrown.name : "unknown" });
     return null;
+  }
+}
+
+/** What an answer the turn used leaves behind; one started early and dropped leaves nothing. */
+function noteHomeBrain(householdId: string, answer: HomeBrainAnswer): void {
+  if (answer.deepRead) recordDeepRead(householdId, answer.deepRead);
+  // The memories this answer stood on stay strong (HomeBrain Sleep): counted after the response.
+  const recalled = recalledMemoryIds(answer.facts);
+  if (recalled.length === 0) return;
+  try {
+    after(() => recordRecall(createAdminClient(), householdId, recalled));
+  } catch {
+    void recordRecall(createAdminClient(), householdId, recalled).catch(() => undefined);
   }
 }
 
@@ -1649,12 +1841,6 @@ function recordDeepRead(householdId: string, record: DeepReadRecord): void {
   } catch {
     void write();
   }
-}
-
-/** Whether an utterance is asking something, rather than telling or requesting. */
-function looksLikeQuestion(utterance: string): boolean {
-  const text = utterance.trim().toLowerCase();
-  return text.endsWith("?") || /^(?:what|which|who|whom|whose|when|where|why|how|is|are|am|was|were|do|does|did|can|could|will|would|should|have|has|any|anything)\b/.test(text);
 }
 
 /**
@@ -1902,10 +2088,14 @@ async function decideProviderRouting(
   sentUtterance?: string;
   /** Drafts an answer from grounded facts. Absent when nothing may be sent or no provider is wired. */
   compose?: AnswerComposer;
+  /** The same on the fast tier, for saying again what the rules found (`homebrain/reword.ts`). */
+  quickCompose?: AnswerComposer;
   /** HomeBrain's reader for a question (AI first, owner 2026-12-09). Absent: the rules read it. */
   readQuestion?: QuestionReader;
   /** HomeBrain's model for what a message is (answer, keep, or both), shared with WhatsApp. Absent: the rules decide. */
   channel?: ChannelDecider;
+  /** The model's pick of "which one" where grounding would ask (plan "AI for every decision", T1). Absent: the question is asked. */
+  pickReferent?: ReferentPicker;
 }> {
   const [policy, householdKey] = await Promise.all([
     loadDataUse(supabase, householdId),
@@ -1965,11 +2155,11 @@ async function decideProviderRouting(
 
   const provider =
     decision.provider === "anthropic" && key.key
-      ? { name: "Anthropic Claude", understand: createClaudeUnderstanding(key.key), compose: createAnswerComposer("anthropic", key.key), readQuestion: createQuestionReader("anthropic", key.key) }
+      ? { name: "Anthropic Claude", understand: createClaudeUnderstanding(key.key), compose: createAnswerComposer("anthropic", key.key), quickCompose: createAnswerComposer("anthropic", key.key, { quick: true }), readQuestion: createQuestionReader("anthropic", key.key) }
       : decision.provider === "google" && key.key
-        ? { name: "Google Gemini", understand: createGeminiUnderstanding(key.key), compose: createAnswerComposer("google", key.key), readQuestion: createQuestionReader("google", key.key) }
+        ? { name: "Google Gemini", understand: createGeminiUnderstanding(key.key), compose: createAnswerComposer("google", key.key), quickCompose: createAnswerComposer("google", key.key, { quick: true }), readQuestion: createQuestionReader("google", key.key) }
         : decision.provider === "openai" && key.key
-          ? { name: "OpenAI", understand: createOpenAIUnderstanding(key.key), compose: createAnswerComposer("openai", key.key), readQuestion: createQuestionReader("openai", key.key) }
+          ? { name: "OpenAI", understand: createOpenAIUnderstanding(key.key), compose: createAnswerComposer("openai", key.key), quickCompose: createAnswerComposer("openai", key.key, { quick: true }), readQuestion: createQuestionReader("openai", key.key) }
           : null;
 
   if (!provider) {
@@ -2010,6 +2200,31 @@ async function decideProviderRouting(
   };
 
 
+  // "Which one did you mean?", decided by the model first (plan "AI for every decision", T1): the
+  // rules' candidates and what was said go through the same minimisation, so a person is a role.
+  const judge = createJudge(decision.provider!, key.key!);
+  const pickReferent: ReferentPicker = async ({ utterance: said, question, candidates: labels }) => {
+    const masked = minimiseContext(
+      [
+        { id: "utterance", contentClass: "general", need: "what was asked", text: said, relevant: true },
+        { id: "question", contentClass: "general", need: "the question it would ask", text: question, relevant: true },
+        ...labels.map((label, index) => ({ id: `candidate-${index}`, contentClass: "general" as const, need: "who or what it could be", text: label, relevant: true })),
+      ],
+      { policy, people },
+    );
+    const text = (id: string) => masked.included.find((entry) => entry.id === id)?.text;
+    const shown = labels.map((_, index) => text(`candidate-${index}`));
+    if (!text("utterance") || shown.some((label) => !label)) return null;
+    const pick = await judge.pick({
+      decision: "hometalk.which",
+      ask: `Someone in the family said this to their home assistant, which would otherwise ask them: "${text("question") ?? "Which one?"}". Which one did they mean? Judge by what they said and the conversation just before. Answer none if it is not clear.`,
+      subject: JSON.stringify({ said: text("utterance"), before: sentHistory.slice(-4).map((turn) => `${turn.role}: ${turn.text}`) }),
+      candidates: shown.map((label, index) => ({ label: `C${index + 1}`, facts: label! })),
+      allowNone: true,
+    });
+    return pick && pick.pick !== "none" ? Number(pick.pick.slice(1)) - 1 : null;
+  };
+
   return {
     code: "transmitted",
     itemsSent: minimised.included.length,
@@ -2025,8 +2240,10 @@ async function decideProviderRouting(
     policy,
     sentUtterance,
     compose: provider.compose,
+    quickCompose: provider.quickCompose,
     readQuestion: provider.readQuestion,
     channel: createChannelDecider(decision.provider, key.key!),
+    pickReferent,
   };
 }
 
@@ -2113,6 +2330,20 @@ function languageOf(membership: HouseholdMembership): string | null {
 
 type TurnResult = Awaited<ReturnType<typeof turnInEnglish>>;
 type ShownReply = { id: string; text: string };
+
+/**
+ * One tap after something was done (2026-12-23): Undo where undo works, and
+ * the question whose answer now shows it. On the app's own screen only, and
+ * only on the last reply: "undo" takes back the last thing.
+ */
+async function withNextSteps<T extends object>(input: HomeTalkInput, result: T, speaking: Speaking): Promise<T & { next?: ShownStarter[] }> {
+  if (input.limits || (input.source ?? "web") !== "web" || !speaking.membership || !("reply" in result)) return result;
+  // A turn may offer its own next steps (the dishes it suggested); otherwise they follow from what was done.
+  const steps = "nextStarters" in result ? (result.nextStarters as Starter[]) : nextStepsFor((result.reply as { action?: ConversationAction | null } | undefined)?.action);
+  if (steps.length === 0) return result;
+  const t = await translatorFor(preferencesOf(speaking.membership.locale, speaking.membership.household.timezone).language);
+  return { ...result, next: shownStarters(steps, t) };
+}
 
 /**
  * Each reply of a turn as its person should see it. The English stays the
@@ -2274,7 +2505,7 @@ export async function answerReferral(input: {
   const { data: requester } = await admin.from("household_members").select("member_type").eq("id", requesterMemberId).maybeSingle();
   const people = await listPeople(input.supabase, input.householdId);
   const actingFor = { ...input.approver, memberId: requesterMemberId, memberType: (requester?.member_type as HouseholdMembership["memberType"] | undefined) ?? input.approver.memberType };
-  const done = await carryOutApproved({ admin, supabase: input.supabase, householdId: input.householdId, membership: actingFor, action: decided, people, source: "web", modality: "text" });
+  const done = await carryOutApproved({ admin, supabase: input.supabase, householdId: input.householdId, membership: actingFor, action: decided, people, source: "web", modality: "text", forSomeoneElse: true });
   await closeApproval(admin, { householdId: input.householdId, approvalId: input.approvalId, status: "approved" });
   const ran = done.action.status === "executed";
   await recordMessage(admin, {

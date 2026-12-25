@@ -1,4 +1,5 @@
 import { CURRENCIES, currencyInfo, describeTimezone, LANGUAGES, languageInfo, REGIONS, regionInfo, type CurrencyCode, type LanguageCode, type RegionCode } from "./locales";
+import { displayNames } from "../lib/intl";
 
 /**
  * The rows the language, region and currency pickers offer (story 22-003),
@@ -14,7 +15,7 @@ export type PickerOption = { value: string; label: string; detail?: string; keyw
 
 function displayName(language: string, type: "region" | "currency" | "language", code: string, fallback: string): string {
   try {
-    return new Intl.DisplayNames([language, "en"], { type }).of(code) ?? fallback;
+    return displayNames([language, "en"], { type }).of(code) ?? fallback;
   } catch {
     return fallback;
   }

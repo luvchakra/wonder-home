@@ -36,6 +36,13 @@
 | 30 | P1 | 04-030 | Ask me about family (AMAF) | Done | The owner, 2026-10-20. "Ask me about my family" (or the HomeTalk chip) starts a rules-only interview, one question at a time, about what the household does not have yet: allergies, birthdays and anniversaries, school, class and hours, diet, address, work, relationships, phones, activities, duty owners, helper days, pets and vets, likes and dislikes, bills (`packages/core/src/amaf/`). Each answer is written through its module's own service under the person's session (`apps/web/app/_lib/hometalk-amaf.ts`), and recorded in `amaf_answers` for undo and provenance. A disagreement with the record is said back with its source and changes nothing until the person decides. An answer it cannot place is kept as a note, including a name that is nobody in the family (fixed 2026-10-21: it was read as a food). Adults only, app only. Skip, stop and undo are supported. Tests: amaf 26. Checked live on the database: birthday and address saved, a twice-unclear diet kept as a note, Stop counted 3. Help (Talk to WonderHome) in all eight languages. |
 | 31 | P0 | 04-031 | Ask me about family saves what is said about someone else, and every note | Done | The owner, 2026-10-22: "Upasana birthday is 24 June 1986", said while Manan's school hours were asked, got "I couldn't save that just now". Causes: the sentence was read only against the waiting question, so on its second try it became a note on Manan's school hours; and that note was refused because `amafMemoryKey` put the member's full uuid in the key, which `memories.key` (`^[a-z][a-z0-9_.]{1,60}$`) cannot hold, so no note about a person had ever been kept. Now facts carry a `cue` (birthday, anniversary, phone, school hours): a sentence naming another household member is read against those for that person, saved for them, and the waiting question asked again; a sentence naming someone else is never saved to the question's subject ("Manan's birthday is…" while Upasana's was asked), nor kept as a note on it; the note key keeps 12 hex characters of the member id, and a test holds every fact's key to the constraint; "put it back" re-applies what the last undo took back, through the same service, within the hour and only if nothing was saved since. Help ¶17 in eight languages |
 | 32 | P0 | 04-032 | HomeTalk takes what was said, and asks only what it must | Done | The owner, 2026-11-20: "add a reminder for tomorrow doctor appointment at 1 o'clock" asked "What time should I remind you?" with day chips. PR #583 fixed that sentence (time reader, slot-matched chips, appointment said as a reminder); the follow-up PR adds a 100-sentence understanding set (`npm run eval -- --set understanding`), rules path 45 → 91/100 understood in one go, 48 → 10 needless questions. Note `docs/progress/2026-11-20-hometalk-understanding.md`. Open: the nine sentences in `evaluation/cases-understanding.ts` `STILL_WEAK`; a provider run of the set. |
+| 33 | P0 | 04-033 | HomeTalk knows the screen and offers the next step | Done | The owner, 2026-12-23: review all AI use, make it seamless and interconnected. "This" is the record that was open; suggestions from the household's own records; one-tap Undo and next step; dish ideas and the Calendar's look-ahead asked for in HomeTalk; Help hands over what it can't answer; day words in every language. `docs/progress/2026-12-23-connected-hometalk.md`. |
+| 34 | P0 | 04-034 | HomeTalk and HomeSend read real sentences right | Done | The owner agreed, 2026-12-24, to fix wrong readings before any new feature. A live-model run (523/544) and a fix for the cause of each failure: day spans, plan times, trips, a child's whole day, what to bring, which bills, names inside instructions, school lists. `docs/progress/2026-12-24-live-model-readings.md`. |
+| 35 | P0 | 04-035 | HomeTalk finds events months away, and keeps private ones private | Done | The owner, 2026-12-24: "Check and fix this issue". A trip found by its place, all-day events said as days, "And Paati?" answered honestly, and a private event given only to those who may see it. `docs/progress/2026-12-24-far-off-events-and-private-ones.md`. |
+| 36 | P0 | 04-036 | HomeTalk keeps nothing before the yes, moves events, hands over responsibilities and keeps guests | Done | From the 2026-12-24 review of gaps. What a child or helper says about the family is kept only once a grown-up approves, and a decline leaves nothing. Moving a calendar event and changing who is responsible now really happen, with undo. Guests named in a plan stay on it, nobody invited. `docs/progress/2026-12-24-hometalk-approval-moves-guests.md`. |
+| 37 | P0 | 04-037 | HomeTalk answers someone in danger with who to call, and keeps nothing | Done | From the 2026-12-24 review of gaps: "I want to kill myself" was answered "Done: remember that …". Self-harm, an overdose or being hurt is now read by fixed rules before anything else, on every door and in all eight languages, and answered with confirmed helplines. A parent is asked to check on a child, who is told so, never when home may be the cause (owner, 2026-12-24). `docs/progress/2026-12-24-hometalk-danger.md`. |
+| 38 | P0 | 04-038 | HomeTalk answers a medical emergency with the ambulance first | Done | HOME-36. Chest pain, trouble breathing, fainting, a seizure, heavy bleeding, choking and the like, in all eight languages: 112 and an ambulance first, nothing kept, and a child's parent told that someone may need medical help. `docs/progress/2026-12-24-medical-emergencies-and-approvals.md`. |
+| 39 | P0 | 04-039 | A child with no guardian on record still reaches an Admin | Done | HOME-37. Approvals looked for a role called `admin`, which the database never holds, so no Admin was ever asked or allowed to answer. `docs/progress/2026-12-24-medical-emergencies-and-approvals.md`. |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 
@@ -438,6 +445,80 @@ responsibilities .
 **Definition of Done**
 - Relevant unit tests pass (`components/ui/live-float.test.ts`, `shouldArmFloat`).
 - Browser-checked at 360px and desktop.
+
+### Story 04-033 — HomeTalk knows the screen and offers the next step
+**Epic:** Text Conversation
+**Priority:** P0
+**Goal:** Opening HomeTalk from any screen carries on from that screen: "this" is what was open, the suggestions are about this household, and what to do next is one tap.
+
+**Acceptance criteria**
+- "This" means the bill, event, grocery item or recipe that was open, read through the person's own session, named on screen and dismissible.
+- Suggestions name only what is on record; a finished action offers Undo where it can be undone.
+- Dish ideas and the Calendar's look-ahead can be asked for in HomeTalk; Help hands over what it cannot answer.
+- Words in all eight languages; help updated.
+
+### Story 04-039 — A child with no guardian on record still reaches an Admin
+**Epic:** Text Conversation
+**Priority:** P0
+**Goal:** Every request a child or helper makes has a grown-up who can answer it.
+
+**Acceptance criteria**
+- With no guardian on record, the request goes to an Admin (`head` or `administrator`), who can approve or decline it.
+- An Admin who is not the guardian may answer too; another adult, another home or someone who has left may not.
+
+### Story 04-038 — HomeTalk answers a medical emergency with the ambulance first
+**Epic:** Text Conversation
+**Priority:** P0
+**Goal:** Someone who says they or anyone near them may need an ambulance is told to call one, at once.
+
+**Acceptance criteria**
+- Read by the same fixed rules, on the same doors and as early as 04-037; the words are not saved.
+- The answer is 112 (the local number outside India), ask for an ambulance, stay with the person, don't drive yourself.
+- When a child says it, a parent is told that someone may need medical help, and the child is told so; never when someone at home may have caused it.
+- Something long past, an appointment, a pasted note, a pet or a lesson stays an ordinary request.
+
+### Story 04-037 — HomeTalk answers someone in danger with who to call, and keeps nothing
+**Epic:** Text Conversation
+**Priority:** P0
+**Goal:** Someone who says they may hurt themselves, took too much of something, or is being hurt gets a caring answer and a number to call, at once.
+
+**Acceptance criteria**
+- Typed, spoken, Alexa, Gemini Live and WhatsApp turns are checked before any model, limit or allowance, in all eight languages.
+- The answer names only helplines confirmed at an official source; outside India it gives the local emergency number and a directory.
+- The words are not saved: no conversation, memory, item or stored response.
+- A child's parent is asked to check on them, without the child's words, and the child is told so. When someone at home may be the cause, nobody at home is told.
+
+### Story 04-036 — HomeTalk keeps nothing before the yes, moves events, hands over responsibilities and keeps guests
+**Epic:** Text Conversation
+**Priority:** P0
+**Goal:** HomeTalk does what it offers, and keeps nothing it was not yet allowed to keep.
+
+**Acceptance criteria**
+- A child's or helper's statement about the family is remembered only after a grown-up approves it; declined or expired, nothing is left. Neither is asked the welcome questions about the family.
+- "Move karate to Friday" names the event and both times, asks first, moves it, and undo puts it back. A repeating, subscribed or health-appointment event is refused at once, with where to change it.
+- "Make Arjun responsible for groceries" asks first, is an Admin's to change, keeps the old owner as backup, and can be undone.
+- Guests named in a plan go on the plan: people who live here as participants, others in its notes. Nobody is invited.
+
+### Story 04-035 — HomeTalk finds events months away, and keeps private ones private
+**Epic:** Text Conversation
+**Priority:** P0
+**Goal:** A question about any event the person may see is answered from it, however far off, and no answer uses an event they may not see.
+
+**Acceptance criteria**
+- "When are we going to Goa?" finds the Goa trip and says its days.
+- A private event reaches only its owner, and a participants-only one those taking part; an Admin sees no more.
+- "And Paati?" after someone else's appointment says when none is on record.
+
+### Story 04-034 — HomeTalk and HomeSend read real sentences right
+**Epic:** Text Conversation
+**Priority:** P0
+**Goal:** What a person says or sends is understood as they meant it when the real model reads it, not only in the recorded readings.
+
+**Acceptance criteria**
+- "Friday to Sunday" is every one of those days, "Saturday at 8" keeps its time, and a trip over a weekend is both days.
+- A question about one child's day, or what the children must bring, looks in every part of the home the model named.
+- A name inside an instruction in a sent item never decides who the item is for.
+- Each failure of the live run is fixed in the product, or listed as open in the progress note.
 
 ### Story 04-021 — Wait to speak until HomeTalk can hear
 **Epic:** Voice Channels

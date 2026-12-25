@@ -6,13 +6,14 @@ import { readWhyQuestion } from "../homebrain/why";
 import { extractItems } from "./clarify";
 import type { HouseholdIntent, IntentAction } from "./intent";
 import { parsePreference } from "./memory";
-import { CALENDAR_SPAN_PHRASE, splitTrailingWhen, SPOKEN_DAY_PHRASE } from "./temporal";
+import { CALENDAR_SPAN_PHRASE, splitTrailingWhen, SPOKEN_DAY_PHRASE, TEMPORAL_PHRASE } from "./temporal";
 import { TIME_PHRASE } from "./time-of-day";
 import { isPlaceQuestion } from "../homeplaces/request";
 import { readLikesQuestion } from "./likes";
 import { readRelationQuestion } from "./relations";
 import { isFamilyOverviewQuestion, isRosterQuestion } from "./roster";
 import { readOpenScreen } from "./screens";
+import { readRepeat, settleRepeat } from "./repeat-phrase";
 
 /**
  * Rule-based understanding of the ordinary ways people ask (module 04, and
@@ -148,6 +149,19 @@ const BARE_TIME = new RegExp(`\\s*\\b(\\d{1,2}(?:[:.]\\d{2}|\\s\\d{2}(?=\\s*[ap]
 const NOT_A_GROCERY = /\b(?:hours?|hrs?|minutes?|mins?|days?|weeks?|months?|years?|times?|pm|am|o'?clock|people|persons?|kids|children|members|guests|rupees|rs|inr|steps|km|kms|miles|reps|sets|pages|marks|points|calls?|meetings?|emails?)\b/i;
 const DATED_THING = /\b(?:party|birthday|bday|anniversary|match|recital|ptm|parents?[- ]teacher|meeting|class|classes|coaching|practice|tuition|exam|test|function|ceremony|wedding|show|concert|game|tournament|trip|outing|picnic|competition|annual day|sports day|project|homework|assignment|worksheet|plumber|electrician|carpenter|visit|comes|coming)\b/i;
 const INNER_DAY = new RegExp(`\\s*\\b(?:for\\s+|on\\s+)?(${SPOKEN_DAY_PHRASE})\\b`, "i");
+
+const ANY_MORE = /^(?:any ?(?:more|longer)|(?:every ?day|daily)(?: any ?more)?|now|please)$/i;
+const END_VERB = "(?:stop|cancel|end|remove|delete|clear|turn off|switch off|get rid of)";
+
+/** Which of the speaker's reminders to end, without how often it came: "take pills every day any more" is "take pills". */
+function stopReminder(said: string | undefined) {
+  // "Stop sending me reminders" is about what WonderHome sends on its own, not one they set.
+  if (/^(?:sending|giving|showing)\b/i.test(said ?? "")) return null;
+  const plain = (said ?? "").trim().replace(/[.!]+$/, "").replace(/\s+(?:any ?(?:more|longer)|please|now)$/i, "");
+  const what = (readRepeat(plain)?.rest ?? plain).trim();
+  const pointed = /^(?:it|that|this|them|those|all|daily|weekly|the)$/i.test(what);
+  return { action: "stop_reminder" as const, target: { kind: "outcome" as const, reference: "reminders" }, parameters: what && !pointed ? { what } : {}, confidence: 0.9 };
+}
 
 /** A reminder's parameters: what, and when as the household said it. */
 function reminder(what: string, when: string | undefined, time: string | undefined): Record<string, unknown> {
@@ -578,6 +592,12 @@ const RULES: readonly Rule[] = [
   },
 
   // --- Reminders (Wave 4 §10) ---------------------------------------------------
+  // "Stop reminding me to take pills", "cancel my reminder to call the bank" (HOME-38).
+  { pattern: /^(?:please )?(?:stop|quit|don'?t|do not|no need to|you can stop) remind(?:ing)? me\b(?: (?:to|about|of|that|for) (.+))?(.*)$/i, read: (match) => (match[2]?.trim() && !ANY_MORE.test(match[2].trim()) ? null : stopReminder(match[1])) },
+  { pattern: new RegExp(`^(?:please )?${END_VERB} (?:the |my |that |this |all )*(?:(?:daily|weekly|repeating|recurring) )?reminders?(?: (?:to|about|for|of|that) (.+))?$`, "i"), read: (match) => stopReminder(match[1]) },
+  { pattern: new RegExp(`^(?:please )?${END_VERB} (?:the |my |that |this )?(.+?) reminders?(?: any ?more)?$`, "i"), read: (match) => stopReminder(match[1]) },
+  { pattern: /^(?:i|we) (?:don'?t|do not|no longer) (?:need|want) (?:the |my |that |this |a |any )?(?:(.+?) )?reminders?(?: (?:to|about|for|of) (.+?))?(?: any ?(?:more|longer))?$/i, read: (match) => stopReminder(match[2] ?? match[1]) },
+  { pattern: /^no more reminders?(?: (?:to|about|for|of) (.+))?$/i, read: (match) => stopReminder(match[1]) },
   {
     pattern: new RegExp(`^remind me (?:to|about|that) (.+?)(?:\\s+(${REMIND_WHEN}))?(?:\\s+at\\s+(${TIME_WORDS}))?$`, "i"),
     read: (match) => ({ action: "set_reminder", target: { kind: "outcome", reference: "reminders" }, parameters: reminder(match[1]!, match[2], match[3]), confidence: 0.9 }),
@@ -1080,6 +1100,18 @@ export function readPlan(text: string): { what: string; window: string | null; g
   return { what, window, guests };
 }
 
+/**
+ * The people a sentence says are coming: "…and invite the Sharmas", "dinner
+ * with Riya and Dev". Only ever words that are in the sentence, with any day
+ * or time after them left off.
+ */
+export function guestsSaid(utterance: string): string[] {
+  const when = new RegExp(`\\s+(?:(?:on|at|for|this|next)\\s+)?(?:${TEMPORAL_PHRASE}|at\\s+${TIME_PHRASE})\\b.*$`, "i");
+  return readPlan(utterance)
+    .guests.map((name) => name.replace(when, "").replace(/^(?:the|our|my)\s+/i, "").trim())
+    .filter((name) => name.length > 0 && name.length <= 60 && !/^(?:us|me|them|him|her|you|everyone|it)$/i.test(name));
+}
+
 /** The time of day an event's own name says ("movie night", "dinner party", "picnic"), or null. */
 export function partOfDayFor(what: string): "night" | "morning" | "afternoon" | null {
   return /\bnight\b|\bmovie|\bparty\b|\bdinner\b|\bsleepover\b/i.test(what) ? "night" : /\bbreakfast\b|\bbrunch\b|\bmorning\b/i.test(what) ? "morning" : /\blunch\b|\bpicnic\b/i.test(what) ? "afternoon" : null;
@@ -1095,18 +1127,23 @@ function withWhen(parameters: Record<string, unknown>, when: string | undefined,
   return { ...parameters, [key]: when.trim().toLowerCase().replace(/^on /, "") };
 }
 
+/** The key a stated fact is kept under: its meal, a bedtime, or its own first words. */
+export function preferenceKey(statement: string): string {
+  const text = statement.trim().replace(/[.!]+$/, "");
+  const meal = text.match(/\b(breakfast|lunch|dinner|supper|snack|tea)\b/i)?.[1]?.toLowerCase();
+  return meal ? `meals.${meal === "supper" ? "dinner" : meal}` : /\bbedtime\b/i.test(text) ? "kids.bedtime" : `household.${slug(text).split(".").slice(0, 3).join(".") || "preference"}`;
+}
+
 /** A stated preference becomes memory under a key the household could find again. */
 function preference(statement: string, corrects: boolean): ReturnType<Rule["read"]> {
   const text = statement.trim().replace(/[.!]+$/, "");
-  const meal = text.match(/\b(breakfast|lunch|dinner|supper|snack|tea)\b/i)?.[1]?.toLowerCase();
   const time = text.match(/\b(?:at|by|around)\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\b/i)?.[1];
-  const key = meal ? `meals.${meal === "supper" ? "dinner" : meal}` : /\bbedtime\b/i.test(text) ? "kids.bedtime" : `household.${slug(text).split(".").slice(0, 3).join(".") || "preference"}`;
 
   const parameters: Record<string, unknown> = { statement: text };
   if (time) parameters.time = normaliseTime(time);
   if (corrects) parameters.corrects = true;
 
-  return { action: "set_preference", target: { kind: "outcome", reference: key }, parameters, confidence: 0.9 };
+  return { action: "set_preference", target: { kind: "outcome", reference: preferenceKey(text) }, parameters, confidence: 0.9 };
 }
 
 /** "8", "8pm", "7:30 pm" → "20:00", "19:30". A bare hour ≤ 11 with no am/pm is read as evening for meals — the usual household reading of "dinner at 8". */
@@ -1147,11 +1184,22 @@ export function sameRuleReading(rules: HouseholdIntent, model: HouseholdIntent):
   return rules.action === model.action && (rules.action === "find_places" || rules.parameters.scope === model.parameters.scope);
 }
 
+const MEDICINE_ROUTINE = /^(?:i (?:need|have) to )?(?:take|have|give)\b.*\b(?:pills?|tablets?|medicines?|meds|medication|vitamins?|syrup|insulin|drops|dose|capsules?|antibiotics?|inhaler)\b/i;
+
 export function resolveRuleIntent(
   utterance: string,
   context: { actorMemberId: string; channel: "text" | "voice" },
 ): HouseholdIntent {
   const text = core(utterance);
+
+  // "Remind me every day to take pills" (HOME-19): how often is read first, and the rest is the reminder it always was.
+  // "Take pills every day at 9" says no "remind me", and "take" is otherwise off the shopping list.
+  const medicine = MEDICINE_ROUTINE.test(text);
+  const repeat = medicine || /\bremind/i.test(text) ? readRepeat(text) : null;
+  if (repeat) {
+    const once = resolveRuleIntent(medicine ? `remind me to ${repeat.rest.replace(/^(?:i (?:need|have) to )/i, "")}` : repeat.rest, context);
+    if (once.action === "set_reminder") return settleRepeat({ ...once, utterance, parameters: { ...once.parameters, repeat: repeat.phrase } });
+  }
 
   for (const rule of RULES) {
     const match = text.match(rule.pattern);
@@ -1187,6 +1235,7 @@ export const RULE_ACTIONS: readonly IntentAction[] = [
   "check_agents",
   "add_to_list",
   "set_reminder",
+  "stop_reminder",
   "remove_from_list",
   "set_stock",
   "use_stock",

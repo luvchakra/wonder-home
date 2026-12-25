@@ -1,4 +1,5 @@
 import type { CareerJob } from "./wonderjobs";
+import { numberFormat } from "../lib/intl";
 
 /**
  * How a WonderJobs job reads on WonderHome's careers pages. Everything here is
@@ -30,7 +31,7 @@ export function salaryRange(job: Pick<CareerJob, "salaryMin" | "salaryMax" | "cu
   const currency = (job.currency || "INR").toUpperCase();
   let format: (value: number) => string;
   try {
-    const formatter = new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en", { style: "currency", currency, maximumFractionDigits: 0 });
+    const formatter = numberFormat(currency === "INR" ? "en-IN" : "en", { style: "currency", currency, maximumFractionDigits: 0 });
     format = (value) => formatter.format(value);
   } catch {
     format = (value) => `${currency} ${Math.round(value).toLocaleString("en")}`;

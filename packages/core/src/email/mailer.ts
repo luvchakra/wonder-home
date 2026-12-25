@@ -30,12 +30,40 @@ export function platformMailConfig(env: Record<string, string | undefined> = run
   if (!host || !user || !password) return null;
   const port = Number(env.WONDERHOME_SMTP_PORT?.trim() || 465);
   if (!Number.isInteger(port) || port <= 0 || port > 65535) return null;
-  return { host, port, secure: port === 465, user, password, from: env.WONDERHOME_SMTP_FROM?.trim() || `WonderHome <${user}>` };
+  return { host, port, secure: port === 465, user, password, from: senderOf(env.WONDERHOME_SMTP_FROM, user) };
+}
+
+/**
+ * Who mail says it is from. The setting is labelled "Sender name", so a plain
+ * name is one: it goes with the mailbox's own address. Passed on as it was, a
+ * name alone left the message with no sender and the server refused every one
+ * (2026-12-25).
+ */
+function senderOf(saved: string | undefined, user: string): string {
+  const value = saved?.trim();
+  if (!value) return `WonderHome <${user}>`;
+  if (/<[^\s@<>]+@[^\s@<>]+>$/.test(value) || singleRecipient(value)) return value;
+  const name = value.replace(/[\r\n"\\<>]/g, " ").replace(/\s+/g, " ").trim();
+  return `"${name || "WonderHome"}" <${user}>`;
 }
 
 export type OutgoingMail = { to: string; subject: string; text: string; html: string; headers?: Record<string, string> };
 
-export type SendResult = { ok: true } | { ok: false; reason: "rejected" | "unreachable" };
+export type SendResult = { ok: true } | { ok: false; reason: SendFailure };
+
+/**
+ * `rejected` is about the one address written to; `login` and `sender` are our
+ * own settings, so they never count against the person (`email-health.ts`).
+ */
+export type SendFailure = "rejected" | "unreachable" | "login" | "sender";
+
+function failureOf(error: unknown): { reason: SendFailure; code: number | null } {
+  const { code, command, responseCode } = error as { code?: unknown; command?: unknown; responseCode?: unknown };
+  const reply = typeof responseCode === "number" ? responseCode : null;
+  if (code === "EAUTH") return { reason: "login", code: reply };
+  if (reply !== null && command === "MAIL FROM") return { reason: "sender", code: reply };
+  return { reason: reply === null ? "unreachable" : "rejected", code: reply };
+}
 
 export type Mailer = { send(mail: OutgoingMail): Promise<SendResult> };
 
@@ -72,9 +100,9 @@ export function smtpMailer(config: MailConfig): Mailer {
         log.info(refused ? "email refused" : "email accepted", { messageId: typeof info?.messageId === "string" ? info.messageId : null, code: replyCode(info?.response) });
         return refused ? { ok: false, reason: "rejected" } : { ok: true };
       } catch (error) {
-        const code = (error as { responseCode?: unknown }).responseCode;
-        log.warn("email not sent", { code: typeof code === "number" ? code : null });
-        return { ok: false, reason: typeof code === "number" ? "rejected" : "unreachable" };
+        const failure = failureOf(error);
+        log.warn("email not sent", failure);
+        return { ok: false, reason: failure.reason };
       } finally {
         // Say goodbye to the server after each message, as WonderJobs' mailer does on the same
         // GoDaddy mailbox: a serverless function may be frozen before an idle connection is closed.

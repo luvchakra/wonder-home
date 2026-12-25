@@ -231,15 +231,12 @@ describe("proposing a change", () => {
     expect(proposal.downstream.join(" ")).toContain("urgent");
   });
 
-  it("protects family time", () => {
+  it("sends family time to the Calendar rather than saving a rule nothing reads", () => {
     const proposal = proposeConfiguration("Sunday lunch is family time, 1pm to 3pm.", context());
 
-    expect(proposal.kind).toBe("change");
-    if (proposal.kind !== "change" || proposal.change.kind !== "policy") return;
-
-    expect(proposal.change.category).toBe("family_time");
-    expect(proposal.change.name).toBe("Sunday Lunch");
-    expect(proposal.change.rule).toMatchObject({ startHour: 13, endHour: 15, protected: true });
+    expect(proposal.kind).toBe("refused");
+    if (proposal.kind !== "refused") return;
+    expect(proposal.reason).toContain("Calendar");
   });
 
   it("asks, with examples, when it did not follow the sentence", () => {

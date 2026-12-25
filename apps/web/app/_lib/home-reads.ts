@@ -5,10 +5,11 @@ import { cache } from "react";
 
 import { listEvents } from "@wonderhome/core/family/repository";
 import { listMeals } from "@wonderhome/core/meals/repository";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 /** A local day, YYYY-MM-DD, on the household's clock. */
 export function localDay(timezone: string, at: Date): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(at);
+  return dateTimeFormat("en-CA", { timeZone: timezone }).format(at);
 }
 
 /** How far back Home's cat looks for something still on today (an evening that started yesterday). */

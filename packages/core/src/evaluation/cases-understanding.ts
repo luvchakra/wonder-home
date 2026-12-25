@@ -258,6 +258,16 @@ const WIDE: Wide[] = [
   ["HU-102", "remind me to call mum at 6", { ...R("2026-09-23", "18:00"), kept: { excludes: ["recordsThing"] } }],
   ["HU-103", "reminder kal Asmi ka music exam", { ...R("2026-09-24", "09:00"), kept: { includes: ['"recordsThing":true'] } }],
   ["HU-104", "set reminder for Asmi's PTM tomorrow", { ...R("2026-09-24", "09:00"), kept: { includes: ['"recordsThing":true'] } }],
+  // Reminders that come back (HOME-19): how often is kept as said, the first day and time are grounded, and a time nobody said is asked for.
+  ["HU-105", "remind me to take pills every day at 9pm", { ...R("2026-09-23", "21:00"), kept: { includes: ['"repeat":"every day"'] } }],
+  ["HU-106", "remind me every monday and thursday at 7 am to put the bins out", { ...R("2026-09-24", "07:00"), kept: { includes: ['"repeat":"every monday and thursday"'] } }],
+  ["HU-107", "remind me to take pills every day", { interpretation: "set_reminder", action: "clarify" }, { followUps: [{ utterance: "9 pm", expected: { ...R("2026-09-23", "21:00"), kept: { includes: ['"repeat":"every day"'] } } }] }],
+  ["HU-108", "take antibiotics every day at 9pm for 5 days", { ...R("2026-09-23", "21:00"), kept: { includes: ["for 5 days"] } }],
+  ["HU-109", "remind me to buy daily bread tomorrow at 9 am", { ...R("2026-09-24", "09:00"), kept: { excludes: ["repeat"] } }],
+  // Ending one by saying so (HOME-38): the speaker's own, named, or asked about when two fit.
+  ["HU-110", "stop reminding me to take pills", { interpretation: "stop_reminder", action: "executed", kept: { includes: ['"reminderId":"r-pills"'] } }],
+  ["HU-111", "cancel my reminder to call the bank", { interpretation: "stop_reminder", action: "executed", kept: { includes: ['"reminderId":"r-bank"'] } }],
+  ["HU-112", "stop my reminders", { interpretation: "stop_reminder", action: "clarify" }, { followUps: [{ utterance: "the bins one", expected: { interpretation: "stop_reminder", action: "executed", kept: { includes: ['"reminderId":"r-bins"'] } } }] }],
 ];
 
 /**
@@ -278,7 +288,6 @@ export const UNDERSTANDING_SET: HomeTalkCase[] = WIDE.map(([id, utterance, expec
  * the release gate until fixed; fixing one means removing it from here.
  */
 export const STILL_WEAK: Readonly<Record<string, string>> = {
-  "HU-026": "a whole-weekend plan can't go on the calendar as read, so it asks for the day (never \"prepared\" any more)",
   "HU-050": "an amount in words (\"twelve hundred\") is not read by the bill rules",
   "HU-055": "absences are one day at a time; \"till monday\" goes to HomeSend to be read",
   "HU-066": "\"AC not cooling in the bedroom\" is not read by the repair rules",

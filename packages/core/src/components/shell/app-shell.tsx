@@ -10,6 +10,7 @@ import { backTarget } from "../../navigation/back-target";
 import { MobileHeader, type ShellViewer } from "./mobile-header";
 import { NavDrawerProvider } from "./nav-drawer";
 import { PrimaryNav } from "./primary-nav";
+import { ScreenMemory } from "./screen-memory";
 import { ScrollChrome } from "./scroll-chrome";
 import { SwipeMain } from "./swipe-main";
 
@@ -119,6 +120,7 @@ export function AppShell({
 
         <PrimaryNav active={active} variant="tabbar" labels={viewer?.labels} />
         <ScrollChrome />
+        {viewer ? <ScreenMemory /> : null}
         {viewer?.language ? <DocumentLocale language={viewer.language} dir={viewer.dir ?? "ltr"} /> : null}
       </NavDrawerProvider>
     </div>

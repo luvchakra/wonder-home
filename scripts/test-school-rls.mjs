@@ -156,6 +156,50 @@ test("a completion has to say who said so", () => {
   );
 });
 
+test("a child's own Done waits: only a guardian or an Admin makes school work done (08-037)", () => {
+  const KID = "77777777-7777-4777-8777-777777777777";
+  psql(`insert into auth.users (id, email) values ('${KID}', 'aarav-kid@example.test');`, options);
+  psql(`insert into public.profiles (id, display_name) values ('${KID}', 'Aarav') on conflict (id) do nothing;`, options);
+  psql(`update public.household_members set profile_id = '${KID}' where id = '${child}';`, options);
+  const own = asProfile(
+    HEAD,
+    `insert into public.school_items (household_id, child_member_id, kind, title) values ('${household}', '${child}', 'homework', 'Hindi reading') returning id;`,
+    options,
+  );
+  const status = () => psql(`select status from public.school_items where id = '${own}';`, options);
+  const set = (words) => `update public.school_items set ${words} where id = '${own}';`;
+  const DONE = "status = 'done', completed_at = now(), completion_source = 'member_confirmed'";
+
+  assert.throws(() => asProfile(KID, set(DONE), options), /guardians or an Admin/);
+  assert.throws(
+    () =>
+      asProfile(
+        KID,
+        `insert into public.school_items (household_id, child_member_id, kind, title, status, completed_at, completion_source)
+         values ('${household}', '${child}', 'homework', 'Made up', 'done', now(), 'member_confirmed');`,
+        options,
+      ),
+    /guardians or an Admin/,
+  );
+
+  // The child sends it, takes it back, sends it again, and cannot answer for themselves.
+  asProfile(KID, set("status = 'submitted', completed_at = now(), completion_source = 'member_confirmed'"), options);
+  asProfile(KID, set("status = 'pending', completed_at = null, completion_source = null"), options);
+  asProfile(KID, set("status = 'submitted', completed_at = now(), completion_source = 'member_confirmed'"), options);
+  assert.throws(() => asProfile(KID, set("status = 'done'"), options), /guardians or an Admin/);
+  assert.equal(status(), "submitted");
+
+  asProfile(HEAD, set("status = 'done'"), options);
+  assert.equal(status(), "done");
+  // Agreed: the child no longer changes it; other fields and the guardian are unaffected.
+  assert.throws(() => asProfile(KID, set("status = 'pending', completed_at = null, completion_source = null"), options), /guardians or an Admin/);
+  asProfile(KID, set("detail = 'page 4'"), options);
+  asProfile(HEAD, set("status = 'pending', completed_at = null, completion_source = null"), options);
+  assert.equal(status(), "pending");
+  psql(`delete from public.school_items where id = '${own}';`, options);
+  psql(`update public.household_members set profile_id = null where id = '${child}';`, options);
+});
+
 test("an estimate has to say where it came from", () => {
   assert.ok(
     deniedForProfile(

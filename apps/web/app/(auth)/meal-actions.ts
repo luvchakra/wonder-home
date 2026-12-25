@@ -22,6 +22,9 @@ import { mealShortfalls, servingScale } from "@wonderhome/core/meals/shortfall";
 import { linkIngredients } from "@wonderhome/core/meals/ingredient-links";
 import { nutritionPerServing, type ServingNutrition } from "@wonderhome/core/meals/ingredient-nutrition";
 import { publicEnv } from "@wonderhome/core/config/env";
+import { allergyHits, type AllergyStop } from "@wonderhome/core/meals/allergy";
+import { allergyStop as stopForAllergy, type DishToCheck } from "@wonderhome/core/meals/allergy-check";
+import { listAllergyRules } from "@wonderhome/core/meals/allergy-repository";
 import { DIETS } from "@wonderhome/core/meals/diet";
 import { saveCatalogRecipe } from "@wonderhome/core/meals/catalog-copy";
 import { getCatalogRecipe } from "@wonderhome/core/meals/recipe-catalog";
@@ -47,6 +50,7 @@ import { copyLastWeek, shiftDay, weekDays, weekStartOf } from "@wonderhome/core/
 
 import type { ActionState } from "./actions";
 import { deletePhoto, postedPhoto, storePhoto, wantsPhotoRemoved } from "../_lib/photos";
+import { dateTimeFormat } from "@wonderhome/core/lib/intl";
 
 /**
  * Planning a meal by hand — the manual half of "Plan with AI", which had no
@@ -83,10 +87,17 @@ export async function catalogDishLinesAction(slug: string): Promise<{ name: stri
   }
 }
 
+export type MealActionState = ActionState & { allergy?: AllergyStop };
+
+/** Asked before a dish is planned, however it was picked (`meals/allergy-check.ts`), so no screen can skip it. */
+function allergyStop(supabase: Awaited<ReturnType<typeof createClient>>, dish: Omit<DishToCheck, "supabaseUrl"> & { ok: unknown }): Promise<AllergyStop | null> {
+  return stopForAllergy(supabase, { ...dish, supabaseUrl: publicEnv().NEXT_PUBLIC_SUPABASE_URL });
+}
+
 export async function createMealAction(
-  _previous: ActionState,
+  _previous: MealActionState,
   formData: FormData,
-): Promise<ActionState> {
+): Promise<MealActionState> {
   const parsed = schema.safeParse({
     householdId: formData.get("householdId"),
     name: formData.get("name"),
@@ -115,6 +126,15 @@ export async function createMealAction(
   try {
     const supabase = await createClient();
     const membership = await requireMembership(supabase, parsed.data.householdId);
+    const allergy = await allergyStop(supabase, {
+      householdId: parsed.data.householdId,
+      name: parsed.data.name,
+      recipeId: parsed.data.recipeId || null,
+      catalogSlug: parsed.data.catalogSlug || null,
+      typed: typed.map((line) => line.name),
+      ok: formData.get("allergyOk"),
+    });
+    if (allergy) return { allergy };
     // A WonderHome dish becomes the household's own recipe, as Save my version does, and is planned from there.
     if (!parsed.data.recipeId && parsed.data.catalogSlug && scope !== "new") {
       const saved = await saveCatalogRecipe(supabase, { householdId: parsed.data.householdId, slug: parsed.data.catalogSlug, supabaseUrl: publicEnv().NEXT_PUBLIC_SUPABASE_URL });
@@ -194,7 +214,7 @@ function readyByOn(onDate: string, time: string, timezone: string): string {
  * ingredients a planned meal carries, through the household member's own
  * session. Nothing already planned is moved or replaced.
  */
-export async function copyLastWeekAction(input: { householdId: string; week: string }): Promise<{ ok: true; copied: number } | { ok: false; error: string }> {
+export async function copyLastWeekAction(input: { householdId: string; week: string }): Promise<{ ok: true; copied: number; leftOut: string[] } | { ok: false; error: string }> {
   const parsed = z.object({ householdId: z.uuid(), week: z.iso.date() }).safeParse(input);
   if (!parsed.success) return { ok: false, error: "Please try again." };
   try {
@@ -202,8 +222,9 @@ export async function copyLastWeekAction(input: { householdId: string; week: str
     const membership = await requireMembership(supabase, parsed.data.householdId);
     const householdId = parsed.data.householdId;
     const start = weekStartOf(parsed.data.week);
-    const today = new Intl.DateTimeFormat("en-CA", { timeZone: membership.household.timezone }).format(new Date());
-    const [previous, current] = await Promise.all([
+    const today = dateTimeFormat("en-CA", { timeZone: membership.household.timezone }).format(new Date());
+    const [rules, previous, current] = await Promise.all([
+      listAllergyRules(supabase, householdId),
       listMeals(supabase, householdId, { from: shiftDay(start, -7), to: shiftDay(start, -1) }),
       listMeals(supabase, householdId, { from: start, to: weekDays(start).at(-1)! }),
     ]);
@@ -213,7 +234,14 @@ export async function copyLastWeekAction(input: { householdId: string; week: str
       today,
     });
     let copied = 0;
+    // A dish someone must not eat is not planned again on its own; it can still be planned by hand, with the question.
+    const leftOut: string[] = [];
     for (const copy of copies) {
+      const was = previous.find((meal) => meal.id === copy.sourceId);
+      if (allergyHits({ name: copy.name, ingredients: (was?.ingredients ?? []).map((need) => need.name) }, rules).length > 0) {
+        leftOut.push(copy.name);
+        continue;
+      }
       const created = await createMeal(supabase, { householdId, name: copy.name, slot: copy.slot, onDate: copy.onDate, readyBy: copy.readyBy.toISOString(), cookMemberId: copy.cookMemberId, recipeId: copy.recipeId }).catch(() => null);
       if (!created) continue;
       copied += 1;
@@ -223,7 +251,7 @@ export async function copyLastWeekAction(input: { householdId: string; week: str
       if (lines.length > 0) await addMealIngredients(supabase, { householdId, mealId: created.id, lines });
     }
     revalidatePath("/meals");
-    return { ok: true, copied };
+    return { ok: true, copied, leftOut: [...new Set(leftOut)] };
   } catch (thrown) {
     return { ok: false, error: toErrorBody(thrown, "meals").body.error.message };
   }
@@ -231,9 +259,9 @@ export async function copyLastWeekAction(input: { householdId: string; week: str
 
 /** "Change meal" on a meal's card: the same fields as planning one, changed in place. */
 export async function updateMealAction(
-  _previous: ActionState,
+  _previous: MealActionState,
   formData: FormData,
-): Promise<ActionState> {
+): Promise<MealActionState> {
   const parsed = schema.extend({ mealId: z.uuid() }).safeParse({
     householdId: formData.get("householdId"),
     mealId: formData.get("mealId"),
@@ -250,6 +278,8 @@ export async function updateMealAction(
   try {
     const supabase = await createClient();
     const membership = await requireMembership(supabase, parsed.data.householdId);
+    const allergy = await allergyStop(supabase, { householdId: parsed.data.householdId, name: parsed.data.name, recipeId: parsed.data.recipeId || null, ok: formData.get("allergyOk") });
+    if (allergy) return { allergy };
     await updateMeal(supabase, {
       householdId: parsed.data.householdId,
       mealId: parsed.data.mealId,
@@ -287,7 +317,7 @@ export async function removeMealAction(input: { householdId: string; mealId: str
  * line each, read the way HomeTalk reads an amount ("500 g rajma", "2
  * onions", "rice").
  */
-export async function addMealIngredientsAction(input: { householdId: string; mealId: string; rows: IngredientRowsInput }): Promise<ActionState> {
+export async function addMealIngredientsAction(input: { householdId: string; mealId: string; rows: IngredientRowsInput; allergyOk?: string | null }): Promise<MealActionState> {
   const list = z.array(z.string().max(120)).max(MAX_INGREDIENT_ROWS);
   const parsed = z
     .object({ householdId: z.uuid(), mealId: z.uuid(), rows: z.object({ names: list, quantities: list, units: list, refs: list.optional() }) })
@@ -298,6 +328,9 @@ export async function addMealIngredientsAction(input: { householdId: string; mea
   try {
     const supabase = await createClient();
     await requireMembership(supabase, parsed.data.householdId);
+    // A dish planned with nothing written under it is only known to be unsafe now.
+    const allergy = await allergyStop(supabase, { householdId: parsed.data.householdId, name: "", typed: typed.map((line) => line.name), ok: input.allergyOk });
+    if (allergy) return { allergy };
     // Each row is the household's own grocery item where it was picked (25-017).
     const { lines } = await linkIngredients(supabase, { householdId: parsed.data.householdId, lines: typed, supabaseUrl: publicEnv().NEXT_PUBLIC_SUPABASE_URL });
     await addMealIngredients(supabase, { householdId: parsed.data.householdId, mealId: parsed.data.mealId, lines });
@@ -316,9 +349,9 @@ const attachRecipeSchema = z.object({
 
 /** Attaching an existing recipe to a meal that was planned without one. */
 export async function attachRecipeToMealAction(
-  _previous: ActionState,
+  _previous: MealActionState,
   formData: FormData,
-): Promise<ActionState> {
+): Promise<MealActionState> {
   const parsed = attachRecipeSchema.safeParse({
     householdId: formData.get("householdId"),
     mealId: formData.get("mealId"),
@@ -334,6 +367,8 @@ export async function attachRecipeToMealAction(
   try {
     const supabase = await createClient();
     await requireMembership(supabase, parsed.data.householdId);
+    const allergy = await allergyStop(supabase, { householdId: parsed.data.householdId, name: "", recipeId: parsed.data.recipeId, ok: formData.get("allergyOk") });
+    if (allergy) return { allergy };
     await attachRecipeToMeal(
       supabase,
       parsed.data.householdId,
@@ -618,9 +653,9 @@ const addSuggestedSchema = z.object({
 
 /** One click to accept a suggestion — plans the meal with the suggested recipe already attached. */
 export async function addSuggestedMealAction(
-  _previous: ActionState,
+  _previous: MealActionState,
   formData: FormData,
-): Promise<ActionState> {
+): Promise<MealActionState> {
   const parsed = addSuggestedSchema.safeParse({
     householdId: formData.get("householdId"),
     recipeId: formData.get("recipeId"),
@@ -634,6 +669,8 @@ export async function addSuggestedMealAction(
   try {
     const supabase = await createClient();
     const membership = await requireMembership(supabase, parsed.data.householdId);
+    const allergy = await allergyStop(supabase, { householdId: parsed.data.householdId, name: parsed.data.name, recipeId: parsed.data.recipeId, ok: formData.get("allergyOk") });
+    if (allergy) return { allergy };
 
     const created = await createMeal(supabase, {
       householdId: parsed.data.householdId,

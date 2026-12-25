@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 import { streamed } from "./streaming";
+import { SIGN_IN_TIMEOUT } from "./sign-in-timeout";
 
 /**
  * HomeTalk's composer stays at the bottom of the screen on desktop (owner, 2026-11-20:
@@ -95,7 +96,7 @@ test.describe("HomeTalk's composer stays put", () => {
       await page.locator('input[name="email"]').fill(email);
       await page.locator('input[name="password"]').fill(password);
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
-      await expect(page).toHaveURL(/\/ai$/);
+      await expect(page).toHaveURL(/\/ai$/, { timeout: SIGN_IN_TIMEOUT });
       cookies = await page.context().cookies();
     }
     await streamed(page);

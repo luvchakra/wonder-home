@@ -39,8 +39,8 @@ Last updated: 2026-10-20 (25-003c, 25-005, H-1, H-2, H-3 done; 25-004 waits, as 
 | 5d | HomeTalk | 14-025 (P0) | HomeBrain 4.0 phase 1, do what was asked: an everyday request made in the conversation is done at once with an undo; only others' duties and guests are confirmed in the conversation, and only payments, orders and access go to the screen. Gemini in the app gets the same | Done — #240 | — |
 | 5e | HomeTalk | 14-026 (P0) | HomeBrain 4.0 phase 2, look deeper: a targeted live read before "not on record", and the store repaired from what it found | Done — #241 | — |
 | 5f | HomeTalk | 14-027 (P0) | HomeBrain 4.0 phase 3a, one pass over the store (was 14-021): cached prompts, the answer call streamed, timings `store`/`retrieve`/`firstToken` | Done — #241 built the token budget; this PR the cached prefixes, the streamed call and the timings | — |
-| 5f2 | HomeTalk | 14-056 (P0) | HomeBrain 4.0 phase 3b: one structured answer-or-intent call, so a question no longer waits on understanding | Next | — |
-| 5f3 | HomeTalk | 14-057 (P0) | HomeBrain 4.0 phase 3c: the reply streamed to the person, validated sentence by sentence; typed p95 2.5 s to the first token | Not Started | 14-056 |
+| 5f2 | HomeTalk | 14-056 (P0) | HomeBrain 4.0 phase 3b: one structured answer-or-intent call, so a question no longer waits on understanding | Done — 2026-12-24, by starting the answer while the turn is being understood | — |
+| 5f3 | HomeTalk | 14-057 (P0) | HomeBrain 4.0 phase 3c: the reply streamed to the person, validated sentence by sentence; typed p95 2.5 s to the first token | In Progress — typed replies in English stream (2026-12-24); left: voice by the sentence, Gemini and OpenAI, other languages, the p95 | — |
 | 5g | HomeTalk | 14-028 to 14-031 (P1) | HomeBrain 4.0 phases 4–7: the household graph across modules, inferences with evidence, answers shaped by the person's goal, keep-warm hardening | 14-028, 14-029, 14-030 Done — #241; 14-031 In Progress (keep-warm built, the rest left) | — |
 | 5h | HomeTalk | 14-032 (P1) | HomeBrain Sleep: a nightly tidy-up (merge, split, file, let go, rest), meaning with pgvector, links across the home, a person at a glance, spoken lists that fit; Household understanding counts the household's own records (05-011) | Done — #252 | — |
 | 5i | HomeTalk | 14-037 (P0) | Record index Phase 2, first part: registered tables become facts when their records are written (`household_facts`, `knowledge_outbox`, a worker after the response, a turn drains its own queue) | Done (PR pending, 2026-10-27) | — |
@@ -101,6 +101,14 @@ Last updated: 2026-10-20 (25-003c, 25-005, H-1, H-2, H-3 done; 25-004 waits, as 
 | Gemini Live takes a few seconds to start listening, but looked ready at once: show the wait prominently until it can hear | 04-021 | Done in #230: "Getting ready… don't speak yet" in amber with a turning ring, then "Ready — speak now" in green; the same for WonderHome's own voice, on the live bar and in the floating window; browser-checked at 360px and desktop |
 | A school event showed on Home as a "Family moment": display events by their type | 26-007 | Done in #232: School event / Appointment / Family moment by kind, family moments preferred; browser-checked |
 | Switching to another app during HomeTalk should float it automatically as the small window | 04-022 | Done in #232: armed while a live conversation runs, floats on leaving where the phone allows it; Float stays as the manual way; browser-checked |
+| Review all AI use; make HomeTalk connected to every screen and one tap from the next step | 04-033 | Done, 2026-12-23 |
+| Fix wrong readings in HomeTalk and HomeSend before any new feature | 04-034 | Done, 2026-12-24 |
+| HomeTalk finds events months away and keeps private ones private | 04-035 | Done, 2026-12-24 |
+| HomeTalk keeps nothing before the yes, moves events, hands over responsibilities and keeps guests | 04-036 | Done, 2026-12-24 |
+| HomeTalk answers someone in danger with who to call, and keeps nothing | 04-037 | Done, 2026-12-24 |
+| HomeSend is private to grown-ups and the sender, and asks before any AI reads | 14-086, 14-087 | Done, 2026-12-24 |
+| HomeTalk answers a medical emergency with the ambulance first (HOME-36) | 04-038 | Done, 2026-12-24 |
+| A child with no guardian on record still reaches an Admin (HOME-37) | 04-039 | Done, 2026-12-24 |
 | A meal's ingredients typed in a text box: add raw items with a quantity each; a small Add a recipe link when there is no recipe; recipe items and amounts tracked properly | 25-014 | Done in #232: rows with amount and unit everywhere ingredients are written, recipes store amounts, Add a recipe from Change meal; editing a recipe queued as 25-015 |
 | Rename Places to HomePlaces and move it under AI; HomeBrain Review becomes HomeBrain | 24-009 | Done in #232 |
 | A home address added did not appear in HomePlaces: every address picked with Google Maps anywhere should be there | 24-010 | Done in #233: Our places lists home, schools and offices, each linked to its editor; a child's school is picked on Kids & School |

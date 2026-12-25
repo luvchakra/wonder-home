@@ -17,7 +17,8 @@ import { pauseEmailIfRejected } from "./email-health";
 import { unsubscribeUrl } from "./unsubscribe";
 import { enqueueNotificationRetry } from "./retry";
 import { childQuietHours, quietColumns } from "./child-quiet";
-import { householdAllowsChannel, loadHouseholdNotificationSettings } from "./household-settings";
+import { householdAllowsChannel, loadHouseholdNotificationSettings, loadHouseholdQuietHours } from "./household-settings";
+import { endOfQuiet, quietHoursFrom, type QuietHours } from "./timing";
 
 /**
  * Sending a notification beyond the app (stories 06-008, 17-006).
@@ -52,6 +53,12 @@ export async function deliverNotification(
     retry?: boolean;
     /** This is the morning digest itself, which the digest's own suppression never holds back (story 27-008). */
     digest?: boolean;
+    /**
+     * A notice about something that just happened, which nobody timed: in the
+     * person's quiet hours it stays in the app and goes out when they end. A
+     * planned reminder was already placed around them, so it does not ask.
+     */
+    holdForQuiet?: boolean;
     now?: Date;
   },
   adapters: Record<DeliveryChannel, ChannelAdapter> = channelAdaptersFromEnv(),
@@ -62,8 +69,7 @@ export async function deliverNotification(
       admin
         .from("notification_preferences")
         .select("channel, enabled, quiet_from, quiet_until, quiet_from_minute, quiet_until_minute, target, digest")
-        .eq("member_id", input.recipientMemberId)
-        .neq("channel", "in_app"),
+        .eq("member_id", input.recipientMemberId),
       admin.from("households").select("timezone, region, currency, measurement_system, default_language").eq("id", input.householdId).maybeSingle(),
       admin.from("household_members").select("display_name, language, date_format, time_format, measurement_system, member_type, date_of_birth").eq("id", input.recipientMemberId).maybeSingle(),
       adapters.push?.live
@@ -81,7 +87,8 @@ export async function deliverNotification(
     const timeZone = ((household as { timezone?: string } | null)?.timezone ?? "Asia/Kolkata") as string;
     // A child's channels hold their age's quiet hours until a guardian sets their own (story 27-015).
     const childQuiet = childQuietHours({ memberType: String((member as { member_type?: unknown } | null)?.member_type ?? ""), dateOfBirth: (member as { date_of_birth?: string | null } | null)?.date_of_birth ?? null }, now);
-    const preferences: ChannelPreference[] = ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+    const channelRows = ((data ?? []) as Record<string, unknown>[]).filter((row) => row.channel !== "in_app");
+    const preferences: ChannelPreference[] = (channelRows as Record<string, unknown>[]).map((row) => ({
       channel: row.channel as DeliveryChannel,
       enabled: row.enabled === true,
       quietFrom: (row.quiet_from as number | null) ?? null,
@@ -137,7 +144,28 @@ export async function deliverNotification(
     const emailWords = emailTargets.length > 0 ? await emailWordsFor(household, member) : undefined;
     const emailOff = emailTargets.length > 0 ? unsubscribeUrl(siteOrigin(), input.recipientMemberId) : null;
     const notification: ChannelNotification = { url: "/notifications", tag: input.notificationId, ...translated, ...(emailWords ? { emailWords } : {}), ...(emailOff ? { emailOff } : {}) };
-    const attempts = await dispatchToChannels(live, notification, now, timeZone, adapters);
+    const held = new Set<DeliveryChannel>();
+    if (input.holdForQuiet && input.notification.priority !== "critical") {
+      // The person's Quiet hours are kept on their in-app row; without any, a child's age, then the household's.
+      const ownRow = ((data ?? []) as Record<string, unknown>[]).find((row) => row.channel === "in_app");
+      const own = ownRow
+        ? quietHoursFrom({
+            quietFrom: (ownRow.quiet_from as number | null) ?? null,
+            quietUntil: (ownRow.quiet_until as number | null) ?? null,
+            quietFromMinute: (ownRow.quiet_from_minute as number | null) ?? 0,
+            quietUntilMinute: (ownRow.quiet_until_minute as number | null) ?? 0,
+          })
+        : null;
+      const personal = own ?? childQuiet ?? (ownRow ? null : await loadHouseholdQuietHours(admin, input.householdId));
+      for (const preference of live) {
+        if (held.has(preference.channel)) continue;
+        const until = heldUntil(now, [personal, quietHoursFrom(preference)], timeZone);
+        if (until <= now) continue;
+        held.add(preference.channel);
+        await enqueueNotificationRetry(admin, { householdId: input.householdId, notificationId: input.notificationId, channel: preference.channel, reason: input.reason ?? "alert", at: until });
+      }
+    }
+    const attempts = await dispatchToChannels(live.filter((preference) => !held.has(preference.channel)), notification, now, timeZone, adapters);
     await recordPushOutcomes(admin, attempts, subscriptions, now);
     const rows = attempts.map((attempt) => ({
       household_id: input.householdId,
@@ -146,7 +174,7 @@ export async function deliverNotification(
       event_type: attempt.result.ok ? "sent" : "delivery_failed",
       metadata: attempt.result.ok
         ? { ...(attempt.result.providerMessageId ? { providerMessageId: attempt.result.providerMessageId } : {}), ...(input.retry ? { retry: true } : {}) }
-        : { code: attempt.result.error.code, retryable: attempt.result.error.retryable, ...(input.retry ? { retry: true } : {}) },
+        : { code: attempt.result.error.code, retryable: attempt.result.error.retryable, ...(attempt.result.error.providerCode ? { providerCode: attempt.result.error.providerCode } : {}), ...(input.retry ? { retry: true } : {}) },
     }));
     if (rows.length > 0) await admin.from("notification_events").insert(rows);
     // A failure worth another try is queued once per channel; a retry that fails is the queue's to back off (story 27-010).
@@ -167,6 +195,14 @@ export async function deliverNotification(
     log.warn("notification delivery failed", { reason: thrown instanceof Error ? thrown.name : "unknown" });
     return { sent: [], failed: [] };
   }
+}
+
+/** The first moment none of these quiet windows covers; `now` itself when none does. */
+export function heldUntil(now: Date, windows: readonly (QuietHours | null)[], timeZone: string): Date {
+  let at = now;
+  // One window can end inside another: twice over the list settles any two that overlap.
+  for (let pass = 0; pass < 2; pass += 1) for (const quiet of windows) if (quiet) at = endOfQuiet(at, quiet, timeZone);
+  return at;
 }
 
 /** The words in the recipient's language and formats; the stored English whenever that cannot be done. */

@@ -9,6 +9,7 @@ import { gateCandidates, groundFacts, type GroundedFact } from "./grounding";
 import { deepReadTargets, mergeLiveItems, withinDeepReadBudget, type DeepReadRecord } from "./deep-read";
 import { readBrainQuestion, type BrainReading } from "./question";
 import { readingFromModel, saysNothing, withinReadBudget, type QuestionModelReading, type QuestionReader, type ReadingRefusal } from "./question-model";
+import { checkedWords } from "./reply-stream";
 import { isoDaysInWords } from "./say";
 import type { ViolationKind } from "./validate";
 
@@ -73,6 +74,12 @@ export type HomeBrainTurn = {
    * be bounded by a short timeout. Absent or empty, retrieval is by words.
    */
   semantic?: Promise<ReadonlyMap<string, number>>;
+  /**
+   * The answer as it is written (14-057): the whole reply so far, finished
+   * sentences only, each already validated (`reply-stream.ts`), names in place.
+   * What this function returns is still the answer, and replaces it.
+   */
+  onWords?: (text: string) => void;
 };
 
 export type HomeBrainAnswer = {
@@ -110,7 +117,8 @@ export async function answerWithHomeBrain(turn: HomeBrainTurn): Promise<HomeBrai
   const readStarted = Date.now();
   const modelReading = turn.readQuestion ? await withinReadBudget(readWithModel(turn, turn.readQuestion)) : null;
   const read = { model: modelReading, ms: Date.now() - readStarted };
-  const first = await answerOnce(turn, read);
+  // Asked to look again, the first answer is not the last word, so it is not shown as it comes.
+  const first = await answerOnce(turn.deeper ? { ...turn, onWords: undefined } : turn, read);
   const missed = first.mode === "unknown" || first.source === "not_on_record";
   if (!turn.deepRead || !(missed || turn.deeper) || first.mode === "clarify") return first;
 
@@ -125,7 +133,7 @@ export async function answerWithHomeBrain(turn: HomeBrainTurn): Promise<HomeBrai
   const merged = mergeLiveItems(turn.items, live);
   const found = merged.added + merged.changed > 0;
   if (!found && !turn.deeper) return { ...first, deepRead: { domains, trigger, found, latencyMs } };
-  const second = await answerOnce({ ...turn, items: merged.items }, read);
+  const second = await answerOnce({ ...turn, items: merged.items, onWords: undefined }, read);
   // The second answer stands when it found something to say; otherwise the
   // honest first one does — and says it looked.
   const answer = second.mode === "answer" && second.text ? second : { ...first, text: first.text ? lookedEverywhere(first.text) : first.text };
@@ -140,6 +148,15 @@ function lookedEverywhere(text: string): string {
 /** A fact an answer to this question may rest on: an insight, a profile, or one from the part of the home it asks about (or one connected to it). */
 function founding(fact: GroundedFact, reading: { focus: ReadonlySet<string>; connected: ReadonlySet<string> }): boolean {
   return fact.domain === "insight" || fact.domain === "profile" || (fact.domain !== "conflict" && (reading.focus.has(fact.domain) || reading.connected.has(fact.domain)));
+}
+
+/**
+ * Whether a fact is about what the question asks, not merely connected to it. Beside another part of the home the
+ * calendar only says that the thing has a date: an appointment is health, whatever else is on the calendar.
+ */
+function onThePoint(fact: GroundedFact, reading: { focus: ReadonlySet<string> }): boolean {
+  if (fact.domain === "insight" || fact.domain === "conflict" || fact.reasons.includes("named in the question")) return true;
+  return reading.focus.has(fact.domain) && !(fact.domain === "calendar" && reading.focus.size > 1);
 }
 
 /** What the household's model makes of the question, sent as the answer will be: minimised, names as placeholders. */
@@ -188,6 +205,7 @@ async function answerOnce(turn: HomeBrainTurn, read: { model: QuestionModelReadi
   const timings: NonNullable<HomeBrainAnswer["timings"]> = { retrieveMs: Math.round(performance.now() - groundingStarted), firstTokenAt: null };
   const validation = { attempts: 0, rejected: [] as ViolationKind[] };
   let factsSent = 0;
+  let saidUnknown = false;
 
   if (turn.compose) {
     const minimised = minimiseContext(gateCandidates(factsForModel(facts, reading)), { policy: { ...turn.policy, maxItems: Math.max(turn.policy.maxItems, turn.factBudget) }, people: turn.people });
@@ -222,6 +240,25 @@ async function answerOnce(turn: HomeBrainTurn, read: { model: QuestionModelReadi
       const question = pseudonymiseText(turn.sentQuestion, turn.people);
       const history = turn.sentHistory.map((entry) => ({ ...entry, text: pseudonymiseText(entry.text, turn.people) }));
       let lastRequestSize = sent.length;
+      const checks = {
+        question,
+        history: history.map((entry) => entry.text),
+        localNow,
+        today: isoDay(turn.now, turn.timezone),
+        inferences: facts.filter((fact) => fact.domain === "insight").map((fact) => fact.contextId),
+      };
+      // An answer to a question about one part of the home (dinner, a bill)
+      // that rests on no fact from that part — only the household's name, its
+      // people — is an answer nothing on record supports, however plainly it
+      // is worded.
+      const isUnfounded = (usedFacts: readonly string[]) =>
+        !reading.broad && reading.focus.size > 0 && answering.length === 0 && !facts.some((fact) => usedFacts.includes(fact.contextId) && founding(fact, reading));
+      // A day is said as a day ("Sat 10 Oct"), never as the ISO the facts carry for the model (say.ts).
+      const inTheirWords = (text: string) => isoDaysInWords(restoreNames(text, minimised.pseudonyms, turn.people));
+      const onWords = turn.onWords;
+      const listen = onWords
+        ? checkedWords({ validation: { ...checks, facts: sent }, mayAnswer: (usedFacts) => !isUnfounded(usedFacts), show: (text) => onWords(inTheirWords(text)) })
+        : undefined;
       const outcome = await composeGrounded({
         facts: sent,
         compose: async (request) => {
@@ -237,6 +274,8 @@ async function answerOnce(turn: HomeBrainTurn, read: { model: QuestionModelReadi
               localNow,
               problems: request.problems,
               goal: reading.goal,
+              // Only the first draft is shown as it comes: a second is written because the first was refused.
+              ...(listen && request.problems.length === 0 ? { onDraft: listen } : {}),
               onFirstToken: () => {
                 timings.firstTokenAt ??= Date.now();
               },
@@ -249,36 +288,22 @@ async function answerOnce(turn: HomeBrainTurn, read: { model: QuestionModelReadi
             return null;
           }
         },
-        validation: {
-          question,
-          history: history.map((entry) => entry.text),
-          localNow,
-          today: isoDay(turn.now, turn.timezone),
-          inferences: facts.filter((fact) => fact.domain === "insight").map((fact) => fact.contextId),
-        },
+        validation: checks,
       });
       validation.attempts = outcome.attempts;
       validation.rejected = [...new Set(outcome.rejected.map((violation) => violation.kind))];
       factsSent = lastRequestSize;
 
       // "Not on record" from a model is not the last word when the record
-      // plainly has the answer. And the reverse: an answer to a question
-      // about one part of the home (dinner, a bill) that rests on no fact from
-      // that part — only the household's name, its people — is an answer
-      // nothing on record supports, however plainly it is worded.
-      const unfounded =
-        outcome.status === "accepted" &&
-        outcome.draft.mode === "answer" &&
-        !reading.broad &&
-        reading.focus.size > 0 &&
-        answering.length === 0 &&
-        !facts.some((fact) => outcome.draft.usedFacts.includes(fact.contextId) && founding(fact, reading));
+      // plainly has the answer, and neither is an unfounded answer.
+      const unfounded = outcome.status === "accepted" && outcome.draft.mode === "answer" && isUnfounded(outcome.draft.usedFacts);
       if (unfounded) validation.rejected = [...new Set([...validation.rejected, "unfounded_answer" as const])];
       // "Nothing on record" is WonderHome's to say, in its own words. A real
       // model (Anthropic, 21 Oct 2026), asked by a helper about school fees she
       // may not see, wrote "**School fees** — nothing recorded" with links to
       // Bills: the question's own words, dressed as a record, pointing at a
       // screen she cannot open. A model's "unknown" is never shown as written.
+      saidUnknown = outcome.status === "accepted" && outcome.draft.mode === "unknown";
       if (outcome.status === "accepted" && !unfounded && outcome.draft.mode !== "unknown") {
         return {
           reading,
@@ -287,8 +312,7 @@ async function answerOnce(turn: HomeBrainTurn, read: { model: QuestionModelReadi
           factsSent,
           validation,
           timings,
-          // A day is said as a day ("Sat 10 Oct"), never as the ISO the facts carry for the model (say.ts).
-          text: isoDaysInWords(restoreNames(outcome.draft.text, minimised.pseudonyms, turn.people)),
+          text: inTheirWords(outcome.draft.text),
           mode: outcome.draft.mode,
           source: outcome.attempts > 1 ? "model_regenerated" : "model",
         };
@@ -297,7 +321,11 @@ async function answerOnce(turn: HomeBrainTurn, read: { model: QuestionModelReadi
   }
 
   // No model, or none whose answer could be stood behind: the facts themselves.
-  const deterministic = composeFromFacts(facts, reading);
+  // Where the model found nothing and all there is only touches what was asked, "nothing on record" is the truth:
+  // "And Paati?" after Thatha's appointment was answered with her temple visit (live eval 2026-12-24, HT-66). A question
+  // about a day keeps what falls on it.
+  const besideThePoint = saidUnknown && reading.focus.size > 0 && reading.time === null && !answeringFacts(facts, reading).some((fact) => onThePoint(fact, reading));
+  const deterministic = besideThePoint ? null : composeFromFacts(facts, reading);
   if (deterministic) return { reading, questionRead, facts, factsSent, validation, timings, text: deterministic, mode: "answer", source: "deterministic" };
   if (reading.broad) return { reading, questionRead, facts, factsSent, validation, timings, text: null, mode: "answer", source: "none" };
   return { reading, questionRead, facts, factsSent, validation, timings, text: unknownAnswer(reading), mode: "unknown", source: "not_on_record" };
