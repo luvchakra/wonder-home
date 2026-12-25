@@ -1,4 +1,5 @@
 import { slugifyOutcomeKey } from "./configuration";
+import { ownOutcomeKey } from "./own-outcome-key";
 import { milestoneFor } from "./setup";
 
 /**
@@ -139,16 +140,6 @@ function helperCovers(role: string | null): Set<string> {
   return covers;
 }
 
-/** A key-safe slug of a name: "Aarav" → "aarav". */
-function nameSlug(name: string): string {
-  const slug = name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-  return (/^[a-z]/.test(slug) ? slug : `p_${slug}`).slice(0, 20) || "p";
-}
-
-function keyFor(base: string, name?: string): string {
-  return (name ? `${base}.${nameSlug(name)}` : base).slice(0, 61);
-}
-
 export function suggestResponsibilities(
   profile: HouseholdProfile,
   options: { existingKeys?: Iterable<string>; dismissed?: Iterable<string> } = {},
@@ -252,7 +243,7 @@ export function suggestResponsibilities(
       if (grownEnough(input.ownFrom)) {
         const backup = assign(supervisor(), 0.5);
         push({
-          key: keyFor(input.base, child.name),
+          key: ownOutcomeKey(input.base, child.name),
           category: "kids",
           title: `${input.title} — ${child.name}`,
           definition: input.definition,
@@ -266,7 +257,7 @@ export function suggestResponsibilities(
       }
       const primary = assign(supervisor());
       push({
-        key: keyFor(input.base, child.name),
+        key: ownOutcomeKey(input.base, child.name),
         category: "kids",
         title: `${input.title} — ${child.name}`,
         definition: input.definition,
@@ -295,7 +286,7 @@ export function suggestResponsibilities(
       const primary = assign(pickAdult());
       const backup = pickAdult(primary ? [primary.id] : []);
       push({
-        key: keyFor(base, pet.name),
+        key: ownOutcomeKey(base, pet.name),
         category: "pets",
         title: `${title} — ${pet.name}`,
         definition,

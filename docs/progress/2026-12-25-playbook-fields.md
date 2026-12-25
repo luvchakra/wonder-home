@@ -35,5 +35,5 @@ database.
 Homework and pet entries made in setup are per child and per pet
 (`school.homework_done.<child>`, `pets.fed.<pet>`). Reminders look
 responsibilities up by the plain key, so those entries' owner and backup are
-not used, and the setting is not offered on them. This was so before; it is
-story 02-012.
+not used, and the setting is not offered on them. This was so before; done
+the same day as 02-012 (`2026-12-25-own-responsibilities.md`).

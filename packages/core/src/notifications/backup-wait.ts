@@ -8,17 +8,17 @@ import { REMINDER_POLICIES, type ReminderPolicy } from "./policies";
  */
 
 /** The playbook entries whose reminders reach a backup; for any other the setting would change nothing, so it is not offered. */
-const REACHES_BACKUP: ReadonlySet<string> = new Set([
-  "finance.bills_paid",
-  "bills.paid",
-  "school.homework_done",
-  "kids.school_bag",
-  "pets.fed",
-  "pets.litter",
-  "pets.vet",
-  "pets.walked",
-]);
-export const reachesBackup = (outcomeKey: string): boolean => REACHES_BACKUP.has(outcomeKey);
+const REACHES_BACKUP = {
+  household: ["finance.bills_paid", "bills.paid"],
+  child: ["school.homework_done", "kids.school_bag"],
+  pet: ["pets.fed", "pets.litter", "pets.vet", "pets.walked"],
+} as const;
+
+/** True for a shared entry, and for one about a child or pet who is here now, by the slugs reminders look them up with. */
+export function reachesBackup(outcomeKey: string, slugs: { children: Iterable<string>; pets: Iterable<string> }): boolean {
+  const own = (bases: readonly string[], mine: Iterable<string>) => bases.some((base) => outcomeKey === base || [...mine].some((slug) => outcomeKey === `${base}.${slug}`));
+  return own(REACHES_BACKUP.household, []) || own(REACHES_BACKUP.child, slugs.children) || own(REACHES_BACKUP.pet, slugs.pets);
+}
 
 /** Longer than a day would outlast most of these reminders. */
 export const MAX_BACKUP_WAIT_HOURS = 24;

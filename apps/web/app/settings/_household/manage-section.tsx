@@ -2,7 +2,9 @@ import { Baby, Bell, BookOpen, Bot, ChevronDown, ChevronRight, FileClock, Gradua
 
 import { fullAddress, loadHouseholdAddress } from "@wonderhome/core/household/address";
 import { assessSetup } from "@wonderhome/core/household/setup";
+import { ownSlugs } from "@wonderhome/core/household/own-outcome-key";
 import { loadSetupFacts } from "@wonderhome/core/household/setup-repository";
+import { reachesBackup } from "@wonderhome/core/notifications/backup-wait";
 import { listIntegrations } from "@wonderhome/core/integrations/repository";
 import { asAutonomyMode, type AutonomyMode } from "@wonderhome/core/household/autonomy";
 import Link from "next/link";
@@ -39,7 +41,7 @@ const AREA_TILE: Record<string, { icon: LucideIcon; tone: IconTone }> = {
 };
 
 type PolicyRow = { id: string; category: string; name: string; active: boolean; rule: { limitMinor?: number; note?: string; condition?: { kind: "member_type"; memberType: string } | { kind: "hour_range"; startHour: number; endHour: number } } | null };
-type ResponsibilityRow = { ai_mode: AutonomyMode };
+type ResponsibilityRow = { ai_mode: AutonomyMode; outcome_key: string; primary_member_id: string | null };
 
 /**
  * The household's side of Settings (requirements §21, design/UI-SIMPLIFICATION-v1.md
@@ -53,15 +55,17 @@ export async function ManageSection({ session }: { session: Session }) {
   const { t } = locale;
   const householdId = membership.household.id;
 
-  const [{ count: memberCount }, playbook, policies, responsibilities, integrations, setupFacts, address] = await Promise.all([
+  const [{ count: memberCount }, playbook, policies, responsibilities, integrations, setupFacts, address, children, pets] = await Promise.all([
     supabase.from("household_members").select("id", { count: "exact", head: true }).eq("household_id", householdId).eq("status", "active"),
     supabase.from("playbook_items").select("id, outcome_key, name, outcome_definition, escalation, active").eq("household_id", householdId).order("name"),
     // Only the limits people write here. Every other row is one of WonderHome's own settings, edited on its own screen (rule 23).
     supabase.from("policies").select("id, category, name, active, rule").eq("household_id", householdId).eq("category", WRITTEN_POLICY_CATEGORY).eq("active", true).order("name"),
-    supabase.from("responsibilities").select("ai_mode").eq("household_id", householdId),
+    supabase.from("responsibilities").select("ai_mode, outcome_key, primary_member_id").eq("household_id", householdId),
     listIntegrations(supabase, householdId).catch(() => []),
     loadSetupFacts(supabase, membership.household).catch(() => null),
     loadHouseholdAddress(supabase, householdId).catch(() => null),
+    supabase.from("household_members").select("id, display_name").eq("household_id", householdId).eq("member_type", "child").eq("status", "active").limit(50),
+    supabase.from("pets").select("id, name").eq("household_id", householdId).eq("active", true).limit(100),
   ]);
   const setup = setupFacts ? localizeSetup(assessSetup(setupFacts), t) : null;
   const controlLabels = playbookControlLabels(t, membership.locale?.household.currency ?? undefined);
@@ -69,6 +73,13 @@ export async function ManageSection({ session }: { session: Session }) {
 
   const items = (playbook.data as PlaybookRow[] | null) ?? [];
   const rules = (policies.data as PolicyRow[] | null) ?? [];
+  // Where a child owns it, the backup is already the one reminded: there is nobody further to tell.
+  const childIds = new Set((children.data ?? []).map((child) => child.id as string));
+  const childOwned = new Set(((responsibilities.data as ResponsibilityRow[] | null) ?? []).filter((row) => row.primary_member_id && childIds.has(row.primary_member_id)).map((row) => row.outcome_key));
+  const slugs = {
+    children: [...ownSlugs((children.data ?? []).map((child) => ({ id: child.id as string, name: child.display_name as string }))).values()],
+    pets: [...ownSlugs((pets.data ?? []) as { id: string; name: string }[]).values()],
+  };
   const modes = ((responsibilities.data as ResponsibilityRow[] | null) ?? []).map((row) => asAutonomyMode(row.ai_mode));
   const modeCounts = (["prepare", "execute"] as const).map((mode) => ({ mode, count: modes.filter((m) => m === mode).length }));
   const attention = integrations.filter((integration) => integration.needsAttention).length;
@@ -167,6 +178,7 @@ export async function ManageSection({ session }: { session: Session }) {
                                 outcomeKey: item.outcome_key,
                                 name: item.name,
                                 outcomeDefinition: item.outcome_definition,
+                                reachesBackup: reachesBackup(item.outcome_key, slugs) && !childOwned.has(item.outcome_key),
                                 escalateAfterHours: item.escalation?.afterHours ?? null,
                               }}
                             />
