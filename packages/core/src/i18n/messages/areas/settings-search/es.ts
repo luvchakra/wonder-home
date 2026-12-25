@@ -79,6 +79,7 @@ export const settingsSearchEs: AreaCatalog<typeof settingsSearchEn> = {
   "settingsSearch.kw.profile": "yo, mis datos, cuenta, personal",
   "settingsSearch.kw.profile-you": "nombre, apodo, cumpleaños, fecha de nacimiento, teléfono, correo, ocupación",
   "settingsSearch.kw.profile-photo": "avatar, foto, imagen, cambiar foto",
+  "settingsSearch.kw.change-password": "contraseña, cambiar contraseña, nueva contraseña, seguridad",
   "settingsSearch.kw.sign-out": "cerrar sesión, salir, cambiar de cuenta",
   "settingsSearch.kw.language-region": "idioma, país, moneda, zona horaria, unidades",
   "settingsSearch.kw.language": "idioma de la app, traducir, español",

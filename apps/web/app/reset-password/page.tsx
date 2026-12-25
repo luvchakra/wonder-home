@@ -1,9 +1,13 @@
+import { redirect } from "next/navigation";
+
+import { createClient } from "@wonderhome/core/db/server";
 import { PasswordField } from "@wonderhome/core/ui/password-field";
 
 import { resetPassword } from "../(auth)/actions";
 import { AuthForm } from "../_components/auth-form";
 import { AuthLayout } from "../_components/auth-layout";
 import { visitorLocale } from "../_lib/entry-locale";
+import { passwordAccount } from "../_lib/password-account";
 
 export const metadata = { title: "Choose a new password" };
 export const dynamic = "force-dynamic";
@@ -11,17 +15,18 @@ export const dynamic = "force-dynamic";
 /**
  * Setting the new password.
  *
- * Reached only through the emailed link, which the callback has already
- * exchanged for a recovery session. There is no "current password" field and
- * there should not be: the link that arrived at the account's own address is
- * the proof. Without that session Supabase refuses the change, so an expired
- * or already-used link cannot set anything — and the form says so plainly
- * rather than failing silently.
+ * Reached through the emailed link, which the callback has already exchanged
+ * for a session. That fresh link is the proof, so there is no "current
+ * password" field. Anyone else who is signed in proves it is them on Change
+ * password instead (HOME-41), and without a session nothing can be set.
  *
  * The recovery session has no household behind it yet, so the language is
  * the browser's, as on every signed-out screen.
  */
 export default async function ResetPasswordPage() {
+  const account = await passwordAccount(await createClient()).catch(() => null);
+  if (account && !account.freshLink) redirect("/settings/password");
+
   const locale = await visitorLocale();
   const { t } = locale;
   const toggle = { showLabel: t("entry.field.showPassword"), hideLabel: t("entry.field.hidePassword") };

@@ -22,6 +22,7 @@ import { hitRateLimit, rateLimitMessage } from "@wonderhome/core/security/rate-l
 import { sameSitePath } from "@wonderhome/core/security/same-site-path";
 
 import { afterSignUp } from "../_lib/after-sign-up";
+import { passwordAccount } from "../_lib/password-account";
 
 /**
  * Authentication and onboarding actions.
@@ -192,13 +193,19 @@ const newPasswordSchema = z
     path: ["confirm"],
   });
 
+const LINK_USED = "That link has expired or has already been used. Ask for a new one and try again.";
+
 /**
- * Sets a new password for whoever holds the recovery session.
+ * Sets a new password for whoever just opened an emailed reset link.
  *
- * There is no "current password" field and there does not need to be: the
- * recovery link *is* the proof, and it only reaches the address on the
- * account. Without that session Supabase refuses the update, which is the
- * check that matters — so an expired or reused link cannot change anything.
+ * There is no "current password" field: the link *is* the proof, and it only
+ * reaches the address on the account. So the session must have been opened by
+ * one, just now; anyone else signed in goes to Change password, which asks
+ * for the current one (HOME-41).
+ *
+ * The server's own key sets it, because Supabase, told to require the current
+ * password, doesn't recognise a link WonderHome emailed itself. Signing in
+ * with the new password then uses the link's proof up.
  */
 export async function resetPassword(
   _previous: ActionState,
@@ -213,17 +220,22 @@ export async function resetPassword(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  const account = await passwordAccount(supabase);
+  if (!account) return { error: LINK_USED };
+  if (!account.freshLink) redirect("/settings/password");
 
+  const admin = adminClientFor(adminGrant.capabilityToken("password-reset-link", "set the password of the account whose emailed link was just opened"));
+  const { error } = await admin.auth.admin.updateUserById(account.id, { password: parsed.data.password });
   if (error) {
     log.warn("password reset rejected", { reason: error.code ?? "unknown" });
-    return {
-      error:
-        "That link has expired or has already been used. Ask for a new one and try again.",
-    };
+    return { error: error.code === "weak_password" ? "Choose a password that is harder to guess." : "We could not save that password just now. Please try again." };
   }
 
-  redirect("/");
+  // Every session is ended, this one and any left open elsewhere, and a new one begins here.
+  await supabase.auth.signOut();
+  if (!account.email) redirect("/sign-in");
+  const { error: notSignedIn } = await supabase.auth.signInWithPassword({ email: account.email, password: parsed.data.password });
+  redirect(notSignedIn ? "/sign-in" : "/");
 }
 
 /**

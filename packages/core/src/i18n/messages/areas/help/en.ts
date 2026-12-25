@@ -81,7 +81,7 @@ export const helpEn = {
   "help.guide.accounts.title": "Signing in and passwords",
   "help.guide.accounts.summary": "Email and password, a reset link, and Google where it is switched on.",
   "help.guide.accounts.body.1":
-    "Forgot your password? Use the link on the sign-in screen. WonderHome emails a link that works once and expires in an hour, and the reply is the same whether or not the address has an account — so the screen cannot be used to find out who has one.",
+    "Forgot your password? Use the link on the sign-in screen. WonderHome emails a link that works once and expires in an hour, and the reply is the same whether or not the address has an account — so the screen cannot be used to find out who has one. To change it while you are signed in, open Profile → Change password: you type your current password once and the new one twice, and your other devices are signed out.",
   "help.guide.accounts.body.2":
     "Both password fields have a reveal button if you want to check what you typed.",
   "help.guide.accounts.body.3":

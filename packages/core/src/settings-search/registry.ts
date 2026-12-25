@@ -140,6 +140,7 @@ export const SETTINGS_REGISTRY: RegistryEntry[] = [
   e("profile", undefined, "nav.item.profile", "/settings/profile", "everyone", { kw: true }),
   e("profile-you", "profile", "profileHome.group.you", "/settings/profile#profile", "everyone", { kw: true }),
   e("profile-photo", "profile", "settingsHome.avatar.add", "/settings/profile#profile", "everyone", { kw: true }),
+  e("change-password", "profile", "changePassword.title", "/settings/password", "everyone", { kw: true }),
   e("sign-out", "profile", "nav.logout", "/settings/profile#account", "everyone", { kw: true }),
 
   e("language-region", "profile", "settings.languageRegion", "/settings/language-region", "everyone", { kw: true }),

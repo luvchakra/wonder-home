@@ -78,6 +78,7 @@ export const settingsSearchEn = {
   "settingsSearch.kw.profile": "me, my details, account, personal",
   "settingsSearch.kw.profile-you": "name, nickname, birthday, date of birth, phone, email, occupation, work hours, school hours, special occasion",
   "settingsSearch.kw.profile-photo": "avatar, picture, photo, image, change photo, remove photo",
+  "settingsSearch.kw.change-password": "password, change password, new password, update password, reset password, security",
   "settingsSearch.kw.sign-out": "log out, logout, sign out, leave, switch account",
   "settingsSearch.kw.language-region": "locale, language, country, currency, time zone, units",
   "settingsSearch.kw.language": "app language, hindi, marathi, spanish, french, german, arabic, chinese, translate",
