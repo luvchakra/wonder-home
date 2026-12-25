@@ -714,7 +714,7 @@ const portalCredentialsSchema = z.object({
   provider: z.string().trim().min(1).max(64),
   url: z.string().trim().url({ error: "Enter the portal's web address." }).max(2048),
   username: z.string().trim().min(1, { error: "Enter the username." }).max(320),
-  password: z.string().min(1, { error: "Enter the password." }).max(1024),
+  password: z.string().min(1, { error: "Enter the password." }).max(240),
 });
 
 /**
@@ -846,7 +846,7 @@ const updateCredentialsSchema = z.object({
   url: z.string().trim().url({ error: "Enter the portal's web address." }).max(2048),
   username: z.string().trim().min(1, { error: "Enter the username." }).max(320),
   // Blank keeps the stored password — the field never shows the current one.
-  password: z.union([z.string().max(1024), z.literal("")]).optional(),
+  password: z.union([z.string().max(240), z.literal("")]).optional(),
 });
 
 /**

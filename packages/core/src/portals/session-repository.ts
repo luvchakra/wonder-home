@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { openSecret, sealSecret, sealedOwner } from "../security/sealed-secret";
 import type { SessionState } from "./adapter";
 import type { ConnectionState, ReconnectReason, SessionStore } from "./ensure-session";
 
@@ -11,7 +12,8 @@ import type { ConnectionState, ReconnectReason, SessionStore } from "./ensure-se
  * service role (the admin client) — can read or write it. That is why every
  * function here takes the admin client, never a member's session. A household
  * learns only the connection *state* (connected / reconnect_needed), through the
- * Admin-only `portal_session_status` RPC, never the blob itself.
+ * Admin-only `portal_session_status` RPC, never the blob itself. The blob is
+ * encrypted before it is written (`security/sealed-secret.ts`).
  */
 
 export type PortalSessionStatus = {
@@ -34,7 +36,7 @@ export function portalSessionStore(adminClient: SupabaseClient, input: { househo
         .maybeSingle();
       if (error) throw new Error(`portalSessionStore.load failed: ${error.code ?? "unknown"}`);
       const storage = (data as Row | null)?.session;
-      return typeof storage === "string" && storage.length > 0 ? { storage } : null;
+      return typeof storage === "string" && storage.length > 0 ? { storage: openSecret(storage, sealedOwner.portalSession(input.integrationId)) } : null;
     },
 
     async save(session: SessionState): Promise<void> {
@@ -42,7 +44,7 @@ export function portalSessionStore(adminClient: SupabaseClient, input: { househo
         {
           household_id: input.householdId,
           integration_id: input.integrationId,
-          session: session.storage,
+          session: sealSecret(session.storage, sealedOwner.portalSession(input.integrationId)),
           state: "connected",
           reason: null,
           last_ok_at: new Date().toISOString(),
@@ -91,11 +93,11 @@ export function connectionSessionStore(adminClient: SupabaseClient, input: { hou
         .maybeSingle();
       if (error) throw new Error(`connectionSessionStore.load failed: ${error.code ?? "unknown"}`);
       const storage = (data as Row | null)?.session;
-      return typeof storage === "string" && storage.length > 0 ? { storage } : null;
+      return typeof storage === "string" && storage.length > 0 ? { storage: openSecret(storage, sealedOwner.portalSession(input.connectionId)) } : null;
     },
     async save(session: SessionState): Promise<void> {
       const { error } = await adminClient.from("portal_sessions").upsert(
-        { household_id: input.householdId, connection_id: input.connectionId, session: session.storage, state: "connected", reason: null, last_ok_at: new Date().toISOString() },
+        { household_id: input.householdId, connection_id: input.connectionId, session: sealSecret(session.storage, sealedOwner.portalSession(input.connectionId)), state: "connected", reason: null, last_ok_at: new Date().toISOString() },
         { onConflict: "connection_id" },
       );
       if (error) throw new Error(`connectionSessionStore.save failed: ${error.code ?? "unknown"}`);

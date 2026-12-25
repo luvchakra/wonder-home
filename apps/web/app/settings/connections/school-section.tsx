@@ -1,6 +1,7 @@
 import { GraduationCap } from "lucide-react";
 
 import { listConnections } from "@wonderhome/core/connections/repository";
+import { schoolPortalOffered } from "@wonderhome/core/connectors/offered";
 import { connectionSessionStatus } from "@wonderhome/core/portals/session-repository";
 import { CollapsibleSection } from "@wonderhome/core/ui/collapsible-section";
 
@@ -16,6 +17,8 @@ import type { Session } from "../../_lib/session";
  * browser-automation *connection*, created and tested on the Connections page and
  * reusable anywhere; this section only points there and lists the ones that exist.
  * Rendered on Connections for whoever may manage integrations.
+ * The website half shows only while Platform admin → "Connect a school's
+ * website" is on (HOME-18); off, the section is the forward path alone.
  * No demo portal, no inline sign-in — that lived here before the framework did.
  */
 export async function SchoolSection({ session }: { session: Session }) {
@@ -23,10 +26,11 @@ export async function SchoolSection({ session }: { session: Session }) {
   const { t } = locale;
   const householdId = membership.household.id;
 
-  const [connectionRows, sessionStates] = await Promise.all([
+  const portal = schoolPortalOffered();
+  const [connectionRows, sessionStates] = portal ? await Promise.all([
     listConnections(supabase, householdId, { connectorType: "browser-automation" }).catch(() => []),
     connectionSessionStatus(supabase, householdId).catch(() => []),
-  ]);
+  ]) : [[], []];
   const stateBy = new Map(sessionStates.map((s) => [s.connectionId, s.state]));
   const connections: SchoolConnectionView[] = connectionRows.map((connection) => ({
     id: connection.id,
@@ -37,7 +41,7 @@ export async function SchoolSection({ session }: { session: Session }) {
 
   return (
     <CollapsibleSection id="school" icon={GraduationCap} tone="school" title={t("school.connect.title")} intro={t("school.connect.lede")}>
-      <SchoolConnect householdId={householdId} connections={connections} connectionsHref="#accounts" forwardHref="/school" labels={schoolConnectLabels(t)} />
+      <SchoolConnect householdId={householdId} connections={portal ? connections : null} connectionsHref="#accounts" forwardHref="/school" labels={schoolConnectLabels(t)} />
     </CollapsibleSection>
   );
 }

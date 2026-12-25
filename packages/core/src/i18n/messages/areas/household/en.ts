@@ -317,7 +317,7 @@ export const householdEn = {
   "manage.setup.policies.title": "Your household's rules",
   "manage.setup.policies.purpose": "Spending limits, privacy, quiet hours. Policies are versioned and checked on the server every time, so neither a screen nor the assistant can go around one. Until you set them, WonderHome asks before anything consequential.",
   "manage.setup.connections.title": "Connected accounts",
-  "manage.setup.connections.purpose": "Calendars, school portals, mail and shopping.",
+  "manage.setup.connections.purpose": "Calendars, school, mail and shopping.",
   "manage.setup.connections.none": "No provider is live yet. A provider counts as live only once its credentials, consent flow and integration tests exist — so rather than offer a button that goes nowhere, WonderHome says so and works from what you tell it.",
   "manage.setup.connections.see": "See what is connected",
   "manage.setup.teach.title": "Or just say it",

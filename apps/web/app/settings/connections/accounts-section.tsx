@@ -1,7 +1,8 @@
 import { Link2 } from "lucide-react";
 
 import { listConnections } from "@wonderhome/core/connections/repository";
-import { connectorCatalog } from "@wonderhome/core/connectors/registry";
+import { connectorOffered } from "@wonderhome/core/connectors/offered";
+import { connectorCatalog, getConnectorType } from "@wonderhome/core/connectors/registry";
 import { listMembers } from "@wonderhome/core/identity/households";
 import { connectionSessionStatus } from "@wonderhome/core/portals/session-repository";
 import { listConnectionScrapeUrls } from "@wonderhome/core/portals/scrape-url-repository";
@@ -26,11 +27,16 @@ export async function AccountsSection({ session }: { session: Session }) {
   const householdId = membership.household.id;
   const canCreate = membership.memberType === "adult";
 
-  const [connections, sessionStates, members] = await Promise.all([
+  const [saved, sessionStates, members] = await Promise.all([
     listConnections(supabase, householdId).catch(() => []),
     connectionSessionStatus(supabase, householdId).catch(() => []),
     listMembers(supabase, householdId, membership.household.ownerMemberId).catch(() => []),
   ]);
+  // A type that is switched off is not shown, its saved connections included; they stay as they are.
+  const connections = saved.filter((c) => {
+    const type = getConnectorType(c.connectorType);
+    return !type || connectorOffered(type);
+  });
   const stateBy = new Map(sessionStates.map((s) => [s.connectionId, s]));
   const children: ChildOption[] = members.filter((m) => m.memberType === "child").map((m) => ({ id: m.id, name: m.displayName }));
   const childName = new Map(children.map((c) => [c.id, c.name]));
@@ -45,7 +51,7 @@ export async function AccountsSection({ session }: { session: Session }) {
       }),
   );
 
-  const connectors = [...connectorCatalog()];
+  const connectors = connectorCatalog().filter((type) => connectorOffered(type));
   const view: ConnectionView[] = connections.map((c) => ({
     id: c.id,
     name: c.name,

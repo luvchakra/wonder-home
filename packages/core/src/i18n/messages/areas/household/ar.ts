@@ -343,7 +343,7 @@ export const householdAr: AreaCatalog<typeof householdEn> = {
   "manage.setup.policies.title": "قواعد منزلك",
   "manage.setup.policies.purpose": "حدود الإنفاق، والخصوصية، وساعات الهدوء. للسياسات إصدارات وتُتحقق على الخادم في كل مرة، فلا تستطيع أي شاشة ولا المساعد الالتفاف عليها. إلى أن تحددها، يسأل WonderHome قبل أي أمر مهم.",
   "manage.setup.connections.title": "الحسابات المتصلة",
-  "manage.setup.connections.purpose": "التقويمات، وبوابات المدارس، والبريد، والتسوق.",
+  "manage.setup.connections.purpose": "التقويمات، والمدرسة، والبريد، والتسوق.",
   "manage.setup.connections.none": "لا يوجد مزوّد مفعَّل بعد. لا يُعد المزوّد مفعّلًا إلا حين تتوفر بيانات اعتماده ومسار الموافقة واختبارات التكامل — لذا بدلًا من عرض زر لا يؤدي إلى شيء، يقول WonderHome ذلك بوضوح ويعمل بما تخبره به.",
   "manage.setup.connections.see": "اطّلع على ما هو متصل",
   "manage.setup.teach.title": "أو قلها فحسب",
