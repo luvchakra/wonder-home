@@ -1,3 +1,4 @@
+import { rebrand, rebrandDeep } from "../brand/identity";
 import type { ChannelAdapter, ChannelError, ChannelNotification, ChannelSendResult } from "./channels";
 import { outboundAllowed } from "../platform/environment";
 import { runtimeEnv } from "../platform/settings/runtime-env";
@@ -52,7 +53,7 @@ export function createWhatsAppAdapter(config: WhatsAppConfig): ChannelAdapter {
         response = await doFetch(`${GRAPH}/${encodeURIComponent(config.phoneNumberId)}/messages`, {
           method: "POST",
           headers: { authorization: `Bearer ${config.accessToken}`, "content-type": "application/json" },
-          body: JSON.stringify(templateMessage(notification, target, config)),
+          body: JSON.stringify(rebrandDeep(templateMessage(notification, target, config))),
           signal: AbortSignal.timeout(WHATSAPP_TIMEOUT_MS),
         });
       } catch {
@@ -139,7 +140,7 @@ export async function sendWhatsAppText(config: WhatsAppConfig, to: string, text:
     const response = await fetchImpl(`${GRAPH}/${encodeURIComponent(config.phoneNumberId)}/messages`, {
       method: "POST",
       headers: { authorization: `Bearer ${config.accessToken}`, "content-type": "application/json" },
-      body: JSON.stringify(textMessage(to, text)),
+      body: JSON.stringify(textMessage(to, rebrand(text))),
       signal: AbortSignal.timeout(WHATSAPP_TIMEOUT_MS),
     });
     const body = (await response.json().catch(() => null)) as { messages?: { id?: unknown }[]; error?: { code?: unknown } } | null;
@@ -206,7 +207,7 @@ export async function sendWhatsAppChoices(
   fetchImpl: Fetch = config.fetch ?? fetch,
 ): Promise<ChannelSendResult & { interactive?: boolean }> {
   if (!outboundAllowed(to)) return heldOnTest();
-  const message = interactiveMessage(to, text, choices, pickLabel);
+  const message = interactiveMessage(to, rebrand(text), choices, pickLabel);
   if (message) {
     try {
       const response = await fetchImpl(`${GRAPH}/${encodeURIComponent(config.phoneNumberId)}/messages`, {

@@ -24,6 +24,8 @@
  * Pure: the same words always clean the same way.
  */
 
+import { unbrand } from "../brand/identity";
+
 export type Normalised = {
   /** The sentence the rules, retrieval and the model read. */
   canonical: string;
@@ -108,7 +110,9 @@ const PLANNING =
 
 const TAIL = /(?<!\bnot)(?:[\s,]+(?:please|for me|thanks|thank you|now|right now))+$/i;
 
-export function normaliseUtterance(utterance: string): Normalised {
+export function normaliseUtterance(spoken: string): Normalised {
+  // Called by its saved name (Platform admin → Branding), it is still WonderHome to every rule below.
+  const utterance = unbrand(spoken);
   const original = utterance.trim();
   const stripped: string[] = [];
   let text = original;

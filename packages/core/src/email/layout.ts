@@ -1,3 +1,5 @@
+import { brand } from "../brand/identity";
+import { actionColor } from "../brand/palette";
 import { inlineArtUrl } from "./inline-art";
 import { escapeHtml } from "./mailer";
 
@@ -32,13 +34,21 @@ import { escapeHtml } from "./mailer";
  * colour of the one button (DESIGN rule 3); pastels only decorate.
  */
 export const EMAIL_COLORS = {
-  page: "#FFF6F1",
+  /** The page, text and button colours follow Platform admin → Branding once a colour is saved there. */
+  get page() {
+    return brand().saved.background ?? "#FFF6F1";
+  },
   card: "#FFFFFF",
-  ink: "#1F2937",
+  get ink() {
+    return brand().saved.ink ?? "#1F2937";
+  },
   muted: "#515E72",
   subtle: "#7A8496",
   line: "#F6E3EC",
-  primary: "#6366F1",
+  get primary() {
+    const { primary } = brand().saved;
+    return primary ? actionColor(primary) : "#6366F1";
+  },
   blush: "#FFE4EF",
   mint: "#E4F8EC",
   sky: "#E3F5FF",
@@ -67,7 +77,7 @@ export type EmailLayoutInput = {
 };
 
 /** The closing line every screen ends with, in the handwritten face; decoration, never the only place something is said. */
-export const EMAIL_TAGLINE = "Less mental load. More family time!";
+export const emailTagline = () => brand().tagline;
 
 export function renderEmailLayout(input: EmailLayoutInput): { html: string; text: string } {
   const C = EMAIL_COLORS;
@@ -93,7 +103,7 @@ ${input.bodyHtml}
 </td></tr>
 </table>
 </td></tr>
-<tr><td align="center" style="padding:22px 12px 4px;font-family:${SCRIPT};font-size:24px;line-height:1.2;color:${C.rose}">${escapeHtml(EMAIL_TAGLINE)}</td></tr>
+<tr><td align="center" style="padding:22px 12px 4px;font-family:${SCRIPT};font-size:24px;line-height:1.2;color:${C.rose}">${escapeHtml(emailTagline())}</td></tr>
 <tr><td align="center" style="padding:10px 16px 8px;font-size:12px;line-height:1.6;color:${C.subtle}">
 <div style="font-size:13px;font-weight:700;color:${C.muted};margin:0 0 4px">WonderHome · ${escapeHtml(host)}</div>
 <div style="margin:0 0 10px">${escapeHtml(input.reason)}</div>
@@ -103,13 +113,13 @@ ${linkHtml ? `<div>${linkHtml}</div>` : ""}
 </td></tr></table>
 </body></html>`;
 
-  const text = [input.bodyText.trim(), "", EMAIL_TAGLINE, "", "—", `WonderHome · ${host}`, input.reason, ...links.map((link) => `${link.label}: ${link.href}`)].join("\n");
+  const text = [input.bodyText.trim(), "", emailTagline(), "", "—", `WonderHome · ${host}`, input.reason, ...links.map((link) => `${link.label}: ${link.href}`)].join("\n");
   return { html, text };
 }
 
 /** The one button style an email uses for its single action. */
 export function emailButton(label: string, href: string): string {
-  return `<a href="${escapeHtml(href)}" style="display:inline-block;background:${EMAIL_COLORS.primary};color:#FFFFFF;text-decoration:none;font-weight:600;font-size:16px;border-radius:999px;padding:14px 26px;box-shadow:0 6px 16px rgba(99,102,241,0.28)">${escapeHtml(label)}</a>`;
+  return `<a href="${escapeHtml(href)}" style="display:inline-block;background:${EMAIL_COLORS.primary};color:#FFFFFF;text-decoration:none;font-weight:600;font-size:16px;border-radius:999px;padding:14px 26px;box-shadow:0 6px 16px ${EMAIL_COLORS.primary}47">${escapeHtml(label)}</a>`;
 }
 
 /** The first word of a person's name, for a greeting; null when there is none. */

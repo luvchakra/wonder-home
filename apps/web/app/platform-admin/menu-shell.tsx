@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Bot, CreditCard, Gauge, KeyRound, LayoutDashboard, LayoutTemplate, Link2, Menu, MessageSquareHeart, Plug, ShieldCheck, SlidersHorizontal, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Bot, CreditCard, Gauge, KeyRound, LayoutDashboard, LayoutTemplate, Link2, Menu, MessageSquareHeart, Palette, Plug, ShieldCheck, SlidersHorizontal, Users, type LucideIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -22,6 +22,7 @@ export const ICONS: Record<PlatformMenuIcon, LucideIcon> = {
   secrets: KeyRound,
   careers: Link2,
   landing: LayoutTemplate,
+  branding: Palette,
   security: ShieldCheck,
 };
 

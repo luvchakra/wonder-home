@@ -15,6 +15,7 @@ export type PlatformMenuIcon =
   | "secrets"
   | "careers"
   | "landing"
+  | "branding"
   | "security";
 export type PlatformMenuTone = "primary" | "ai" | "people" | "money" | "home" | "health" | "neutral" | "risk";
 
@@ -47,6 +48,7 @@ export const PLATFORM_MENU: readonly PlatformMenuEntry[] = [
   { href: "/platform-admin/integrations", label: "Integrations", icon: "integrations", tone: "home", group: "Configure" },
   { href: "/platform-admin/configuration", label: "Configuration", icon: "configuration", tone: "neutral", group: "Configure" },
   { href: "/platform-admin/secrets", label: "Secrets", icon: "secrets", tone: "risk", group: "Configure", capability: "secrets.manage" },
+  { href: "/platform-admin/branding", label: "Branding", icon: "branding", tone: "primary", group: "Configure", capability: "settings.manage" },
   { href: "/platform-admin/landing", label: "Landing page", icon: "landing", tone: "primary", group: "Configure", capability: "settings.manage" },
   { href: "/platform-admin/careers", label: "Careers connection", icon: "careers", tone: "people", group: "Configure", capability: "careers.manage" },
   { href: "/platform-admin/security", label: "Security", icon: "security", tone: "health", group: "Guard", capability: "audit.read_platform" },

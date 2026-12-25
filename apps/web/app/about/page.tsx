@@ -1,3 +1,4 @@
+import { rebrand } from "@wonderhome/core/brand/identity";
 import { ChevronRight, FileText, LifeBuoy, ScrollText, Sparkles } from "lucide-react";
 import Link from "next/link";
 
@@ -11,7 +12,7 @@ import { SectionHeader } from "@wonderhome/core/ui/section-header";
 import packageJson from "../../package.json";
 import { requireSession } from "../_lib/session";
 
-export const metadata = { title: "About WonderHome" };
+export const generateMetadata = () => ({ title: rebrand("About WonderHome") });
 export const dynamic = "force-dynamic";
 
 /**

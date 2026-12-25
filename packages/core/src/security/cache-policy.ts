@@ -75,7 +75,7 @@ export function publicFileCacheHeaders(): { source: string; headers: HeaderTuple
   const image = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
   return [
     { source: "/:file(icon[^/]*\\.(?:png|svg)|apple-touch-icon\\.png|og\\.png|favicon\\.ico)", headers: image },
-    { source: "/brand/:path*", headers: image },
+    { source: "/brand/:file", headers: image },
     { source: "/email/:path*", headers: image },
     { source: "/manifest.webmanifest", headers: [{ key: "Cache-Control", value: "public, max-age=3600, stale-while-revalidate=86400" }] },
     // The browser must always ask whether the worker changed, so a fix to it reaches everyone on their next visit.

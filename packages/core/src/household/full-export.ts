@@ -1,3 +1,4 @@
+import { brand, rebrand } from "../brand/identity";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import manifest from "./reset-tables.json";
@@ -353,11 +354,11 @@ export function readme(input: Pick<Input, "householdName" | "requestedBy" | "now
     if (healthFailed > 0) lines.push(`  ${healthFailed} health ${healthFailed === 1 ? "file" : "files"} (not named here, to keep it private)`);
   }
   lines.push("");
-  return lines.join("\n");
+  return rebrand(lines.join("\n"));
 }
 
 /** Pure: the download's file name, from the home's name and the day. */
 export function archiveFilename(householdName: string, now: Date): string {
-  const slug = householdName.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "home";
-  return `wonderhome-${slug}-${now.toISOString().slice(0, 10)}.zip`;
+  const slug = (words: string) => words.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  return [slug(brand().name) || "wonderhome", slug(householdName) || "home", now.toISOString().slice(0, 10)].join("-") + ".zip";
 }

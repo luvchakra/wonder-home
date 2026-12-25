@@ -1,3 +1,4 @@
+import { rebrand } from "../brand/identity";
 import { VoiceError, type AudioClip, type SpeechProvider, type SpokenReply, type Transcript, type VoiceOption } from "./provider";
 import { listeningLanguage, type ListeningDevice, type VoiceGender, type VoiceSettings, type VoiceTier } from "./settings";
 
@@ -66,7 +67,7 @@ export function googleProvider(apiKey: string, fetchImpl: typeof fetch = fetch):
     live: true,
 
     async speak({ text, settings }): Promise<SpokenReply> {
-      const trimmed = text.trim();
+      const trimmed = rebrand(text).trim();
       if (!trimmed) throw new VoiceError("malformed", "There was nothing to say.");
       // Google's own limit for one synthesis request. A reply this long is a
       // bug upstream, and truncating it silently would hide that.

@@ -67,7 +67,7 @@ Full rules, the owner's exceptions and the Brand section: `docs/design-principle
 22. Money is decimal.
 23. Every setting has one editor.
 
-Brand: tokens in `packages/core/src/ui-theme.css`, the shared kit `@wonderhome/core/ui/*`, the one wordmark in `brand/mark.ts`. Never a second logo, a raster of it, or a hex the tokens don't carry.
+Brand: tokens in `packages/core/src/ui-theme.css`, the shared kit `@wonderhome/core/ui/*`, the one wordmark in `brand/mark.ts`. Never a second logo, a raster of it, or a hex the tokens don't carry. The name, logo and colours people see are the ones saved in Platform admin → Branding: write "WonderHome" in code and catalogs, and any new way words leave the app passes them through `rebrand()` (`brand/identity.ts`; owner, 2026-12-25).
 
 ## The agent platform: HomeTalk, HomeBrain, HomeSend
 Summary rules and detail: `docs/agent-platform.md`. **Read it before changing conversation, HomeBrain, HomeSend, HomePlaces, voice, agent or evaluation code.** The invariants:

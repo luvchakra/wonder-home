@@ -1,3 +1,5 @@
+import { brandFile } from "../brand/files";
+import { brand } from "../brand/identity";
 import { EMAIL_ART } from "./art";
 
 /**
@@ -13,6 +15,13 @@ const contentId = (name: ArtName) => `${name}@wonderhome`;
 /** What an `<img src>` says to show a picture that travels with the message. */
 export function inlineArtUrl(name: ArtName): string {
   return `cid:${contentId(name)}`;
+}
+
+/** The same, with the mark drawn from the brand staff saved (Platform admin → Branding); the product's own when none is saved or it can't be read. */
+export async function brandedArtOf(html: string) {
+  const parts = inlineArtOf(html);
+  const saved = brand().saved.files ? await brandFile("mark-email.png") : null;
+  return saved ? parts.map((part) => (part.cid === contentId("mark") ? { ...part, content: saved } : part)) : parts;
 }
 
 /** The pictures `html` shows, as the parts the mail server sends beside it: only those it uses. */

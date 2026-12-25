@@ -1,3 +1,4 @@
+import { rebrandDeep } from "@wonderhome/core/brand/identity";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -6,11 +7,11 @@ import { LeafDecor } from "@wonderhome/core/ui/leaf-decor";
 import { ScriptAccent } from "@wonderhome/core/ui/script-accent";
 import { Wordmark } from "@wonderhome/core/ui/brand";
 
-export const metadata: Metadata = {
+export const generateMetadata = (): Metadata => rebrandDeep({
   title: { default: "Careers", template: "%s · Careers at WonderHome" },
   description: "Open positions at WonderHome, the household operating system.",
   robots: { index: true, follow: true },
-};
+});
 
 /**
  * The careers pages' frame: public, signed out, the landing page's warm

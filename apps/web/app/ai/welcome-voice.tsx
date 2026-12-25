@@ -1,5 +1,6 @@
 "use client";
 
+import { rebrand } from "@wonderhome/core/brand/identity";
 import { Volume2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -43,7 +44,7 @@ export function WelcomeVoice({ householdId, texts, serverVoice, language, label 
       }
       if (typeof window === "undefined" || !("speechSynthesis" in window)) return true;
       return await new Promise<boolean>((resolve) => {
-        const utterance = new SpeechSynthesisUtterance(words);
+        const utterance = new SpeechSynthesisUtterance(rebrand(words));
         const voice = pickVoice(window.speechSynthesis.getVoices(), language);
         if (voice) utterance.voice = voice;
         utterance.lang = language;

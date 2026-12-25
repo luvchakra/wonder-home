@@ -1,3 +1,4 @@
+import { rebrand } from "../brand/identity";
 import { rootCertificates } from "node:tls";
 import { createVerify, X509Certificate } from "node:crypto";
 
@@ -336,7 +337,7 @@ export type AlexaResponse = {
 
 /** Short, plain, heard once: Alexa rejects very long speech, and nobody wants it. */
 function spoken(text: string, limit = 600): string {
-  const clean = text.replace(/[<>&]/g, " ").replace(/\s{2,}/g, " ").trim();
+  const clean = rebrand(text).replace(/[<>&]/g, " ").replace(/\s{2,}/g, " ").trim();
   return clean.length > limit ? `${clean.slice(0, clean.lastIndexOf(" ", limit - 10))}…` : clean;
 }
 
@@ -356,7 +357,7 @@ export function linkAccountResponse(): AlexaResponse {
   return {
     version: "1.0",
     response: {
-      outputSpeech: { type: "PlainText", text: "Please link your WonderHome account in the Alexa app before I can help with your home." },
+      outputSpeech: { type: "PlainText", text: spoken("Please link your WonderHome account in the Alexa app before I can help with your home.") },
       card: { type: "LinkAccount" },
       shouldEndSession: true,
     },

@@ -3,7 +3,8 @@ import { createTransport } from "nodemailer";
 import { log } from "../observability/logger";
 import { outboundAllowed } from "../platform/environment";
 import { runtimeEnv } from "../platform/settings/runtime-env";
-import { inlineArtOf } from "./inline-art";
+import { brand, rebrand } from "../brand/identity";
+import { brandedArtOf } from "./inline-art";
 
 /**
  * WonderHome's own outgoing email, behind a provider-neutral seam.
@@ -41,11 +42,11 @@ export function platformMailConfig(env: Record<string, string | undefined> = run
  * (2026-12-25).
  */
 function senderOf(saved: string | undefined, user: string): string {
-  const value = saved?.trim();
-  if (!value) return `WonderHome <${user}>`;
+  const value = rebrand(saved?.trim() ?? "");
+  if (!value) return `${/^[\w ]+$/.test(brand().name) ? brand().name : `"${brand().name}"`} <${user}>`;
   if (/<[^\s@<>]+@[^\s@<>]+>$/.test(value) || singleRecipient(value)) return value;
   const name = value.replace(/[\r\n"\\<>]/g, " ").replace(/\s+/g, " ").trim();
-  return `"${name || "WonderHome"}" <${user}>`;
+  return `"${name || brand().name}" <${user}>`;
 }
 
 export type OutgoingMail = { to: string; subject: string; text: string; html: string; headers?: Record<string, string> };
@@ -91,7 +92,9 @@ export function smtpMailer(config: MailConfig): Mailer {
         return { ok: false, reason: "rejected" };
       }
       try {
-        const info = await transport.sendMail({ from: config.from, to: mail.to, subject: mail.subject, text: mail.text, html: mail.html, attachments: inlineArtOf(mail.html), ...(mail.headers ? { headers: mail.headers } : {}) });
+        // The one place every email leaves from, so the saved name is put in here (`brand/identity.ts`).
+        const html = brand().saved.name ? rebrandHtml(mail.html) : mail.html;
+        const info = await transport.sendMail({ from: config.from, to: mail.to, subject: rebrand(mail.subject), text: rebrand(mail.text), html, attachments: await brandedArtOf(html), ...(mail.headers ? { headers: mail.headers } : {}) });
         // A server can take the message and still refuse the one recipient;
         // that is a rejection, never "sent".
         const refused = Array.isArray(info?.rejected) && info.rejected.length > 0;
@@ -123,6 +126,11 @@ function replyCode(response: unknown): number | null {
 export function platformMailer(env: Record<string, string | undefined> = runtimeEnv()): Mailer | null {
   const config = platformMailConfig(env);
   return config ? smtpMailer(config) : null;
+}
+
+/** The name as it is written in markup; the links and pictures around it never contain the product's spelling. */
+function rebrandHtml(html: string): string {
+  return html.replace(/WonderHome(?![A-Z])/g, () => escapeHtml(brand().name));
 }
 
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };

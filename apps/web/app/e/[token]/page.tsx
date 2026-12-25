@@ -1,3 +1,4 @@
+import { brand } from "@wonderhome/core/brand/identity";
 import type { Metadata } from "next";
 import { ExternalLink, MapPin } from "lucide-react";
 import Link from "next/link";
@@ -45,7 +46,7 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
     ...base,
     title: { absolute: title },
     description,
-    openGraph: { type: "website", title, description, siteName: "WonderHome" },
+    openGraph: { type: "website", title, description, siteName: brand().name },
     twitter: { card: "summary_large_image", title, description },
   };
 }

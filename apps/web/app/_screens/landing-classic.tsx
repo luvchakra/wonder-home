@@ -1,3 +1,4 @@
+import { brand } from "@wonderhome/core/brand/identity";
 import {
   ArrowRight,
   BadgeCheck,
@@ -190,7 +191,7 @@ export async function ClassicLanding() {
                 No credit card required · Works on all your devices · Made for families
               </p>
               <ScriptAccent tone="people" size="md" heart className="mt-7">
-                Less mental load.<br />More family time!
+                {brand().saved.tagline ?? <>Less mental load.<br />More family time!</>}
               </ScriptAccent>
             </div>
 
@@ -568,7 +569,7 @@ export async function ClassicLanding() {
                 copy="Questions, problems, or a feature your home needs. A person reads every one."
                 action={
                   <a
-                    href={`mailto:${mailTo}?subject=${encodeURIComponent("WonderHome")}`}
+                    href={`mailto:${mailTo}?subject=${encodeURIComponent(brand().name)}`}
                     className="text-sm font-semibold text-[var(--wh-primary)] underline-offset-2 hover:underline"
                   >
                     {mailTo}

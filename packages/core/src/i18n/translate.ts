@@ -1,5 +1,6 @@
 import { DEFAULT_LANGUAGE, isLanguage, type LanguageCode } from "./locales";
 import { en, type Catalog, type MessageKey } from "./messages/en";
+import { brand, rebrand } from "../brand/identity";
 import { pluralRules } from "../lib/intl";
 
 /**
@@ -70,9 +71,13 @@ export function translator(language: string, catalog: Catalog): Translate {
       template = lookup(`${key}#${category}`) ?? lookup(`${key}#other`);
     }
     template ??= lookup(key) ?? lookup(`${key}#other`) ?? "";
-    return interpolate(template, params);
+    // The saved name goes into the message, never into what it is filled with.
+    return interpolate(TAGLINE_KEYS.has(key) ? (brand().saved.tagline ?? template) : rebrand(template), params);
   };
 }
+
+/** Messages that are the brand's tagline and nothing else: a saved tagline is shown as written, in every language. */
+const TAGLINE_KEYS: ReadonlySet<string> = new Set(["more.quote", "about.quote", "landing.hero.script", "settingsPage.confirmed.quote", "entry.script.lessLoad"]);
 
 /** `{name}` → its value. An unknown placeholder is dropped, never shown with its braces. */
 export function interpolate(template: string, params?: TranslationParams): string {

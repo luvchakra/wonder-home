@@ -1,5 +1,6 @@
 "use client";
 
+import { brand } from "@wonderhome/core/brand/identity";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -60,7 +61,7 @@ export function CheckoutButton({ householdId, planKey, priceId, labels }: { hous
           const checkout = new Razorpay({
             key: client.keyId,
             subscription_id: client.subscriptionId,
-            name: "WonderHome",
+            name: brand().name,
             // Razorpay's handler fires once it has taken the payment; the plan
             // still changes only when its signed webhook reaches us.
             handler: () => router.push("/settings/plan/confirmed?checkout=complete"),
