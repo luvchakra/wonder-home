@@ -390,6 +390,7 @@ export const settingsDe: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.export.section.obligations": "Rechnungen und was offen war",
   "settingsPage.privacy.export.section.orders": "Was bestellt wurde",
   "settingsPage.privacy.export.section.integrations": "Mit Ihrem Haushalt verbundene Konten",
+  "settingsPage.privacy.export.section.member_source": "Wie Sie WonderHome gefunden haben",
   "settingsPage.privacy.export.error": "Wir konnten Ihre Kopie gerade nicht vorbereiten.",
   "settingsPage.privacy.export.preparing": "Ihre Kopie wird vorbereitet…",
   "settingsPage.privacy.export.download": "Meine Kopie herunterladen",

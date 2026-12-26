@@ -396,6 +396,7 @@ export const settingsAr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.export.section.obligations": "الفواتير وما كان مستحقًا",
   "settingsPage.privacy.export.section.orders": "ما طُلب شراؤه",
   "settingsPage.privacy.export.section.integrations": "الحسابات المتصلة بأسرتك",
+  "settingsPage.privacy.export.section.member_source": "كيف عثرت على WonderHome",
   "settingsPage.privacy.export.error": "تعذّر علينا تجهيز نسختك الآن.",
   "settingsPage.privacy.export.preparing": "جارٍ تجهيز نسختك…",
   "settingsPage.privacy.export.download": "تنزيل نسختي",

@@ -108,9 +108,16 @@ export default async function LegalPage() {
               </li>
               <li>
                 <strong className="font-semibold text-[var(--wh-foreground)]">We never sell it.</strong>{" "}
-                Your information is never sold, never used for advertising, and never used to train AI models.
+                Your family&apos;s information is never sold, never used for advertising, and never used to train AI models.
                 When you look up an address or a school, what you type goes to Google Maps, along with your home&apos;s
                 location when it is finding schools near you. Nothing else about your family goes with it.
+              </li>
+              <li id="how-you-found-us" className="scroll-mt-6">
+                <strong className="font-semibold text-[var(--wh-foreground)]">How you found us.</strong>{" "}
+                When you create an account, we save what kind of place you came from (such as a search engine, a social
+                network or one of our own links), the name of that link and the first page you opened. We use this only to
+                see which of our posts and pages help people find us. Until you join, it stays in your browser tab. We
+                don&apos;t use a cookie for it, we don&apos;t save your IP address with it, and it is deleted with your account.
               </li>
               <li>
                 <strong className="font-semibold text-[var(--wh-foreground)]">You stay in charge.</strong>{" "}

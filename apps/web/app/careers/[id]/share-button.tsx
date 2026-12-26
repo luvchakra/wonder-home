@@ -3,13 +3,14 @@
 import { Check, Share2 } from "lucide-react";
 import { useState } from "react";
 
+import { sharedLink } from "@wonderhome/core/marketing/member-source";
 import { Button } from "@wonderhome/core/ui/button";
 
 /** The phone's share sheet where there is one; otherwise the link is copied. */
 export function ShareButton({ title, path }: { title: string; path: string }) {
   const [copied, setCopied] = useState(false);
   const share = async () => {
-    const url = new URL(path, window.location.origin).toString();
+    const url = sharedLink(new URL(path, window.location.origin).toString(), "job");
     try {
       if (navigator.share) {
         await navigator.share({ title, url });

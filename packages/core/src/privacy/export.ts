@@ -30,8 +30,10 @@ export type ExportSection = {
    * `member` only rows belonging to the person the export is about, and
    * `member_via` rows that reach the person through one hop — a message
    * belongs to a session, and the session is what carries the member.
+   * `account` is a row about the sign-in itself, in no household: its policy
+   * lets only the person signed in read it.
    */
-  scope: "household" | "member" | "member_via";
+  scope: "household" | "member" | "member_via" | "account";
   /** The column that carries the member id, when the scope is `member`. */
   memberColumn?: string;
   /** The hop, when the scope is `member_via`. */
@@ -159,6 +161,13 @@ export const EXPORT_SECTIONS: readonly ExportSection[] = [
     columns: ["kind", "provider", "status", "created_at"],
     scope: "household",
     requires: "integrations.manage",
+  },
+  {
+    key: "member_source",
+    label: "How you found WonderHome",
+    table: "member_sources",
+    columns: ["source", "medium", "campaign", "landing", "created_at"],
+    scope: "account",
   },
 ];
 

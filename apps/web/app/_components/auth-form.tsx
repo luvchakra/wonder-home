@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { useFormStatus } from "react-dom";
 
 import { Alert } from "@wonderhome/core/ui/alert";
 import { Button } from "@wonderhome/core/ui/button";
 
 import type { ActionState } from "../(auth)/actions";
+import { forgetVisitSource } from "../_lib/visit-source";
 
 function SubmitButton({ label, pendingLabel }: { label: string; pendingLabel: string }) {
   const { pending } = useFormStatus();
@@ -30,6 +31,9 @@ export type AuthFormProps = {
  */
 export function AuthForm({ action, submitLabel, pendingLabel, children }: AuthFormProps) {
   const [state, formAction] = useActionState(action, {});
+  useEffect(() => {
+    if (state.joined) forgetVisitSource();
+  }, [state.joined]);
 
   return (
     <form action={formAction} className="space-y-4">

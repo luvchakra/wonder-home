@@ -17,6 +17,7 @@ import { createHouseholdSchema } from "@wonderhome/core/identity/schemas";
 import { signOut as sharedSignOut } from "@wonderhome/core/identity/session-actions";
 import { justCreated, recordTermsAcceptance } from "@wonderhome/core/legal/terms";
 import { toErrorBody } from "@wonderhome/core/api/errors";
+import { recordMemberSource } from "@wonderhome/core/marketing/member-source-record";
 import { authCallback } from "@wonderhome/core/email/auth-email";
 import { log } from "@wonderhome/core/observability/logger";
 import { applyPlatformAdminsVariable } from "@wonderhome/core/platform/admins-variable";
@@ -41,7 +42,12 @@ import { passwordAccount } from "../_lib/password-account";
  */
 
 /** `error` is something that went wrong; `notice` is something that went right. */
-export type ActionState = { error?: string; notice?: string };
+export type ActionState = {
+  error?: string;
+  notice?: string;
+  /** The sign-up was sent, so the browser tab may forget where the visit came from. Says nothing about whether the address was new. */
+  joined?: boolean;
+};
 
 /** What the sign-in screens answer, in the language their page is read in (HOME-79). */
 type Problem = Extract<TranslationKey, `account.msg.${string}`>;
@@ -79,6 +85,7 @@ async function authAttemptAllowed(): Promise<boolean> {
 
 /** The terms record is the server's alone to write, and a new account has no session yet. */
 const termsClient = () => adminClientFor(adminGrant.signedRequest("supabase-auth", "record that a new account agreed to the terms"));
+const sourceClient = () => adminClientFor(adminGrant.signedRequest("supabase-auth", "save where a new account came from"));
 
 export async function signIn(_previous: ActionState, formData: FormData): Promise<ActionState> {
   const { t, language } = await visitorLocale();
@@ -159,14 +166,20 @@ export async function signUp(_previous: ActionState, formData: FormData): Promis
   }
 
   // For an address that already has an account Supabase answers with a made-up user that has no identities.
-  if (data.user?.identities?.length) await recordTermsAcceptance(termsClient(), data.user.id, "email");
+  if (data.user?.identities?.length) {
+    // Where they came from is saved now: the emailed link may open in another browser, which wouldn't know.
+    await Promise.all([
+      recordTermsAcceptance(termsClient(), data.user.id, "email"),
+      recordMemberSource(sourceClient, data.user.id, formData.get("memberSource"), next),
+    ]);
+  }
 
   // With email confirmation switched on there is no session yet; say so rather
   // than dropping the person on a gated page that bounces them straight back.
   // This is a notice, not a failure: nothing went wrong, and showing it in the
   // red of an error made a normal sign-up look like a rejection.
   if (!data.session) {
-    return { notice: t("account.msg.checkEmail") };
+    return { notice: t("account.msg.checkEmail"), joined: true };
   }
 
   redirect(next);

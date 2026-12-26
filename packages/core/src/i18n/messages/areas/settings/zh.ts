@@ -378,6 +378,7 @@ export const settingsZh: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.export.section.obligations": "账单与欠款",
   "settingsPage.privacy.export.section.orders": "下过的订单",
   "settingsPage.privacy.export.section.integrations": "与你家连接的账户",
+  "settingsPage.privacy.export.section.member_source": "你是如何找到 WonderHome 的",
   "settingsPage.privacy.export.error": "我们暂时无法准备你的副本。",
   "settingsPage.privacy.export.preparing": "正在准备你的副本…",
   "settingsPage.privacy.export.download": "下载我的副本",

@@ -72,6 +72,11 @@ describe("the export matches the database", () => {
       if (section.memberColumn) {
         expect(columns, `${section.table}.${section.memberColumn}`).toContain(section.memberColumn);
       }
+      // A row about the sign-in itself has no household: its owner's id is what its policy reads.
+      if (section.scope === "account") {
+        expect(columns, `${section.table}.user_id`).toContain("user_id");
+        return;
+      }
       // Every section is filtered by household; a table without the column
       // would return the wrong tenant's rows or nothing at all.
       expect(columns, `${section.table}.household_id`).toContain("household_id");

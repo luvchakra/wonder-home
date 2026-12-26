@@ -135,7 +135,9 @@ async function readSection(
   householdId: string,
   memberId: string,
 ): Promise<unknown[]> {
-  let query = supabase.from(section.table).select(section.columns.join(", ")).eq("household_id", householdId);
+  let query = supabase.from(section.table).select(section.columns.join(", "));
+  // A row about the sign-in belongs to no household; row-level security leaves only the person's own.
+  if (section.scope !== "account") query = query.eq("household_id", householdId);
 
   if (section.scope === "member" && section.memberColumn) {
     query = query.eq(section.memberColumn, memberId);

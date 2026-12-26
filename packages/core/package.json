@@ -17,6 +17,7 @@
     "./context/*": "./src/context/*.ts",
     "./homebrain/*": "./src/homebrain/*.ts",
     "./legal/*": "./src/legal/*.ts",
+    "./marketing/*": "./src/marketing/*.ts",
     "./knowledge/*": "./src/knowledge/*.ts",
     "./household/*": "./src/household/*.ts",
     "./home/*": "./src/home/*.ts",

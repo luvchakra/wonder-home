@@ -387,6 +387,7 @@ export const settingsMr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.export.section.obligations": "बिले आणि किती देणे होते",
   "settingsPage.privacy.export.section.orders": "काय ऑर्डर केले",
   "settingsPage.privacy.export.section.integrations": "तुमच्या घराशी जोडलेली खाती",
+  "settingsPage.privacy.export.section.member_source": "तुम्हाला WonderHome कसं सापडलं",
   "settingsPage.privacy.export.error": "आम्ही आत्ता तुमची प्रत तयार करू शकलो नाही.",
   "settingsPage.privacy.export.preparing": "तुमची प्रत तयार होत आहे…",
   "settingsPage.privacy.export.download": "माझी प्रत डाउनलोड करा",
