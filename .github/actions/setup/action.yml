@@ -1,0 +1,23 @@
+name: Set up
+description: Node, the installed packages, and what this change touches (scripts/ci-scope.mjs, as SCOPE_* variables). Check out with fetch-depth 0 first.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+    # npm ci deletes node_modules before installing, so the cache only helps because the install is
+    # skipped outright on an exact lockfile-hash hit, which is what `npm ci` would produce anyway.
+    - id: modules
+      uses: actions/cache@v6
+      with:
+        path: node_modules
+        key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+    - if: steps.modules.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci
+    - shell: bash
+      env:
+        EVENT: ${{ github.event_name }}
+        BASE: ${{ github.event.pull_request.base.sha }}
+      run: node scripts/ci-scope.mjs "$EVENT" "$BASE"

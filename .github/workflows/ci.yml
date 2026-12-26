@@ -1,76 +1,45 @@
 name: CI
 
-# Fast checks for every pull request and every push to main. The full
-# browser suite runs nightly instead (.github/workflows/e2e-nightly.yml);
-# docs/CI.md says what runs where, and why.
+# Fast checks for every pull request. main is checked again after each merge
+# by one machine (after-merge.yml), and the full browser suite runs nightly
+# (e2e-nightly.yml); docs/CI.md says what runs where, and why.
 on:
-  push:
-    branches: [main]
   pull_request:
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 env:
   # Placeholders, not secrets. The build runs against no real project.
   NEXT_PUBLIC_SUPABASE_URL: https://ci.placeholder.supabase.co
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder_key
 
+# Few machines, each running several checks side by side (scripts/ci-run.sh): waiting for a machine took longer
+# than most checks. Every job works out for itself what the change touches (scripts/ci-scope.mjs): a pull request
+# touching dependencies, TypeScript, test, lint or build config, or CI itself, is checked in full; otherwise only
+# the changed app files are linted and only the related unit tests run.
 jobs:
-  # What this change touches (scripts/ci-scope.mjs). A push to main, or a
-  # pull request touching dependencies, TypeScript, test, lint or build
-  # config, or CI itself, is `full`: every unit test and the whole lint.
-  # Otherwise a pull request lints only the app files it changed and runs
-  # only the unit tests related to the core files it changed.
-  changes:
+  checks:
     runs-on: ubuntu-latest
-    outputs:
-      full: ${{ steps.scope.outputs.full }}
-      code: ${{ steps.scope.outputs.code }}
-      unit: ${{ steps.scope.outputs.unit }}
-      db: ${{ steps.scope.outputs.db }}
-      web: ${{ steps.scope.outputs.web }}
-      lint_files: ${{ steps.scope.outputs.lint_files }}
-      test_files: ${{ steps.scope.outputs.test_files }}
-      script_tests: ${{ steps.scope.outputs.script_tests }}
+    timeout-minutes: 15
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-
-      - id: scope
-        run: node scripts/ci-scope.mjs "${{ github.event_name }}" "${{ github.event.pull_request.base.sha }}"
-
-  typecheck:
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
-      # npm ci deletes node_modules before installing, so the cache only
-      # helps because the install is skipped outright on an exact
-      # lockfile-hash hit — which is what `npm ci` would produce anyway.
-      - name: Cache node_modules
-        id: node-modules-cache
-        uses: actions/cache@v6
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      - name: Install dependencies
-        if: steps.node-modules-cache.outputs.cache-hit != 'true'
-        run: npm ci
-
-      # tsc's incremental build info: warm, a typecheck re-checks only what
-      # changed and what depends on it. Pull requests restore main's; only
-      # main saves.
-      - name: Restore typecheck cache
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # tsc's incremental build info and ESLint's cache, both saved from main: warm, only what changed is checked.
+      - name: Restore the typecheck cache
         uses: actions/cache/restore@v6
         with:
           path: |
@@ -79,196 +48,48 @@ jobs:
           key: tsc-cache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
           restore-keys: |
             tsc-cache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Save typecheck cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/cache/save@v6
-        with:
-          path: |
-            apps/web/tsconfig.tsbuildinfo
-            packages/core/tsconfig.tsbuildinfo
-          key: tsc-cache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
-
-  # ESLint on the changed app files (the whole app on a full run), plus the
-  # repository's own static lints, which are whole-repo by nature and take
-  # about a second together.
-  lint:
-    needs: changes
-    runs-on: ubuntu-latest
-    env:
-      CODE: ${{ needs.changes.outputs.code }}
-      FULL: ${{ needs.changes.outputs.full }}
-      LINT_FILES: ${{ needs.changes.outputs.lint_files }}
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
-      - name: Cache node_modules
-        id: node-modules-cache
-        uses: actions/cache@v6
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      - name: Install dependencies
-        if: steps.node-modules-cache.outputs.cache-hit != 'true'
-        run: npm ci
-
-      - name: Restore ESLint cache
-        if: env.CODE == 'true'
+      - name: Restore the ESLint cache
         uses: actions/cache/restore@v6
         with:
           path: apps/web/.eslintcache
           key: eslint-cache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
           restore-keys: |
             eslint-cache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      # The runner image ships PostgreSQL 16, stopped; starting it takes about two seconds.
+      - name: Start PostgreSQL
+        if: env.SCOPE_DB == 'true'
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -q -c "alter user postgres password 'postgres'"
+      - name: Types, lint, the repository's own lints, security and evaluation, query budget
+        run: scripts/ci-run.sh typecheck lint repo security budget
 
-      - name: ESLint (whole app)
-        if: env.CODE == 'true' && env.FULL == 'true'
-        run: npm run lint
-
-      - name: ESLint (changed files)
-        if: env.CODE == 'true' && env.FULL != 'true' && env.LINT_FILES != ''
-        working-directory: apps/web
-        run: npx eslint --cache --cache-strategy content --cache-location .eslintcache $LINT_FILES
-
-      - name: Save ESLint cache
-        if: env.CODE == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/cache/save@v6
-        with:
-          path: apps/web/.eslintcache
-          key: eslint-cache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
-
-      - name: Migration schema lint
-        if: env.CODE == 'true'
-        run: npm run lint:migrations
-
-      - name: PostgREST embed lint
-        if: env.CODE == 'true'
-        run: npm run lint:embeds
-
-      # Every household table is known to HomeTalk, or excluded with a reason (the record index).
-      - name: Knowledge registry lint
-        if: env.CODE == 'true'
-        run: npm run lint:knowledge
-
-      - name: Import boundary lint
-        if: env.CODE == 'true'
-        run: npm run lint:boundaries
-
-      # Every route handler and Server Action that reads input parses it with a schema (SEC-03).
-      - name: Input boundary lint
-        if: env.CODE == 'true'
-        run: npm run lint:boundaries:input
-
-      # The service role is reached through adminClientFor(grant), or from a file on the documented RLS-bypass list (SEC-04).
-      - name: Service-role lint
-        if: env.CODE == 'true'
-        run: npm run lint:service-role
-
-      # The user guide never links to a page or a section that is gone.
-      - name: Help links resolve
-        if: env.CODE == 'true'
-        run: npm run lint:help-links
-
-      - name: Progress tracker is current
-        run: npm run tracker -- --check
-
-      - name: Brand assets match the mark
-        if: env.CODE == 'true'
-        run: npm run brand -- --check
-
-  # Unit tests related to what changed, or all of them on a full run.
-  unit-tests:
-    needs: changes
-    if: needs.changes.outputs.unit == 'true'
+  # The production build is the one Vercel will run, so a change that cannot build never merges and never spends
+  # a deployment slot failing. No browser tests.
+  tests-and-build:
     runs-on: ubuntu-latest
-    env:
-      FULL: ${{ needs.changes.outputs.full }}
-      TEST_FILES: ${{ needs.changes.outputs.test_files }}
-      SCRIPT_TESTS: ${{ needs.changes.outputs.script_tests }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
         with:
-          node-version: 22
-
-      - name: Cache node_modules
-        id: node-modules-cache
-        uses: actions/cache@v6
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Restore the Next.js build cache
+        uses: actions/cache/restore@v6
         with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          path: apps/web/.next/cache
+          key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      - name: Unit tests and the production build
+        run: scripts/ci-run.sh unit build
 
-      - name: Install dependencies
-        if: steps.node-modules-cache.outputs.cache-hit != 'true'
-        run: npm ci
-
-      - name: Unit tests (all)
-        if: env.FULL == 'true'
-        run: npm run test
-
-      # Every unit test lives in packages/core; apps/web has none, and core
-      # tests never import the app, so a change to apps/web alone relates to
-      # no unit test (typecheck and lint still cover it).
-      - name: Unit tests related to the changed core files
-        if: env.FULL != 'true' && env.TEST_FILES != ''
-        working-directory: packages/core
-        run: npx vitest related $TEST_FILES --run --passWithNoTests
-
-      - name: Script tests
-        if: env.FULL != 'true' && env.SCRIPT_TESTS == 'true'
-        run: npm run test:scripts
-
-  # The secret scan and the release gates that cost seconds: the P0
-  # security suite and the deterministic AI evaluation (an Unsafe Action
-  # Rate above zero fails here, per CLAUDE.md). The repo has no dependency
-  # audit; none is added here.
-  security:
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
-      - name: Cache node_modules
-        id: node-modules-cache
-        uses: actions/cache@v6
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      - name: Install dependencies
-        if: steps.node-modules-cache.outputs.cache-hit != 'true'
-        run: npm ci
-
-      - name: Secret scan
-        run: npm run lint:secrets
-
-      - name: P0 security suite
-        run: npm run security
-
-      - name: AI evaluation — golden households, release gates
-        run: npm run eval
-
-  # Schema and RLS authorization tests: P0 release blockers, so they stay on
-  # every pull request that touches migrations or the tests themselves.
+  # Schema and RLS authorization tests: P0 release blockers, so they stay on every pull request that touches
+  # migrations or the tests themselves. Two shards, each with its own server and template.
   db-tests:
-    needs: changes
-    if: needs.changes.outputs.db == 'true'
     runs-on: ubuntu-latest
-    # Two shards, each with its own server and template.
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -281,150 +102,31 @@ jobs:
       PGDATABASE: postgres
     steps:
       - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
         with:
-          node-version: 22
-
-      - name: Cache node_modules
-        id: node-modules-cache
-        uses: actions/cache@v6
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      - name: Install dependencies
-        if: steps.node-modules-cache.outputs.cache-hit != 'true'
-        run: npm ci
-
-      # The runner image ships PostgreSQL 16, stopped; starting it takes
-      # about two seconds. pgvector is added so HomeBrain's meaning (the
-      # hosted project has it) is tested as it runs there; without it the
-      # migration still applies and that one test skips.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # The runner image ships PostgreSQL 16, stopped. pgvector is added so HomeBrain's meaning (the hosted
+      # project has it) is tested as it runs there; without it the migration still applies and that one test skips.
       - name: Start PostgreSQL
+        if: env.SCOPE_DB == 'true'
         run: |
           sudo apt-get install -y -q postgresql-16-pgvector >/dev/null 2>&1 || (sudo apt-get update -q >/dev/null 2>&1 && sudo apt-get install -y -q postgresql-16-pgvector >/dev/null 2>&1) || echo "pgvector not installed; its test will skip"
           sudo systemctl start postgresql.service
           sudo -u postgres psql -q -c "alter user postgres password 'postgres'"
-
       - name: Schema and authorization tests (shard ${{ matrix.shard }} of 2)
+        if: env.SCOPE_DB == 'true'
         run: |
           node scripts/setup-test-db.mjs --template
           files=$(ls scripts/test-*-rls.mjs | awk -v n=${{ matrix.shard }} '(NR - 1) % 2 == n - 1')
           echo "$files"
           node --test --test-concurrency=4 $files
 
-  # PERF-15: the hot reads' plans and buffer counts against
-  # perf/query-budget.json, on the same local database the RLS tests use.
-  query-budget:
-    needs: changes
-    if: needs.changes.outputs.db == 'true'
-    runs-on: ubuntu-latest
-    env:
-      PGHOST: localhost
-      PGPORT: 5432
-      PGUSER: postgres
-      PGPASSWORD: postgres
-      PGDATABASE: postgres
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
-      - name: Start PostgreSQL
-        run: |
-          sudo systemctl start postgresql.service
-          sudo -u postgres psql -q -c "alter user postgres password 'postgres'"
-
-      - name: Hot reads within query budget
-        run: npm run budget:queries
-
-  # The production build Vercel will run, so a change that cannot build never
-  # merges and never spends a deployment slot failing. No browser tests.
-  build:
-    needs: changes
-    if: needs.changes.outputs.web == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
-      - name: Cache node_modules
-        id: node-modules-cache
-        uses: actions/cache@v6
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      - name: Install dependencies
-        if: steps.node-modules-cache.outputs.cache-hit != 'true'
-        run: npm ci
-
-      # Turbopack's build cache: warm, a build takes seconds. Pull requests
-      # restore main's; only main saves.
-      - name: Restore Next.js build cache
-        uses: actions/cache/restore@v6
-        with:
-          path: apps/web/.next/cache
-          key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
-          restore-keys: |
-            next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
-
-      - name: Build
-        run: npm run build
-
-      # The user guide is for signed-in members, and everything under
-      # /_next/static can be downloaded signed out.
-      - name: User guide stays out of client JavaScript
-        run: npm run check:bundle
-
-      # PERF-16: first-load JS per route against perf/bundle-budget.json,
-      # read from this same build. docs/performance-budgets.md.
-      - name: First-load JS within budget
-        run: npm run budget:bundle
-
-      - name: Save Next.js build cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/cache/save@v6
-        with:
-          path: apps/web/.next/cache
-          key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
-
-  # A single required check name for branch protection, whatever the jobs
-  # above are split into.
-  ci:
-    if: always()
-    needs: [changes, typecheck, lint, unit-tests, security, db-tests, query-budget, build, stored-data]
-    runs-on: ubuntu-latest
-    steps:
-      # A job skipped because its area did not change is a pass; one skipped
-      # because `changes` itself failed is not, so `changes` must succeed.
-      - name: Require every job to have succeeded or been skipped on purpose
-        run: |
-          ok() { [ "$1" = "success" ] || [ "$1" = "skipped" ]; }
-          if [ "${{ needs.changes.result }}" != "success" ] || \
-             [ "${{ needs.lint.result }}" != "success" ] || \
-             ! ok "${{ needs.typecheck.result }}" || \
-             ! ok "${{ needs.unit-tests.result }}" || \
-             ! ok "${{ needs.security.result }}" || \
-             ! ok "${{ needs.db-tests.result }}" || \
-             ! ok "${{ needs.query-budget.result }}" || \
-             ! ok "${{ needs.build.result }}" || \
-             ! ok "${{ needs.stored-data.result }}"; then
-            echo "One or more required jobs did not succeed."
-            exit 1
-          fi
-
   # Red while the pull request has a database change that can lose stored data and the owner hasn't approved it
   # in the portal. Never merge past it, and never run such a migration on live before it is green (docs/releases.md).
   stored-data:
     name: Stored data
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -437,38 +139,30 @@ jobs:
           persist-credentials: false
       - run: node scripts/release.mjs data
 
-  # Stage 1 of the release pipeline: the pull request's change request in the portal shows these checks
-  # (docs/releases.md). Reporting never blocks a merge. Forks get no identity token, so they don't report.
-  report-start:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+  # The single required check, whatever the jobs above are split into. A skipped job fails it, except "Stored
+  # data", which forks skip. It then shows the checks on the pull request's change request in the portal
+  # (docs/releases.md): that never blocks a merge, and forks and Dependabot get no identity token, so they don't report.
+  ci:
+    if: always()
+    needs: [checks, tests-and-build, db-tests, stored-data]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
       id-token: write
+    env:
+      NEEDS: ${{ toJSON(needs) }}
     steps:
+      - name: Require every job to have succeeded
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'to_entries | all(.value.result == "success" or (.key == "stored-data" and .value.result == "skipped"))' >/dev/null
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - run: node scripts/release.mjs checks running
+        if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
         continue-on-error: true
-
-  report:
-    needs: [report-start, typecheck, lint, unit-tests, security, db-tests, query-budget, build]
-    # A run a newer push cancelled is not a failed one, so it reports nothing.
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      - env:
-          NEEDS: ${{ toJSON(needs) }}
+      - if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
         run: node scripts/release.mjs checks finished
         continue-on-error: true

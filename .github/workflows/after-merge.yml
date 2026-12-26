@@ -1,0 +1,106 @@
+name: After a merge
+
+# main, checked in full once more after each merge: every unit test, the whole lint, the types, the build, the
+# database tests. A pull request runs only what relates to its change and needn't be up to date with main, so two
+# that are green alone can break main together; this is what notices. It also saves the caches pull requests read.
+#
+# One machine, not ten, so it doesn't hold up the release that starts at the same moment. It stops nothing: the
+# version goes live beside it. Red here is fixed before other work merges. See docs/CI.md.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer merge carries the older one's changes, so only the newest is checked.
+concurrency:
+  group: after-merge
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Placeholders, not secrets. The build runs against no real project.
+  NEXT_PUBLIC_SUPABASE_URL: https://ci.placeholder.supabase.co
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder_key
+
+jobs:
+  main:
+    name: main is whole
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Restore the typecheck cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            apps/web/tsconfig.tsbuildinfo
+            packages/core/tsconfig.tsbuildinfo
+          key: tsc-cache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            tsc-cache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      - name: Restore the ESLint cache
+        uses: actions/cache/restore@v6
+        with:
+          path: apps/web/.eslintcache
+          key: eslint-cache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            eslint-cache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      - name: Restore the Next.js build cache
+        uses: actions/cache/restore@v6
+        with:
+          path: apps/web/.next/cache
+          key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      - name: Types, lint, the repository's own lints, security and evaluation
+        id: static
+        run: scripts/ci-run.sh typecheck lint repo security
+      - name: Save the typecheck cache
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            apps/web/tsconfig.tsbuildinfo
+            packages/core/tsconfig.tsbuildinfo
+          key: tsc-cache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+      - name: Save the ESLint cache
+        uses: actions/cache/save@v6
+        with:
+          path: apps/web/.eslintcache
+          key: eslint-cache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+      - name: Unit tests and the production build
+        if: ${{ !cancelled() }}
+        id: built
+        run: scripts/ci-run.sh unit build
+      - name: Save the Next.js build cache
+        uses: actions/cache/save@v6
+        with:
+          path: apps/web/.next/cache
+          key: next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+      # The runner image ships PostgreSQL 16, stopped. pgvector is added so HomeBrain's meaning (the hosted
+      # project has it) is tested as it runs there; without it the migration still applies and that one test skips.
+      - name: Start PostgreSQL
+        if: ${{ !cancelled() }}
+        run: |
+          sudo apt-get install -y -q postgresql-16-pgvector >/dev/null 2>&1 || (sudo apt-get update -q >/dev/null 2>&1 && sudo apt-get install -y -q postgresql-16-pgvector >/dev/null 2>&1) || echo "pgvector not installed; its test will skip"
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -q -c "alter user postgres password 'postgres'"
+      - name: Schema and authorization tests
+        if: ${{ !cancelled() }}
+        run: |
+          node scripts/setup-test-db.mjs --template
+          node --test --test-concurrency=4 scripts/test-*-rls.mjs
+      - name: Hot reads within query budget
+        if: ${{ !cancelled() }}
+        run: scripts/ci-run.sh budget

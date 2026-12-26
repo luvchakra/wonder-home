@@ -23,8 +23,15 @@ test("the token goes to the test site and a build about to go live, and to no ot
 });
 
 test("only a production build of main, from the live project, starts a release", () => {
-  const workflow = readFileSync(new URL("../.github/workflows/release.yml", import.meta.url), "utf8");
-  assert.match(workflow, /client_payload\.environment == 'production'/);
-  assert.match(workflow, /client_payload\.git\.ref == 'main'/);
-  assert.match(workflow, /client_payload\.project\.id == 'prj_kQ8Yy1VUSvw8NncR9O0zMW72wHkz'/);
+  const read = (name) => readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), "utf8");
+  // Vercel's signal arrives here, and only a production build of main in the live project passes.
+  const signal = read("release-start.yml").match(/^ {4}if: (.*)$/m)[1];
+  assert.match(signal, /^github\.event_name != 'repository_dispatch' \|\| \(/);
+  assert.match(signal, /client_payload\.environment == 'production' &&/);
+  assert.match(signal, /client_payload\.git\.ref == 'main' &&/);
+  assert.match(signal, /client_payload\.project\.id == 'prj_kQ8Yy1VUSvw8NncR9O0zMW72wHkz' &&/);
+  // The release itself starts from a merge to main or by hand, never straight from Vercel's signal.
+  const triggers = read("release.yml").match(/^on:\n([\s\S]*?)^permissions:/m)[1];
+  assert.match(triggers, /push:\n {4}branches: \[main\]/);
+  assert.doesNotMatch(triggers, /repository_dispatch|pull_request/);
 });
