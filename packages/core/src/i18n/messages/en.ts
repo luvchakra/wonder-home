@@ -65,6 +65,7 @@ export const en = {
   "nav.logout": "Log out",
   "nav.group.family": "Family & People",
   "nav.group.home": "Home & Food",
+  "nav.group.money": "Money & Health",
   "nav.group.ai": "Smart tools",
   "nav.group.manage": "Manage",
   "nav.item.responsibilities": "Responsibilities",

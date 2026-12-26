@@ -55,6 +55,7 @@ export const fr: Catalog = {
   "nav.logout": "Se déconnecter",
   "nav.group.family": "Famille et proches",
   "nav.group.home": "Maison et repas",
+  "nav.group.money": "Argent et santé",
   "nav.group.ai": "Outils intelligents",
   "nav.group.manage": "Gérer",
   "nav.item.responsibilities": "Responsabilités",
