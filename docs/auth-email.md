@@ -13,3 +13,4 @@ Supabase Auth decides when one is due. It hands the email to WonderHome (its **S
 - **Switching it off:** turn the hook off in Supabase. It then uses its own mail settings, and with no custom SMTP there it mails only its project team, two emails an hour.
 - **Test project:** no hook, so its sign-in emails still come from Supabase.
 - **Setting the new password:** `/reset-password` accepts only a session such a link opened in the last 30 minutes (`security/password-change.ts`), and saves with the server's key, because Supabase's "Require current password when updating" does not count a `token_hash` link as a reset.
+- **Shortest password:** 8 characters, in Supabase on live and test (6 until 2026-12-26) and in every form that sets one.
