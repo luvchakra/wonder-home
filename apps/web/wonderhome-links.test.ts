@@ -15,8 +15,9 @@ import { describe, expect, it } from "vitest";
 const ROOT = join(__dirname, "../..");
 const SCANNED = ["apps/web/app", "apps/web/public", "packages/core/src"];
 const OWN_HOST = "home.wonderapps.biz";
-/** Not a link anyone follows: the WonderJobs API the careers pages call from the server. */
+/** The WonderJobs API the careers pages call from the server, which nobody follows; and WonderHome's own test site, whose emails link back to it. */
 const ALLOWED: Record<string, string[]> = {
+  "packages/core/src/email/auth-email-hook.ts": ["test.home.wonderapps.biz"],
   "packages/core/src/careers/wonderjobs.ts": ["jobs.wonderapps.biz"],
 };
 const ADDRESS = /(?:https?:\/\/|\bwww\.)((?:[a-z0-9-]+\.)*wonderapps\.biz)/gi;
