@@ -13,7 +13,7 @@ The owner asked for sign-up, sign-in, sign-out, forgot and reset password and ac
 - **Failures creating a household or an invitation alerted nobody** (HOME-78). They go through `toErrorBody`, which reports anything but a refusal. The same for adding a child or a helper.
 - The confirmation email's subject now names WonderHome.
 - **A second email with the same subject** was filed under the first by Gmail, which folds the repeated part away, button included (HUB-35; seen on live with two confirmation emails). Account, invitation and test emails now end in a short code, and every email carries a header asking Gmail to keep it apart.
-- **One of the first deletion emails on live never arrived.** Why isn't known (the log had gone by; most likely the mail server didn't take it), and nothing tried again. Account emails now try twice more.
+- **An account email the mail server doesn't take is tried twice more**, since most happen once and nobody is waiting on a screen for them. (One deletion email on live came a few minutes late, after the one sent two minutes later: delivery, not the app.)
 - **An invited person who confirmed their email was told the invitation was no longer valid.** Confirming had already let them in. The link now takes them home.
 
 ## Verified
