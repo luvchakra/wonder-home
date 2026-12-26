@@ -4,7 +4,7 @@ const server = vi.hoisted(() => ({ sendMail: vi.fn(), close: vi.fn() }));
 vi.mock("nodemailer", () => ({ createTransport: () => server }));
 
 import { log } from "../observability/logger";
-import { smtpMailer } from "./mailer";
+import { sendPersistently, smtpMailer } from "./mailer";
 
 const config = { host: "smtp.example", port: 465, secure: true, user: "connect@wonderapps.biz", password: "not-a-real-password", from: "WonderHome <connect@wonderapps.biz>" };
 const mail = { to: "asha@example.com", subject: "Test", text: "Hello", html: "<p>Hello</p>" };
@@ -28,6 +28,22 @@ describe("sending through the mail server", () => {
     vi.spyOn(log, "info").mockImplementation(() => undefined);
     server.sendMail.mockResolvedValue({ messageId: "<abc@wonderapps.biz>", accepted: [], rejected: [mail.to], response: "250 2.0.0 Ok" });
     expect(await smtpMailer(config).send(mail)).toEqual({ ok: false, reason: "rejected" });
+  });
+
+  it("tries again when the server can't be reached or turns the login away, never after a refusal", async () => {
+    const outcomes = (reasons: ("unreachable" | "login" | "rejected" | null)[]) => {
+      const send = vi.fn(async () => {
+        const reason = reasons.shift();
+        return reason ? ({ ok: false, reason } as const) : ({ ok: true } as const);
+      });
+      return { send };
+    };
+    const comesBack = outcomes(["unreachable", "login", null]);
+    expect(await sendPersistently(comesBack, mail, [0, 0])).toEqual({ ok: true });
+    expect(comesBack.send).toHaveBeenCalledTimes(3);
+    const refused = outcomes(["rejected", null]);
+    expect(await sendPersistently(refused, mail, [0, 0])).toEqual({ ok: false, reason: "rejected" });
+    expect(refused.send).toHaveBeenCalledOnce();
   });
 
   it("tells a refusal from an unreachable server", async () => {

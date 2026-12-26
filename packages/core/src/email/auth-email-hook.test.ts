@@ -45,13 +45,13 @@ describe("the sign-in emails Supabase hands over", () => {
 
   it("writes in the language the person was reading, right to left where that is how it is read", async () => {
     const { sent } = await run(call(ask("signup", { redirect_to: authCallback(origin, "/welcome", "hi") })));
-    expect(sent[0]!.subject).toBe(hi["account.confirm.subject"]);
+    expect(sent[0]!.subject).toContain(hi["account.confirm.subject"]);
     expect(sent[0]!.html).toContain('<html lang="hi" dir="ltr">');
     expect(sent[0]!.text).toContain("type=email&next=%2Fwelcome");
     const arabic = await run(call(ask("recovery", { redirect_to: authCallback(origin, "/reset-password", "ar") })));
     expect(arabic.sent[0]!.html).toContain('<html lang="ar" dir="rtl">');
     const unknown = await run(call(ask("recovery", { redirect_to: `${origin}/auth/callback?lang=xx` })));
-    expect(unknown.sent[0]!.subject).toBe("Set a new WonderHome password");
+    expect(unknown.sent[0]!.subject).toMatch(/^Set a new WonderHome password \(#[0-9a-f]{4}\)$/);
   });
 
   it("gives each address of an email change its own token (Supabase's names are crossed over)", async () => {

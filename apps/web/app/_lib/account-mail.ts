@@ -3,7 +3,7 @@ import "server-only";
 import { after } from "next/server";
 
 import { accountMail, type AccountEvent } from "@wonderhome/core/email/auth-email";
-import { platformMailer, singleRecipient } from "@wonderhome/core/email/mailer";
+import { platformMailer, sendPersistently, singleRecipient } from "@wonderhome/core/email/mailer";
 import type { Translate } from "@wonderhome/core/i18n/translate";
 import { siteOrigin } from "@wonderhome/core/notifications/email";
 import { log } from "@wonderhome/core/observability/logger";
@@ -19,7 +19,8 @@ export function tellAccount(email: string, event: AccountEvent, reader: { t: Tra
   if (!to) return;
   after(async () => {
     try {
-      await platformMailer(await settledSettingsEnv())?.send(accountMail(to, event, reader, siteOrigin()));
+      const mailer = platformMailer(await settledSettingsEnv());
+      if (mailer) await sendPersistently(mailer, accountMail(to, event, reader, siteOrigin()));
     } catch (thrown) {
       log.warn("account email not sent", { event: event.kind, reason: thrown instanceof Error ? thrown.name : "unknown", allow: ["event", "reason"] });
     }

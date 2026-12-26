@@ -1,3 +1,5 @@
+import { randomBytes, randomUUID } from "node:crypto";
+
 import { createTransport } from "nodemailer";
 
 import { log } from "../observability/logger";
@@ -69,6 +71,30 @@ function failureOf(error: unknown): { reason: SendFailure; code: number | null }
 
 export type Mailer = { send(mail: OutgoingMail): Promise<SendResult> };
 
+/**
+ * A subject no earlier email has. Gmail files a second email with the same
+ * subject under the first and folds away what they share, button included, so
+ * a second reset link opened as an empty message (HUB-35, 2026-12-26).
+ */
+export function freshSubject(subject: string): string {
+  return `${subject} (#${randomBytes(2).toString("hex")})`;
+}
+
+/**
+ * Sends, and tries again when the mail server couldn't be reached or turned
+ * the login away for a moment. For an email nobody is waiting on a screen for:
+ * one about a deletion was lost for good that way (2026-12-26).
+ */
+export async function sendPersistently(mailer: Mailer, mail: OutgoingMail, waitsMs: readonly number[] = [2_000, 8_000]): Promise<SendResult> {
+  let result = await mailer.send(mail);
+  for (const wait of waitsMs) {
+    if (result.ok || result.reason === "rejected") break;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    result = await mailer.send(mail);
+  }
+  return result;
+}
+
 /** An SMTP mailer. Never throws: a failure is a closed word, never the server's prose. */
 export function smtpMailer(config: MailConfig): Mailer {
   const transport = createTransport({
@@ -94,7 +120,9 @@ export function smtpMailer(config: MailConfig): Mailer {
       try {
         // The one place every email leaves from, so the saved name is put in here (`brand/identity.ts`).
         const html = brand().saved.name ? rebrandHtml(mail.html) : mail.html;
-        const info = await transport.sendMail({ from: config.from, to: mail.to, subject: rebrand(mail.subject), text: rebrand(mail.text), html, attachments: await brandedArtOf(html), ...(mail.headers ? { headers: mail.headers } : {}) });
+        // Asks Gmail to keep two emails with one subject apart (`freshSubject`), a reminder's plain title included.
+        const headers = { "X-Entity-Ref-ID": randomUUID(), ...mail.headers };
+        const info = await transport.sendMail({ from: config.from, to: mail.to, subject: rebrand(mail.subject), text: rebrand(mail.text), html, attachments: await brandedArtOf(html), headers });
         // A server can take the message and still refuse the one recipient;
         // that is a rejection, never "sent".
         const refused = Array.isArray(info?.rejected) && info.rejected.length > 0;
