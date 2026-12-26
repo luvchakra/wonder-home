@@ -11,6 +11,7 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-26 | [Voice typing in Firefox, and a browser that gives no words (04-044)](2026-12-26-dictation-firefox.md) |
 | 2026-12-26 | [The microphone shows words as they are said (04-043)](2026-12-26-dictation-live-words.md) |
 | 2026-12-26 | [The nightly ran into the sign-in limit](2026-12-26-nightly-sign-in-limit.md) |
 | 2026-12-26 | [The four problems the AI tester left open (04-042)](2026-12-26-ai-tester-open-problems.md) |

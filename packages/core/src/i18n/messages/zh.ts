@@ -894,6 +894,7 @@ export const zh: Catalog = {
   "hometalk.composer.voiceSetup": "此家庭现在无法使用语音。管理员可以查看 设置 → 语音。",
   "hometalk.composer.voiceFailed": "语音暂时无法启动。请再点一次，或改为输入文字。",
   "hometalk.composer.voiceNoWords": "没有听到任何话。请确认麦克风已打开，并且浏览器使用的就是它，然后再点一次或改为输入。",
+  "hometalk.composer.voiceNoService": "你的浏览器没能把语音转成文字。请换一个浏览器（例如 Chrome），或改为输入文字。",
   "hometalk.preview.title": "操作预览",
   "hometalk.preview.state.prepared": "已准备，尚未执行",
   "hometalk.preview.state.needs_approval": "等你同意",

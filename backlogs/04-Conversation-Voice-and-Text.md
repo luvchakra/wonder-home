@@ -47,6 +47,7 @@
 | 41 | P0 | 04-041 | HomeTalk answers what was asked, or says it does not know, instead of reading out an unrelated list | Done | Found by the AI tester's paid run (19-009): stale answers, cut-off replies, partial names. `docs/progress/2026-12-25-ai-tester.md`. |
 | 42 | P1 | 04-042 | A school notice that moves a meeting already on the calendar moves it; a sent message can be asked about; vaguer follow-ups after an alert; misspelt and mixed Hindi and English requests | Done | Left open by the AI tester's paid run. `docs/progress/2026-12-26-ai-tester-open-problems.md`. |
 | 43 | P0 | 04-043 | The microphone shows words as they are said, Stop puts them in the box at once, and hearing nothing is said out loud | Done | Owner, 2026-12-26. `docs/progress/2026-12-26-dictation-live-words.md`. |
+| 44 | P1 | 04-044 | Firefox, whose own speech recognition returns no words, says to use Chrome; a deaf browser is told apart from a silent microphone | Done | Owner, 2026-12-26. `docs/progress/2026-12-26-dictation-firefox.md`. |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 
@@ -449,6 +450,16 @@ responsibilities .
 **Definition of Done**
 - Relevant unit tests pass (`components/ui/live-float.test.ts`, `shouldArmFloat`).
 - Browser-checked at 360px and desktop.
+
+### Story 04-044 — A browser that gives no words says so
+**Epic:** Text Conversation
+**Priority:** P1
+**Goal:** When voice typing cannot work in a browser, the person is told that and what to use, not to check a microphone that is fine.
+
+**Acceptance criteria**
+- In Firefox a tap on the microphone says to use Chrome or type, with no download asked for.
+- Sound with no words is told apart from silence on a computer; nothing is recorded or sent to find out.
+- Help updated in all eight languages.
 
 ### Story 04-043 — The microphone shows words as they are said
 **Epic:** Text Conversation

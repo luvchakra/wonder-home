@@ -94,7 +94,7 @@ describe("words spoken into the box", () => {
   });
 
   it("are missed out loud, never silently", () => {
-    for (const problem of ["no_words", "denied", "unsupported", "setup", "failed"] as const) {
+    for (const problem of ["no_words", "no_service", "denied", "unsupported", "setup", "failed"] as const) {
       expect(speechProblemWords(problem, TALK_COMPOSER_LABELS)).not.toBe("");
     }
     expect(speechProblemWords("no_words", TALK_COMPOSER_LABELS)).toBe(TALK_COMPOSER_LABELS.voiceNoWords);

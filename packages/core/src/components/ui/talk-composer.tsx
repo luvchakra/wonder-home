@@ -130,6 +130,8 @@ export type TalkComposerLabels = {
   voiceFailed: string;
   /** The microphone was open and no words were heard. */
   voiceNoWords: string;
+  /** Sound came in, or the browser's speech service could not be reached, and no words came back. */
+  voiceNoService: string;
 };
 
 export const TALK_COMPOSER_LABELS: TalkComposerLabels = {
@@ -173,6 +175,7 @@ export const TALK_COMPOSER_LABELS: TalkComposerLabels = {
   voiceSetup: "Voice can't be used for this home right now. An Admin can check Settings → Voice.",
   voiceFailed: "Voice couldn't start just now. Tap again, or type instead.",
   voiceNoWords: "I didn't catch any words. Check that your microphone is on and is the one your browser uses, then tap again or type.",
+  voiceNoService: "Your browser couldn't turn your speech into words. Try another browser, such as Chrome, or type instead.",
 };
 
 const LabelsContext = createContext<TalkComposerLabels>(TALK_COMPOSER_LABELS);
@@ -633,7 +636,8 @@ export function liveFailureWords(failure: { message: string; kind?: LiveFailureK
 }
 
 /** The sentence for a dictation that gave no words. */
-export function speechProblemWords(problem: SpeechProblem, labels: Pick<TalkComposerLabels, "voiceDenied" | "voiceUnsupported" | "voiceSetup" | "voiceFailed" | "voiceNoWords">): string {
+export function speechProblemWords(problem: SpeechProblem, labels: Pick<TalkComposerLabels, "voiceDenied" | "voiceUnsupported" | "voiceSetup" | "voiceFailed" | "voiceNoWords" | "voiceNoService">): string {
+  if (problem === "no_service") return labels.voiceNoService;
   return problem === "no_words" ? labels.voiceNoWords : liveFailureWords({ kind: problem, message: "" }, labels);
 }
 
