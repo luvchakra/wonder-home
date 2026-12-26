@@ -438,7 +438,8 @@ jobs:
 
   report:
     needs: [report-start, typecheck, lint, unit-tests, security, db-tests, query-budget, build]
-    if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    # A run a newer push cancelled is not a failed one, so it reports nothing.
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
