@@ -16,6 +16,12 @@ Whatever the switches say, a build that fails stays off the site, and a migratio
 2. The version on `test.home.wonderapps.biz` (`scripts/release-tests.sh site`).
 3. Only when tests can stop a release: the read-only checks on the exact build that will go live, at its private address, and whether the live database has every migration.
 
+## How a release starts
+
+`release.yml` starts at the merge, beside Vercel's build, so the gate is usually open before the build is done and only the build is waited for. Vercel never puts a failed build live, whatever the gate says. When tests can stop a release it starts once the version is built, because they need its address.
+
+`release-start.yml` is the second way: Vercel's "ready" signal starts the release if nothing has within 3 minutes. If tests come first and that signal is missing, it starts one 12 minutes after the merge. After 25 minutes without a release the owner is told.
+
 ## What a pull request says
 
 - `Fixes HOME-<n>` closes that ticket once the change is live. `Refs HOME-<n>` only comments on it: use that when a person or a later run still has to confirm it.
@@ -24,12 +30,13 @@ Whatever the switches say, a build that fails stays off the site, and a migratio
 
 ## Database changes
 
-**A migration that can lose stored data asks the owner first.** That is any drop, truncate, delete, rename, change of type or `set not null`. Live has no backups, and migrations go to live by hand, so nothing but this rule stands in the way:
+**A migration that can lose stored data asks the owner first.** That is any drop, truncate, delete, rename, change of type, `set not null`, or an `update` that overwrites values already stored (filling a column the same file adds doesn't count). Live has no backups, and migrations go to live by hand, so nothing but this rule stands in the way:
 
 1. Open the pull request first. Its check "Stored data" (`stored-data` in `ci.yml`, part of the required `ci` check) stays red until the owner says yes in the portal.
 2. Until it is green, don't merge, and **don't run its SQL on the live database, by hand either**. SQL that would lose stored data without being a migration goes into one first. Removing the test rows a session made itself isn't covered (CLAUDE.md, "Cleaning up test data").
 3. The yes covers the file as it stands: edit it and it is asked again.
-4. After a yes the check runs again by itself (`release-approved.yml`), which GitHub can start hours late. To do it at once, re-run the failed check.
+4. An upsert that overwrites rows (`on conflict … do update`) isn't detected by the check: look for one yourself, say so in the pull request, and get the owner's yes before merging it or running it on live.
+5. After a yes the check runs again by itself (`release-approved.yml`), which GitHub can start hours late. To do it at once, re-run the failed check.
 
 Migrations that only add things need no answer. Never open a pull request with a risky migration as a trial: it sends the owner a real question.
 
@@ -43,13 +50,13 @@ Expand first, contract later: one release adds the new column or table; a later 
 
 ## Settings in Vercel
 
-- **Repository dispatch events** on (Settings → Git), or `release.yml` never starts by itself.
-- **GitHub deployments** on (same page), or `release-start.yml`, which starts a release when that signal hasn't come 12 minutes after a merge, has no address for the build and the final check can't open it when tests can stop a release.
+- **Repository dispatch events** on (Settings → Git), or a release whose tests come first starts 12 minutes late, and nothing backs up the others.
+- **GitHub deployments** on (same page), or `release-start.yml`, when that signal hasn't come, has no address for the build and the final check can't open it when tests can stop a release.
 - **"Release gate" deployment check**: a GitHub commit status, blocks the live address, production only, timeout 30 days. Added on 2026-12-27, after the first release had worked. Without a working pipeline it blocks every version: removing the check lets them through again.
 
 ## When something is stuck
 
-- **A new version isn't going live.** The "Release gate" status on the commit says why. Pending: it waits for tests or an answer. Failed, "kept off": the site was rolled back while it was on its way; it goes out with the next release, or when `release.yml` is started again for it. Missing: `release.yml` didn't start, and `release-start.yml` starts it 12 minutes after the merge; or run it by hand with the full commit.
+- **A new version isn't going live.** The "Release gate" status on the commit says why. Pending: it waits for tests or an answer. Failed, "kept off": the site was rolled back while it was on its way; it goes out with the next release, or when `release.yml` is started again for it. Missing: `release.yml` didn't start, and `release-start.yml` should start it (above); or run it by hand with the full commit.
 - **Several merges at once.** They go one at a time; if more wait, only the newest runs and it carries the others.
 - **The portal is down.** Vercel → Deployments → the version → Promote. This skips the gate and leaves no change request: for emergencies only.
 - **Rolling back.** One-click rollback isn't set up here (it needs a hosting key). Vercel → Deployments → the version before → Instant Rollback.

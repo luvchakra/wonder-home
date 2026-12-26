@@ -15,6 +15,12 @@
 
 **Second set of shared files, same day.** Only a migration that can lose stored data asks the owner now. The new check "Stored data" (part of `ci`) asks before the merge, because migrations here reach live by hand. A `Founder check:` is only a note.
 
+**Third set, same day: faster.** Measured before: a pull request ran up to 16 jobs, a merge about 17 more, 10 of them main's own checks; one release waited 138 seconds for a machine. Merge to live took 201 to 264 seconds.
+- The release starts at the merge, beside the build.
+- A pull request's checks run on fewer machines (`scripts/ci-run.sh`), and the supply-chain scan is one job.
+- `main` keeps its full check after a merge, on one machine instead of ten (`after-merge.yml`). It wasn't dropped: pull requests run only related tests and needn't be up to date with `main`, and it saves the caches they read.
+- Self-merging, which the shared files offer, is not used.
+
 **Open**
 - The first run with tests on.
 - One-click rollback needs a hosting key, which is not approved.

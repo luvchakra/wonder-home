@@ -8,7 +8,7 @@ Three gates keep the perf passes from eroding. All run on GitHub Actions, never 
 
 | Gate | Pins | Budget file | Runs |
 |---|---|---|---|
-| Query budget (PERF-15) | buffers touched, rows read and sequential scans of the hot reads, as a signed-in member | `perf/query-budget.json` | `query-budget` job in `ci.yml`, when `supabase/` or the budget files change |
+| Query budget (PERF-15) | buffers touched, rows read and sequential scans of the hot reads, as a signed-in member | `perf/query-budget.json` | `budget` in the `checks` job of `ci.yml`, when `supabase/` or the budget files change; always in `after-merge.yml` |
 | Bundle budget (PERF-16) | gzip first-load JS per route, and the chunks every route shares | `perf/bundle-budget.json` | after `npm run build` in the `build` job |
 | Advisor gate (PERF-17) | new WARN/ERROR findings from the Supabase security and performance advisors | `perf/advisor-baseline.json` | `advisors.yml`: daily, and on PRs touching migrations |
 

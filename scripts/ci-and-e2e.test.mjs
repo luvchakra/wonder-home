@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
@@ -65,6 +66,27 @@ test("e2e specs alone do not build anything on a pull request", () => {
   const s = scope("pull_request", ["e2e/auth.spec.ts"], exists);
   assert.equal(s.web, false);
   assert.equal(s.code, true);
+});
+
+// --- ci-run -----------------------------------------------------------------
+
+const ciRun = (args, env = {}) => spawnSync("bash", [new URL("ci-run.sh", import.meta.url).pathname, ...args], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: process.env.HOME, ...env } });
+
+test("checks with nothing to look at pass, and each is named", () => {
+  const r = ciRun(["typecheck", "unit", "build", "budget"]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  for (const name of ["typecheck", "unit", "build", "budget"]) assert.match(r.stdout, new RegExp(`${name}: passed`));
+});
+
+test("one failing check fails the run, and the others still finish", () => {
+  const r = ciRun(["lint", "unit"], { SCOPE_CODE: "true", SCOPE_LINT_FILES: "--no-such-option" });
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /lint: FAILED/);
+  assert.match(r.stdout, /unit: passed/);
+});
+
+test("a check that doesn't exist is refused, not skipped", () => {
+  assert.equal(ciRun(["typechek"]).status, 2);
 });
 
 // --- e2e-plan ---------------------------------------------------------------

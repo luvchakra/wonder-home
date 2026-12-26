@@ -4,7 +4,7 @@
  *
  *   node scripts/ci-scope.mjs <event> [base-sha]
  *
- * Writes to $GITHUB_OUTPUT (and prints):
+ * Prints these, and gives them to the job's later steps as SCOPE_FULL, SCOPE_CODE and so on ($GITHUB_ENV):
  *   full         — run every unit test and lint the whole app: a push to
  *                  main, or a pull request touching dependencies, TypeScript,
  *                  test, lint or build config, or CI itself;
@@ -75,5 +75,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const result = scope(event, changed);
   const lines = Object.entries(result).map(([k, v]) => `${k}=${v}`);
   console.log(lines.join("\n"));
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${lines.join("\n")}\n`);
+  if (process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, Object.entries(result).map(([k, v]) => `SCOPE_${k.toUpperCase()}=${v}\n`).join(""));
 }

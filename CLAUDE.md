@@ -107,7 +107,7 @@ Targets are in `TECH-STACK-AND-NFR.md`. P0 security and authorisation tests are 
 - Sign in as a test household with `node scripts/qa-test-user.mjs create "Name"` (already-confirmed account) on the test project: set `NEXT_PUBLIC_SUPABASE_URL=$TEST_SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY=$TEST_SUPABASE_SERVICE_ROLE_KEY`. Public sign-up rejects sandbox domains like `.test` and `example.com`; that is Supabase Auth's validation, not an app bug. Delete when done (see Cleaning up test data).
 
 ## Applying a migration to the live project
-- **Anything that can lose stored data waits for the owner** (drop, truncate, delete, rename, change of type, `set not null`; owner, 2026-12-27): open the PR first, and neither merge it nor run its SQL on live, by hand either, until its check "Stored data" is green. That needs the owner's yes in the portal (`docs/releases.md`, "Database changes"). Never open one as a trial.
+- **Anything that can lose stored data waits for the owner** (drop, truncate, delete, rename, change of type, `set not null`, an `update` over stored values; owner, 2026-12-27): open the PR first, and neither merge it nor run its SQL on live, by hand either, until its check "Stored data" is green. That needs the owner's yes in the portal (`docs/releases.md`, "Database changes"). The check misses an upsert that overwrites rows (`on conflict … do update`): look for one yourself, say so in the PR and ask the owner first. Never open one as a trial.
 - A file in `supabase/migrations/` is not shipped. **Test first, then production** (owner, 2026-11-25): the **Test environment database** workflow (`test-env.yml`, also automatic when a migration lands on `main`) applies it to `wonderhome-test` (`docs/test-environment.md`), then apply it to the live project in the same session with the Supabase MCP `apply_migration` tool (`supabase-prod` from `.mcp.json`; `list_migrations` to check). The claude.ai `mcp__Supabase__*` connector may point at another account; setup: `docs/claude-code-mcp.md`.
 - Then run `npm run verify:live`. A green `test:db` run (fresh local database) does not prove the live project has it.
 - **A migration that changes stored values must be safe in either order** (the 2026-10-26 Responsibilities outage). Before the code ships, every reader of those values, screens included, accepts the old and the new ones; apply the migration right after merging, then load the screens that show them.
@@ -146,7 +146,7 @@ All SQL against the Supabase project, including `mcp__Supabase__execute_sql`, `a
   - green and clean but not merged → merge it yourself (squash).
   Reschedule until merged, and tell the owner a change is live only after that. At every session's startup, check this session's and earlier open PRs the same way.
 - The repo must allow auto-merge (Settings → General → Pull Requests). If the enable call is refused, say so once in the PR thread or to the owner, then merge yourself once CI is green with no conflict.
-- Only four things hold a merge: an open unaddressed review thread; a draft or WIP PR; red CI (fix it, don't wait); a red nightly E2E on `main` (`e2e-nightly.yml`), which is fixed before other work merges. "Flaky" is not a root cause.
+- Only four things hold a merge: an open unaddressed review thread; a draft or WIP PR; red CI (fix it, don't wait); a red `main` (`after-merge.yml`, or the nightly E2E, `e2e-nightly.yml`), which is fixed before other work merges. "Flaky" is not a root cause.
 - Squash-merge. Docs, trackers, progress notes and test updates go in the PR for the code they describe.
 
 ## Releases
@@ -155,7 +155,7 @@ All SQL against the Supabase project, including `mcp__Supabase__execute_sql`, `a
 ## Where tests run
 Full account: `docs/CI.md`.
 - **Pull requests:** typecheck, ESLint on changed files, related unit tests, security and evaluation gates, DB tests when migrations change, a build.
-- **Pushes to `main`:** every unit test and the whole lint.
+- **After a merge:** everything once more in full, on one machine, beside the release (`after-merge.yml`). Red there is fixed before other work merges.
 - **A release:** nothing unless the owner has switched its tests on; then unit tests, the full Playwright suite on a throwaway database and the test site (`docs/releases.md`).
 - **Full Playwright suite:** nightly at 03:00 IST (`e2e-nightly.yml`, cron `30 21 * * *` UTC) against its own Supabase, started on the runner from the migrations and thrown away (`scripts/e2e-local-supabase.sh`, 2026-12-24), never on a PR, never on a hosted project (what runs on the test site is `e2e-release/`).
 - **Before merging something risky** (sign-in, permissions, migrations, payments, a cross-feature flow), run its specs locally with `npm run test:e2e -- <spec files>`. It pins the app to a placeholder project.

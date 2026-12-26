@@ -7,7 +7,7 @@ A red nightly is fixed before other work merges.
 | Where | When | What | Workflow |
 |---|---|---|---|
 | Pull request | every push to a PR branch | typecheck; ESLint on the changed app files; unit tests related to the changed core files; secret scan, P0 security suite and the deterministic AI evaluation; repo lints (migrations, PostgREST embeds, import boundaries, help links, tracker, brand); DB/RLS tests when migrations change; a production build when app code changes, followed by a check that the user guide's words are not in any client chunk. **No E2E.** | `.github/workflows/ci.yml` |
-| Push to `main` | every merge | the same jobs, with **every** unit test and the **whole** lint; DB/RLS tests and the build always run. Saves the caches pull requests read. **No E2E.** | `.github/workflows/ci.yml` |
+| After a merge | every push to `main`; a newer merge replaces it | the same checks in full, on **one** machine: every unit test, the **whole** lint, types, build, DB/RLS tests and query budget. Saves the caches pull requests read. The release goes live beside it and never waits. **No E2E.** | `.github/workflows/after-merge.yml` |
 | Release | every version Vercel builds from `main`, only when the owner has switched tests on (off by default) | every unit test, the full Playwright suite on a fresh build with its own database, and the checks of the test site, beside the release or before it; the read-only checks of the live site have a switch of their own (`docs/releases.md`) | `release.yml`, `release-tests.yml` |
 | Nightly | 03:00 IST (21:30 UTC), and by hand | the **full** Playwright suite (mobile and desktop) against a fresh build of `main` | `.github/workflows/e2e-nightly.yml` |
 | Every 10 min, hourly, daily | schedule, and by hand | **background jobs, not tests**: HomeBrain keep-warm, knowledge drain, HomeSend archive and tidy, HomeBrain Sleep, calendar feeds, developer webhooks, the nightly retention sweeps. Runs core code against the live database; Vercel takes a step back when its heartbeat goes stale. See `docs/background-jobs.md` | `.github/workflows/background-jobs.yml` |
@@ -16,28 +16,27 @@ A red nightly is fixed before other work merges.
 ## Pull request CI (`ci.yml`)
 
 `scripts/ci-scope.mjs` reads the diff and decides what runs. It has its own tests in `scripts/ci-and-e2e.test.mjs`.
-The jobs run in parallel:
+Each job works that out for itself (`.github/actions/setup`).
 
-- **typecheck**: `npm run typecheck`, with tsc's incremental cache restored from `main`.
-- **lint**:
-  - ESLint on the changed files under `apps/web`, with the content-keyed cache from `main`;
-  - the repository's own static lints, which are whole-repo and take about a second together.
-- **unit-tests**:
-  - `vitest related` on the changed `packages/core` files, run from `packages/core`;
-  - the `scripts/` node tests when `scripts/` changed.
+**Few machines.** All the WonderApps repositories share twenty, and waiting for one took longer than most checks (`docs/progress/2026-12-26-release-pipeline.md`). So a machine runs several checks side by side (`scripts/ci-run.sh`, one function per check, each with its own group in the log). Don't add a job for a short check: add it to one of these.
 
-  Every unit test lives in `packages/core`, and core tests never import the app, so a change to `apps/web` alone has no related unit test. Typecheck and lint still cover it.
-- **security**:
-  - the secret scan;
-  - the P0 security suite;
-  - `npm run eval`, the deterministic golden-household gates. An Unsafe Action Rate above zero is a release blocker (CLAUDE.md).
-
-- **db-tests**: the schema and RLS authorization suite. It runs only when `supabase/` or its test scripts change. It stays on PRs because authorization tests are P0 release blockers.
+- **checks**:
+  - `typecheck`, with tsc's incremental cache restored from `main`;
+  - `lint`: ESLint on the changed files under `apps/web`, with the content-keyed cache from `main`;
+  - `repo`: the repository's own static lints, about a second together;
+  - `security`: the secret scan, the P0 security suite and `npm run eval`, the deterministic golden-household gates. An Unsafe Action Rate above zero is a release blocker (CLAUDE.md);
+  - `budget`: the query budget, when the database changes.
+- **tests-and-build**:
+  - `unit`: `vitest related` on the changed `packages/core` files, and the `scripts/` node tests when `scripts/` changed. Core tests never import the app, so a change to `apps/web` alone has no related unit test; typecheck and lint still cover it;
+  - `build`: `npm run build` when app code changes, so a change that cannot build never merges and never spends a Vercel deployment slot failing (CLAUDE.md, build-slot budget).
+- **db-tests** (two shards): the schema and RLS authorization suite. It tests only when `supabase/` or its test scripts change. It stays on PRs because authorization tests are P0 release blockers.
 - **RLS coverage** (`scripts/test-coverage-rls.mjs`, `npm run test:rls-coverage`): part of db-tests (it matches `test-*-rls.mjs`). Fails on a new app-schema table without RLS or policy, a per-row helper or bare `auth.uid()` in a policy, an open or anon-facing policy, a SECURITY DEFINER function without `search_path` or callable by anon, and anon table grants. Known gaps are in `scripts/lib/rls-coverage-config.mjs`; see `docs/security/rls-coverage-baseline.md`. Fixing one means deleting its baseline entry (a stale entry fails too).
-- **build**: `npm run build` when app code changes. It catches a change that cannot build before it merges, so it never spends a Vercel deployment slot failing (CLAUDE.md, build-slot budget).
-- **ci**: the single required check. It passes when every job passed or was skipped on purpose.
+- **Stored data**: red until the owner approves a migration that can lose stored data (`docs/releases.md`). The name must stay.
+- **ci**: the single required check. It passes when all of these passed, then shows them in the WonderApps portal.
 
-**A full run** means every unit test and the whole ESLint run. It happens on every push to `main`, and on a pull request that touches any of these:
+**Why `main` is checked again.** A pull request runs only the related tests and needn't be up to date with `main`, so two that are green alone can break it together. `after-merge.yml` notices, within about ten minutes. It holds nothing back: red there is fixed before other work merges.
+
+**A full run** means every unit test and the whole ESLint run. It happens after every merge, and on a pull request that touches any of these:
 - any `package.json` or `package-lock.json`;
 - any `tsconfig*.json`;
 - Vitest, ESLint, Next.js, PostCSS or Playwright config;
@@ -50,6 +49,7 @@ Deleting a `packages/core` file also forces a full unit run, because `vitest rel
 ## Supply-chain scans (`supply-chain.yml`)
 
 A separate workflow, parallel to `ci.yml`, so it never lengthens the critical path (it is not part of the `ci` required check):
+One job, on pull requests and weekly:
 - **dependencies**: `scripts/audit-gate.mjs` blocks on a new high or critical production advisory; the SBOM and audit report are uploaded.
 - **secrets**: gitleaks over the whole history, blocking. Fixtures that only look like secrets are listed by fingerprint in `.gitleaksignore` (one line per finding, checked by hand), so any new key still fails it.
 - **code-scan**: Semgrep's open JavaScript, TypeScript, React, Node and JWT rules, weekly and by hand (Actions → Supply chain → Run workflow). An error-level finding fails it. It replaced CodeQL on 2026-12-23.
@@ -59,8 +59,8 @@ Thresholds, triage and the baseline: `docs/security/supply-chain.md`.
 ## Performance gates (PERF-15, 16, 17)
 
 Details, budgets and how to add to them: `docs/performance-budgets.md`.
-- **query-budget** (`ci.yml`, when `supabase/` or the budget files change): the hot reads' buffers, rows read and sequential scans against `perf/query-budget.json`, on the local database. Runs parallel to db-tests and is part of the `ci` check.
-- **Bundle budget** (`ci.yml` build job, a step after `check:bundle`): per-route first-load JS against `perf/bundle-budget.json`, from the same build.
+- **Query budget** (`ci.yml`, in `checks`, when `supabase/` or the budget files change): the hot reads' buffers, rows read and sequential scans against `perf/query-budget.json`, on the local database. Part of the `ci` check.
+- **Bundle budget** (`ci.yml`, in `build`, after `check:bundle`): per-route first-load JS against `perf/bundle-budget.json`, from the same build.
 - **Advisors** (`advisors.yml`, daily and on migration PRs; not in `ci`): new Supabase advisor WARNs against `perf/advisor-baseline.json`. Skips without the `SUPABASE_ACCESS_TOKEN` secret.
 
 ## Nightly E2E (`e2e-nightly.yml`)

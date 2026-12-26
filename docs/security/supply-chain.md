@@ -4,10 +4,10 @@ All of it runs on GitHub Actions (`.github/workflows/supply-chain.yml`), never o
 
 | Check | Runs on | Blocks? |
 |---|---|---|
-| Dependency audit (`scripts/audit-gate.mjs`) | PRs, `main`, weekly | **Yes**: a high or critical **production** advisory not in the baseline. Dev-only and moderate-or-lower are listed, not blocking. |
+| Dependency audit (`scripts/audit-gate.mjs`) | PRs, weekly, by hand (not again after a merge) | **Yes**: a high or critical **production** advisory not in the baseline. Dev-only and moderate-or-lower are listed, not blocking. |
 | SBOM (`npm sbom`, CycloneDX, production) | same | No. Uploaded as the `dependency-reports` artifact with `audit.json`. |
 | Secret scan of the whole git history (gitleaks, `.gitleaks.toml`) | same | **Yes**. |
-| Code scan (Semgrep's open JavaScript, TypeScript, React, Node and JWT rules) | same, weekly and by hand | **Yes**, on an error-level finding. |
+| Code scan (Semgrep's open JavaScript, TypeScript, React, Node and JWT rules) | weekly and by hand | **Yes**, on an error-level finding. |
 
 ## Triage
 - **Advisory with a fix:** bump it (`npm audit fix --omit=dev`; Next.js is pinned exactly in `apps/web`, `packages/core` and `eslint-config-next`: change all three), run typecheck and the build.
