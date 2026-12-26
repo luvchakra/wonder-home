@@ -154,7 +154,7 @@ export async function runRetentionSweeps(admin: SupabaseClient, now: Date = new 
     platform,
     catalog,
     autopay,
-    partial: failed.length > 0 || deletionsFailed !== 0 || hadTrouble(cleanup) || hadTrouble(purge) || hadTrouble(direct) || hadTrouble(platform) || "error" in autopay,
+    partial: failed.length > 0 || deletionsFailed !== 0 || hadTrouble(cleanup) || hadTrouble(purge) || hadTrouble(direct) || hadTrouble(platform) || "error" in autopay || autopay.failed > 0,
   };
 }
 

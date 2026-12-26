@@ -53,37 +53,41 @@ export function digestDue(input: { now: Date; timeZone: string; minute: number; 
 
 type PreferenceRow = { household_id: string; member_id: string; channel: DeliveryChannel; digest_minute: number; digest_last_on: string | null };
 
-/** Sends every digest that is due. Called by the delivery clock; never throws. Returns how many went out. */
+/**
+ * Sends every digest that is due. Called by the delivery clock. Returns how many went out.
+ * One person's failing never stops the next; it throws at the end, so the run is red instead of a morning going missing.
+ */
 export async function sendDueDigests(admin: SupabaseClient, now: Date = new Date(), options: { adapters?: Record<DeliveryChannel, ChannelAdapter> } = {}): Promise<number> {
   let sent = 0;
-  try {
-    const { data } = await admin
-      .from("notification_preferences")
-      .select("household_id, member_id, channel, digest_minute, digest_last_on")
-      .eq("digest", true)
-      .eq("enabled", true)
-      .in("channel", [...ROUTABLE_CHANNELS])
-      .limit(500);
-    const preferences = (data ?? []) as PreferenceRow[];
-    if (preferences.length === 0) return 0;
-    const householdIds = [...new Set(preferences.map((row) => row.household_id))];
-    const { data: households } = await admin.from("households").select("id, timezone, region, currency, measurement_system, default_language").in("id", householdIds);
-    const byHousehold = new Map(((households ?? []) as Record<string, unknown>[]).map((row) => [row.id as string, row]));
+  let failed = 0;
+  const { data, error } = await admin
+    .from("notification_preferences")
+    .select("household_id, member_id, channel, digest_minute, digest_last_on")
+    .eq("digest", true)
+    .eq("enabled", true)
+    .in("channel", [...ROUTABLE_CHANNELS])
+    .limit(500);
+  if (error) throw new Error(`digest preferences read failed: ${error.code ?? "unknown"}`);
+  const preferences = (data ?? []) as PreferenceRow[];
+  if (preferences.length === 0) return 0;
+  const householdIds = [...new Set(preferences.map((row) => row.household_id))];
+  const { data: households, error: householdsError } = await admin.from("households").select("id, timezone, region, currency, measurement_system, default_language").in("id", householdIds);
+  if (householdsError) throw new Error(`digest households read failed: ${householdsError.code ?? "unknown"}`);
+  const byHousehold = new Map(((households ?? []) as Record<string, unknown>[]).map((row) => [row.id as string, row]));
 
-    for (const preference of preferences) {
-      const household = byHousehold.get(preference.household_id);
-      if (!household) continue;
-      const { due, today } = digestDue({ now, timeZone: String(household.timezone ?? "Asia/Kolkata"), minute: preference.digest_minute, lastOn: preference.digest_last_on });
-      if (!due) continue;
-      try {
-        if (await sendOne(admin, preference, household, today, now, options.adapters)) sent += 1;
-      } catch (thrown) {
-        log.warn("digest failed for a member", { reason: thrown instanceof Error ? thrown.name : "unknown" });
-      }
+  for (const preference of preferences) {
+    const household = byHousehold.get(preference.household_id);
+    if (!household) continue;
+    const { due, today } = digestDue({ now, timeZone: String(household.timezone ?? "Asia/Kolkata"), minute: preference.digest_minute, lastOn: preference.digest_last_on });
+    if (!due) continue;
+    try {
+      if (await sendOne(admin, preference, household, today, now, options.adapters)) sent += 1;
+    } catch (thrown) {
+      failed += 1;
+      log.warn("digest failed for a member", { reason: thrown instanceof Error ? thrown.name : "unknown" });
     }
-  } catch (thrown) {
-    log.warn("digest tick failed", { reason: thrown instanceof Error ? thrown.name : "unknown" });
   }
+  if (failed > 0) throw new Error(`digest failed for ${failed} people`);
   return sent;
 }
 
@@ -95,17 +99,13 @@ async function sendOne(
   now: Date,
   adapters: Record<DeliveryChannel, ChannelAdapter> | undefined,
 ): Promise<boolean> {
-  // Claim the day: whoever flips it first sends; a concurrent tick finds it taken.
-  const claim = admin.from("notification_preferences").update({ digest_last_on: today }).eq("member_id", preference.member_id).eq("channel", preference.channel);
-  const { data: claimed } = await (preference.digest_last_on === null ? claim.is("digest_last_on", null) : claim.eq("digest_last_on", preference.digest_last_on)).select("member_id");
-  if (((claimed ?? []) as unknown[]).length === 0) return false;
-
-  const { data: member } = await admin.from("household_members").select("language, date_format, time_format, measurement_system").eq("id", preference.member_id).maybeSingle();
+  const { data: member, error: memberError } = await admin.from("household_members").select("language, date_format, time_format, measurement_system").eq("id", preference.member_id).maybeSingle();
+  if (memberError) throw new Error(`digest member read failed: ${memberError.code ?? "unknown"}`);
   const found = await translatorForRecipient(household, member as Record<string, unknown> | null);
   if (!found) return false;
   const format = formatterFor(found.preferences);
 
-  const { data: rows } = await admin
+  const { data: rows, error: rowsError } = await admin
     .from("notifications")
     .select("title, body, message, scheduled_for")
     .eq("recipient_member_id", preference.member_id)
@@ -113,6 +113,14 @@ async function sendOne(
     .lte("scheduled_for", new Date(now.getTime() + 86_400_000).toISOString())
     .order("scheduled_for", { ascending: true })
     .limit(100);
+  // Read before the day is claimed: a day claimed over a failed read would pass for an empty one and never be tried again.
+  if (rowsError) throw new Error(`digest reminders read failed: ${rowsError.code ?? "unknown"}`);
+
+  // Claim the day: whoever flips it first sends; a concurrent tick finds it taken.
+  const claim = admin.from("notification_preferences").update({ digest_last_on: today }).eq("member_id", preference.member_id).eq("channel", preference.channel);
+  const { data: claimed } = await (preference.digest_last_on === null ? claim.is("digest_last_on", null) : claim.eq("digest_last_on", preference.digest_last_on)).select("member_id");
+  if (((claimed ?? []) as unknown[]).length === 0) return false;
+
   const timeZone = String(household.timezone ?? "Asia/Kolkata");
   const todays = ((rows ?? []) as DigestRow[]).filter((row) => localMoment(new Date(row.scheduled_for), timeZone).dateKey === today);
   const words = digestText(todays, found.t, format);
@@ -141,7 +149,11 @@ async function sendOne(
     .select("id")
     .single();
   const id = (created as { id: string } | null)?.id;
-  if (!id) return false;
+  if (!id) {
+    // Nothing was sent: the day is given back for the next tick.
+    await admin.from("notification_preferences").update({ digest_last_on: preference.digest_last_on }).eq("member_id", preference.member_id).eq("channel", preference.channel).eq("digest_last_on", today);
+    throw new Error("digest not written");
+  }
   const result = await deliverNotification(
     admin,
     {
