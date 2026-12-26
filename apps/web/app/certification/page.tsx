@@ -147,7 +147,8 @@ export default async function CertificationPage({ searchParams }: { searchParams
         : live
             .filter((item) => !alertIds.has(item.id) && (item.status === "learned" || (learnedAt.get(item.id)?.getTime() ?? 0) >= recentSince))
             .sort((a, b) => (learnedAt.get(b.id)?.getTime() ?? 0) - (learnedAt.get(a.id)?.getTime() ?? 0));
-  const canReview = view.tone !== "child";
+  // What the household believes is an adult's call: a helper reads it, as a child does.
+  const canReview = membership.memberType === "adult";
   const itemLabels = certificationItemLabels(t);
   const controlLabels = certificationControlLabels(t);
   const bulkLabels = bulkReviewLabels(t);

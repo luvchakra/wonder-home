@@ -23,7 +23,7 @@ export function memoryDatabase(seed: Record<string, Row[]>, missing: readonly st
   let counter = 0;
   const from = (table: string) => {
     const filters: ((row: Row) => boolean)[] = [];
-    let mode: "select" | "update" = "select";
+    let mode: "select" | "update" | "delete" = "select";
     let patch: Row = {};
     const rows = () => (tables[table] ??= []);
     const matching = () => rows().filter((row) => filters.every((test) => test(row)));
@@ -41,6 +41,7 @@ export function memoryDatabase(seed: Record<string, Row[]>, missing: readonly st
       limit: () => builder,
       order: () => builder,
       update: (values: Row) => ((mode = "update"), (patch = values), builder),
+      delete: () => ((mode = "delete"), builder),
       insert: (values: Row | Row[]) => {
         const added = (Array.isArray(values) ? values : [values]).map((row) => ({ id: `${table}-${(counter += 1)}`, status: "generated", created_at: STAMP, ...row }));
         rows().push(...added);
@@ -82,6 +83,7 @@ export function memoryDatabase(seed: Record<string, Row[]>, missing: readonly st
           if (check && hit.some((row) => !check({ ...row, ...patch }))) return resolve({ data: null, error: { code: "23514", message: "check violation" } });
           for (const row of hit) Object.assign(row, patch);
         }
+        if (mode === "delete") tables[table] = rows().filter((row) => !hit.includes(row));
         resolve({ data: hit, error: null, count: hit.length });
       },
     };

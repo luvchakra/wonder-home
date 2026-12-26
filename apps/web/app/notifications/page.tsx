@@ -1,3 +1,4 @@
+import { reportError } from "@wonderhome/core/observability/error-reporter";
 import { BellOff, ChevronDown, HandHeart, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { after } from "next/server";
@@ -17,7 +18,7 @@ import { AppShell } from "@wonderhome/core/shell/app-shell";
 import { Alert } from "@wonderhome/core/ui/alert";
 import { Card } from "@wonderhome/core/ui/card";
 import { QuoteCard } from "@wonderhome/core/ui/quote-card";
-import { EmptyState } from "@wonderhome/core/ui/states";
+import { EmptyState, ErrorState } from "@wonderhome/core/ui/states";
 import { IconTile } from "@wonderhome/core/ui/icon-tile";
 import { cn } from "@wonderhome/core/lib/cn";
 
@@ -102,10 +103,18 @@ export default async function NotificationsPage({ searchParams }: { searchParams
     // This member's push devices, so the nudge below knows whether this one is already on.
     supabase.from("push_subscriptions").select("endpoint").eq("member_id", membership.memberId),
     // The one "Needs you" list (bounded in the repository: 100 questions, 10 proposals, 10 approvals).
-    loadNeedsYou(supabase, membership.household.id, { now, limit: 100 }).catch(() => ({ shown: [], total: 0 })),
+    loadNeedsYou(supabase, membership.household.id, { now, limit: 100 }).catch((cause: unknown) => {
+      reportError({ message: "The Needs you list did not load", cause });
+      return null;
+    }),
   ]);
   const [ran, firstRead] = await Promise.all([pass, readLists()]);
-  const [{ data: openData }, { data: closedData }, { data: digestPref }, requests, { data: deviceRows }, needsYouAll] = ran ? await readLists() : firstRead;
+  const [{ data: openData, error: openError }, { data: closedData, error: closedError }, { data: digestPref }, requests, { data: deviceRows }, needsYouRead] = ran ? await readLists() : firstRead;
+  // "Nothing needs you" is only ever said when that was read (HOME-69).
+  const failed = openError ?? closedError;
+  if (failed) reportError({ message: "Notifications did not load", context: { code: failed.code ?? "unknown" } });
+  const unread = Boolean(failed) || needsYouRead === null;
+  const needsYouAll = needsYouRead ?? { shown: [], total: 0 };
   const myEndpoints = ((deviceRows ?? []) as { endpoint: string }[]).map((row) => row.endpoint);
   const asked = new Set(requests.map((request) => request.id));
   // A request shown below with its own Approve and Decline is not on "Needs you" too (rule 14).
@@ -263,7 +272,8 @@ export default async function NotificationsPage({ searchParams }: { searchParams
           </nav>
         ) : null}
 
-        {sections.length === 0 && requests.length === 0 && needsYou.total === 0 ? (
+        {unread ? <ErrorState title={t("notifications.loadError")} description={t("notifications.loadErrorBody")} retryHref="/notifications" /> : null}
+        {!unread && sections.length === 0 && requests.length === 0 && needsYou.total === 0 ? (
           <EmptyState icon={BellOff} title={t("notifications.empty.none.title")} description={t("notifications.empty.body")} />
         ) : null}
 

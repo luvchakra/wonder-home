@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { memoryDatabase } from "../notifications/test-support";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /**
@@ -17,7 +18,7 @@ const commerce = vi.hoisted(() => ({
 const inventory = vi.hoisted(() => ({ listGroceries: vi.fn(), adjustListEntry: vi.fn(), changeStock: vi.fn(), markBought: vi.fn() }));
 const meals = vi.hoisted(() => ({ createMeal: vi.fn(), attachIngredients: vi.fn() }));
 const allergies = vi.hoisted(() => ({ listAllergyRules: vi.fn(), recipeIngredientNames: vi.fn() }));
-const helpers = vi.hoisted(() => ({ recordAvailabilityException: vi.fn() }));
+const helpers = vi.hoisted(() => ({ recordAvailabilityException: vi.fn(), removeAvailabilityException: vi.fn() }));
 const school = vi.hoisted(() => ({ completeSchoolItem: vi.fn(), updateSchoolItem: vi.fn(), listSchoolItems: vi.fn() }));
 const home = vi.hoisted(() => ({ createServiceRequest: vi.fn() }));
 const family = vi.hoisted(() => ({ createEvent: vi.fn() }));
@@ -100,6 +101,9 @@ function fakeAdmin() {
   };
   return { client: client as unknown as SupabaseClient, writes };
 }
+
+/** Nobody's days are on record yet. */
+const noLeave = () => ({ supabase: memoryDatabase({ availability_exceptions: [] }).client });
 
 const context = (over: Partial<ExecutionContext> = {}): ExecutionContext => ({
   supabase: fakeAdmin().client,
@@ -400,10 +404,11 @@ describe("correcting something already done (§9): undo through its own service,
         target: { kind: "member", reference: "sunita" },
         parameters: { when: "tomorrow", corrects: { actionId: "a-2", actionType: "record_absence", result: { memberId: "m-asmi", memberName: "Asmi", onDate: "2026-09-24" } } },
       }),
-      context(),
+      context(noLeave()),
     );
-    expect(helpers.recordAvailabilityException.mock.calls[0]![1]).toMatchObject({ memberId: "m-asmi", onDate: "2026-09-24", available: true });
-    expect(helpers.recordAvailabilityException.mock.calls[1]![1]).toMatchObject({ memberId: "m-sunita", available: false });
+    // Taken off, not turned into an extra day (HOME-67).
+    expect(helpers.removeAvailabilityException.mock.calls[0]![1]).toMatchObject({ memberId: "m-asmi", onDate: "2026-09-24" });
+    expect(helpers.recordAvailabilityException.mock.calls[0]![1]).toMatchObject({ memberId: "m-sunita", available: false });
     expect(done.ok && done.text).toMatch(/^\*\*Asmi\*\* is no longer marked away .* Noted — \*\*Sunita\*\* is away/);
   });
 
@@ -544,12 +549,12 @@ describe("the §21 domain actions — each through its own domain service", () =
   it("days away are each noted, and undone together", async () => {
     helpers.recordAvailabilityException.mockReset().mockResolvedValue(undefined);
     const whenResolved = { date: "2026-09-25", endDate: "2026-09-27", precision: "range", window: null, label: "Fri 25 Sep to Sun 27 Sep" };
-    const done = await executeIntent(intent({ action: "record_absence", target: { kind: "member", reference: "sunita" }, parameters: { memberId: "m-sunita", when: "friday to sunday", whenResolved } }), context());
+    const done = await executeIntent(intent({ action: "record_absence", target: { kind: "member", reference: "sunita" }, parameters: { memberId: "m-sunita", when: "friday to sunday", whenResolved } }), context(noLeave()));
     expect(helpers.recordAvailabilityException.mock.calls.map((call) => call[1].onDate)).toEqual(["2026-09-25", "2026-09-26", "2026-09-27"]);
     expect(done.ok && done.result).toMatchObject({ onDate: "2026-09-25", onDates: ["2026-09-25", "2026-09-26", "2026-09-27"] });
-    helpers.recordAvailabilityException.mockClear();
-    await executeIntent(intent({ action: "record_absence", target: { kind: "member", reference: "sunita" }, parameters: { memberId: "m-sunita", when: "tomorrow", corrects: { actionId: "a-3", actionType: "record_absence", result: done.ok ? done.result : {} } } }), context());
-    expect(helpers.recordAvailabilityException.mock.calls.filter((call) => call[1].available === true).map((call) => call[1].onDate)).toEqual(["2026-09-25", "2026-09-26", "2026-09-27"]);
+    helpers.removeAvailabilityException.mockClear();
+    await executeIntent(intent({ action: "record_absence", target: { kind: "member", reference: "sunita" }, parameters: { memberId: "m-sunita", when: "tomorrow", corrects: { actionId: "a-3", actionType: "record_absence", result: done.ok ? done.result : {} } } }), context(noLeave()));
+    expect(helpers.removeAvailabilityException.mock.calls.map((call) => call[1].onDate)).toEqual(["2026-09-25", "2026-09-26", "2026-09-27"]);
   });
 
   it("\"sometime this weekend\" is not a time, so nothing goes on the calendar", () => {

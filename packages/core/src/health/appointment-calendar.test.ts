@@ -9,7 +9,7 @@ const adminClient = vi.fn((): unknown => {
 });
 vi.mock("../db/admin", () => ({ createAdminClient: () => adminClient() }));
 
-const { rescheduleAppointment, sameLength, setAppointmentStatus } = await import("./appointments");
+const { rescheduleAppointment, sameLength, setAppointmentStatus, updateAppointment } = await import("./appointments");
 const { candidatesFor } = await import("./reminders");
 const { chooseRecipient } = await import("../notifications/decide");
 
@@ -30,6 +30,22 @@ describe("an appointment and its calendar entry", () => {
     const db = seed();
     await setAppointmentStatus(db.client, actor, "a1", "cancelled");
     expect(db.tables.family_events!.map((row) => row.status)).toEqual(["cancelled", "planned"]);
+  });
+
+  it("takes the entry off when the appointment stops being for the whole household (HOME-65)", async () => {
+    const db = seed();
+    const changed = await updateAppointment(db.client, actor, "a1", { privacyScope: "private", notes: null });
+    expect(changed.familyEventId).toBeNull();
+    expect(db.tables.family_events!.map((row) => row.status)).toEqual(["cancelled", "planned"]);
+    const kept = seed();
+    await updateAppointment(kept.client, actor, "a1", { privacyScope: "household_operational" });
+    expect(kept.tables.family_events![0]!.status).toBe("planned");
+  });
+
+  it("takes the end away when asked to, and keeps the length when not", async () => {
+    const at = { memberDisplayName: "Asmi", startsAt: "2026-12-30T10:00:00.000Z" };
+    expect((await rescheduleAppointment(seed().client, actor, "a1", { ...at, endsAt: null })).appointment.endsAt).toBeNull();
+    expect((await rescheduleAppointment(seed().client, actor, "a1", at)).appointment.endsAt).toBe("2026-12-30T10:30:00.000Z");
   });
 
   it("keeps it when the appointment is done", async () => {

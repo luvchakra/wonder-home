@@ -1,5 +1,11 @@
-import { ShieldCheck, ShieldOff } from "lucide-react";
+"use client";
 
+import { ShieldCheck, ShieldOff } from "lucide-react";
+import { useActionState } from "react";
+
+import { Alert } from "@wonderhome/core/ui/alert";
+
+import type { ActionState } from "../(auth)/actions";
 import { setMemberRoleAction } from "../(auth)/household-actions";
 import { SubmitPill } from "./submit-pill";
 
@@ -30,8 +36,9 @@ export function MemberRoleControl({
   withLabel = false,
 }: MemberRoleControlProps) {
   const label = isAdministrator ? labels.removeAdmin : labels.makeAdmin;
+  const [state, formAction] = useActionState<ActionState, FormData>(setMemberRoleAction, {});
   return (
-    <form action={setMemberRoleAction}>
+    <form action={formAction} className="space-y-2">
       <input type="hidden" name="householdId" value={householdId} />
       <input type="hidden" name="memberId" value={memberId} />
       <input type="hidden" name="role" value="administrator" />
@@ -40,6 +47,7 @@ export function MemberRoleControl({
         {isAdministrator ? <ShieldOff aria-hidden className="size-3.5" /> : <ShieldCheck aria-hidden className="size-3.5" />}
         {withLabel ? label : null}
       </SubmitPill>
+      {state.error ? <Alert>{state.error}</Alert> : null}
     </form>
   );
 }

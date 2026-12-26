@@ -16,6 +16,7 @@ import { archiveRecord, createRecord, getRecord, reactivateRecord, RECORD_TYPES,
 import { PRIVACY_SCOPES } from "@wonderhome/core/health/repository";
 import { requireMembership } from "@wonderhome/core/identity/households";
 
+import { editedText } from "../_lib/form-text";
 import type { ActionState } from "./actions";
 import { applyHealthSharing, sharingNotSaved } from "./health-sharing";
 
@@ -159,7 +160,7 @@ const updateSchema = z.object({
   label: z.string().trim().min(1).max(160).optional(),
   recordType: z.enum(RECORD_TYPES).optional(),
   documentDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  notes: z.string().trim().max(2000).optional(),
+  notes: z.string().trim().max(2000).nullable().optional(),
   privacyScope: z.enum(PRIVACY_SCOPES).optional(),
   removeReport: z.boolean(),
 });
@@ -171,7 +172,7 @@ export async function updateRecordAction(_previous: ActionState, formData: FormD
     label: formData.get("label") || undefined,
     recordType: formData.get("recordType") || undefined,
     documentDate: formData.get("documentDate") || undefined,
-    notes: formData.get("notes") || undefined,
+    notes: editedText(formData, "notes"),
     privacyScope: formData.get("privacyScope") || undefined,
     removeReport: formData.get("removeReport") === "true",
   });

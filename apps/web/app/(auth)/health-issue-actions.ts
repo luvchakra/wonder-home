@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { localMoment } from "@wonderhome/core/calendar/dates";
 import { may } from "@wonderhome/core/billing/repository";
 import { toErrorBody } from "@wonderhome/core/api/errors";
 import { createClient } from "@wonderhome/core/db/server";
@@ -10,6 +11,7 @@ import { ISSUE_STATUSES, createIssue, setIssueStatus, updateIssue } from "@wonde
 import { PRIVACY_SCOPES } from "@wonderhome/core/health/repository";
 import { requireMembership } from "@wonderhome/core/identity/households";
 
+import { editedText } from "../_lib/form-text";
 import type { ActionState } from "./actions";
 import { applyHealthSharing, sharingNotSaved } from "./health-sharing";
 
@@ -50,7 +52,7 @@ export async function createIssueAction(_previous: ActionState, formData: FormDa
       description,
       privacyScope,
       notes,
-      startedAt,
+      startedAt: startedAt ?? localMoment(new Date(), membership.household.timezone).dateKey,
     });
 
     const sharing = await applyHealthSharing(supabase, { householdId: parsed.data.householdId, memberId: membership.memberId }, formData, { subjectMemberId: memberId, privacyScope });
@@ -68,8 +70,8 @@ const updateSchema = z.object({
   householdId: z.uuid(),
   issueId: z.uuid(),
   label: z.string().trim().min(1).max(160).optional(),
-  description: z.string().trim().max(2000).optional(),
-  notes: z.string().trim().max(1000).optional(),
+  description: z.string().trim().max(2000).nullable().optional(),
+  notes: z.string().trim().max(1000).nullable().optional(),
   privacyScope: z.enum(PRIVACY_SCOPES).optional(),
 });
 
@@ -78,8 +80,8 @@ export async function updateIssueAction(_previous: ActionState, formData: FormDa
     householdId: formData.get("householdId"),
     issueId: formData.get("issueId"),
     label: formData.get("label") || undefined,
-    description: formData.get("description") || undefined,
-    notes: formData.get("notes") || undefined,
+    description: editedText(formData, "description"),
+    notes: editedText(formData, "notes"),
     privacyScope: formData.get("privacyScope") || undefined,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check the details above." };
@@ -126,7 +128,7 @@ export async function setIssueStatusAction(_previous: ActionState, formData: For
     const supabase = await createClient();
     const membership = await requireMembership(supabase, parsed.data.householdId);
 
-    await setIssueStatus(supabase, { householdId: parsed.data.householdId, memberId: membership.memberId }, parsed.data.issueId, parsed.data.status);
+    await setIssueStatus(supabase, { householdId: parsed.data.householdId, memberId: membership.memberId }, parsed.data.issueId, parsed.data.status, localMoment(new Date(), membership.household.timezone).dateKey);
 
     revalidatePath("/health");
     return { notice: "Saved." };

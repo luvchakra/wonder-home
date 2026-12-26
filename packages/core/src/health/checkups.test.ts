@@ -129,26 +129,26 @@ describe("completeCheckup", () => {
 describe("syncCheckupForAppointment", () => {
   it("does nothing when the appointment has no linked checkup", async () => {
     const { client } = fakeClient();
-    const result = await syncCheckupForAppointment(client, ACTOR, { id: "a-1", checkupId: null, status: "completed", startsAt: "2026-10-01T09:00:00Z" });
+    const result = await syncCheckupForAppointment(client, ACTOR, { id: "a-1", checkupId: null, status: "completed", startsAt: "2026-10-01T09:00:00Z" }, "Asia/Kolkata");
     expect(result).toBeNull();
   });
 
   it("completes the linked checkup using the appointment's own date when the appointment is completed", async () => {
     const { client, checkupUpdates } = fakeClient();
-    const result = await syncCheckupForAppointment(client, ACTOR, { id: "a-1", checkupId: "c-1", status: "completed", startsAt: "2026-10-01T09:00:00Z" });
+    const result = await syncCheckupForAppointment(client, ACTOR, { id: "a-1", checkupId: "c-1", status: "completed", startsAt: "2026-10-01T09:00:00Z" }, "Asia/Kolkata");
     expect(result?.lastCompletedOn).toBe("2026-10-01");
     expect(checkupUpdates[0]).toMatchObject({ last_completed_on: "2026-10-01" });
   });
 
   it("only unlinks (never completes) when the appointment is cancelled", async () => {
     const { client, checkupUpdates } = fakeClient();
-    await syncCheckupForAppointment(client, ACTOR, { id: "a-1", checkupId: "c-1", status: "cancelled", startsAt: "2026-10-01T09:00:00Z" });
+    await syncCheckupForAppointment(client, ACTOR, { id: "a-1", checkupId: "c-1", status: "cancelled", startsAt: "2026-10-01T09:00:00Z" }, "Asia/Kolkata");
     expect(checkupUpdates[0]).toEqual({ linked_appointment_id: null });
   });
 
   it("does nothing for any other status", async () => {
     const { client, checkupUpdates } = fakeClient();
-    const result = await syncCheckupForAppointment(client, ACTOR, { id: "a-1", checkupId: "c-1", status: "proposed", startsAt: "2026-10-01T09:00:00Z" });
+    const result = await syncCheckupForAppointment(client, ACTOR, { id: "a-1", checkupId: "c-1", status: "proposed", startsAt: "2026-10-01T09:00:00Z" }, "Asia/Kolkata");
     expect(result).toBeNull();
     expect(checkupUpdates).toHaveLength(0);
   });

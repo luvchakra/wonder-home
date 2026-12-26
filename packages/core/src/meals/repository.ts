@@ -568,8 +568,26 @@ async function createFoodPreferenceImpl(
  * family's undo, which puts back exactly what an answer added.
  */
 async function removeFoodPreferenceImpl(supabase: SupabaseClient, input: { householdId: string; id: string }): Promise<void> {
-  const { error } = await supabase.from("food_preferences").delete().eq("household_id", input.householdId).eq("id", input.id);
+  const { data, error } = await supabase.from("food_preferences").delete().eq("household_id", input.householdId).eq("id", input.id).select("id");
   if (error) throw new Error(`removeFoodPreference failed: ${error.code ?? "unknown"}`);
+  if ((data ?? []).length === 0) throw ApiError.forbidden("That preference is no longer here, or it is somebody else's and only an Admin can remove it.");
+}
+
+/** A preference corrected in place (HOME-62): what it is, what it is about, and whose. */
+async function updateFoodPreferenceImpl(supabase: SupabaseClient, input: CreatePreferenceInput & { id: string }): Promise<void> {
+  const { data, error } = await supabase
+    .from("food_preferences")
+    .update({ member_id: input.memberId, kind: input.kind, subject: input.subject })
+    .eq("household_id", input.householdId)
+    .eq("id", input.id)
+    .select("id");
+  if (error) {
+    if (error.code === "42501") throw ApiError.forbidden("You can only change a preference of your own or the whole household's.");
+    if (error.code === "23503") throw ApiError.badRequest("That member is not part of this household.");
+    if (error.code === "23505") throw ApiError.badRequest("That is already on the list for this person.");
+    throw new Error(`updateFoodPreference failed: ${error.code ?? "unknown"}`);
+  }
+  if ((data ?? []).length === 0) throw ApiError.forbidden("That preference is no longer here, or it is somebody else's and only an Admin can change it.");
 }
 
 /**
@@ -979,6 +997,7 @@ export const createMeal = invalidatesContext(createMealImpl, (_supabase, input) 
 export const createRecipe = invalidatesContext(createRecipeImpl, (_supabase, input) => input.householdId);
 export const createFoodPreference = invalidatesContext(createFoodPreferenceImpl, (_supabase, input) => input.householdId);
 export const setDiet = invalidatesContext(setDietImpl, (_supabase, input) => input.householdId);
+export const updateFoodPreference = invalidatesContext(updateFoodPreferenceImpl, (_supabase, input) => input.householdId);
 export const removeFoodPreference = invalidatesContext(removeFoodPreferenceImpl, (_supabase, input) => input.householdId);
 export const attachIngredients = invalidatesContext(attachIngredientsImpl, (_supabase, householdId) => householdId);
 export const attachRecipeToMeal = invalidatesContext(attachRecipeToMealImpl, (_supabase, householdId) => householdId);

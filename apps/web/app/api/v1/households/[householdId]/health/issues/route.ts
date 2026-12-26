@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { localMoment } from "@wonderhome/core/calendar/dates";
 import { requireUser } from "@wonderhome/core/api/auth";
 import { ApiError } from "@wonderhome/core/api/errors";
 import { defineRoute } from "@wonderhome/core/api/route";
@@ -54,7 +55,7 @@ export async function POST(request: Request, { params }: Params) {
     const entitlement = await may(supabase, householdId, "health.tracking");
     if (!entitlement.allowed) throw ApiError.forbidden(entitlement.reason);
 
-    const result = await createIssue(supabase, { householdId, memberId: membership.memberId }, body);
+    const result = await createIssue(supabase, { householdId, memberId: membership.memberId }, { ...body, startedAt: body.startedAt ?? localMoment(new Date(), membership.household.timezone).dateKey });
 
     return new Response(JSON.stringify(result), {
       status: 201,

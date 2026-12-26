@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { localMoment } from "../calendar/dates";
 import { auditChange } from "../api/audit";
 import { ApiError } from "../api/errors";
 import type { PrivacyScope } from "./repository";
@@ -328,11 +329,13 @@ export async function syncCheckupForAppointment(
   supabase: SupabaseClient,
   actor: { householdId: string; memberId: string },
   appointment: { id: string; checkupId: string | null; status: string; startsAt: string },
+  /** The household's, so an early visit counts on the day it was. */
+  timeZone: string,
 ): Promise<HealthCheckup | null> {
   if (!appointment.checkupId) return null;
 
   if (appointment.status === "completed") {
-    return completeCheckup(supabase, actor, appointment.checkupId, appointment.startsAt.slice(0, 10));
+    return completeCheckup(supabase, actor, appointment.checkupId, localMoment(new Date(appointment.startsAt), timeZone).dateKey);
   }
 
   if (appointment.status === "cancelled") {

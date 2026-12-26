@@ -93,6 +93,25 @@ test("an adult replaces a stored secret the way updateConnection does", () => {
   );
 });
 
+test("a saved secret goes when the web address changes, however it is changed (HOME-71)", () => {
+  const stored = () => psql(`select count(*) from public.connection_secrets where connection_id = '${connection}';`, options).trim();
+  const point = (params) => asProfile(ADULT, `update public.connections set params = '${JSON.stringify(params)}'::jsonb where id = '${connection}' returning id;`, options);
+  const save = () => asProfile(ADULT, `insert into public.connection_secrets (connection_id, household_id, secret) values ('${connection}', '${household}', '{"password":"p"}');`, options);
+  // The same site: a new name, page or user keeps it.
+  asProfile(ADULT, `update public.connections set name = 'School site' where id = '${connection}' returning id;`, options);
+  point({ url: "https://X.test/login?next=1", username: "someone" });
+  assert.equal(stored(), "1");
+  // Another site, an address made to look the same, and none at all.
+  for (const url of ["https://evil.test", "https://x.test@evil.test", "https://x.test\\\\.evil.test", "http://x.test", "https:evil.test", ""]) {
+    point({ url: "https://x.test", username: "u" });
+    if (stored() === "0") save();
+    point({ url, username: "u" });
+    assert.equal(stored(), "0", url);
+  }
+  point({ url: "https://x.test", username: "u" });
+  if (stored() === "0") save();
+});
+
 test("a child cannot write a secret; another household sees no secret rows", () => {
   assert.throws(() =>
     asProfile(CHILD, `insert into public.connection_secrets (connection_id, household_id, secret) values ('${connection}', '${household}', '{"password":"x"}');`, options),

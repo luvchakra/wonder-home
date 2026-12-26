@@ -9,6 +9,7 @@ import {
   createHelperEngagement,
   MAX_LEAVE_DAYS,
   recordLeave,
+  removeAvailabilityException,
   removeHelperEngagement,
   replaceAvailabilityPattern,
   updateHelperEngagement,
@@ -188,6 +189,25 @@ export async function recordLeaveAction(_previous: ActionState, formData: FormDa
           ? "Recorded. What they normally handle that day will show as needing cover."
           : `Recorded ${dates.length} days off, ${dates[0]} to ${dates[dates.length - 1]}. What they normally handle on those days will show as needing cover.`,
     };
+  } catch (thrown) {
+    return { error: toErrorBody(thrown, "househelper").body.error.message };
+  }
+}
+
+const leaveDaySchema = z.object({ householdId: z.uuid(), memberId: z.uuid(), onDate: isoDate });
+
+/** Takes back one recorded day, away or extra. To correct one, record it again: a day holds one entry. */
+export async function removeLeaveDayAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = leaveDaySchema.safeParse({ householdId: formData.get("householdId"), memberId: formData.get("memberId"), onDate: formData.get("onDate") });
+  if (!parsed.success) return { error: "Please try again." };
+  try {
+    const supabase = await createClient();
+    await requireMembership(supabase, parsed.data.householdId);
+    await removeAvailabilityException(supabase, parsed.data);
+    revalidatePath("/househelper");
+    revalidatePath("/calendar");
+    revalidatePath("/");
+    return { notice: "Removed." };
   } catch (thrown) {
     return { error: toErrorBody(thrown, "househelper").body.error.message };
   }

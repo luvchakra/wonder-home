@@ -87,6 +87,8 @@ export type HealthFormLabels = {
   };
   appointment: {
     add: string;
+    editTitle: string;
+    editDescription: string;
     step: string;
     steps: [string, string, string, string, string, string];
     kind: string;
@@ -392,6 +394,8 @@ export function healthFormLabels(t: Translate, language: string): HealthFormLabe
     },
     appointment: {
       add: t("healthForm.appointment.add"),
+      editTitle: t("healthForm.appointment.editTitle"),
+      editDescription: t("healthForm.appointment.editDescription"),
       step: t("healthForm.appointment.step", { current: "{current}", total: "{total}", label: "{label}" }),
       steps: [
         t("healthForm.appointment.step.who"),

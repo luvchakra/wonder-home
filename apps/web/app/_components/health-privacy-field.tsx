@@ -32,6 +32,12 @@ export function HealthSharingProvider({ value, children }: { value: HealthSharin
   return <SharingContext.Provider value={value}>{children}</SharingContext.Provider>;
 }
 
+/** Whether this viewer may change this person's health entries: their own, or a child's they are guardian of. */
+export function useMayChangeHealthOf(memberId: string): boolean {
+  const sharing = useContext(SharingContext);
+  return sharing === null || sharing.shareableSubjectIds.includes(memberId);
+}
+
 function fill(template: string, name: string): string {
   return template.split("{name}").join(name);
 }

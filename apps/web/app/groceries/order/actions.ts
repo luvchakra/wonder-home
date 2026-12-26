@@ -1,9 +1,11 @@
 "use server";
 
+import { reportError } from "@wonderhome/core/observability/error-reporter";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { ApiError } from "@wonderhome/core/api/errors";
 import { explainBill, InstamartRefusal, McpError, type ExplainedBill, type InstamartCart, type InstamartVariant } from "@wonderhome/core/commerce/instamart/client";
 import { suggest } from "@wonderhome/core/commerce/instamart/match";
 import {
@@ -37,7 +39,7 @@ import { localMoment } from "@wonderhome/core/notifications/timing";
  */
 
 /** A closed reason a screen turns into words; never Swiggy's prose except where Swiggy asks for it to be shown. */
-export type Problem = "off" | "not_adult" | "not_connected" | "reconnect" | "busy" | "unreachable" | "nothing" | "invalid";
+export type Problem = "off" | "not_adult" | "not_connected" | "reconnect" | "busy" | "unreachable" | "nothing" | "invalid" | "partly";
 
 async function actorFor(householdId: string): Promise<{ actor: Actor; supabase: Awaited<ReturnType<typeof createClient>>; timeZone: string }> {
   const supabase = await createClient();
@@ -260,7 +262,9 @@ export async function stockOrderAction(formData: FormData): Promise<void> {
     const { data: order } = await supabase.from("orders").select("id, status, stocked_at, provider").eq("id", parsed.data.orderId).eq("household_id", actor.householdId).maybeSingle();
     const row = order as { id: string; status: string; stocked_at: string | null; provider: string } | null;
     if (!row || row.stocked_at || !["placed", "confirmed", "shipped", "delivered"].includes(row.status)) redirect("/groceries/order");
-    const { data: items } = await supabase.from("order_items").select("id, consumable_id, list_entry_id, list_quantity, list_unit").eq("order_id", row.id).limit(50);
+    const { data: items, error: itemsError } = await supabase.from("order_items").select("id, consumable_id, list_entry_id, list_quantity, list_unit").eq("order_id", row.id).limit(50);
+    if (itemsError) throw new Error(`reading the order failed: ${itemsError.code ?? "unknown"}`);
+    let failed = 0;
     const today = dateTimeFormat("en-CA", { timeZone }).format(new Date());
     for (const item of (items ?? []) as { id: string; consumable_id: string | null; list_entry_id: string | null; list_quantity: number | null; list_unit: string | null }[]) {
       if (!item.consumable_id || !item.list_entry_id || !item.list_quantity || !item.list_unit) continue;
@@ -275,11 +279,20 @@ export async function stockOrderAction(formData: FormData): Promise<void> {
           merchant: row.provider,
         });
         stocked += 1;
-      } catch {
-        // A line already bought another way stays as it is.
+      } catch (thrown) {
+        // A line already bought another way, or an item no longer kept, stays as it is. Anything else has not been put away.
+        if (thrown instanceof ApiError && thrown.code !== "forbidden") continue;
+        failed += 1;
+        reportError({ message: "An order line was not put away", cause: thrown });
       }
     }
-    await createAdminClient().from("orders").update({ stocked_at: new Date().toISOString() }).eq("id", row.id).is("stocked_at", null);
+    // Left open to press again, which only does what is missing: each line has its own key (HOME-75).
+    if (failed > 0) {
+      revalidatePath("/groceries");
+      redirect("/groceries/order?problem=partly");
+    }
+    const { error: markError } = await createAdminClient().from("orders").update({ stocked_at: new Date().toISOString() }).eq("id", row.id).is("stocked_at", null);
+    if (markError) reportError({ message: "A stocked order was not marked", context: { code: markError.code ?? "unknown" } });
   } catch (thrown) {
     if (thrown && typeof thrown === "object" && "digest" in thrown) throw thrown;
     redirect(`/groceries/order?problem=${problemOf(thrown)}`);

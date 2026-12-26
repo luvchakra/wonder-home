@@ -11,8 +11,10 @@ import {
 import { may } from "@wonderhome/core/billing/repository";
 import { listAppointments } from "@wonderhome/core/health/appointments";
 import { unconfirmedEntityIds } from "@wonderhome/core/homesend/changes";
-import { Badge } from "@wonderhome/core/ui/pill";
+import { Badge, PillLink } from "@wonderhome/core/ui/pill";
+import { householdDay } from "@wonderhome/core/calendar/dates";
 import {
+  RECENT_LIMIT,
   healthAppointmentsAgenda,
   healthCheckupsAgenda,
   healthFitnessGoalsAgenda,
@@ -76,9 +78,9 @@ export const dynamic = "force-dynamic";
 export default async function HealthPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; show?: string }>;
 }) {
-  const [{ tab }, session] = await Promise.all([searchParams, requireSession("/health")]);
+  const [{ tab, show }, session] = await Promise.all([searchParams, requireSession("/health")]);
   const { supabase, membership, view, viewer, secondary, locale } = session;
   const { t } = locale;
   const householdId = membership.household.id;
@@ -150,20 +152,55 @@ export default async function HealthPage({
   const currentScope: PrivacyScope = profile?.privacyScope ?? "private";
   const aiAssistanceEnabled = profile?.aiAssistanceEnabled ?? true;
 
+  const today = localMoment(new Date(), membership.household.timezone).dateKey;
+  // Due and overdue go by the household's day, not the server's.
+  const day = householdDay(new Date(), membership.household.timezone);
   const appointmentAgenda = healthAppointmentsAgenda(appointments, nameOf, membership.household.timezone);
   const issueAgenda = healthIssuesAgenda(issues, nameOf);
-  const checkupAgenda = healthCheckupsAgenda(checkups, nameOf);
-  const recordAgenda = healthRecordsAgenda(records, nameOf);
-  const vitalAgenda = healthVitalsAgenda(vitals, nameOf);
-  const routineAgenda = healthRoutinesAgenda(routines, nameOf);
-  const fitnessGoalAgenda = healthFitnessGoalsAgenda(fitnessGoals, nameOf);
-  const fitnessSessionAgenda = healthFitnessSessionsAgenda(fitnessSessions, nameOf);
+  const checkupAgenda = healthCheckupsAgenda(checkups, nameOf, day);
+  const routineAgenda = healthRoutinesAgenda(routines, nameOf, day);
+  // The latest few of each kind, or all of it when asked: an older report had no way to be opened (HOME-66).
+  const recentUpTo = (limit: number) => [
+    ...healthAppointmentsAgenda(appointments, nameOf, membership.household.timezone, limit).recent,
+    ...healthIssuesAgenda(issues, nameOf, limit).recent,
+    ...healthCheckupsAgenda(checkups, nameOf, day, limit).recent,
+    ...healthRecordsAgenda(records, nameOf, limit),
+    ...healthVitalsAgenda(vitals, nameOf, limit),
+    ...healthRoutinesAgenda(routines, nameOf, day, limit).recent,
+    ...healthFitnessGoalsAgenda(fitnessGoals, nameOf, limit),
+    ...healthFitnessSessionsAgenda(fitnessSessions, nameOf, limit),
+  ];
+  const everything = recentUpTo(Infinity);
+  const latest = recentUpTo(RECENT_LIMIT);
+  const showAll = show === "all";
+  const recent = showAll ? everything : latest;
+  const wallClock = (at: string | null) => {
+    if (!at) return "";
+    const local = localMoment(new Date(at), membership.household.timezone);
+    return `${local.dateKey}T${String(local.hour).padStart(2, "0")}:${String(local.minute).padStart(2, "0")}`;
+  };
+  const appointmentToEdit = (appointment: (typeof appointments)[number]) => ({
+    id: appointment.id,
+    memberId: appointment.memberId,
+    memberName: nameOf(appointment.memberId),
+    status: appointment.status,
+    startsAt: wallClock(appointment.startsAt),
+    endsAt: wallClock(appointment.endsAt),
+    provider: appointment.provider,
+    facility: appointment.facility,
+    location: appointment.location,
+    preparationNotes: appointment.preparationNotes,
+    notes: appointment.notes,
+    remindAdvance: appointment.remindAdvance,
+    remindPreparation: appointment.remindPreparation,
+    remindDayOf: appointment.remindDayOf,
+    privacyScope: appointment.privacyScope,
+  });
   const appointmentById = new Map(appointments.map((appointment) => [appointment.id, appointment]));
   const issueById = new Map(issues.map((issue) => [issue.id, issue]));
   const checkupById = new Map(checkups.map((checkup) => [checkup.id, checkup]));
   const recordById = new Map(records.map((record) => [record.id, record]));
   const readingByRecord = latestByRecord(recentReadings.readings, records);
-  const today = localMoment(new Date(), membership.household.timezone).dateKey;
   const vitalById = new Map(vitals.map((vital) => [vital.id, vital]));
   const routineById = new Map(routines.map((routine) => [routine.id, routine]));
   const fitnessGoalById = new Map(fitnessGoals.map((goal) => [goal.id, goal]));
@@ -198,6 +235,19 @@ export default async function HealthPage({
       description: t("health.section.comingUpLede"),
       items: [...appointmentAgenda.comingUp, ...checkupAgenda.comingUp, ...routineAgenda.comingUp],
     },
+    // Only there when something is: a checkup months away is nothing to act on, but it can be changed or removed.
+    ...(checkupAgenda.later.length + routineAgenda.later.length > 0
+      ? [
+          {
+            key: "later",
+            title: t("health.section.later"),
+            icon: CalendarClock,
+            tone: "health" as const,
+            description: t("health.section.laterLede"),
+            items: [...checkupAgenda.later, ...routineAgenda.later].sort((a, b) => (a.dueOn ?? "").localeCompare(b.dueOn ?? "")),
+          },
+        ]
+      : []),
     {
       key: "monitoring",
       title: t("health.section.monitoring"),
@@ -212,7 +262,7 @@ export default async function HealthPage({
       icon: CircleCheck,
       tone: "handled" as const,
       description: t("health.section.recentLede"),
-      items: [...appointmentAgenda.recent, ...issueAgenda.recent, ...checkupAgenda.recent, ...recordAgenda, ...vitalAgenda, ...routineAgenda.recent, ...fitnessGoalAgenda, ...fitnessSessionAgenda],
+      items: recent,
     },
   ];
 
@@ -265,7 +315,7 @@ export default async function HealthPage({
           {active === "overview" ? (
             <>
               {sections.map((section) => (
-                <section key={section.key}>
+                <section key={section.key} id={section.key} className="scroll-mt-20">
                   <SectionHeader title={section.title} count={section.items.length || undefined} />
                   {section.items.length === 0 ? (
                     <EmptyState icon={section.icon} tone={section.tone} title={t("health.emptyTitle")} description={section.description} />
@@ -283,7 +333,7 @@ export default async function HealthPage({
                                 title={item.title}
                                 meta={item.reason}
                                 action={
-                                  checkup && section.key !== "recent" ? (
+                                  checkup && (section.key !== "recent" || checkup.status === "dismissed") ? (
                                     <CheckupActions householdId={householdId} checkup={checkup} members={memberList} defaultPrivacyScope={currentScope} labels={formLabels} />
                                   ) : null
                                 }
@@ -503,7 +553,7 @@ export default async function HealthPage({
                               meta={item.reason}
                               action={
                                 appointment && section.key !== "recent" ? (
-                                  <AppointmentStatusActions householdId={householdId} appointmentId={appointment.id} status={appointment.status} labels={formLabels} />
+                                  <AppointmentStatusActions householdId={householdId} appointment={appointmentToEdit(appointment)} labels={formLabels} />
                                 ) : null
                               }
                             />
@@ -512,6 +562,13 @@ export default async function HealthPage({
                       </ul>
                     </Card>
                   )}
+                  {section.key === "recent" && everything.length > latest.length ? (
+                    <div className="mt-3 flex justify-center">
+                      <PillLink href={showAll ? "/health#recent" : "/health?show=all#recent"} tone="soft">
+                        {showAll ? t("health.showLatest") : t("health.showAll", { count: everything.length })}
+                      </PillLink>
+                    </div>
+                  ) : null}
                 </section>
               ))}
               <QuoteCard>{t("health.quote")}</QuoteCard>
