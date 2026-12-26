@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
+import { test } from "./own-address";
 import { SIGN_IN_TIMEOUT } from "./sign-in-timeout";
 import { streamed } from "./streaming";
 
