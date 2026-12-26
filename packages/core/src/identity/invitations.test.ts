@@ -4,6 +4,7 @@ import {
   INVITATION_TTL_DAYS,
   generateInvitationToken,
   hashInvitationToken,
+  invitationUsedBy,
 } from "./invitations";
 
 describe("invitation tokens", () => {
@@ -45,5 +46,26 @@ describe("invitation tokens", () => {
   it("expires invitations rather than leaving links working forever", () => {
     expect(INVITATION_TTL_DAYS).toBeGreaterThan(0);
     expect(INVITATION_TTL_DAYS).toBeLessThanOrEqual(14);
+  });
+});
+
+describe("a link whose invitation has already let its person in", () => {
+  const admin = (rows: { hash: string; member: string }[]) => {
+    const asked: { hash?: string; members?: string[] } = {};
+    const query = {
+      select: () => query,
+      eq: (_column: string, hash: string) => ((asked.hash = hash), query),
+      in: (_column: string, members: string[]) => ((asked.members = members), query),
+      limit: async () => ({ data: rows.filter((row) => row.hash === asked.hash && asked.members!.includes(row.member)), error: null }),
+    };
+    return { from: () => query } as never;
+  };
+
+  it("is recognised only for the member it brought in", async () => {
+    const used = admin([{ hash: await hashInvitationToken("the-token"), member: "m-1" }]);
+    expect(await invitationUsedBy(used, "the-token", ["m-1"])).toBe(true);
+    expect(await invitationUsedBy(used, "the-token", ["m-2"])).toBe(false);
+    expect(await invitationUsedBy(used, "another-token", ["m-1"])).toBe(false);
+    expect(await invitationUsedBy(used, "the-token", [])).toBe(false);
   });
 });

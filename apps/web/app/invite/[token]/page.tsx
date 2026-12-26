@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 
+import { adminClientFor, adminGrant } from "@wonderhome/core/db/admin-context";
 import { createClient, getVerifiedUser } from "@wonderhome/core/db/server";
 import { listMemberships } from "@wonderhome/core/identity/households";
+import { invitationUsedBy } from "@wonderhome/core/identity/invitations";
 
 import { acceptInvitationAction } from "../../(auth)/household-actions";
 import { AcceptInvitationForm } from "../../_components/accept-invitation-form";
@@ -32,7 +34,13 @@ export default async function AcceptInvitationPage({
 
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(`/invite/${token}`)}`);
 
-  const membership = (await listMemberships(await createClient()).catch(() => []))[0];
+  const memberships = await listMemberships(await createClient()).catch(() => []);
+  const membership = memberships[0];
+  // Confirming the address the invitation was sent to has already let them in.
+  if (membership) {
+    const admin = adminClientFor(adminGrant.capabilityToken("household-invitation", "see whether this person's own invitation has already let them in"));
+    if (await invitationUsedBy(admin, token, memberships.map((entry) => entry.memberId))) redirect("/");
+  }
   const locale = membership ? await memberLocale(membership) : await visitorLocale();
   const { t } = locale;
 
