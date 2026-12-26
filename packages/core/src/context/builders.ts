@@ -1,3 +1,4 @@
+import { householdDay } from "../calendar/dates";
 import { assessConsumable, type Consumable } from "../commerce/consumables";
 import { ingredientNames } from "../meals/shortfall";
 import type { Order } from "../commerce/orders";
@@ -1107,7 +1108,7 @@ export function buildContextItems(records: ContextRecords, options: BuildOptions
   }
   if (records.healthCheckups) {
     for (const checkup of records.healthCheckups) {
-      const urgency = classifyCheckup(checkup, options.now);
+      const urgency = classifyCheckup(checkup, householdDay(options.now, options.timezone));
       add({
         domain: "health",
         entityType: "health_checkup",

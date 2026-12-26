@@ -161,6 +161,19 @@ async function recordLeaveImpl(
   return dates;
 }
 
+/** One day taken back: the day follows the usual pattern again (HOME-64). */
+async function removeAvailabilityExceptionImpl(supabase: SupabaseClient, input: { householdId: string; memberId: string; onDate: string }): Promise<void> {
+  const { data, error } = await supabase
+    .from("availability_exceptions")
+    .delete()
+    .eq("household_id", input.householdId)
+    .eq("member_id", input.memberId)
+    .eq("on_date", input.onDate)
+    .select("on_date");
+  if (error) throw new Error(`removeAvailabilityException failed: ${error.code ?? "unknown"}`);
+  if ((data ?? []).length === 0) throw ApiError.forbidden("That day is no longer recorded, or only the person themselves or a household administrator can remove it.");
+}
+
 // Every write forgets the household's cached context once it succeeds, so
 // the next HomeTalk answer sees the change (Wave 1 §14).
 export const createHelperEngagement = invalidatesContext(createHelperEngagementImpl, (_supabase, input) => input.householdId);
@@ -168,4 +181,5 @@ export const updateHelperEngagement = invalidatesContext(updateHelperEngagementI
 export const removeHelperEngagement = invalidatesContext(removeHelperEngagementImpl, (_supabase, input) => input.householdId);
 export const replaceAvailabilityPattern = invalidatesContext(replaceAvailabilityPatternImpl, (_supabase, input) => input.householdId);
 export const recordLeave = invalidatesContext(recordLeaveImpl, (_supabase, input) => input.householdId);
+export const removeAvailabilityException = invalidatesContext(removeAvailabilityExceptionImpl, (_supabase, input) => input.householdId);
 export const recordAvailabilityException = invalidatesContext(recordAvailabilityExceptionImpl, (_supabase, input) => input.householdId);

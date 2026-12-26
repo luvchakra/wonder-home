@@ -13,10 +13,14 @@ export const healthEn = {
   "health.section.attentionLede": "An overdue checkup, an unconfirmed appointment, something worth a look — none yet.",
   "health.section.comingUp": "Coming up",
   "health.section.comingUpLede": "Appointments and preventive care land here once you add them.",
+  "health.section.later": "Later on",
+  "health.section.laterLede": "Checkups and measurements due further ahead.",
   "health.section.monitoring": "Monitoring",
   "health.section.monitoringLede": "A health issue you're keeping an eye on shows up here.",
   "health.section.recent": "Recent",
   "health.section.recentLede": "Nothing recorded yet.",
+  "health.showAll": "See all {count}",
+  "health.showLatest": "Show only the latest",
   "health.emptyTitle": "Nothing here yet",
   "health.quote": "Less to remember. More time for what matters.",
   "health.privacy.title": "Your health privacy",
@@ -133,6 +137,8 @@ export const healthEn = {
 
   // Appointments.
   "healthForm.appointment.add": "Book an appointment",
+  "healthForm.appointment.editTitle": "Change appointment",
+  "healthForm.appointment.editDescription": "Move it to another time, or correct what it says.",
   "healthForm.appointment.step": "Step {current} of {total} — {label}",
   "healthForm.appointment.step.who": "Who",
   "healthForm.appointment.step.what": "What",

@@ -36,6 +36,8 @@ import {
   addMealIngredients,
   attachRecipeToMeal,
   createFoodPreference,
+  removeFoodPreference,
+  updateFoodPreference,
   setDiet,
   createMeal,
   createRecipe,
@@ -590,6 +592,31 @@ export async function createPreferenceAction(
 
     revalidatePath("/meals");
     return { notice: "Noted." };
+  } catch (thrown) {
+    return { error: toErrorBody(thrown, "meals").body.error.message };
+  }
+}
+
+/** Changing or removing a preference already on the list (HOME-62), from its one sheet. */
+export async function changePreferenceAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const id = z.uuid().safeParse(formData.get("preferenceId"));
+  const householdId = z.uuid().safeParse(formData.get("householdId"));
+  if (!id.success || !householdId.success) return { error: "Please try again." };
+  const remove = formData.get("intent") === "remove";
+  const parsed = preferenceSchema.safeParse({
+    householdId: householdId.data,
+    memberId: formData.get("memberId") || undefined,
+    kind: formData.get("kind"),
+    subject: formData.get("subject"),
+  });
+  if (!remove && !parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check the details above." };
+  try {
+    const supabase = await createClient();
+    await requireMembership(supabase, householdId.data);
+    if (remove) await removeFoodPreference(supabase, { householdId: householdId.data, id: id.data });
+    else if (parsed.success) await updateFoodPreference(supabase, { householdId: householdId.data, id: id.data, memberId: parsed.data.memberId || null, kind: parsed.data.kind, subject: parsed.data.subject });
+    revalidatePath("/meals");
+    return { notice: remove ? "Removed." : "Saved." };
   } catch (thrown) {
     return { error: toErrorBody(thrown, "meals").body.error.message };
   }

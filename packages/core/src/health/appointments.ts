@@ -474,7 +474,16 @@ export async function updateAppointment(
     throw new Error(`updateAppointment failed: ${error.code ?? "unknown"}`);
   }
 
-  const appointment = toAppointment(data as Row);
+  let appointment = toAppointment(data as Row);
+  // No longer for the whole household to see, so its entry on the family's calendar goes too.
+  if (input.privacyScope !== undefined && input.privacyScope !== "household_operational") {
+    await closeConflictsOf(supabase, actor.householdId, id);
+    if (appointment.familyEventId) {
+      if (!(await changeLinkedEvent(supabase, actor.householdId, appointment.familyEventId, { status: "cancelled" }))) reportError({ message: "A visit made private kept its calendar entry" });
+      const { error: unlinked } = await supabase.from("health_appointments").update({ family_event_id: null }).eq("id", id).eq("household_id", actor.householdId);
+      if (!unlinked) appointment = { ...appointment, familyEventId: null };
+    }
+  }
 
   await auditChange({
     householdId: actor.householdId,
@@ -568,8 +577,8 @@ export async function rescheduleAppointment(
     appointmentType: current.appointmentType,
     privacyScope: current.privacyScope,
     startsAt: input.startsAt,
-    // With no new end given it lasts as long as it did; the old end belongs to the old day.
-    endsAt: input.endsAt ?? sameLength(current, input.startsAt),
+    // With no new end given it lasts as long as it did; the old end belongs to the old day. Null takes the end away.
+    endsAt: input.endsAt === undefined ? sameLength(current, input.startsAt) : input.endsAt,
     provider: current.provider,
     facility: current.facility,
     location: current.location,

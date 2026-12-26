@@ -65,6 +65,9 @@ function toAssessment(appointment: HealthAppointment, memberName: string, timezo
   };
 }
 
+/** How many of each kind "Recent" holds until somebody asks to see everything. */
+export const RECENT_LIMIT = 5;
+
 export type HealthAppointmentsAgenda = {
   needsAttention: HomeAssessment[];
   comingUp: HomeAssessment[];
@@ -75,12 +78,15 @@ export function healthAppointmentsAgenda(
   appointments: readonly HealthAppointment[],
   nameOf: (memberId: string) => string,
   timezone: string,
+  recentLimit: number = RECENT_LIMIT,
 ): HealthAppointmentsAgenda {
   const needsAttention = appointments.filter((a) => a.status === "proposed").map((a) => toAssessment(a, nameOf(a.memberId), timezone));
   const comingUp = appointments.filter((a) => a.status === "confirmed").map((a) => toAssessment(a, nameOf(a.memberId), timezone));
   const recent = appointments
     .filter((a) => a.status === "completed" || a.status === "cancelled")
-    .slice(0, 5)
+    // Newest first: the list is read oldest first, and the first five of it were the oldest five.
+    .sort((a, b) => b.startsAt.localeCompare(a.startsAt))
+    .slice(0, recentLimit)
     .map((a) => ({
       ...silent(`appointment.${a.id}`, `${nameOf(a.memberId)} — ${TYPE_LABEL[a.appointmentType]}`, a.status === "completed" ? "Completed." : "Cancelled."),
       status: a.status === "completed" ? "met" : "cancelled",
@@ -119,12 +125,12 @@ export type HealthIssuesAgenda = {
   recent: HomeAssessment[];
 };
 
-export function healthIssuesAgenda(issues: readonly HealthIssue[], nameOf: (memberId: string) => string): HealthIssuesAgenda {
+export function healthIssuesAgenda(issues: readonly HealthIssue[], nameOf: (memberId: string) => string, recentLimit: number = RECENT_LIMIT): HealthIssuesAgenda {
   const needsAttention = issues.filter((i) => i.status === "mentioned" || i.status === "active").map((i) => issueToAssessment(i, nameOf(i.memberId)));
   const monitoring = issues.filter((i) => i.status === "monitoring").map((i) => issueToAssessment(i, nameOf(i.memberId)));
   const recent = issues
     .filter((i) => i.status === "resolved" || i.status === "closed")
-    .slice(0, 5)
+    .slice(0, recentLimit)
     .map((i) => ({
       ...silent(`issue.${i.id}`, `${nameOf(i.memberId)} — ${i.label}`, i.status === "resolved" ? "Resolved." : "Closed."),
       status: "met",
@@ -154,16 +160,16 @@ const CHECKUP_TYPE_LABEL: Record<CheckupType, string> = {
   other: "Checkup",
 };
 
-function formatDueDate(dueOn: string): string {
+function formatDueDate(dueOn: string, withYear = false): string {
   try {
-    return dateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(`${dueOn}T00:00:00Z`));
+    return dateTimeFormat("en-GB", { day: "numeric", month: "short", ...(withYear ? { year: "numeric" as const } : {}) }).format(new Date(`${dueOn}T00:00:00Z`));
   } catch {
     return dueOn;
   }
 }
 
-function checkupToAssessment(checkup: HealthCheckup, memberName: string, urgency: "overdue" | "due_soon"): HomeAssessment {
-  const when = formatDueDate(checkup.nextDueOn);
+function checkupToAssessment(checkup: HealthCheckup, memberName: string, urgency: "overdue" | "due_soon" | "later"): HomeAssessment {
+  const when = formatDueDate(checkup.nextDueOn, urgency === "later");
   const reason =
     urgency === "overdue"
       ? `${memberName} — ${checkup.label}, was due ${when}.`
@@ -184,28 +190,33 @@ function checkupToAssessment(checkup: HealthCheckup, memberName: string, urgency
 export type HealthCheckupsAgenda = {
   needsAttention: HomeAssessment[];
   comingUp: HomeAssessment[];
+  /** Due further ahead than "coming up": silent everywhere else, but it has to be findable to be changed or removed (HOME-66). */
+  later: HomeAssessment[];
   recent: HomeAssessment[];
 };
 
-export function healthCheckupsAgenda(checkups: readonly HealthCheckup[], nameOf: (memberId: string) => string, today: Date = new Date()): HealthCheckupsAgenda {
+export function healthCheckupsAgenda(checkups: readonly HealthCheckup[], nameOf: (memberId: string) => string, today: Date = new Date(), recentLimit: number = RECENT_LIMIT): HealthCheckupsAgenda {
   const needsAttention: HomeAssessment[] = [];
   const comingUp: HomeAssessment[] = [];
+  const later: HomeAssessment[] = [];
 
   for (const checkup of checkups) {
     const urgency = classifyCheckup(checkup, today);
     if (urgency === "overdue") needsAttention.push(checkupToAssessment(checkup, nameOf(checkup.memberId), "overdue"));
     else if (urgency === "due_soon") comingUp.push(checkupToAssessment(checkup, nameOf(checkup.memberId), "due_soon"));
+    else if (checkup.status === "active") later.push(checkupToAssessment(checkup, nameOf(checkup.memberId), "later"));
   }
 
   const recent = checkups
-    .filter((c) => c.lastCompletedOn)
-    .sort((a, b) => (b.lastCompletedOn ?? "").localeCompare(a.lastCompletedOn ?? ""))
-    .slice(0, 5)
+    // One removed before it was ever done has no other home, so "Bring back" is reachable here.
+    .filter((c) => c.lastCompletedOn || c.status === "dismissed")
+    .sort((a, b) => (b.lastCompletedOn ?? b.createdAt).localeCompare(a.lastCompletedOn ?? a.createdAt))
+    .slice(0, recentLimit)
     .map((c) =>
-      silent(`checkup.${c.id}`, `${nameOf(c.memberId)} — ${CHECKUP_TYPE_LABEL[c.checkupType]}`, `${c.label} completed ${c.lastCompletedOn ? formatDueDate(c.lastCompletedOn) : ""}.`),
+      silent(`checkup.${c.id}`, `${nameOf(c.memberId)} — ${CHECKUP_TYPE_LABEL[c.checkupType]}`, c.lastCompletedOn ? `${c.label} completed ${formatDueDate(c.lastCompletedOn)}.${c.status === "dismissed" ? " Removed." : ""}` : `${c.label}. Removed.`),
     );
 
-  return { needsAttention, comingUp, recent };
+  return { needsAttention, comingUp, later, recent };
 }
 
 /**
@@ -227,9 +238,9 @@ const RECORD_TYPE_LABEL: Record<RecordType, string> = {
   other: "Document",
 };
 
-export function healthRecordsAgenda(records: readonly HealthRecord[], nameOf: (memberId: string) => string): HomeAssessment[] {
+export function healthRecordsAgenda(records: readonly HealthRecord[], nameOf: (memberId: string) => string, recentLimit: number = RECENT_LIMIT): HomeAssessment[] {
   return records
-    .slice(0, 5)
+    .slice(0, recentLimit)
     .map((r) => {
       const reason = `${RECORD_TYPE_LABEL[r.recordType]}${r.documentDate ? `, ${formatDueDate(r.documentDate)}` : ""}${r.status === "archived" ? " — removed." : "."}`;
       return silent(`record.${r.id}`, `${nameOf(r.memberId)} — ${r.label}`, reason);
@@ -265,7 +276,7 @@ function formatVitalValue(vital: HealthVital): string {
   return vital.vitalType === "blood_pressure" && vital.secondaryValue !== null ? `${vital.value}/${vital.secondaryValue} ${vital.unit}` : `${vital.value} ${vital.unit}`;
 }
 
-export function healthVitalsAgenda(vitals: readonly HealthVital[], nameOf: (memberId: string) => string): HomeAssessment[] {
+export function healthVitalsAgenda(vitals: readonly HealthVital[], nameOf: (memberId: string) => string, recentLimit: number = RECENT_LIMIT): HomeAssessment[] {
   const groupKey = (v: HealthVital) => `${v.memberId}:${v.vitalType}:${v.customLabel ?? ""}`;
   const groups = new Map<string, HealthVital[]>();
   for (const vital of vitals) {
@@ -275,7 +286,7 @@ export function healthVitalsAgenda(vitals: readonly HealthVital[], nameOf: (memb
     groups.set(key, list);
   }
 
-  return vitals.slice(0, 5).map((vital) => {
+  return vitals.slice(0, recentLimit).map((vital) => {
     const group = groups.get(groupKey(vital)) ?? [vital];
     const trend = group.length > 1 ? describeVitalTrend(summarizeVitalTrend(group)) : null;
     const when = formatDueDate(vital.measuredAt.slice(0, 10));
@@ -289,8 +300,8 @@ export function healthVitalsAgenda(vitals: readonly HealthVital[], nameOf: (memb
  * overdue/due-soon/silent discipline `classifyCheckup` already established,
  * via `classifyRoutine`.
  */
-function routineToAssessment(routine: MeasurementRoutine, memberName: string, urgency: "overdue" | "due_soon"): HomeAssessment {
-  const when = formatDueDate(routine.nextDueOn);
+function routineToAssessment(routine: MeasurementRoutine, memberName: string, urgency: "overdue" | "due_soon" | "later"): HomeAssessment {
+  const when = formatDueDate(routine.nextDueOn, urgency === "later");
   const label = vitalLabel(routine);
   const reason = urgency === "overdue" ? `${memberName} — ${label}, was due ${when}.` : `${memberName} — ${label}, due ${when}.`;
 
@@ -309,17 +320,21 @@ function routineToAssessment(routine: MeasurementRoutine, memberName: string, ur
 export type HealthRoutinesAgenda = {
   needsAttention: HomeAssessment[];
   comingUp: HomeAssessment[];
+  /** Due further ahead than "coming up": silent everywhere else, but it has to be findable to be changed or removed (HOME-66). */
+  later: HomeAssessment[];
   recent: HomeAssessment[];
 };
 
-export function healthRoutinesAgenda(routines: readonly MeasurementRoutine[], nameOf: (memberId: string) => string, today: Date = new Date()): HealthRoutinesAgenda {
+export function healthRoutinesAgenda(routines: readonly MeasurementRoutine[], nameOf: (memberId: string) => string, today: Date = new Date(), recentLimit: number = RECENT_LIMIT): HealthRoutinesAgenda {
   const needsAttention: HomeAssessment[] = [];
   const comingUp: HomeAssessment[] = [];
+  const later: HomeAssessment[] = [];
 
   for (const routine of routines) {
     const urgency = classifyRoutine(routine, today);
     if (urgency === "overdue") needsAttention.push(routineToAssessment(routine, nameOf(routine.memberId), "overdue"));
     else if (urgency === "due_soon") comingUp.push(routineToAssessment(routine, nameOf(routine.memberId), "due_soon"));
+    else if (routine.status === "active") later.push(routineToAssessment(routine, nameOf(routine.memberId), "later"));
   }
 
   const recent = routines
@@ -328,7 +343,7 @@ export function healthRoutinesAgenda(routines: readonly MeasurementRoutine[], na
     // page and "bring back" would be unreachable (CLAUDE.md rule 12).
     .filter((r) => r.lastCompletedOn || r.status === "dismissed")
     .sort((a, b) => (b.lastCompletedOn ?? b.createdAt).localeCompare(a.lastCompletedOn ?? a.createdAt))
-    .slice(0, 5)
+    .slice(0, recentLimit)
     .map((r) =>
       silent(
         `routine.${r.id}`,
@@ -337,7 +352,7 @@ export function healthRoutinesAgenda(routines: readonly MeasurementRoutine[], na
       ),
     );
 
-  return { needsAttention, comingUp, recent };
+  return { needsAttention, comingUp, later, recent };
 }
 
 /**
@@ -353,8 +368,8 @@ function fitnessGoalLabel(goal: Pick<FitnessGoal, "activityType" | "customLabel"
   return goal.activityType === "other" ? (goal.customLabel ?? "Activity") : FITNESS_ACTIVITY_LABEL[goal.activityType];
 }
 
-export function healthFitnessGoalsAgenda(goals: readonly FitnessGoal[], nameOf: (memberId: string) => string): HomeAssessment[] {
-  return goals.slice(0, 5).map((goal) => {
+export function healthFitnessGoalsAgenda(goals: readonly FitnessGoal[], nameOf: (memberId: string) => string, recentLimit: number = RECENT_LIMIT): HomeAssessment[] {
+  return goals.slice(0, recentLimit).map((goal) => {
     const reason = `${goal.targetCount} time${goal.targetCount === 1 ? "" : "s"} a ${goal.frequencyPeriod}.${goal.status === "dismissed" ? " — removed." : ""}`;
     return silent(`fitness_goal.${goal.id}`, `${nameOf(goal.memberId)} — ${fitnessGoalLabel(goal)}`, reason);
   });
@@ -367,8 +382,8 @@ function formatSessionDuration(minutes: number): string {
   return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
 }
 
-export function healthFitnessSessionsAgenda(sessions: readonly FitnessSession[], nameOf: (memberId: string) => string): HomeAssessment[] {
-  return sessions.slice(0, 5).map((session) => {
+export function healthFitnessSessionsAgenda(sessions: readonly FitnessSession[], nameOf: (memberId: string) => string, recentLimit: number = RECENT_LIMIT): HomeAssessment[] {
+  return sessions.slice(0, recentLimit).map((session) => {
     const label = session.activityType === "other" ? (session.customLabel ?? "Activity") : FITNESS_ACTIVITY_LABEL[session.activityType];
     const distance = session.distanceValue !== null ? `, ${session.distanceValue} ${session.distanceUnit}` : "";
     const when = formatDueDate(session.startedAt.slice(0, 10));

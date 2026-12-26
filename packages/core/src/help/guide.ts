@@ -147,13 +147,13 @@ const SECTIONS: readonly SectionShape[] = [
   {
     id: "meals-and-shopping",
     group: "Everyday use",
-    updated: "2026-12-24",
+    updated: "2026-12-26",
     keywords: ["servings", "shortfall", "ingredients", "amount", "quantity", "meal", "recipe", "grocery", "shopping", "list", "to buy", "in stock", "pantry", "food", "allergy", "use by", "bought", "nutrients", "receipt", "suggest", "preferences", "catalog", "search", "sort", "sort by", "order", "recently updated", "brand", "picture", "nutrition", "change meal", "remove meal", "ingredients", "no recipe", "plan a meal", "save as recipe", "new recipe", "ingredient search", "calories per serving", "work out nutrients", "ideas", "what to cook", "suggest dishes", "from what is at home", "recipe ideas", "indian recipes", "diet", "vegetarian", "vegan", "jain", "eggetarian", "non-veg", "calories", "protein", "filter recipes", "recipe catalog", "save my version", "plan this", "edit recipe", "remove recipe", "steps", "week", "weekly plan", "meal plan", "repeat last week", "veg", "non-veg", "week template", "template", "weekly menu", "choose again", "options", "rotate", "like", "dislike", "thumbs up", "not for me", "liked by", "instamart", "swiggy", "order groceries", "cart", "delivery", "place order", "cash on delivery", "upi", "swiggy app", "rounding", "tip", "delivery address", "recipe picture", "photo", "remove recipe", "cross"],
   },
   {
     id: "health",
     group: "Everyday use",
-    updated: "2026-12-24",
+    updated: "2026-12-26",
     keywords: ["health", "file health records for others", "who may file", "filed for someone else", "fitness", "vitals", "weight", "blood pressure", "checkup", "appointment", "prescription", "medical record", "routine", "private", "who can see", "people I choose", "share", "sharing", "report", "lab report", "attach report", "read the report", "test results", "reference range", "suggested next steps", "follow-up", "recheck"],
   },
   {
@@ -183,7 +183,7 @@ const SECTIONS: readonly SectionShape[] = [
   {
     id: "househelp",
     group: "Your household",
-    updated: "2026-10-28",
+    updated: "2026-12-26",
     keywords: ["househelper", "helper", "maid", "cook", "driver", "schedule", "leave", "absence", "away", "cover", "backup"],
   },
   {

@@ -134,7 +134,7 @@ export default async function FamilyPage() {
     // The same join the Responsibilities screen reads, so a member's count is the same rows it lists.
     readResponsibilities(supabase, householdId).catch(() => []),
     // The three tables the Househelper screen reads, so "Expected today" means the same thing there.
-    readHelperAvailability(supabase, householdId, now.toISOString().slice(0, 10)),
+    readHelperAvailability(supabase, householdId, localMoment(now, timezone).dateKey),
     // What an Admin needs to add and relate people: pending invitations and the guardian links suggestions come from.
     admin ? listInvitations(supabase, householdId).catch(() => []) : [],
     admin ? listGuardianLinks(supabase, householdId).catch(() => []) : [],
@@ -142,7 +142,8 @@ export default async function FamilyPage() {
     triviaRead,
   ]);
   const [, helperWindows, helperExceptions] = helperReads;
-  const todayIso = now.toISOString().slice(0, 10);
+  // The household's day: until 5:30 in the morning in India the server is still on yesterday.
+  const { dateKey: todayIso, weekday: todayDow } = localMoment(now, timezone);
   const isAdminViewer = admin;
   const guarded = new Set(((guardedRows.data ?? []) as { child_member_id: string }[]).map((row) => row.child_member_id));
   const quietOf = new Map(((quietRows.data ?? []) as { member_id: string; quiet_from: number | null; quiet_until: number | null; quiet_from_minute: number | null; quiet_until_minute: number | null }[]).map((row) => [row.member_id, row]));
@@ -195,7 +196,7 @@ export default async function FamilyPage() {
   const todayException = (id: string) => helperExceptions.find((row) => row.member_id === id && row.on_date === todayIso);
   const expectedToday = (id: string) => {
     const exception = todayException(id);
-    return exception ? exception.available : helperWindows.some((row) => row.member_id === id && row.day_of_week === now.getDay());
+    return exception ? exception.available : helperWindows.some((row) => row.member_id === id && row.day_of_week === todayDow);
   };
   const expectedLabel = (id: string) =>
     expectedToday(id) ? t("homeScreen.helper.expected") : todayException(id) ? t("homeScreen.helper.away") : t("homeScreen.helper.notToday");

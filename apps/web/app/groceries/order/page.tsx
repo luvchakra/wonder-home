@@ -22,7 +22,7 @@ import { InstamartOrder, PoweredByInstamart, type InstamartWords } from "./insta
 export const metadata = { title: "Order on Instamart" };
 export const dynamic = "force-dynamic";
 
-const PROBLEMS: Problem[] = ["off", "not_adult", "not_connected", "reconnect", "busy", "unreachable", "nothing", "invalid"];
+const PROBLEMS: Problem[] = ["off", "not_adult", "not_connected", "reconnect", "busy", "unreachable", "nothing", "invalid", "partly"];
 
 /**
  * Ordering the To buy list on Swiggy Instamart (story 25-032). Off unless the

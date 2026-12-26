@@ -40,6 +40,7 @@ import { EmptyState } from "@wonderhome/core/ui/states";
 import { AgendaRow } from "../_components/agenda-row";
 import {
   AddPreferenceButton,
+  EditPreferenceButton,
   AddRecipeButton,
   PlanMealButton,
   SuggestMealButton,
@@ -769,16 +770,26 @@ export default async function MealsPage({
                       title={preference.subject}
                       meta={nameOf(preference.member_id) ?? t("meals.wholeHousehold")}
                       action={
-                        <Badge
-                          tone={
-                            preference.kind === "allergy" ||
-                            preference.kind === "medical"
-                              ? "risk"
-                              : "neutral"
-                          }
-                        >
-                          {preferenceKindWords(t, preference.kind)}
-                        </Badge>
+                        <div className="flex items-center gap-1.5">
+                          <Badge
+                            tone={
+                              preference.kind === "allergy" ||
+                              preference.kind === "medical"
+                                ? "risk"
+                                : "neutral"
+                            }
+                          >
+                            {preferenceKindWords(t, preference.kind)}
+                          </Badge>
+                          {admin || preference.member_id === null || preference.member_id === membership.memberId ? (
+                            <EditPreferenceButton
+                              householdId={householdId}
+                              members={admin ? memberOptions : memberOptions.filter((member) => member.id === membership.memberId)}
+                              preference={{ id: preference.id, memberId: preference.member_id, kind: preference.kind, subject: preference.subject }}
+                              labels={formLabels}
+                            />
+                          ) : null}
+                        </div>
                       }
                     />
                   ))}

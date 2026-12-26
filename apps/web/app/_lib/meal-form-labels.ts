@@ -113,6 +113,8 @@ export function mealFormLabels(t: Translate, unitNames: Record<string, string>):
     methodPlaceholder: t("mealForm.methodPlaceholder"),
     addPreference: t("mealForm.addPreference"),
     preferenceTitle: t("mealForm.preferenceTitle"),
+    preferenceEdit: t("mealForm.preferenceEdit"),
+    preferenceRemove: t("mealForm.preferenceRemove"),
     preferenceDescription: t("mealForm.preferenceDescription"),
     who: t("mealForm.who"),
     wholeHousehold: t("meals.wholeHousehold"),

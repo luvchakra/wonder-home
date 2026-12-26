@@ -4,7 +4,8 @@ import { ApiError } from "../api/errors";
 import { invalidateHouseholdContext, invalidatesContext } from "../context/invalidation";
 import { generateInvitationToken } from "../identity/invitations";
 import type { EventCategory, EventVisibility } from "../calendar/projection";
-import { parseRecurrence, type RecurrenceRule } from "../calendar/recurrence";
+import { localMoment, shiftDate } from "../calendar/dates";
+import { expandSeries, parseRecurrence, type RecurrenceRule } from "../calendar/recurrence";
 import { cleanInviteMessage, templateFor, type InviteTemplate } from "./invite-templates";
 import type { MovableEvent } from "../conversation/calendar-move";
 import type { EventKind, FamilyEvent } from "./schedule";
@@ -47,13 +48,41 @@ export type EventDetail = FamilyEvent & {
   inviteMessage: string | null;
   /** The calendar subscription this event was imported from (story 26-022); null for an ordinary event. Imported events are read-only. */
   fromSubscription: { id: string; name: string; color: string | null } | null;
+  /** Nothing of it is still to come: a repeating event is over only when its last date is (HOME-63). */
+  over: boolean;
 };
 
-export async function loadEvent(supabase: SupabaseClient, householdId: string, eventId: string): Promise<EventDetail | null> {
+/** How an event repeats: its own rule, or every year for a birthday or occasion the household's people carry. */
+function ruleOf(row: Row): RecurrenceRule | null {
+  return parseRecurrence(row.recurrence) ?? (/^member_(birthday|special_occasion):/.test((row.external_id as string | null) ?? "") ? { freq: "yearly" } : null);
+}
+
+/** How far ahead the next date of a repeating event is looked for: past a yearly one, leap day included. */
+const NEXT_DATE_WITHIN_DAYS = 1500;
+
+/** The date of a repeating event that is on now or comes next, with its own changes; null when none is left. */
+async function nextDateOf(
+  client: SupabaseClient,
+  event: { id: string; startsAt: Date; endsAt: Date; allDay: boolean; timeZone: string; rule: RecurrenceRule },
+  now: Date,
+): Promise<{ start: Date; end: Date } | null> {
+  const { data } = await client.from("event_exceptions").select("occurrence_date, cancelled, starts_at, ends_at").eq("event_id", event.id).gte("occurrence_date", shiftDate(localMoment(now, event.timeZone).dateKey, -60)).limit(400);
+  const exceptions = ((data as Row[] | null) ?? []).map((row) => ({
+    occurrenceDate: row.occurrence_date as string,
+    cancelled: row.cancelled === true,
+    startsAt: row.starts_at ? new Date(row.starts_at as string) : null,
+    endsAt: row.ends_at ? new Date(row.ends_at as string) : null,
+  }));
+  const from = localMoment(now, event.timeZone).dateKey;
+  const next = expandSeries({ start: event.startsAt, end: event.endsAt, allDay: event.allDay, timeZone: event.timeZone, rule: event.rule }, { from, to: shiftDate(from, NEXT_DATE_WITHIN_DAYS) }, exceptions).find((occurrence) => occurrence.end > now);
+  return next ? { start: next.start, end: next.end } : null;
+}
+
+export async function loadEvent(supabase: SupabaseClient, householdId: string, eventId: string, now: Date = new Date()): Promise<EventDetail | null> {
   const [{ data, error }, { data: guests }, { data: links }] = await Promise.all([
     supabase
       .from("family_events")
-      .select("id, title, kind, starts_at, ends_at, location, location_place_id, location_address, notes, protected, owner_member_id, status, action_state, action_due_at, all_day, category, visibility, recurrence, invite_template, invite_message, source_subscription_id, event_participants(member_id, response, required)")
+      .select("id, title, kind, starts_at, ends_at, location, location_place_id, location_address, notes, protected, owner_member_id, status, action_state, action_due_at, all_day, category, visibility, recurrence, timezone, external_id, invite_template, invite_message, source_subscription_id, households(timezone), event_participants(member_id, response, required)")
       .eq("household_id", householdId)
       .eq("id", eventId)
       .is("soft_deleted_at", null)
@@ -71,12 +100,18 @@ export async function loadEvent(supabase: SupabaseClient, householdId: string, e
     const { data: feed } = await supabase.from("calendar_subscriptions").select("id, name, color").eq("id", subscriptionId).maybeSingle();
     if (feed) fromSubscription = { id: feed.id as string, name: feed.name as string, color: (feed.color as string | null) ?? null };
   }
+  const startsAt = new Date(row.starts_at as string);
+  const endsAt = new Date(row.ends_at as string);
+  const rule = ruleOf(row);
+  const past = endsAt.getTime() < now.getTime();
+  const timeZone = (row.timezone as string | null) ?? ((row.households as Row | null)?.timezone as string | null) ?? "UTC";
+  const over = past && !(rule && (await nextDateOf(supabase, { id: eventId, startsAt, endsAt, allDay: row.all_day === true, timeZone, rule }, now)));
   return {
     id: row.id as string,
     title: row.title as string,
     kind: row.kind as EventKind,
-    startsAt: new Date(row.starts_at as string),
-    endsAt: new Date(row.ends_at as string),
+    startsAt,
+    endsAt,
     location: (row.location as string | null) ?? null,
     locationPlaceId: (row.location_place_id as string | null) ?? null,
     locationAddress: (row.location_address as string | null) ?? null,
@@ -107,6 +142,7 @@ export async function loadEvent(supabase: SupabaseClient, householdId: string, e
     inviteTemplate: (row.invite_template as InviteTemplate | null) ?? null,
     inviteMessage: (row.invite_message as string | null) ?? null,
     fromSubscription,
+    over,
   };
 }
 
@@ -119,8 +155,8 @@ export type PlanningGap = "where" | "who" | "notes" | "share" | "replies";
  * asked, nothing written about it; a birthday or gathering no one outside
  * has been asked to; asks with nobody answered yet.
  */
-export function planningGaps(event: Pick<EventDetail, "kind" | "status" | "endsAt" | "location" | "notes" | "participants" | "guests" | "inviteToken">, now: Date = new Date()): PlanningGap[] {
-  if (event.status === "cancelled" || event.status === "happened" || event.endsAt.getTime() < now.getTime()) return [];
+export function planningGaps(event: Pick<EventDetail, "kind" | "status" | "endsAt" | "location" | "notes" | "participants" | "guests" | "inviteToken"> & { over?: boolean }, now: Date = new Date()): PlanningGap[] {
+  if (event.status === "cancelled" || event.status === "happened" || (event.over ?? event.endsAt.getTime() < now.getTime())) return [];
   const gaps: PlanningGap[] = [];
   const goesSomewhere = event.kind !== "appointment" && event.kind !== "school_event";
   if (goesSomewhere && !event.location?.trim()) gaps.push("where");
@@ -377,7 +413,7 @@ export async function readInviteLink(admin: SupabaseClient, token: string, now: 
   if (!TOKEN.test(token)) return null;
   const { data, error } = await admin
     .from("event_invite_links")
-    .select("id, household_id, event_id, revoked_at, family_events(title, kind, starts_at, ends_at, location, location_place_id, location_address, status, all_day, invite_template, invite_message), households(name, timezone, default_language, region)")
+    .select("id, household_id, event_id, revoked_at, family_events(title, kind, starts_at, ends_at, location, location_place_id, location_address, status, all_day, recurrence, timezone, external_id, invite_template, invite_message), households(name, timezone, default_language, region)")
     .eq("token", token)
     .maybeSingle();
   if (error || !data) return null;
@@ -386,7 +422,19 @@ export async function readInviteLink(admin: SupabaseClient, token: string, now: 
   const event = row.family_events as Row | null;
   const household = row.households as Row | null;
   if (!event || !household) return null;
-  const endsAt = new Date(event.ends_at as string);
+  let startsAt = new Date(event.starts_at as string);
+  let endsAt = new Date(event.ends_at as string);
+  const rule = ruleOf(event);
+  let over = endsAt.getTime() < now.getTime();
+  if (over && rule) {
+    // A repeating event invites to the date that comes next, not the first one it ever had.
+    const next = await nextDateOf(admin, { id: row.event_id as string, startsAt, endsAt, allDay: event.all_day === true, timeZone: (event.timezone as string | null) ?? ((household.timezone as string | null) || "UTC"), rule }, now);
+    if (next) {
+      startsAt = next.start;
+      endsAt = next.end;
+      over = false;
+    }
+  }
   return {
     linkId: row.id as string,
     householdId: row.household_id as string,
@@ -397,7 +445,7 @@ export async function readInviteLink(admin: SupabaseClient, token: string, now: 
     region: (household.region as string | null) || null,
     title: event.title as string,
     kind: event.kind as EventKind,
-    startsAt: new Date(event.starts_at as string),
+    startsAt,
     endsAt,
     location: (event.location as string | null) ?? null,
     locationAddress: (event.location_address as string | null) ?? null,
@@ -406,7 +454,7 @@ export async function readInviteLink(admin: SupabaseClient, token: string, now: 
     template: templateFor({ inviteTemplate: (event.invite_template as string | null) ?? null, kind: event.kind as EventKind, title: event.title as string }),
     message: (event.invite_message as string | null) ?? null,
     cancelled: event.status === "cancelled",
-    over: endsAt.getTime() < now.getTime(),
+    over,
   };
 }
 

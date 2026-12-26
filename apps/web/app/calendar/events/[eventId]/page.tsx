@@ -73,7 +73,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
   // An event imported from a calendar subscription is read-only: it lives in its feed (story 26-022).
   const canEdit = !event.fromSubscription && (event.ownerMemberId === null || event.ownerMemberId === membership.memberId || isHouseholdAdmin(membership));
   const now = new Date();
-  const over = event.endsAt.getTime() < now.getTime();
+  const over = event.over;
   const cancelled = event.status === "cancelled";
   const gaps = planningGaps(event, now);
   const mine = event.participants.find((participant) => participant.memberId === membership.memberId);

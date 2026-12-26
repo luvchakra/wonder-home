@@ -11,14 +11,14 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**509 of 557 stories done — 91.4%**
+**512 of 559 stories done — 91.6%**
 
 | Status | Stories |
 |---|---:|
-| Done | 509 |
+| Done | 512 |
 | In Progress | 15 |
 | Blocked | 1 |
-| Not Started | 28 |
+| Not Started | 27 |
 | Deferred | 4 |
 
 ## By module
@@ -46,12 +46,12 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 18 API & Developer Platform | `██████████` | 8 | 8 | — |
 | 19 Testing, Observability & Production | `██████████` | 9 | 9 | — |
 | 20 Subscriptions, Entitlements & Usage | `██████████` | 12 | 12 | — |
-| 21 Health and Fitness | `█████████░` | 12 | 13 | 1 not started |
+| 21 Health and Fitness | `██████████` | 13 | 13 | — |
 | 22 Internationalization and Localization | `████████░░` | 7 | 8 | 1 deferred |
 | 23 Smart Notifications | `██████████` | 20 | 20 | — |
 | 24 HomePlaces | `██████████` | 15 | 15 | — |
-| 25 HomeFood | `████████░░` | 45 | 55 | 10 not started |
-| 26 HomeEvents | `███████░░░` | 20 | 26 | 2 in progress, 4 not started |
+| 25 HomeFood | `████████░░` | 46 | 56 | 10 not started |
+| 26 HomeEvents | `███████░░░` | 21 | 27 | 2 in progress, 4 not started |
 | 27 Notification Channels and Events | `█████████░` | 25 | 26 | 1 blocked |
 
 ## What is left
@@ -87,7 +87,6 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `16-013` Claude model choice without a deploy | 16 Platform Admin & Operations | P2 | Not Started |
 | `16-016` Tell the sender their feedback was answered | 16 Platform Admin & Operations | P2 | Not Started |
 | `17-017` Read approved senders by signing in (Gmail / Outlook OAuth, read-only) | 17 External Integrations | P2 | Not Started |
-| `21-011` Edit an appointment | 21 Health and Fitness | P2 | Not Started |
 | `22-008` Right-to-left readiness | 22 Internationalization and Localization | P1 | Deferred |
 | `25-004` Send to Cook over WhatsApp | 25 HomeFood | P1 | Not Started |
 | `25-007` USDA nutrition for catalog items, linked in phases | 25 HomeFood | P2 | Not Started |
@@ -652,7 +651,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 21 — Health and Fitness
 
-12 of 13 done `█████████░`
+13 of 13 done `██████████`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -666,7 +665,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `21-008` Fitness & connected-health scaffolding | P1 | Done | `health_fitness_goals`/`health_fitness_sessions` (new migration, applied live, verified via direct schema/RLS introspection — no local Supabase credentials available in this session to run `verify:live`'s scripted checks), same self-or-guardian RLS shape as every other health entity; `health/health-provider.ts`'s `HealthProvider` is a real registry — manual/home_talk/home_send/calendar declared `live: true`, apple_health_kit/android_health_connect/wearable `live: false` and refused by `assertHealthProviderLive` before any write; `health/fitness.ts`'s goal (active/dismissed, mirroring measurement routines) and session (active/archived, mirroring vitals) services depend only on that abstraction, never a provider SDK. No leaderboard, no guilt messaging, no child fitness surveillance anywhere in the module — a goal or session lives only in Overview's Recent, never escalated to Needs attention. HomeTalk's `set_fitness_goal` ("I want to walk three times a week") now genuinely executes via `createFitnessGoal`, replacing the "not tracked yet" stub from 21-006; `mapFitnessActivity` maps free speech onto the known activity set or keeps the household's own words. Add/edit/dismiss/reactivate UI for goals and add/edit/archive/reactivate for sessions on `/health`, a session optionally linking to the goal it counts toward. `countSessionsInCurrentPeriod` is pure, verifiable arithmetic, never a scored conclusion. OpenAPI extended with the four new routes |
 | `21-009` One Add for Health & Fitness | P2 | Done | The owner, 2026-10-21 ("too many entry options"). Eight header pills became one Add opening a grouped sheet (Health · Doctor visits · Fitness), kit `AddMenu`; every form reachable as before. Help (Health) in all eight languages. |
 | `21-010` Who can see it, on every sheet | P1 | Done | The owner, 2026-10-21: an edit sheet had no "Who can see this", and picking "People I choose" offered no people. One `HealthPrivacyField` (`_components/health-privacy-field.tsx`) on every create and edit sheet: the scope, and for "People I choose" a checkbox list of the other members, pre-ticked from the subject's `health_consents`, with a line saying it is that person's own sharing list. A viewer who is neither the subject nor their guardian sees that said, never a control. Saving makes the list equal to the ticks (`(auth)/health-sharing.ts`, pure `health/sharing.ts`'s `planSharingChange`), under the actor's session so RLS decides. `privacyScope` added to the issue, appointment, checkup and routine update inputs; no migration (the update policies are row-level). Awaiting browser QA at 360px and desktop. Same PR: a reading's Unit is picked, not typed (the owner: "make the unit a drop-down, avoid free text fields as much as possible"), from `VITAL_UNITS` per measurement with Add new… (`VitalUnitField`, in Record a reading, its edit and routine readings). Browser QA at 360px: Record a reading offers kg/lb/g for Weight; choosing People I choose listed Priya QA; saving with her ticked stored the reading as `selected_family` and her `health_consents` row. |
-| `21-011` Edit an appointment | P2 | Not Started | Follow-up from 21-010: an appointment has status actions only, no edit sheet, so its details and "Who can see this" cannot be changed after booking (rule 12). `updateAppointment` already accepts `privacyScope`; it needs an action and a sheet. |
+| `21-011` Edit an appointment | P2 | Done | 2026-12-26 (HOME-65): Change appointment corrects time, end, doctor, place, notes and "Who can see this" in one sheet; making a visit private takes it off the family calendar. `e2e/change-and-remove.spec.ts`. |
 | `21-012` Attach a report, read it, suggest next steps | P1 | Done | The owner, 2026-10-21: "give option to add the report, once added, there should be ai analysis on the report… suggestions should be actionable, which can use existing WonderHome features". Add/Edit record sheets take a PDF or photo (≤4MB), checked from its bytes and by the malware seam (`health/report-upload.ts`), uploaded to `health-records/<householdId>/<uuid>.<ext>` through the person's session; Edit replaces or removes it, the old object let go only once no record carries it. "Open the report" is `/health/records/[recordId]/report`, a 60-second signed link made through the viewer's session so the bucket policy decides. A record opens in place (`ExpandableRow`, rule 21) to its notes, report and "What the report says". "Read the report" (record's person or guardian only) runs only past the plan, the person's own AI-help-with-health switch, a configured provider, the data-use agreement and the `health` content class; the model (`health/report-model.ts`, `provider-clients.ts`' `vision` budget) only proposes findings from the PDF's own text layer (`health/report-text.ts`) or, failing that, the picture, fenced as untrusted; `health/report-reading.ts` keeps a finding only when its name and value are in that text (or, from a picture, in its own quote, marked so), a flag only with a printed flag mark, and "outside the range" only from the report's own printed range. Suggestions are rules (`health/report-suggestions.ts`): follow-up appointment, weekly home tracking for BP/weight/pulse/blood sugar, recheck checkup in 3 or 6 months — each opens the existing sheet prefilled, never saves on its own; nothing flagged is one calm line. Readings kept in `health_record_readings` (migration `20261021040000_health_report_readings.sql`, RLS via the record's `wh.may_see_health`, set-form membership, DB test `scripts/test-health-readings-rls.mjs`) — **not yet applied to the live project: waits on the owner**; until then a fresh reading shows for that request and says it couldn't be kept. Words in all eight languages; Help (Health) body 4. PR #291. Browser QA at 360px and 1280px: a PDF attached in Add a health record filed as `health-records/<household>/<uuid>.pdf`, the record opened in place, Open the report answered with a signed link, Read the report showed the plain "AI assistant isn't set up" refusal (no local AI key), no horizontal scroll. The model path is covered by 24 golden tests on the validator and the suggestions, not yet by a live reading. |
 | `21-014` Appointments stay in step with the calendar and the parent | P1 | Done | Cancelling an appointment takes off the calendar entry it made; moving it moves that entry and keeps its length. A child's appointment and measurement reminders go to a guardian, even when the child has a sign-in. `docs/progress/2026-12-24-policies-and-small-gaps.md` |
 
@@ -736,7 +735,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 25 — HomeFood
 
-45 of 55 done `████████░░`
+46 of 56 done `████████░░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -795,10 +794,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `25-055` A long grocery list keeps your place | P1 | Done | Found in the review of the 2026-12-23 speed work: the list draws its first 24 rows with the page, so coming back to it from an item could land higher up. Coming back inside the app now draws the whole list at once, and the page holds the undrawn rows' room (`ui/use-grown.tsx`). Tests: `use-grown.test.tsx`, `e2e/speed-regressions.spec.ts`. |
 | `25-056` Allergies checked when a meal is planned by hand | P0 | Done | Planning a dish, changing a meal or adding a recipe to one names who it is not safe for and which ingredient, and plans nothing until "Plan it anyway" is ticked; the picker says it beside the dish; Copy last week leaves it out. Matching: `meals/allergy.ts`. `docs/progress/2026-12-24-policies-and-small-gaps.md` |
 | `25-057` The same allergy check on every other way to plan a meal | P1 | Done | HOME-20. One check, `meals/allergy-check.ts`, now stands before every write: HomeTalk (names who and which ingredient and waits for a yes, whatever the autonomy; names neither on WhatsApp), a WonderHome recipe's own page, ideas, suggestions, ingredients typed in later, the meals API, and Choose again and the week template (which also go by the dish's name and plan nothing they could not check). `allergy-check.test.ts` fails when a new way to plan a meal skips it. `docs/progress/2026-12-24-allergy-check-everywhere.md` |
+| `25-058` A food preference can be changed or removed; an Instamart order is put away whole | P1 | Done | 2026-12-26 (HOME-62, HOME-75): tap a preference in Meals to correct it or take it off the list; an order counts as put away only once every line went in, and pressing again finishes the rest without counting twice. `e2e/change-and-remove.spec.ts` covers the preference. |
 
 ### 26 — HomeEvents
 
-20 of 26 done `███████░░░`
+21 of 27 done `███████░░░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -828,6 +828,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `26-026` Voice and typed answers never hide a birthday | P0 | Done | The owner's voice conversation, 2026-11-22 (Gemini Live): "which family member's birthday is coming up?" and "for the next month?" were both answered "none" while Asmi's (9 Dec) and Kunal's (11 Dec) birthdays were on the calendar. Causes: the Gemini tool `get_upcoming_events` dropped the topic ("What is happening this week?"); "this week" said on a Sunday was that Sunday only; December was cut at a dozen entries (through 7 Dec). Fixed: the tool carries `about` (birthdays, holidays) and keeps it on follow-ups; "this week" on a Sunday is the week ahead (`conversation/temporal.ts`); a long month's answer always lists its birthdays and holidays under "Also in …", and a question naming birthdays or holidays answers only that kind (`calendar/answer.ts` `calendarKindIn`, `isBirthday` — never a public holiday called a birthday); Hinglish "aane wala", "agle", "janamdin". Gemini is told never to claim absence unless the tool said so. Eval HT-197–HT-202. One reader serves typed, WhatsApp and voice (`hometalk-turn.ts`). |
 | `26-027` Repeating events and yearly birthdays show wherever events are listed | P0 | Done | Gaps review, 2026-12-24 (PR #688). Home, Family, a child's Home and Today read only a repeating event's first date, and a birthday only in the year its row holds; `listEvents` with `exams` now gives each date in the window, less those called off and with those moved (`family/repository.ts` `repeatingEvents`). An all-day family moment says "All day", never "12:00 am – 12:00 am" |
 | `26-028` Move a repeating event from HomeTalk | P1 | Not Started | Follow-up of 04-036 (2026-12-24): HomeTalk moves one-off events; for a repeating one it says so and points to the event page. Needs a choice between this one day and every day. |
+| `26-029` A repeating event isn't over after its first date | P1 | Done | 2026-12-26 (HOME-63): the event page and its invitation read the next date of a weekly or yearly event, so it no longer says it has passed and the link still opens. `family/event-detail.ts`, `e2e/change-and-remove.spec.ts`. |
 
 ### 27 — Notification Channels and Events
 

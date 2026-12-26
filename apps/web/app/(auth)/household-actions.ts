@@ -240,14 +240,14 @@ const roleChangeSchema = z.object({
  * Grants or revokes a role. Head is not assignable here — transferring
  * ownership is its own operation, not a role grant.
  */
-export async function setMemberRoleAction(formData: FormData): Promise<void> {
+export async function setMemberRoleAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = roleChangeSchema.safeParse({
     householdId: formData.get("householdId"),
     memberId: formData.get("memberId"),
     role: formData.get("role"),
     granted: formData.get("granted"),
   });
-  if (!parsed.success) return;
+  if (!parsed.success) return { error: "Please try again." };
 
   const supabase = await createClient();
   const { requireMembership, setMemberRole } = await import(
@@ -263,9 +263,12 @@ export async function setMemberRoleAction(formData: FormData): Promise<void> {
     });
   } catch (error) {
     log.warn("role change refused", { reason: error instanceof Error ? error.name : "unknown" });
+    // It used to look as if nothing had been pressed (HOME-76).
+    return { error: toErrorBody(error, "household").body.error.message };
   }
 
   revalidatePath("/family");
+  return {};
 }
 
 const addChildSchema = z.object({

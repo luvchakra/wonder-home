@@ -1,3 +1,4 @@
+import { reportError } from "../observability/error-reporter";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { ApiError } from "../api/errors";
@@ -455,7 +456,7 @@ export async function markBoughtFromTalk(intent: HouseholdIntent, context: Conte
 }
 
 /** Undoing an add for a correction: what HomeTalk put on the list comes off again, and an item it created is retired. */
-export async function undoAddToList(result: Record<string, unknown>, context: Context): Promise<{ name: string }[] | null> {
+export async function undoAddToList(result: Record<string, unknown>, context: Context): Promise<{ undone: { name: string }[]; failed: { name: string }[] } | null> {
   // Records written before the shopping list existed name one item, or carry
   // `alreadyTracked` instead of `created`; both still undo.
   const entries = (
@@ -467,17 +468,28 @@ export async function undoAddToList(result: Record<string, unknown>, context: Co
   ) as { name?: unknown; consumableId?: unknown; created?: unknown; alreadyTracked?: unknown; delta?: unknown }[] | null;
   if (!entries) return null;
   const undone: { name: string }[] = [];
+  // One that would not come off is named: it used to be passed over and called done (HOME-67).
+  const failed: { name: string }[] = [];
   for (const entry of entries) {
     if (typeof entry.consumableId !== "string") continue;
     const delta = entry.delta as Amount | undefined;
     if (delta && typeof delta.quantity === "number") {
-      await adjustListEntry(context.supabase, { householdId: context.householdId, itemId: entry.consumableId, kind: "subtract", amount: delta, source: "hometalk", idempotencyKey: key("ht-undo") }).catch(() => null);
+      try {
+        await adjustListEntry(context.supabase, { householdId: context.householdId, itemId: entry.consumableId, kind: "subtract", amount: delta, source: "hometalk", idempotencyKey: key("ht-undo") });
+      } catch (thrown) {
+        // Already off the list or no longer kept: there is nothing left to take back.
+        if (!(thrown instanceof ApiError && (thrown.code === "conflict" || thrown.code === "not_found"))) {
+          reportError({ message: "A HomeTalk undo left something on the list", cause: thrown });
+          failed.push({ name: String(entry.name ?? "") });
+          continue;
+        }
+      }
     }
     if (entry.alreadyTracked === true && entry.created !== true) continue;
     const created = entry.created === true || (entry.created === undefined && entry.alreadyTracked === false);
     if (created) await retireConsumable(context.supabase, { id: entry.consumableId, householdId: context.householdId });
     undone.push({ name: String(entry.name ?? "") });
   }
-  return undone;
+  return { undone, failed };
 }
 
