@@ -82,7 +82,7 @@ node scripts/test-env/reset.mjs --yes-reset-test  # empty it (then migrate and s
 
 ## A new migration
 
-Test first, then production (CLAUDE.md, "Applying a migration"): run **Test environment database** on the PR's branch by hand (or it runs when the migration lands on `main`/`test`), load the screens on `test.home.wonderapps.biz` if `test` carries the code, then apply to production.
+Test first, then production, both before the merge (CLAUDE.md, "Applying a migration"): once the PR's checks are green, run **Test environment database** on its branch by hand, load the screens on `test.home.wonderapps.biz` if `test` carries the code, then apply it to production, then merge. The run that the merge starts by itself then finds nothing to apply; it is there for a migration somebody forgot.
 
 ## QA accounts and E2E
 

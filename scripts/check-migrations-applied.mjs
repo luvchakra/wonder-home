@@ -11,7 +11,9 @@
  * gate uses, and optionally SUPABASE_PROJECT_REF (default: the live project).
  * Without the token it SKIPS (exit 0) and says so. Files are matched by base
  * name (the part after the timestamp): applying through the MCP stamps its own
- * version, so the version number differs from the file's. The token is only
+ * version, so the version number differs from the file's. A migration goes to
+ * live before its pull request is merged, so a live row with no file here yet is
+ * normal and isn't reported; an edit to a file after it ran isn't noticed. The token is only
  * sent as a bearer header and never printed. docs/migration-history.md.
  */
 import { readdirSync } from "node:fs";

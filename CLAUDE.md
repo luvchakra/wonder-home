@@ -108,11 +108,15 @@ Targets are in `TECH-STACK-AND-NFR.md`. P0 security and authorisation tests are 
 
 ## Applying a migration to the live project
 - **Anything that can lose stored data waits for the owner** (drop, truncate, delete, rename, change of type, `set not null`, an `update` over stored values; owner, 2026-12-27): open the PR first, and neither merge it nor run its SQL on live, by hand either, until its check "Stored data" is green. That needs the owner's yes in the portal (`docs/releases.md`, "Database changes"). The check misses an upsert that overwrites rows (`on conflict … do update`): look for one yourself, say so in the PR and ask the owner first. Never open one as a trial.
-- A file in `supabase/migrations/` is not shipped. **Test first, then production** (owner, 2026-11-25): the **Test environment database** workflow (`test-env.yml`, also automatic when a migration lands on `main`) applies it to `wonderhome-test` (`docs/test-environment.md`), then apply it to the live project in the same session with the Supabase MCP `apply_migration` tool (`supabase-prod` from `.mcp.json`; `list_migrations` to check). The claude.ai `mcp__Supabase__*` connector may point at another account; setup: `docs/claude-code-mcp.md`.
+- **Live gets the migration before the merge** (2026-12-27): the release starts at the merge, so merged code can be live within two minutes. In order:
+  1. Open the PR **without auto-merge** and wait for green checks, "Stored data" included.
+  2. Test: run **Test environment database** (`test-env.yml`) by hand on the PR's branch, `migrate` (`docs/test-environment.md`).
+  3. Live: apply the same file, unchanged, with its history row under the file's own name (Supabase MCP `apply_migration` on `supabase-prod`, `docs/claude-code-mcp.md`; the claude.ai `mcp__Supabase__*` connector may point at another account).
+  4. Merge. Once its SQL has run on live, never edit the file: a further change is a new migration. Nothing would notice the difference.
 - Then run `npm run verify:live`. A green `test:db` run (fresh local database) does not prove the live project has it.
-- **A migration that changes stored values must be safe in either order** (the 2026-10-26 Responsibilities outage). Before the code ships, every reader of those values, screens included, accepts the old and the new ones; apply the migration right after merging, then load the screens that show them.
+- **A migration must be safe with the code that is live now and with the new code** (the 2026-10-26 Responsibilities outage), because it runs first. Add in this release; remove or rename what the live code still uses only in a later one. Before stored values change, every reader of them, screens included, already accepts the old and the new ones; load those screens afterwards.
 - Live project: `wonderhome` (`kqxndableyysxqhxiorz`, ap-south-1).
-- **If `apply_migration` (or `execute_sql`) keeps failing or the approval times out**, don't leave the migration unapplied: give the owner the SQL to run by hand — the migration file(s) in order as one copyable `sql` block (the "Files for the owner" rule), with the one-line path (dashboard → project `wonderhome` → SQL Editor → paste → Run). Then note in the reply that the change isn't live until they run it (owner, 2026-10-28).
+- **If `apply_migration` (or `execute_sql`) keeps failing or the approval times out**, don't leave the migration unapplied: give the owner the SQL to run by hand — the migration file(s) in order as one copyable `sql` block (the "Files for the owner" rule), with the one-line path (dashboard → project `wonderhome` → SQL Editor → paste → Run). Leave the PR unmerged, and note in the reply that the change isn't live until they run it (owner, 2026-10-28).
 
 ## Row-level security checks membership as a set
 - Never call `wh.is_member(x)`, `wh.is_household_admin(x)` or `col = wh.member_id(x)` in a policy: each runs a lookup per row.
@@ -138,19 +142,19 @@ All SQL against the Supabase project, including `mcp__Supabase__execute_sql`, `a
 ## Opening and merging pull requests
 - Every change reaches `main` through a PR, never a direct push. Open a PR for finished work pushed to a story or feature branch; never leave pushed commits with no PR against them.
 - **Before every push, run `scripts/branch-sync.sh`.** Auto-merge can land a PR between two of your pushes. When the script says a PR from the branch merged, the next push needs a new PR; never add commits to a branch whose PR merged and leave them without one.
-- Turn on auto-merge (squash) for every PR, as soon as it opens, whether or not this session opened it. Never ask first.
+- Turn on auto-merge (squash) for every PR, as soon as it opens, whether or not this session opened it. Never ask first. The one exception is a PR with a migration: only once its SQL has run on live ("Applying a migration to the live project").
 - **A PR is done only when it has merged and deployed** (#351 sat red overnight). After enabling auto-merge, schedule one check (`ScheduleWakeup` or `send_later`) for when CI should be done, about 10 minutes. On it:
-  - merged → apply any pending live migration at once, then confirm `https://home.wonderapps.biz/api/version` shows the merge commit;
+  - merged → confirm `https://home.wonderapps.biz/api/version` shows the merge commit;
   - red CI → read the failing job's log, fix the cause and push (never lower a gate, a coverage count or a test to get green);
   - conflict → `scripts/branch-sync.sh`, push;
   - green and clean but not merged → merge it yourself (squash).
   Reschedule until merged, and tell the owner a change is live only after that. At every session's startup, check this session's and earlier open PRs the same way.
 - The repo must allow auto-merge (Settings → General → Pull Requests). If the enable call is refused, say so once in the PR thread or to the owner, then merge yourself once CI is green with no conflict.
-- Only four things hold a merge: an open unaddressed review thread; a draft or WIP PR; red CI (fix it, don't wait); a red `main` (`after-merge.yml`, or the nightly E2E, `e2e-nightly.yml`), which is fixed before other work merges. "Flaky" is not a root cause.
+- Only five things hold a merge: a migration not yet on live; an open unaddressed review thread; a draft or WIP PR; red CI (fix it, don't wait); a red `main` (`after-merge.yml`, or the nightly E2E, `e2e-nightly.yml`), which is fixed before other work merges. "Flaky" is not a root cause.
 - Squash-merge. Docs, trackers, progress notes and test updates go in the PR for the code they describe.
 
 ## Releases
-`docs/releases.md`, read before touching `release*.yml`, `e2e-release/` or the live project's migrations. Each merge that builds goes live by itself; its change request is in the WonderApps portal. Automatic release tests are off until the owner switches them on there (owner, 2026-12-27). In the PR body: `Fixes HOME-<n>` closes a ticket once live, `Refs HOME-<n>` only comments, `Founder check:` with steps is a note for the owner and holds nothing; numbers only, never ticket text. Database changes: add first, remove in a later release.
+`docs/releases.md`, read before touching `release*.yml`, `e2e-release/` or the live project's migrations. Each merge that builds goes live by itself; its change request is in the WonderApps portal. Automatic release tests are off until the owner switches them on there (owner, 2026-12-27). In the PR body: `Fixes HOME-<n>` closes a ticket once live, `Refs HOME-<n>` only comments, `Founder check:` with steps is a note for the owner and holds nothing; numbers only, never ticket text. Database changes: on live before the merge; add first, remove in a later release.
 
 ## Where tests run
 Full account: `docs/CI.md`.
