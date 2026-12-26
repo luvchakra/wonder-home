@@ -1,3 +1,4 @@
+import { brand } from "../brand/identity";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { recordAuditEvent } from "../api/audit";
@@ -99,7 +100,7 @@ export async function linkProviderPlan(
     }
     plan = found;
   } else {
-    const label = `WonderHome ${price.planName} (${price.interval === "year" ? "yearly" : "monthly"})`;
+    const label = `${brand().name} ${price.planName} (${price.interval === "year" ? "yearly" : "monthly"})`;
     plan = await provider.createPlan({ priceId: price.priceId, name: label, interval: price.interval, amount: price.amount, currency: price.currency });
     // Never trust a create blindly either: what came back must bill our price.
     if (!planMatchesPrice(plan, price)) throw new Error("The provider created a plan that doesn't match our price.");

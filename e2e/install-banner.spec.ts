@@ -1,4 +1,6 @@
-import { devices, expect, test, type Page } from "@playwright/test";
+import { devices, expect, type Page } from "@playwright/test";
+
+import { test } from "./own-address";
 
 /**
  * The install banner (story 00-011). The eligibility rules themselves are

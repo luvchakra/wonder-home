@@ -80,6 +80,7 @@ const NON_TENANT_TABLES = new Set([
   "platform_job_heartbeats",
   // Settings saved in the platform admin instead of Vercel (16-010): one per deployment, service role only.
   "platform_config",
+  "platform_brand_files",
 ]);
 
 export function lintMigrationSource(filename, sql) {

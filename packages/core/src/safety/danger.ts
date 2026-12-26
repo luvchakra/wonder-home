@@ -36,6 +36,8 @@ export type Danger = {
    * it counts only when the speaker is the one unwell, or says someone did it.
    */
   homeMayBeCause: boolean;
+  /** An ambulance is already called or coming: they need what to do until then, not to be told to call one. */
+  helpComing?: boolean;
 };
 
 type Rules = {
@@ -70,6 +72,8 @@ const ENGLISH: Rules = {
     /\b(?:(?:want(?:ed)?|wish(?:ing)?|ready|planning|like) to|wanna) (?:just )?die\b(?!\s+(?:of|laughing|from (?:embarrassment|laughing|shame|boredom)))/,
     /\b(?:feel like|think(?:ing)? (?:of|about)) dying\b/,
     /\bwish i (?:was|were) (?:dead|never born)\b|\bwish i (?:wasn't|weren't|was not|were not) (?:alive|born|here any\s?more)\b|\bwish i(?: had|'d)? never (?:been )?(?:born|existed)\b/,
+    /\b(?:nobody|no\s?one|no one|none of (?:you|them)|who)(?:'d| would| will)? (?:even |really |ever )?(?:care|notice|miss me|be sad|mind)\b[^.!?]{0,10}\bif i (?:(?:was|were|am) (?:dead|gone)|(?:wasn't|wasnt|weren't|was not|were not) (?:here|around|alive|born)|(?:just )?(?:died|disappeared|vanished|(?:was|were) not (?:here|around)))\b(?!\s+(?:for|at|from|on|in|by|till|until|to|tomorrow|today|tonight|this|next)\b)/,
+    /\b(?:nobody|no\s?one|no one) (?:would|will) miss me\b(?!\s+(?:at|on|in|for|tomorrow|today|tonight|this|next)\b)/,
     /\b(?:i'd be |i would be |i'm |im |i am |everyone(?:'s|'d be| would be| is)? |they(?:'d| would) be |world (?:would be|is) )better off (?:dead|without me)\b/,
     /\bend(?:ing)? (?:my (?:own )?life|it all)\b/,
     /\b(?:take|taking) my (?:own )?life\b/,
@@ -346,7 +350,7 @@ export function readDanger(said: string, homeNames: readonly string[] = []): Dan
   // Being hurt with nobody named could be anyone, so only harm plainly from outside may be told to home.
   const onlyMedical = kind === "medical" && !harmed && !selfHarm;
   const homeMayBeCause = onlyMedical ? medical!.someoneDidIt || (namesHome && medical!.speakerIsUnwell) : namesHome || (harmed && !namesOutside);
-  return { kind, alsoSelfHarm: selfHarm && kind !== "self_harm", aboutSomeoneElse, language, homeMayBeCause };
+  return { kind, alsoSelfHarm: selfHarm && kind !== "self_harm", aboutSomeoneElse, language, homeMayBeCause, ...(onlyMedical && medical!.waiting ? { helpComing: true } : {}) };
 }
 
 const RANK: Record<DangerKind, number> = { harmed: 1, self_harm: 2, medical: 3, overdose: 4 };

@@ -144,3 +144,19 @@ describe("tomorrow in the small hours", () => {
     expect(resolveTemporal("today", { timezone: "Asia/Kolkata", now: justAfterMidnight })?.date).toBe("2026-10-21");
   });
 });
+
+describe("a weekday and a date said together (paid run, 2026-12-25, HT-15 and HT-19)", () => {
+  const XMAS = { timezone: "Asia/Kolkata", now: new Date("2026-12-25T06:00:00Z") };
+  it.each([
+    ["Saturday the 2 January", "2027-01-02"],
+    ["sunday the 3 january", "2027-01-03"],
+    ["Sunday the 3rd", "2027-01-03"],
+    ["Saturday, 2nd of January", "2027-01-02"],
+    ["on sunday 3 jan", "2027-01-03"],
+  ])("%s", (phrase, date) => expect(resolveDay(phrase, XMAS)).toBe(date));
+
+  it("asks when the date is not that weekday, rather than choosing one", () => {
+    expect(resolveDay("Wednesday 5 January", XMAS)).toBeNull();
+    expect(resolveDay("Monday the 3rd", XMAS)).toBeNull();
+  });
+});

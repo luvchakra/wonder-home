@@ -54,6 +54,8 @@ export type FamilyEvent = {
   visibility?: "household" | "participants" | "private";
   /** Set when the event was imported from a calendar subscription (story 26-022); such events never lead as a family moment. */
   sourceSubscriptionId?: string | null;
+  /** Set when it comes round again: one of its days is changed on the Calendar, never by a notice. */
+  repeats?: boolean;
   /** Where it opens when it is not a `family_events` row (an exam paper opens its exam in Kids & School). */
   href?: string | null;
   /** One line about it (an exam paper: the first line of what to study). */

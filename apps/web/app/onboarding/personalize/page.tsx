@@ -1,3 +1,4 @@
+import { rebrand } from "@wonderhome/core/brand/identity";
 import { CalendarClock, ChevronRight, Languages, MapPin, Settings2 } from "lucide-react";
 import Link from "next/link";
 
@@ -18,7 +19,7 @@ import { CurrencyPicker, DateTimeUnitsFields, LanguagePicker, RegionPicker } fro
 import { requireSession } from "../../_lib/session";
 import { OnboardingFrame } from "../frame";
 
-export const metadata = { title: "How WonderHome speaks to you" };
+export const generateMetadata = () => ({ title: rebrand("How WonderHome speaks to you") });
 export const dynamic = "force-dynamic";
 
 /**

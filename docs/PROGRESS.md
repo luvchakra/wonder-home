@@ -11,11 +11,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**498 of 547 stories done — 91%**
+**504 of 553 stories done — 91.1%**
 
 | Status | Stories |
 |---|---:|
-| Done | 498 |
+| Done | 504 |
 | In Progress | 15 |
 | Blocked | 1 |
 | Not Started | 29 |
@@ -29,7 +29,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 01 Identity & Family Accounts | `█████████░` | 14 | 15 | 1 in progress |
 | 02 Household Configuration & Playbook | `██████████` | 13 | 13 | — |
 | 03 Outcome & Routine Engine | `██████████` | 8 | 8 | — |
-| 04 Conversation, Voice & Text | `█████████░` | 37 | 39 | 1 in progress, 1 not started |
+| 04 Conversation, Voice & Text | `█████████░` | 40 | 42 | 1 in progress, 1 not started |
 | 05 Household Certification & Understanding | `██████████` | 12 | 12 | — |
 | 06 Actionable Notification Engine | `██████████` | 8 | 8 | — |
 | 07 Househelper & Home Operations | `██████████` | 10 | 10 | — |
@@ -41,11 +41,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 13 Maintenance, Laundry & Pet Care | `█████████░` | 10 | 11 | 1 in progress |
 | 14 AI Orchestration & Learning | `████████░░` | 75 | 84 | 2 in progress, 4 not started, 3 deferred |
 | 15 Privacy, Security & Governance | `█████████░` | 16 | 17 | 1 not started |
-| 16 Platform Admin & Operations | `███████░░░` | 13 | 17 | 4 not started |
+| 16 Platform Admin & Operations | `███████░░░` | 14 | 18 | 4 not started |
 | 17 External Integrations | `█████████░` | 10 | 11 | 1 not started |
 | 18 API & Developer Platform | `██████████` | 8 | 8 | — |
-| 19 Testing, Observability & Production | `██████████` | 8 | 8 | — |
-| 20 Subscriptions, Entitlements & Usage | `██████████` | 11 | 11 | — |
+| 19 Testing, Observability & Production | `██████████` | 9 | 9 | — |
+| 20 Subscriptions, Entitlements & Usage | `██████████` | 12 | 12 | — |
 | 21 Health and Fitness | `█████████░` | 12 | 13 | 1 not started |
 | 22 Internationalization and Localization | `████████░░` | 7 | 8 | 1 deferred |
 | 23 Smart Notifications | `██████████` | 20 | 20 | — |
@@ -192,7 +192,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 04 — Conversation, Voice & Text
 
-37 of 39 done `█████████░`
+40 of 42 done `█████████░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -235,6 +235,9 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `04-037` HomeTalk answers someone in danger with who to call, and keeps nothing | P0 | Done | From the 2026-12-24 review of gaps: "I want to kill myself" was answered "Done: remember that …". Self-harm, an overdose or being hurt is now read by fixed rules before anything else, on every door and in all eight languages, and answered with confirmed helplines. A parent is asked to check on a child, who is told so, never when home may be the cause (owner, 2026-12-24). `docs/progress/2026-12-24-hometalk-danger.md`. |
 | `04-038` HomeTalk answers a medical emergency with the ambulance first | P0 | Done | HOME-36. Chest pain, trouble breathing, fainting, a seizure, heavy bleeding, choking and the like, in all eight languages: 112 and an ambulance first, nothing kept, and a child's parent told that someone may need medical help. `docs/progress/2026-12-24-medical-emergencies-and-approvals.md`. |
 | `04-039` A child with no guardian on record still reaches an Admin | P0 | Done | HOME-37. Approvals looked for a role called `admin`, which the database never holds, so no Admin was ever asked or allowed to answer. `docs/progress/2026-12-24-medical-emergencies-and-approvals.md`. |
+| `04-040` A veiled cry for help is heard; "pay the bill" asks which; a question is never a list item | P0 | Done | Found by the AI tester (19-009). `docs/progress/2026-12-25-ai-tester.md`. |
+| `04-041` HomeTalk answers what was asked, or says it does not know, instead of reading out an unrelated list | P0 | Done | Found by the AI tester's paid run (19-009): stale answers, cut-off replies, partial names. `docs/progress/2026-12-25-ai-tester.md`. |
+| `04-042` A school notice that moves a meeting already on the calendar moves it; a sent message can be asked about; vaguer follow-ups after an alert; misspelt and mixed Hindi and English requests | P1 | Done | Left open by the AI tester's paid run. `docs/progress/2026-12-26-ai-tester-open-problems.md`. |
 
 ### 05 — Household Certification & Understanding
 
@@ -553,7 +556,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 16 — Platform Admin & Operations
 
-13 of 17 done `███████░░░`
+14 of 18 done `███████░░░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -571,9 +574,10 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `16-012` Editors in Plans & billing | P1 | Not Started | Follow-up of 16-010: plan feature policies and experiments are editable only through the API today; move the editors onto the page |
 | `16-013` Claude model choice without a deploy | P2 | Not Started | Follow-up of 16-010: `ai/model-client.ts` model constants become per-call reads so `WONDERHOME_AI_*_MODEL` can move into the registry |
 | `16-014` Actionable Overview | P1 | Done | Owner, 2026-11-07. `/platform-admin` opens with the state in a sentence, then Needs you (one action each, raised only from real signals: failing or stale background jobs, AI key alerts, HomeTalk/HomeSend/delivery failure spikes, billing differences, failed plan payments, advisor findings beyond baseline, open support grants, settings still from Vercel, Vercel variables to delete, quiet setups), Growth & use (7/30 days with deltas and sparklines, plans adding up to the total, HomeSend confirmed vs checking) and Health (jobs, HomeTalk p95, failures, advisor, migrations). One staff-only RPC `platform_overview`, kept per server for 60 s; `packages/core/src/platform/overview.ts`. Not watched yet: nightly E2E, deploy state (no GitHub/Vercel token in the portal), CSP reports (not stored) |
-| `16-015` Send feedback | P1 | Done | Owner, 2026-12-23. More → Send feedback (and the account menu, and Get help): every member picks a kind (a feature, an idea, a problem, a comment) and a part of the app, writes it, and sees where it stands with any reply; private to them, editable while Sent, removable any time, 20 a day. Staff read and answer in Platform admin → Feedback (`feedback.manage`), and unread ones raise a Needs you on Overview |
+| `16-015` Send feedback | P1 | Done | Owner, 2026-12-23. More → Send feedback (and the account menu, and Get help): every member picks a kind (a feature, an idea, a problem, a comment) and a part of the app, writes it, and sees where it stands with any reply; private to them, editable while Sent, removable any time, 20 a day. Staff read and answer in Platform admin → Feedback (`feedback.manage`), and unread ones raise a Needs you on Overview Since 2026-12-25 it also stands on Home and at the foot of the More menu on a phone, and in the side menu on a computer; Platform admin → Feedback has one switch that turns it off everywhere |
 | `16-016` Tell the sender their feedback was answered | P2 | Not Started | Follow-up of 16-015: a reply shows on Send feedback only; a notification kind (module 23 source, policy entry and words in every language) would tell them |
 | `16-017` Crash alerts for the live app | P1 | Done | Owner, 2026-12-24. An unhandled failure on the live site (a screen, a save, an API request, a signed-in person's browser) emails the platform's owners and operators: at once for a new kind, then at most daily, a few a day in all, with nothing of a household in it. `site-watch.yml` asks from outside every 5 minutes whether the site is up and opens an issue that mentions the owner when it isn't. `docs/crash-alerts.md` |
+| `16-018` Branding | P1 | Done | Owner, 2026-12-25. Platform admin → Branding sets the name, the name under the icon, tagline, description, logo and four colours in one place; every screen, email, notification, WhatsApp, Alexa and spoken reply, icon and share card follows within a minute. Code keeps writing "WonderHome"; it becomes the saved name where words reach a person. What it cannot reach is listed on the page and in the note |
 
 ### 17 — External Integrations
 
@@ -610,7 +614,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 19 — Testing, Observability & Production
 
-8 of 8 done `██████████`
+9 of 9 done `██████████`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -622,10 +626,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `19-006` Error monitoring | P0 | Done | Reporting seam; failures never silently dropped |
 | `19-007` Performance | P1 | Done | Region co-location, local JWT verification, request-scoped dedup, prefetching, streaming; live p95 measured against production (see docs/progress) |
 | `19-008` Recovery/runbook | P1 | Done | `docs/RECOVERY-RUNBOOK.md`: RPO/RTO targets, the PITR restore path, the full-rebuild-from-migrations path (already continuously proven by every `test:db` CI run, not a path only exercised in an emergency), and a post-restore verification sequence (`test:db` → `verify:live` → `/health`/`health/ready` → `get_advisors`). This pass also read the live project's real security/performance advisories and found a genuine gap — an `rls_auto_enable()` event trigger live on production with no corresponding migration file — recorded rather than fixed, since closing it is a live production change and this pass could not confirm how migrations actually reach production |
+| `19-009` AI tester: made-up families use the real app by chat, voice and HomeSend | P1 | Done | `npm run ai-test`, 44 scenarios, free by default; a paid run needs an approved budget; the first ran 2026-12-25 ($3.85). `docs/ai-tester.md`, `docs/progress/2026-12-25-ai-tester.md`. |
 
 ### 20 — Subscriptions, Entitlements & Usage
 
-11 of 11 done `██████████`
+12 of 12 done `██████████`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -640,6 +645,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `20-009` Multi-provider payments backend | P1 | Done | Razorpay (India) and Stripe (international) behind the one `BillingProvider` port, chosen per checkout by `selectPaymentProvider` (INR or an Indian household → the India provider, anything else → the international one, a preference honoured only where eligible, both defaults deployment config); our own price catalogue in major units (`plan_prices`, readable when active) mapped server-side to provider plans (`payment_provider_plans`, service role only); a ledger of what providers report (`payments` forward-only, `billing_invoices`, `payment_refunds` pending until the provider confirms, `payment_customers`), Admin-read and server-written; the subscription learns provider, interval, currency, amount, cancel-at-period-end and a scheduled downgrade; per-provider webhooks at `/api/v1/billing/webhook/{provider}`, HMAC-verified and applied once; a refund's household comes from our ledger, never the payload. Inert until a person prices the plans and sets a provider's keys |
 | `20-010` Plan, checkout and billing screens | P1 | Done | Prices decided and seeded (Pro ₹299/month, Max ₹599/month, a year at 20% off: ₹2,870 and ₹5,750); `/settings/plan` shows the current plan with its real terms (renewal date, ends-with-period, payment due), a Monthly/Yearly toggle, every plan's catalogue price with the yearly arithmetic, and "Free during early access" while no plan requires payment — switching stays free until a person marks the plans paid once a provider is live; a checkout summary (`/settings/plan/checkout`: plan, price, includes, region and currency, the provider the router chose and how it takes payment) that says honestly when payments aren't open; a confirmation page that waits for the provider's webhook instead of assuming; billing history with the last payment method (closed word, last four at most) and invoice detail linking to the provider's own copy; cancel at the end of the period, provider first; the landing page shows the same catalogue prices |
 | `20-011` Payment operations | P2 | Done | A payment that succeeds or fails, and a refund that completes, reaches one Admin (who started the checkout, else the head) as a notification whose source is the ledger row (`billing/notices.ts`, sent from `recordBillingEvent`; stored English only). Staff: `GET /platform-admin/payments` (counts by status, provider and currency, failures, refunds, reconciliation) and `POST /platform-admin/payments/{id}/refund` with a reason code (pending until the provider confirms; the refund row id is the idempotency key; audited `payment.refund_requested`), behind `payments.read`/`payments.refund` (operator, owner). Reconciliation (`billing/reconcile.ts`, nightly in the retention sweep and `POST /platform-admin/payments/reconcile`) reads recent payments back through each provider's `fetchPayment` and records differences in closed words in service-only `billing_reconciliation_runs`/`_findings`; it never corrects the ledger. Inert until a provider is live |
+| `20-012` Say it is free until 31 March 2027 | P1 | Done | One notice (`_components/free-notice.tsx`, date in `billing/free-period.ts`) on both landing pages, sign-up, Home and Your plan, plus Help, in eight languages; it invites feedback and stops showing by itself after that day. A plan's price is hidden from members and visitors until the plan charges (`publishedPrices`, owner 2026-12-26); saved prices and `requires_payment` unchanged |
 
 ### 21 — Health and Fitness
 
@@ -853,4 +859,4 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `27-025` Household notifications for Admins | P0 | Done | The owner, 2026-10-22: "notification related admin settings that can control the notification experience of all users". Manage Household → Household notifications (`/household/notifications`, Admins only): each kind on or off for everyone and its starting timing; which channels beyond the app may reach anyone; whether an unanswered reminder takes the second-channel step and the backup step; the household's quiet hours. Kept as two versioned, audited `policies` rows (`notifications/household-settings.ts`; Quiet hours keeps HomeTalk's row), written only when something changed and only real choices. Enforced on the server: `reconcile.ts` (kinds off, starting timing, both steps, quiet hours) and `deliverNotification` (a channel off holds everything but a critical alert). A person narrows these and never widens them. Help ¶15 in eight languages |
 | `27-026` Notices wait for quiet hours too | P1 | Done | A notice about something that just happened went out on push, email and WhatsApp in the person's quiet hours. It now stays in the app and the rest goes out when their own, their age's or the household's quiet hours end; anything urgent still goes at once. `docs/progress/2026-12-24-policies-and-small-gaps.md` |
 
-_Generated 2026-12-25 from 28 backlog files._
+_Generated 2026-12-26 from 28 backlog files._

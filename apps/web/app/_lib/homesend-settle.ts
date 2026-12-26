@@ -1,5 +1,6 @@
 import { after } from "next/server";
 
+import { invalidateHouseholdContext } from "@wonderhome/core/context/invalidation";
 import { adminClientFor, adminGrant } from "@wonderhome/core/db/admin-context";
 import { runNeedsYouDeadlines } from "@wonderhome/core/hometalk/needs-you-run";
 import type { HouseholdMembership } from "@wonderhome/core/identity/schemas";
@@ -22,6 +23,9 @@ export function settleHomeSendSoon(membership: HouseholdMembership): void {
       await runNeedsYouDeadlines(admin, { householdIds: [householdId], limit: 1 });
     } catch {
       // The clock's next pass does it.
+    } finally {
+      // What it added is on record now: the next question reads it, not what was held in memory before.
+      invalidateHouseholdContext(householdId);
     }
   };
   try {

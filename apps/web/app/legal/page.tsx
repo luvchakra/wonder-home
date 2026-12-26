@@ -138,9 +138,9 @@ export default async function LegalPage() {
             <ul className="space-y-3 text-sm leading-relaxed text-[var(--wh-foreground-muted)]">
               <li>
                 <strong className="font-semibold text-[var(--wh-foreground)]">Prices.</strong>{" "}
-                Each plan&apos;s price is shown in rupees on{" "}
+                Every plan is free for now, and nothing is charged. Once a plan is paid, its price is shown in rupees on{" "}
                 <Link href="/#pricing" className="font-medium text-[var(--wh-primary)] underline-offset-2 hover:underline">our pricing</Link>{" "}
-                and under Settings → Your plan before anything is paid. While a plan says &ldquo;Free during early access&rdquo;, nothing is charged.
+                and under Settings → Your plan before anything is paid.
               </li>
               <li>
                 <strong className="font-semibold text-[var(--wh-foreground)]">How you pay.</strong>{" "}

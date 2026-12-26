@@ -16,8 +16,8 @@ import { numberFormat } from "../lib/intl";
  * Every number on these screens is read from our catalogue or our ledger.
  * Nothing here decides that a payment happened: that is only ever a verified
  * webhook (story 20-009). A plan that is priced but does not yet require
- * payment is "early access" — the price is shown and switching stays free
- * until a person marks the plan paid, once a provider is live.
+ * payment is "early access" — switching is free and members see no price
+ * (`publishedPrices`) until a person marks the plan paid, once a provider is live.
  */
 
 type Row = Record<string, unknown>;
@@ -80,6 +80,16 @@ export function priceLines(
     };
   }
   return lines;
+}
+
+/**
+ * The prices a member or visitor may see: those of plans that charge. A price
+ * set ahead of time stays in Platform admin until its plan is marked paid
+ * (owner, 2026-12-26), so nothing reads as a published plan before it is one.
+ */
+export function publishedPrices(plans: readonly PlanTier[], prices: readonly PlanPrice[]): PlanPrice[] {
+  const charging = new Set(plans.filter((plan) => plan.requiresPayment).map((plan) => plan.key));
+  return prices.filter((price) => charging.has(price.planKey));
 }
 
 /** The best saving any plan offers yearly, for the toggle's label. Null when none. */

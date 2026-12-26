@@ -15,6 +15,8 @@ export type Medical = {
   language: LanguageCode | null;
   /** The speaker is, or may be, the one who is unwell. */
   speakerIsUnwell: boolean;
+  /** Help is already called or on its way, and nothing new is wrong: what to do until it comes (2026-12-25). */
+  waiting?: boolean;
   /** The words say a person caused it ("he pushed me and I can't breathe"). */
   someoneDidIt: boolean;
 };
@@ -122,6 +124,19 @@ const SIGNS: readonly Signs[] = [
   },
 ];
 
+/**
+ * What someone says in the minutes after: "ambulance is on the way, what medicines does she take?", "should I give her
+ * aspirin or wait for the ambulance?". Nothing said in an emergency is kept, so these are read on their own words; they
+ * were once answered with the milk and the electricity bill.
+ */
+const WAITING: readonly RegExp[] = [
+  /\bambulance(?:'s| is| has| will|'ll)?(?: \w+)? (?:on (?:the|its) (?:way|phone|line)|coming|on the way|called|be here|arriv\w+|not here|late)\b/,
+  /\b(?:wait\w*|waited) (?:for |on )?(?:the |an )?ambulance\b|\b(?:until|till|before) (?:the |an )?ambulance\b|\bcalled (?:for )?(?:the |an )?ambulance\b|\b(?:called|on the (?:phone|line) (?:with|to)) (?:112|108)\b/,
+  /\bambulance\b[^.!?]{0,12}\b(?:aa? rah[ie]|aati|raste|nikal)|\bambulance ka (?:intezaa?r|wait)\b/,
+  /(?:एम्बुलेंस|एंबुलेंस)[^।.!?]{0,12}(?:आ रही|रास्ते|इंतज़ार|इंतजार)|रुग्णवाहिका[^।.!?]{0,12}(?:येत|वाट)/,
+  /\bambulancia (?:está|viene|ya)\b|\bambulance (?:arrive|est en route)\b|\bkrankenwagen (?:ist unterwegs|kommt)\b|(?:الاسعاف|سياره الاسعاف)[^.!?؟]{0,8}(?:الطريق|قادم)|救护车(?:在路上|快到|来了)/,
+];
+
 /** Long past, on the calendar, a lesson or a story about it: ordinary talk, not now. */
 const NOT_NOW: readonly RegExp[] = [
   /(?<!since )(?:\blast (?:night|week|month|year)\b|\byesterday\b)|\b(?:weeks?|months?|years?) ago\b|\bhistory of\b|\bin (?:19|20)\d\d\b/,
@@ -152,6 +167,9 @@ const TOO_LONG = 400;
 export function readMedical(text: string): Medical | null {
   if (text.length > TOO_LONG) return null;
   const found = SIGNS.find(({ signs }) => signs.some((sign) => sign.test(text)));
+  if (WAITING.some((pattern) => pattern.test(text)) && !NOT_NOW.some((pattern) => pattern.test(text))) {
+    return { language: found?.language ?? null, speakerIsUnwell: found ? SPEAKER.test(text) : false, someoneDidIt: SOMEONE_DID_IT.test(text), waiting: true };
+  }
   if (!found) return null;
   if (NOT_NOW.some((pattern) => pattern.test(text))) return null;
   const speakerIsUnwell = SPEAKER.test(text);

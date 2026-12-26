@@ -67,7 +67,7 @@ Full rules, the owner's exceptions and the Brand section: `docs/design-principle
 22. Money is decimal.
 23. Every setting has one editor.
 
-Brand: tokens in `packages/core/src/ui-theme.css`, the shared kit `@wonderhome/core/ui/*`, the one wordmark in `brand/mark.ts`. Never a second logo, a raster of it, or a hex the tokens don't carry.
+Brand: tokens in `packages/core/src/ui-theme.css`, the shared kit `@wonderhome/core/ui/*`, the one wordmark in `brand/mark.ts`. Never a second logo, a raster of it, or a hex the tokens don't carry. The name, logo and colours people see are the ones saved in Platform admin → Branding: write "WonderHome" in code and catalogs, and any new way words leave the app passes them through `rebrand()` (`brand/identity.ts`; owner, 2026-12-25).
 
 ## The agent platform: HomeTalk, HomeBrain, HomeSend
 Summary rules and detail: `docs/agent-platform.md`. **Read it before changing conversation, HomeBrain, HomeSend, HomePlaces, voice, agent or evaluation code.** The invariants:
@@ -81,6 +81,7 @@ Summary rules and detail: `docs/agent-platform.md`. **Read it before changing co
 - **Voice channels** are doors into HomeTalk (`hometalk/gateway.ts`, `voicelink/capabilities.ts`). Paying and ordering are never by voice.
 - **Agents** run the governed pipeline and never mutate Supabase directly. Model clients come only from `ai/provider-clients.ts`.
 - **One evaluation** (`npm run eval`): release gates block CI, Unsafe Action Rate stays zero, a caught defect fixes the product, never the expectation.
+- **The AI tester** (`npm run ai-test`, `docs/ai-tester.md`) runs made-up families through the real app on a local database. Free by default; `--live` spends money and needs the owner's yes to the amount.
 
 ## External providers
 Summary rules and detail: `docs/external-providers.md`, read before touching weather, films, careers, billing, WhatsApp or partner keys. The invariants: every setting but the bootstrap trio and `WONDERHOME_PLATFORM_ADMINS` (who may open Platform admin; `docs/hosting.md`) is saved in Platform admin (owner, 2026-11-22; `platform/settings/registry.ts`); `CRON_SECRET` is too, as "Scheduler key" (the Vault secret `cron_secret` pg_cron sends; Generate new key), and Vercel's `CRON_SECRET` is still accepted (`security/cron-auth.ts`, owner 2026-11-23); never invent credentials or claim a live integration (ports and deterministic mocks first); every provider is off until its own variables are set; prices are ours and a household never moves to a paid plan without a verified payment; mail from a new email sender is held unread until the household answers "Trust this sender?" once (`homesend/sender-trust.ts`, owner 2026-11-14), unless the household's records know it — a contact, a child's school, a payee — which on "Ask once" is trusted, shown and removable on the senders list (`sender-pretrust.ts`, owner 2026-11-20); a trusted sender's attachments are read like a photo, Checking; WhatsApp is an input channel, never an authorization channel, and its replies never echo an amount, health detail or number, except a HomeSend check question to the item's own sender on their verified link (owner, 2026-11-03).

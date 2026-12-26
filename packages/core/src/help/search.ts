@@ -284,12 +284,13 @@ export function answerQuestion(
 /**
  * A question answered from the guide in one person's language: their guide,
  * their FAQ, their words for "not found". The ids are the same as English, so
- * every link still lands on its section.
+ * every link still lands on its section. `without` leaves out the sections of
+ * features that are switched off.
  */
-export function answerQuestionIn(question: string, t: HelpWords, language: string): Answer {
+export function answerQuestionIn(question: string, t: HelpWords, language: string, without: readonly string[] = []): Answer {
   return answerQuestion(question, {
-    guide: localizedGuide(t),
-    faq: localizedFaq(t),
+    guide: localizedGuide(t).filter((section) => !without.includes(section.id)),
+    faq: localizedFaq(t).filter((entry) => !without.includes(entry.section)),
     language,
     notFound: t("help.ask.notFound"),
   });

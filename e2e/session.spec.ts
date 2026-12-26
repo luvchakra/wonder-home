@@ -1,6 +1,8 @@
 // lint-secrets: fixtures — the JWT-shaped strings below are forgeries by design,
 // present to prove the server refuses them rather than to carry anything real.
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+
+import { test } from "./own-address";
 
 /**
  * Session abuse (story 15-008).

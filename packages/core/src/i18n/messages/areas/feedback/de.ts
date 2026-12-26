@@ -24,6 +24,7 @@ export const feedbackDe: AreaCatalog<typeof feedbackEn> = {
   "feedback.error.failed": "Das wurde nicht gesendet. Dein Text ist noch da, bitte versuche es erneut.",
   "feedback.error.unavailable": "Feedback ist noch nicht eingeschaltet. Bitte versuche es später erneut.",
   "feedback.error.locked": "Das Team kümmert sich schon darum, daher lässt es sich nicht mehr ändern.",
+  "feedback.error.closed": "Wir nehmen gerade kein Feedback an. Was du schon gesendet hast, bleibt unten stehen, mit jeder Antwort.",
   "feedback.yours.title": "Was du gesendet hast",
   "feedback.yours.private": "Nur du und das WonderHome-Team können das sehen.",
   "feedback.yours.empty.title": "Noch nichts gesendet",

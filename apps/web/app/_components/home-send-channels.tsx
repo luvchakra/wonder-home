@@ -1,5 +1,6 @@
 "use client";
 
+import { brand } from "@wonderhome/core/brand/identity";
 import { Check, Contact, Copy, Mail, MessageCircle, Send } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
@@ -80,7 +81,7 @@ export function HomeSendWhatsAppButton({ number, connected, labels }: { number: 
 /** The forwarding address as a vCard (RFC 6350 3.0 for the widest phone support), as a data URI. */
 export function vcardHref(address: string, name: string): string {
   const clean = (value: string) => value.replace(/[\r\n;,]/g, " ").trim();
-  const card = ["BEGIN:VCARD", "VERSION:3.0", `FN:${clean(name)}`, `N:;${clean(name)};;;`, "ORG:WonderHome", `EMAIL;TYPE=INTERNET:${clean(address)}`, "END:VCARD"].join("\r\n");
+  const card = ["BEGIN:VCARD", "VERSION:3.0", `FN:${clean(name)}`, `N:;${clean(name)};;;`, `ORG:${clean(brand().name)}`, `EMAIL;TYPE=INTERNET:${clean(address)}`, "END:VCARD"].join("\r\n");
   return `data:text/vcard;charset=utf-8,${encodeURIComponent(card)}`;
 }
 
@@ -143,7 +144,7 @@ function EmailChannel({
       {address?.status === "active" ? (
         <a
           href={vcardHref(address.address, labels.contactName)}
-          download="WonderHome HomeSend.vcf"
+          download={`${brand().name} HomeSend.vcf`}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--wh-primary)] underline-offset-2 hover:underline"
         >
           <Contact aria-hidden className="size-4" />

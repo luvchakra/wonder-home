@@ -99,7 +99,7 @@ export function PlanEditor({ plan, words, canEdit, allLinked = false }: { plan: 
   return (
     <section className="space-y-3 rounded-[var(--wh-radius-sm)] border border-[var(--wh-border)] p-3" aria-label={plan.name}>
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={badge === "free" ? "handled" : "money"}>{badge === "free" ? "Free" : badge === "paid" ? "Paid" : "Priced · free during early access"}</Badge>
+        <Badge tone={badge === "free" ? "handled" : "money"}>{badge === "free" ? "Free" : badge === "paid" ? "Paid" : "Priced · hidden from members until they pay for it"}</Badge>
         {plan.active ? null : <Badge tone="neutral">Retired</Badge>}
         <span className="text-xs text-[var(--wh-foreground-muted)]">{asMember ? "As members see it" : "Editing"}</span>
         <span className="ml-auto flex flex-wrap gap-2">
@@ -183,7 +183,7 @@ export function PlanEditor({ plan, words, canEdit, allLinked = false }: { plan: 
               <span className="block font-semibold">Members pay for this plan</span>
               <span className="block text-xs text-[var(--wh-foreground-muted)]">
                 {plan.requiresPayment || allLinked
-                  ? "Turned on, choosing this plan opens the payment page, and a household moves to it only after the payment is confirmed. Turned off, it is free during early access."
+                  ? "Turned on, choosing this plan opens the payment page, and a household moves to it only after the payment is confirmed. Turned off, it is free and members see no price."
                   : "Link every price of this plan under Payment provider plans first."}
               </span>
             </span>

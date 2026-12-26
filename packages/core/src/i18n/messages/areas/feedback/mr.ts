@@ -24,6 +24,7 @@ export const feedbackMr: AreaCatalog<typeof feedbackEn> = {
   "feedback.error.failed": "हे पाठवता आले नाही. तुमचे शब्द इथेच आहेत, कृपया पुन्हा प्रयत्न करा.",
   "feedback.error.unavailable": "अभिप्राय अजून सुरू केलेला नाही. कृपया नंतर प्रयत्न करा.",
   "feedback.error.locked": "टीमने यावर काम सुरू केले आहे, त्यामुळे हे बदलता येणार नाही.",
+  "feedback.error.closed": "सध्या आम्ही अभिप्राय घेत नाही. तुम्ही आधी पाठवलेले, उत्तरासह, खाली राहील.",
   "feedback.yours.title": "तुम्ही पाठवलेले",
   "feedback.yours.private": "हे फक्त तुम्ही आणि WonderHome टीम पाहू शकता.",
   "feedback.yours.empty.title": "अजून काही पाठवलेले नाही",

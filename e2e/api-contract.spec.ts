@@ -1,4 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+
+import { test } from "./own-address";
 
 /**
  * /api/v1 contract smoke tests (story 00-007). These run against the built app,

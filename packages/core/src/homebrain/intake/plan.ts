@@ -8,6 +8,7 @@ import { listEvents } from "../../family/repository";
 import { listObligations } from "../../finance/repository";
 import { listEnrolments } from "../../school/enrolments";
 import { listSchoolItems } from "../../school/repository";
+import { namesGrade } from "../memory-resolve";
 import type { DocumentReading, DocumentRecord, EvidenceRef } from "./document";
 import { reconcileAgainstRecords, shortDate, type HomeSendCandidate, type HomeSendReconciliation } from "./reconcile";
 import { resolveIntakePeople, type IntakePerson } from "./resolve";
@@ -109,7 +110,24 @@ export type PlanOptions = {
   receivedAt?: string | null;
   /** A person's answer to a "who is this for" question, by record key. */
   answers?: Readonly<Record<string, string>>;
+  /** What was sent, in its own words: a class it names ("Class 2A") says whose it is when no child is named. */
+  sourceText?: string | null;
 };
+
+/**
+ * The one child whose class on record the words name, when no child is named:
+ * the record's own words first, then the whole notice's. Two children in the
+ * class it names, or none, is still asked about.
+ */
+function childByClass(record: DocumentRecord, candidates: readonly IntakePerson[], options: PlanOptions): IntakePerson | null {
+  const grades = new Map(options.people.map((item) => [item.entityId, Array.isArray(item.attributes.schoolGrades) ? item.attributes.schoolGrades.filter((grade): grade is string => typeof grade === "string") : []]));
+  for (const words of [`${record.title}\n${record.evidence.quote}`, options.sourceText ?? ""]) {
+    const named = candidates.filter((candidate) => (grades.get(candidate.memberId) ?? []).some((grade) => namesGrade(words, grade)));
+    if (named.length === 1) return named[0]!;
+    if (named.length > 1) return null;
+  }
+  return null;
+}
 
 /** Everything the plan compares against, read once for the whole document through the member's own client. */
 export async function readPlanContext(supabase: SupabaseClient, householdId: string, now: Date = new Date()): Promise<PlanContext> {
@@ -229,7 +247,7 @@ export function buildDocumentPlan(reading: DocumentReading, context: PlanContext
       ).subject;
       const answered = options.answers?.[record.key];
       const chosen = answered ? resolved.candidates.find((candidate) => candidate.memberId === answered) : undefined;
-      person = chosen ?? resolved.selected;
+      person = chosen ?? resolved.selected ?? (resolved.said ? null : childByClass(record, resolved.candidates, options));
       if (!person) {
         const choices = resolved.candidates;
         question = {

@@ -30,4 +30,10 @@ export const safetyEs: AreaCatalog<typeof safetyEn> = {
   "safety.adultNow": "Díselo también ahora mismo a una persona adulta que esté cerca.",
   "reminder.safety.medical": "{name} le ha dicho a HomeTalk que alguien puede necesitar ayuda médica. Ve con {name} ahora. Si alguien tiene dolor en el pecho, dificultad para respirar o una hemorragia fuerte, o no se despierta, llama al 112 de inmediato. {name} sabe que te hemos avisado.",
   "reminder.safety.medicalLocal": "{name} le ha dicho a HomeTalk que alguien puede necesitar ayuda médica. Ve con {name} ahora. Si alguien tiene dolor en el pecho, dificultad para respirar o una hemorragia fuerte, o no se despierta, llama al número de emergencias de tu zona de inmediato. {name} sabe que te hemos avisado.",
+  "safety.comfort.waiting": "La ayuda está en camino. Si puedes, sigue al teléfono con el **{number}**: te dirán qué hacer hasta que llegue.",
+  "safety.comfort.waitingLocal": "La ayuda está en camino. Si puedes, sigue al teléfono con tu número de emergencias: te dirán qué hacer hasta que llegue.",
+  "safety.wait.medicine": "No des medicinas, comida ni bebida salvo que te lo indiquen ellos o un médico. No puedo aconsejar sobre el tratamiento.",
+  "safety.wait.watch": "Quédate a su lado. Si deja de respirar o su respiración cambia, dilo enseguida en la llamada.",
+  "safety.wait.ready": "Deja la puerta abierta y ten a mano sus medicinas, o una foto de ellas, para enseñárselas al equipo de la ambulancia.",
+  "safety.whyTold": "No has hecho nada malo al contármelo. Cuando puede que no estés a salvo, no puedo guardarlo solo entre nosotros.",
 };

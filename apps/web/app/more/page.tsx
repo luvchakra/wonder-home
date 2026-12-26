@@ -28,7 +28,7 @@ export const dynamic = "force-dynamic";
  * drift apart on which item lives in which section.
  */
 export default async function MorePage() {
-  const { viewer, secondary, locale } = await requireSession("/more");
+  const { viewer, secondary, locale, feedbackOn } = await requireSession("/more");
   const { t } = locale;
 
   // The profile card above is Settings' door here, so Settings is not listed twice (design/UI-SIMPLIFICATION-v1.md M7).
@@ -112,19 +112,21 @@ export default async function MorePage() {
               </span>
               <ChevronRight aria-hidden className="size-4 text-[var(--wh-foreground-subtle)]" />
             </Link>
-            <Link
-              href="/feedback"
-              className="flex min-h-14 items-center gap-3 rounded-[var(--wh-radius-sm)] px-2 py-2 transition-colors hover:bg-[var(--wh-surface-muted)]"
-            >
-              <span className="grid size-10 place-items-center rounded-[var(--wh-radius-sm)] bg-[var(--wh-primary-soft)] text-[var(--wh-primary)]">
-                <MessageSquareHeart className="size-5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">{t("feedback.nav")}</span>
-                <span className="block text-xs text-[var(--wh-foreground-subtle)]">{t("feedback.hint")}</span>
-              </span>
-              <ChevronRight aria-hidden className="size-4 text-[var(--wh-foreground-subtle)]" />
-            </Link>
+            {feedbackOn ? (
+              <Link
+                href="/feedback"
+                className="flex min-h-14 items-center gap-3 rounded-[var(--wh-radius-sm)] px-2 py-2 transition-colors hover:bg-[var(--wh-surface-muted)]"
+              >
+                <span className="grid size-10 place-items-center rounded-[var(--wh-radius-sm)] bg-[var(--wh-primary-soft)] text-[var(--wh-primary)]">
+                  <MessageSquareHeart className="size-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium">{t("feedback.nav")}</span>
+                  <span className="block text-xs text-[var(--wh-foreground-subtle)]">{t("feedback.hint")}</span>
+                </span>
+                <ChevronRight aria-hidden className="size-4 text-[var(--wh-foreground-subtle)]" />
+              </Link>
+            ) : null}
             <Link
               href="/about"
               className="flex min-h-14 items-center gap-3 rounded-[var(--wh-radius-sm)] px-2 py-2 transition-colors hover:bg-[var(--wh-surface-muted)]"

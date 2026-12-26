@@ -36,6 +36,17 @@ describe("the new landing", () => {
     state.language = "en";
   });
 
+  it("says it is free until 31 March 2027, and stops saying so after that day", async () => {
+    vi.useFakeTimers({ now: new Date("2027-03-31T12:00:00+05:30") });
+    try {
+      expect(renderToStaticMarkup(await NewLanding())).toContain("Free to use until 31 March 2027");
+      vi.setSystemTime(new Date("2027-04-01T00:00:00+05:30"));
+      expect(renderToStaticMarkup(await NewLanding())).not.toContain("31 March 2027");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("never says it pays or orders", async () => {
     const en = translator("en", await loadCatalog("en"));
     expect(en("landing.features.bills.body")).toMatch(/never pays/i);

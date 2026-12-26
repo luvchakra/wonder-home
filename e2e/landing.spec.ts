@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./own-address";
 import { open } from "./streaming";
 
 /**
@@ -93,10 +94,11 @@ test("pricing shows three plans, and every amount is a catalogue price with its 
     await expect(pricing.getByRole("heading", { level: 3, name: plan })).toBeVisible();
   }
   // Amounts come only from the plan catalogue, and each says what it is for:
-  // a month, a year, or Free's "always". A bare figure would be an invented one.
+  // a month or a year. A plan that doesn't charge says ₹0 and names no price
+  // (owner, 2026-12-26). Any other bare figure would be an invented one.
   const text = await pricing.innerText();
   const amounts = text.split("\n").filter((line) => /[₹$€]\s?\d/.test(line));
-  for (const line of amounts) expect(line).toMatch(/a month|a year|always/);
+  for (const line of amounts) expect(line).toMatch(/a month|a year|^\s*₹0\s*$/);
 });
 
 test("placeholder stories are marked as illustrative", async ({ page }) => {

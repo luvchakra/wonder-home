@@ -1,3 +1,4 @@
+import { rebrand } from "../brand/identity";
 import { reportError } from "../observability/error-reporter";
 
 /**
@@ -79,6 +80,7 @@ export function statusForCode(code: ApiErrorCode): number {
 }
 
 export function errorBody(code: ApiErrorCode, message: string, requestId: string, details?: unknown): ApiErrorBody {
+  message = rebrand(message);
   return { error: details === undefined ? { code, message, requestId } : { code, message, details, requestId } };
 }
 

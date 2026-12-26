@@ -8,7 +8,7 @@ import { readFocus, type FocusEntity } from "./references";
 
 import { ApiError } from "../api/errors";
 import type { HouseholdIntent } from "./intent";
-import { claimFor, isReviewable, reconcileMemory, reviewPlacementFor, type Memory } from "./memory";
+import { claimFor, isReviewable, reconcileMemory, saysItAnew, reviewPlacementFor, type Memory } from "./memory";
 import type { ActionPreview, Proposal } from "./proposal";
 import { checkApproval, proposalFingerprint } from "./approval";
 import { salienceOf } from "../homebrain/sleep/salience";
@@ -770,11 +770,27 @@ export async function remember(
     .select("id, scope, member_id, category, key, value, source_type, source_id, confidence, status")
     .eq("household_id", householdId)
     .eq("key", memory.key);
-  const { data: existingRow } = await (memory.memberId ? lookup.eq("member_id", memory.memberId) : lookup.is("member_id", null))
+  const { data: sameKey } = await (memory.memberId ? lookup.eq("member_id", memory.memberId) : lookup.is("member_id", null))
     .in("status", ["learned", "confirmed"])
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
+
+  // "She's fine with garlic now, only no onion" speaks to all of "doesn't eat onion or garlic": it takes its place, though a
+  // free sentence has a key of its own. Kept side by side, the two were read out as records that disagree (2026-12-25).
+  let existingRow = sameKey;
+  if (!existingRow && memory.category === "preference") {
+    const candidates = admin
+      .from("memories")
+      .select("id, scope, member_id, category, key, value, source_type, source_id, confidence, status")
+      .eq("household_id", householdId)
+      .eq("category", "preference");
+    const { data: rows } = await (memory.memberId ? candidates.eq("member_id", memory.memberId) : candidates.is("member_id", null))
+      .in("status", ["learned", "confirmed"])
+      .order("created_at", { ascending: false })
+      .limit(50);
+    existingRow = (rows ?? []).find((row) => saysItAnew(memory.value, row.value)) ?? null;
+  }
 
   const existing: (Memory & { id: string }) | null = existingRow
     ? {

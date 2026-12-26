@@ -49,8 +49,10 @@ export default async function HelpPage() {
   const { t, preferences, format } = session.locale;
   const language = preferences.language;
   const hw = helpWords(language);
-  const groups = guideByGroup(hw);
-  const faq = localizedFaq(hw);
+  // The guide never describes a feature that is switched off.
+  const shown = (sectionId: string) => session.feedbackOn || sectionId !== "feedback";
+  const groups = guideByGroup(hw).map((entry) => ({ ...entry, sections: entry.sections.filter((section) => shown(section.id)) }));
+  const faq = localizedFaq(hw).filter((entry) => shown(entry.section));
   const releases = localizedReleaseNotes(hw);
   const [correctBefore, correctAfter] = hw("help.page.correct", { link: "{link}" }).split("{link}");
 
@@ -214,7 +216,7 @@ export default async function HelpPage() {
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               <PillLink href="/ai" tone="primary">{hw("help.page.stuck.open")}</PillLink>
-              <PillLink href="/feedback">{t("feedback.nav")}</PillLink>
+              {session.feedbackOn ? <PillLink href="/feedback">{t("feedback.nav")}</PillLink> : null}
             </div>
           </div>
         </Card>

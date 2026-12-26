@@ -2,11 +2,9 @@ import {
   GRADIENTS,
   HEART_PATH,
   HOUSE_PATH,
-  TAGLINE,
   VIEW_BOX,
-  WORDMARK_LETTERS,
-  type WordmarkTone,
 } from "../../brand/mark";
+import { brand } from "../../brand/identity";
 import { useId } from "react";
 
 import { cn } from "../../lib/cn";
@@ -43,6 +41,13 @@ export function BrandMark({
   title?: string;
 }) {
   const generated = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const { logo, files } = brand().saved;
+  if (logo && files) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- a small picture already cut to size, served by name (app/brand)
+      <img src={`/brand/${files}/logo.png`} width={size} height={size} alt={title ?? ""} className={cn("shrink-0 object-contain", className)} />
+    );
+  }
   const prefix = idPrefix ?? `wh-mark-${generated}`;
   const gradientId = `${prefix}-tile`;
   const tile = GRADIENTS.tile;
@@ -67,8 +72,8 @@ export function BrandMark({
           y2={tile.y2}
           gradientUnits="userSpaceOnUse"
         >
-          {tile.stops.map((stop) => (
-            <stop key={stop.offset} offset={stop.offset} stopColor={stop.color} />
+          {tile.stops.map((stop, index) => (
+            <stop key={stop.offset} offset={stop.offset} style={{ stopColor: `var(${STOP_VARS[index]}, ${stop.color})` }} />
           ))}
         </linearGradient>
       </defs>
@@ -80,19 +85,17 @@ export function BrandMark({
   );
 }
 
-const LETTER_VAR: Record<WordmarkTone, string> = {
-  ink: "var(--wh-brand-letter-ink)",
-};
+/** The saved brand colours, when there are any (`brand/palette.ts`); else the mark's own. */
+const STOP_VARS = ["--wh-mark-from", "--wh-mark-middle", "--wh-mark-to"] as const;
+
+/** Longer than this, a saved name or tagline takes two lines, whole, rather than running under the buttons beside it. */
+const ONE_LINE = { name: 14, tagline: 36 };
 
 /**
  * The mark with the name beside it, as the brand sheet's lockup: the house
- * tile, then "WonderHome" in the brand's ink (`WORDMARK_LETTERS`, the one
- * source this and the share-card generator both read), and the tagline set
- * small, upper-case and letter-spaced beneath.
- *
- * Colour is decoration on a word that is also spelled out in full — a
- * visually-hidden "WonderHome" carries the accessible name, and the styled
- * letters are `aria-hidden`, so nothing here is the only way to read it.
+ * tile, then the name in the brand's ink, and the tagline set small,
+ * upper-case and letter-spaced beneath. The logo, the name and the tagline
+ * are the ones saved in Platform admin → Branding.
  */
 export function Wordmark({
   className,
@@ -109,30 +112,26 @@ export function Wordmark({
   taglineClassName?: string;
   size?: number;
 }) {
+  const { name, tagline: line } = brand();
+  const longName = name.length > ONE_LINE.name;
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
+    <span className={cn("inline-flex items-center gap-2.5", longName && "max-w-full min-w-0", className)}>
       <BrandMark size={size} />
       {/* The name and tagline are the brand's own English, so they keep
           their own direction inside a right-to-left page. */}
       <span className="min-w-0 leading-tight" dir="ltr" lang="en">
-        <span className={cn("block text-[1.0625rem] font-bold tracking-tight whitespace-nowrap", nameClassName)}>
-          <span className="sr-only">WonderHome</span>
-          <span aria-hidden>
-            {WORDMARK_LETTERS.map((letter, index) => (
-              <span key={index} style={{ color: LETTER_VAR[letter.tone] }}>
-                {letter.char}
-              </span>
-            ))}
-          </span>
+        <span className={cn("block text-[1.0625rem] font-bold tracking-tight whitespace-nowrap", nameClassName, longName && "text-sm leading-tight wrap-anywhere whitespace-normal")}>
+          <span style={{ color: "var(--wh-brand-letter-ink)" }}>{name}</span>
         </span>
         {tagline ? (
           <span
             className={cn(
               "mt-0.5 block text-[0.5625rem] font-semibold tracking-[0.14em] whitespace-nowrap text-[var(--wh-foreground-muted)] uppercase",
               taglineClassName,
+              line.length > ONE_LINE.tagline && "whitespace-normal",
             )}
           >
-            {TAGLINE}
+            {line}
           </span>
         ) : null}
       </span>

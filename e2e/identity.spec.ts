@@ -1,4 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+
+import { test } from "./own-address";
 
 /**
  * Identity surfaces (story 01-001).

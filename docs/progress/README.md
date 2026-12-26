@@ -11,6 +11,12 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-26 | [The nightly ran into the sign-in limit](2026-12-26-nightly-sign-in-limit.md) |
+| 2026-12-26 | [The four problems the AI tester left open (04-042)](2026-12-26-ai-tester-open-problems.md) |
+| 2026-12-26 | [Free to use until 31 March 2027 (20-012)](2026-12-26-free-until-march-2027.md) |
+| 2026-12-25 | [Branding: the name, logo and colours in one place (16-018)](2026-12-25-branding-settings.md) |
+| 2026-12-25 | [Send feedback is easy to notice, and can be turned off (16-015)](2026-12-25-feedback-prominent-and-switch.md) |
+| 2026-12-25 | [The AI tester: made-up families that talk to WonderHome](2026-12-25-ai-tester.md) |
 | 2026-12-25 | [Reminders go to whoever each child's and pet's responsibility names](2026-12-25-own-responsibilities.md) |
 | 2026-12-25 | ["Needs you" questions about health are only for whoever is asked](2026-12-25-needs-you-health-private.md) |
 | 2026-12-25 | [HomeTalk speed leftovers: voice starts early, live words in other languages](2026-12-25-hometalk-speed-leftovers.md) |

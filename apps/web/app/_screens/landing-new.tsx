@@ -11,6 +11,7 @@ import { IconTile, type IconTone } from "@wonderhome/core/ui/icon-tile";
 import { LeafDecor } from "@wonderhome/core/ui/leaf-decor";
 import { ScriptAccent } from "@wonderhome/core/ui/script-accent";
 
+import { FreeNotice } from "../_components/free-notice";
 import { visitorLocale } from "../_lib/entry-locale";
 
 type Icon = ComponentType<{ className?: string }>;
@@ -49,8 +50,8 @@ export async function NewLanding() {
 
       <header className="sticky top-0 z-40 border-b border-[var(--wh-border)] bg-[var(--wh-surface)]/90 backdrop-blur">
         <div className="mx-auto flex max-w-[var(--wh-content-wide)] items-center justify-between gap-3 px-4 py-3 lg:px-8">
-          <Link href="/" aria-label="WonderHome" className="shrink-0">
-            <Wordmark size={32} className="[&_span]:whitespace-nowrap" />
+          <Link href="/" aria-label="WonderHome" className="min-w-0">
+            <Wordmark size={32} />
           </Link>
           <nav aria-label="Page" className="hidden items-center gap-6 text-sm font-medium text-[var(--wh-foreground-muted)] md:flex">
             <a href="#how" className="hover:text-[var(--wh-foreground)]">{t("landing.nav.how")}</a>
@@ -58,7 +59,7 @@ export async function NewLanding() {
             <a href="#faq" className="hover:text-[var(--wh-foreground)]">{t("landing.nav.faq")}</a>
           </nav>
           <div className="flex items-center gap-2">
-            <Link href="/sign-in" className="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-[var(--wh-primary)] hover:underline">
+            <Link href="/sign-in" className="inline-flex min-h-11 shrink-0 items-center px-3 text-sm font-semibold whitespace-nowrap text-[var(--wh-primary)] hover:underline">
               {t("landing.nav.signIn")}
             </Link>
             <ButtonLink href="/sign-up" className="hidden min-h-11 rounded-[var(--wh-radius-pill)] px-5 sm:inline-flex">
@@ -83,6 +84,7 @@ export async function NewLanding() {
                 {t("landing.hero.title")}
               </h1>
               <p className="mt-5 max-w-md text-lg leading-relaxed text-[var(--wh-foreground-muted)]">{t("landing.hero.lede")}</p>
+              <FreeNotice t={t} language={language} className="mt-6" />
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <ButtonLink href="/sign-up" className="min-h-12 rounded-[var(--wh-radius-pill)] px-6 text-base shadow-[var(--wh-shadow-primary)]">
                   {t("landing.hero.cta")} <ArrowRight aria-hidden className="size-4 rtl:rotate-180" />

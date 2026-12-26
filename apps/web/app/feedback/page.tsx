@@ -58,6 +58,7 @@ export default async function FeedbackPage() {
       failed: t("feedback.error.failed"),
       unavailable: t("feedback.error.unavailable"),
       locked: t("feedback.error.locked"),
+      closed: t("feedback.error.closed"),
     },
   };
   const householdId = membership.household.id;
@@ -71,10 +72,14 @@ export default async function FeedbackPage() {
         </header>
 
         <Card>
-          <FeedbackForm householdId={householdId} kinds={kinds} areas={areas} labels={labels} />
+          {session.feedbackOn ? (
+            <FeedbackForm householdId={householdId} kinds={kinds} areas={areas} labels={labels} />
+          ) : (
+            <p className="text-sm">{t("feedback.error.closed")}</p>
+          )}
         </Card>
 
-        <section>
+        {session.feedbackOn || sent === null || sent.length > 0 ? <section>
           <SectionHeader title={t("feedback.yours.title")} />
           <p className="mb-2 text-sm text-[var(--wh-foreground-muted)]">{t("feedback.yours.private")}</p>
           {sent === null ? (
@@ -93,7 +98,7 @@ export default async function FeedbackPage() {
                       key={item.id}
                       householdId={householdId}
                       item={{ id: item.id, kind: item.kind, area: item.area, message: item.message }}
-                      editable={item.status === "new"}
+                      editable={session.feedbackOn && item.status === "new"}
                       kinds={kinds}
                       // A part they are no longer offered stays in the list, so rewording never moves it.
                       areas={areas.some((option) => option.value === area.value) ? areas : [...areas, area]}
@@ -134,7 +139,7 @@ export default async function FeedbackPage() {
               </ul>
             </Card>
           )}
-        </section>
+        </section> : null}
 
         <QuoteCard>{t("feedback.quote")}</QuoteCard>
       </div>

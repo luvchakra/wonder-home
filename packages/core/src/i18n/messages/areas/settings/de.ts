@@ -739,7 +739,7 @@ export const settingsDe: AreaCatalog<typeof settingsEn> = {
   "settingsPage.plan.perYear": "{price} pro Jahr",
   "settingsPage.plan.saveNote": "{perMonth} · {percent} % sparen",
   "settingsPage.plan.oncePaymentsOpen": "{price}, sobald Zahlungen möglich sind. Bis dahin wird nichts berechnet.",
-  "settingsPage.plan.freeAlways": "Immer kostenlos. Es wird nichts berechnet.",
+  "settingsPage.plan.freeNow": "Kostenlos. Es wird nichts berechnet.",
   "settingsPage.plan.staysUntil": "{plan} bleibt bis zum {date}, danach wechselt der Haushalt zu Free. Nichts wird gelöscht.",
   "settingsPage.plan.renews": "Verlängert sich am {date}.",
   "settingsPage.plan.pastDue": "Die letzte Zahlung ist nicht durchgegangen. Ihr Tarif bleibt bestehen, während es erneut versucht wird.",

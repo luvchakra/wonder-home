@@ -24,6 +24,8 @@
  * Pure: the same words always clean the same way.
  */
 
+import { unbrand } from "../brand/words";
+
 export type Normalised = {
   /** The sentence the rules, retrieval and the model read. */
   canonical: string;
@@ -108,7 +110,9 @@ const PLANNING =
 
 const TAIL = /(?<!\bnot)(?:[\s,]+(?:please|for me|thanks|thank you|now|right now))+$/i;
 
-export function normaliseUtterance(utterance: string): Normalised {
+export function normaliseUtterance(spoken: string): Normalised {
+  // Called by its saved name (Platform admin → Branding), it is still WonderHome to every rule below.
+  const utterance = unbrand(spoken);
   const original = utterance.trim();
   const stripped: string[] = [];
   let text = original;
@@ -210,7 +214,8 @@ const PAST = /\b(?:paid|tha|thi|gaya|gayi|gaye|kiya|kiye|liya|diya|was|were|did|
  * about the past is left alone (it is yesterday then).
  */
 function everyday(text: string): string {
-  let said = text
+  let said = misspelt(text)
+    .replace(/^aur\s+(?=\S)/i, "")
     .replace(/\b(?:tmrw|tmr|tomorow|tommorow|tommorrow)\b/gi, "tomorrow")
     .replace(/\babt\b/gi, "about")
     .replace(/\b(\d{1,2}(?:[:.]\d{2})?)\s*baje\b/gi, "$1 o'clock")
@@ -229,11 +234,37 @@ function everyday(text: string): string {
       .replace(/\bkal\b/gi, "tomorrow");
   }
   said = said.replace(/\bek (packet|kg|kilo|litre|liter|bottle|dozen|box|bunch|pack)\b/gi, "1 $1");
-  const out = /^(.+?)\s+(?:khatam|khattam|khtm|over)\s+(?:ho\s+)?(?:gaya|gayi|gaye|gya|hai|ho gaya|ho gayi)$/i.exec(said.replace(/[.!]+$/, ""));
+  // "Doodh khatam ho gaya hai, list mein daal do": one thing for the list, not two (paid run, 2026-12-25, HT-04).
+  const list = "(?:shopping |grocery |kirana )?list";
+  const put = new RegExp(`^(.+?)(?:\\s+(?:khatam|khattam|khtm)(?:\\s+(?:ho|gaya|gayi|gaye|gya|hai|raha|rahi))*)?[,.\\s]+(?:(?:use|usko|ise|isko|toh?)\\s+)?${list}\\s+(?:mein|me|main|mai|pe|par)\\s+(?:bhi\\s+)?(?:daal|dal|add|likh|rakh)\\s*(?:karo|kar do|kardo|do|dena|kar dena|lo|dijiye)?$`, "i").exec(said.replace(/[.!]+$/, ""));
+  if (put) return `Add ${put[1]} to the shopping list`;
+  const off = new RegExp(`^(.+?)\\s+(?:ko\\s+)?${list}\\s+(?:se|mein se|me se)\\s+(?:hata|nikal|nikaal|delete|remove)\\s*(?:karo|kar do|kardo|do|dena|kar dena|dijiye)?$`, "i").exec(said.replace(/[.!]+$/, ""));
+  if (off) return `Remove ${off[1]} from the shopping list`;
+  const out = /^(.+?)\s+(?:khatam|khattam|khtm|over)\s+(?:ho\s+)?(?:gaya|gayi|gaye|gya|hai|ho gaya|ho gayi)(?:\s+hai)?$/i.exec(said.replace(/[.!]+$/, ""));
   if (out) return `We're out of ${out[1]}`;
   const add = /^(.+?)\s+(?:add|daal|dal)\s*(?:karo|kar do|kardo|do|dena|kar dena)$/i.exec(said.replace(/[.!]+$/, ""));
   if (add) return `Add ${add[1]}`;
   const broken = /^(?:the\s+|my\s+|our\s+)?(.+?)\s+(?:kharab (?:hai|ho gaya|ho gayi)|kaam nahi kar raha(?: hai)?|nahi chal raha(?: hai)?)$/i.exec(said.replace(/[.!]+$/, ""));
   if (broken) return `The ${broken[1]} is not working`;
   return said;
+}
+
+const HEARD_AS_HOUR: Record<string, string> = { won: "1", to: "2", too: "2", fore: "4", for: "4", ate: "8" };
+
+/**
+ * Typing and hearing slips that can only be one thing where they stand (paid run, 2026-12-25, HT-16 and VO-01):
+ * "reminde me tmrw 2 by vegitables at half 5 evning", "remind me to by milk at ate pm". "By" is "buy" only between "to"
+ * and a thing, never before a time ("to be done by 5", "by Monday"); "ate" is 8 only between "at" and am, pm or o'clock.
+ */
+function misspelt(text: string): string {
+  return text
+    .replace(/\b(?:reminde|remaind|remimd|remnd|rmind)\b/gi, "remind")
+    .replace(/\b(?:evning|evenning|eveing|evng)\b/gi, "evening")
+    .replace(/\b(?:mornig|mornin|moring|mrng)\b/gi, "morning")
+    .replace(/\b(?:afternon|aftrnoon|aftenoon)\b/gi, "afternoon")
+    .replace(/\bveg[ie]t[ai]bles?\b/gi, (word) => (/s$/i.test(word) ? "vegetables" : "vegetable"))
+    .replace(/\b(remind (?:me|us)(?: (?:today|tonight|tomorrow|tmrw|tmr|later))?|need|want|have|forget) (?:to|2|too) (?:by|bye|bui) (?!(?:\d|noon|midday|midnight|then|now|mon|tue|wed|thu|fri|sat|sun|today|tonight|tomorrow|the end|half|quarter)\w*\b)(?=[a-z])/gi, "$1 to buy ")
+    .replace(/\bat (won|to|too|fore|for|ate)(?=\s?(?:[ap]\.?m\b|o'?\s?clock\b))/gi, (_, hour: string) => `at ${HEARD_AS_HOUR[hour.toLowerCase()]}`)
+    // "At half 5" is half past five, as it is said in India and Britain.
+    .replace(/\bat half (\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?=\s*(?:$|[,.?!]|[ap]\.?m\b|in the\b|this\b|today\b|tonight\b|tomorrow\b|tmrw\b|morning\b|afternoon\b|evening\b))/gi, "at half past $1");
 }

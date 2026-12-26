@@ -18,9 +18,10 @@
 | 12 | P1 | 16-012 | Editors in Plans & billing | Not Started | Follow-up of 16-010: plan feature policies and experiments are editable only through the API today; move the editors onto the page |
 | 13 | P2 | 16-013 | Claude model choice without a deploy | Not Started | Follow-up of 16-010: `ai/model-client.ts` model constants become per-call reads so `WONDERHOME_AI_*_MODEL` can move into the registry |
 | 14 | P1 | 16-014 | Actionable Overview | Done | Owner, 2026-11-07. `/platform-admin` opens with the state in a sentence, then Needs you (one action each, raised only from real signals: failing or stale background jobs, AI key alerts, HomeTalk/HomeSend/delivery failure spikes, billing differences, failed plan payments, advisor findings beyond baseline, open support grants, settings still from Vercel, Vercel variables to delete, quiet setups), Growth & use (7/30 days with deltas and sparklines, plans adding up to the total, HomeSend confirmed vs checking) and Health (jobs, HomeTalk p95, failures, advisor, migrations). One staff-only RPC `platform_overview`, kept per server for 60 s; `packages/core/src/platform/overview.ts`. Not watched yet: nightly E2E, deploy state (no GitHub/Vercel token in the portal), CSP reports (not stored) |
-| 15 | P1 | 16-015 | Send feedback | Done | Owner, 2026-12-23. More → Send feedback (and the account menu, and Get help): every member picks a kind (a feature, an idea, a problem, a comment) and a part of the app, writes it, and sees where it stands with any reply; private to them, editable while Sent, removable any time, 20 a day. Staff read and answer in Platform admin → Feedback (`feedback.manage`), and unread ones raise a Needs you on Overview |
+| 15 | P1 | 16-015 | Send feedback | Done | Owner, 2026-12-23. More → Send feedback (and the account menu, and Get help): every member picks a kind (a feature, an idea, a problem, a comment) and a part of the app, writes it, and sees where it stands with any reply; private to them, editable while Sent, removable any time, 20 a day. Staff read and answer in Platform admin → Feedback (`feedback.manage`), and unread ones raise a Needs you on Overview Since 2026-12-25 it also stands on Home and at the foot of the More menu on a phone, and in the side menu on a computer; Platform admin → Feedback has one switch that turns it off everywhere |
 | 16 | P2 | 16-016 | Tell the sender their feedback was answered | Not Started | Follow-up of 16-015: a reply shows on Send feedback only; a notification kind (module 23 source, policy entry and words in every language) would tell them |
 | 17 | P1 | 16-017 | Crash alerts for the live app | Done | Owner, 2026-12-24. An unhandled failure on the live site (a screen, a save, an API request, a signed-in person's browser) emails the platform's owners and operators: at once for a new kind, then at most daily, a few a day in all, with nothing of a household in it. `site-watch.yml` asks from outside every 5 minutes whether the site is up and opens an issue that mentions the owner when it isn't. `docs/crash-alerts.md` |
+| 18 | P1 | 16-018 | Branding | Done | Owner, 2026-12-25. Platform admin → Branding sets the name, the name under the icon, tagline, description, logo and four colours in one place; every screen, email, notification, WhatsApp, Alexa and spoken reply, icon and share card follows within a minute. Code keeps writing "WonderHome"; it becomes the saved name where words reach a person. What it cannot reach is listed on the page and in the note |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 
@@ -255,8 +256,10 @@ alerts .
 - Row-level security: the writer alone reads it; status and reply have no session grant; edits only while it is new; twenty a day per person, enforced in the database.
 - Staff with `feedback.manage` list, set the status and reply; everyone else gets the platform boundary's 404.
 - Words in all eight languages, with a Get help section and FAQ.
+- Easy to notice (owner, 2026-12-25): on Home and pinned under the More menu on a phone, in the side menu on every screen on a computer.
+- An owner or operator can turn it off in Platform admin → Feedback (on by default): every way in and its help disappear, new and reworded feedback is refused on the server, and what has arrived stays readable and answerable.
 
-**Evidence:** `packages/core/src/feedback/feedback.test.ts`, `scripts/test-app-feedback-rls.mjs`, `docs/progress/2026-12-23-send-feedback.md`
+**Evidence:** `packages/core/src/feedback/feedback.test.ts`, `scripts/test-app-feedback-rls.mjs`, `apps/web/app/feedback/actions.test.ts`, `apps/web/app/platform-admin/feedback/actions.test.ts`, `docs/progress/2026-12-23-send-feedback.md`, `docs/progress/2026-12-25-feedback-prominent-and-switch.md`
 
 ### Story 16-017 — Crash alerts for the live app
 **Epic:** Platform operations
@@ -270,6 +273,20 @@ alerts .
 - The site or its database being down is told from outside the app, and GitHub stopping is told from inside it.
 
 **Evidence:** `packages/core/src/observability/crash-alerts.test.ts`, `scripts/site-watch.test.mjs`, `docs/progress/2026-12-24-crash-alerts.md`
+
+### Story 16-018 — Branding
+**Epic:** Platform operations
+**Priority:** P1
+**Goal:** The whole app's name, logo and colours are managed from one place (owner, 2026-12-25).
+
+**Acceptance criteria**
+- An owner changes the name, tagline, description, logo and colours on `/platform-admin/branding`, sees a preview, and can go back to the original.
+- Every screen, email, notification, message, spoken reply, export, icon, manifest and share card follows without a deployment.
+- Colours that would make words hard to read are refused; colours that carry meaning (success, warning, danger, areas) never change.
+- Someone who types or says the new name to HomeTalk is understood.
+- What cannot follow is listed on the page.
+
+**Evidence:** `packages/core/src/brand/{identity,palette}.test.ts`, `packages/core/src/branded/jsx.test.tsx`, `scripts/test-brand-files-rls.mjs`, `docs/progress/2026-12-25-branding-settings.md`
 
 ## Module Completion Rule
 Complete dependency-ready P0 stories before P1/P2, but do not block unrelated work on unavailable external providers.

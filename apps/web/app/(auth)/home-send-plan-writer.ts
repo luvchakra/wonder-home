@@ -2,7 +2,7 @@ import "server-only";
 
 import { listObligations } from "@wonderhome/core/finance/repository";
 import { readsAboveTheBar } from "@wonderhome/core/homebrain/intake/above-bar";
-import { applyDocumentPlan, type PlanWriter } from "@wonderhome/core/homesend/apply";
+import { applyDocumentPlan, type PlanWriter, type ReceiptChange } from "@wonderhome/core/homesend/apply";
 import { recordHomeSendChange } from "@wonderhome/core/homesend/changes";
 import type { HomeSendItem } from "@wonderhome/core/homesend/items";
 import type { PlanEntry } from "@wonderhome/core/homebrain/intake/plan";
@@ -81,6 +81,8 @@ export function writerFor(supabase: Supabase, membership: Membership, itemId: st
     async update(entry) {
       if (!entry.existing) throw new Error("nothing to update");
       const revised = await reviseExisting(supabase, membership, { ...routeInputFor(entry, householdId, itemId), existingId: entry.existing.id, decision: "update" });
+      // A calendar entry's move is confirmed by the write itself (`moveEvent` returns the row it changed).
+      if (revised.domain === "event") return { entityId: revised.routedId, previous: revised.previous, domain: "event" };
       await verifyUpdate(supabase, householdId, entry, membership.household.timezone);
       return { entityId: revised.routedId, previous: revised.previous };
     },
@@ -93,7 +95,7 @@ export function writerFor(supabase: Supabase, membership: Membership, itemId: st
       const change = await recordHomeSendChange(supabase, {
         householdId,
         intakeId: itemId,
-        domain: entry.domain,
+        domain: result.domain ?? entry.domain,
         entityId: result.entityId,
         createdByMemberId: membership.memberId,
         changeType: changeType === "created" && result.previous ? "updated" : changeType,
@@ -109,7 +111,7 @@ export function writerFor(supabase: Supabase, membership: Membership, itemId: st
   };
 }
 
-export const ROUTED_TABLE: Record<PlanEntry["domain"], string> = { bill: "obligations", school_item: "school_items", grocery_item: "consumables" };
+export const ROUTED_TABLE: Record<ReceiptChange["domain"], string> = { event: "family_events", bill: "obligations", school_item: "school_items", grocery_item: "consumables" };
 
 /**
  * Every new or changed thing a document's plan holds, written now through the

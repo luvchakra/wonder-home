@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { forgetPlatformData } from "../lib/platform-cache";
-import { landingVariant, saveLandingVariant } from "./settings";
+import { feedbackOpen, landingVariant, saveFeedbackOpen, saveLandingVariant } from "./settings";
 
 const reader = (rows: { key: string; value: string }[] | null, error: unknown = null) => {
   const select = vi.fn(() => ({ limit: async () => ({ data: rows, error }) }));
@@ -49,5 +49,23 @@ describe("saveLandingVariant", () => {
     expect(await saveLandingVariant({ rpc } as never, "p", "weird")).toBe(false);
     expect(rpc).not.toHaveBeenCalled();
     expect(await saveLandingVariant({ rpc } as never, "p", "new")).toBe(false);
+  });
+});
+
+describe("the Send feedback switch", () => {
+  it("is on unless staff turned it off, also when it cannot be read", async () => {
+    expect(await feedbackOpen(reader([]).client)).toBe(true);
+    forgetPlatformData("platform_settings");
+    expect(await feedbackOpen(reader(null, { code: "x" }).client)).toBe(true);
+    await Promise.resolve();
+    expect(await feedbackOpen(reader([{ key: "feedback.enabled", value: "off" }]).client)).toBe(false);
+  });
+
+  it("saves through the audited function, and shows the change at once", async () => {
+    const rpc = vi.fn(async () => ({ error: null }));
+    expect(await feedbackOpen(reader([]).client)).toBe(true);
+    expect(await saveFeedbackOpen({ rpc } as never, "profile-1", false)).toBe(true);
+    expect(rpc).toHaveBeenCalledWith("platform_setting_set", { p_key: "feedback.enabled", p_value: "off", p_actor: "profile-1" });
+    expect(await feedbackOpen(reader([{ key: "feedback.enabled", value: "off" }]).client)).toBe(false);
   });
 });

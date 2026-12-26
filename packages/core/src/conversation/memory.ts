@@ -135,6 +135,23 @@ export function reconcileMemory(
     : { kind: "unchanged", existing };
 }
 
+const SMALL_WORDS = new Set("a an and are at be but by can could do does doesn't don't doesnt dont eat eats eating fine for from has have he her him his in is it its just no not now of okay on only or she so some take takes that the their them they to too very was we well will with likes like dislikes prefers avoids any anymore longer all good".split(" "));
+const ALLERGY = /\b(?:allerg\w*|anaphyla\w*|epi-?pen)\b|एलर्जी/i;
+
+/**
+ * Whether a new statement speaks to everything an older one said, so it takes its place: every thing and person the older
+ * named is named again. One that leaves something out ("she loves rice") replaces nothing, and an allergy is only ever
+ * replaced by words about an allergy.
+ */
+export function saysItAnew(next: unknown, earlier: unknown): boolean {
+  const statement = (value: unknown) => (typeof (value as { statement?: unknown } | null)?.statement === "string" ? (value as { statement: string }).statement : "");
+  const words = (text: string) => new Set((text.toLowerCase().replace(/[’‘]/g, "'").match(/[\p{L}\p{M}']+/gu) ?? []).filter((word) => !SMALL_WORDS.has(word)));
+  const [said, before] = [statement(next), statement(earlier)];
+  if (ALLERGY.test(before) && !ALLERGY.test(said)) return false;
+  const [now, then] = [words(said), words(before)];
+  return then.size >= 2 && [...then].every((word) => now.has(word));
+}
+
 /** True when the intent is a person correcting an earlier statement. */
 export function isCorrection(intent: HouseholdIntent): boolean {
   return intent.parameters.corrects === true;

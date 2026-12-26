@@ -25,6 +25,7 @@ export const feedbackEn = {
   "feedback.error.failed": "That didn't go through. Your words are still here, so please try again.",
   "feedback.error.unavailable": "Feedback isn't switched on yet. Please try again later.",
   "feedback.error.locked": "The team has already picked this up, so it can't be changed.",
+  "feedback.error.closed": "We aren't taking feedback right now. Anything you've already sent stays below, with any reply.",
   "feedback.yours.title": "What you've sent",
   "feedback.yours.private": "Only you and the WonderHome team can see these.",
   "feedback.yours.empty.title": "Nothing sent yet",

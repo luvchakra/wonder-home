@@ -24,6 +24,7 @@ export const feedbackEs: AreaCatalog<typeof feedbackEn> = {
   "feedback.error.failed": "No se ha podido enviar. Tu texto sigue aquí, inténtalo de nuevo.",
   "feedback.error.unavailable": "Los comentarios aún no están activados. Inténtalo más tarde.",
   "feedback.error.locked": "El equipo ya se está ocupando, así que no se puede cambiar.",
+  "feedback.error.closed": "Ahora mismo no recibimos comentarios. Lo que ya enviaste sigue abajo, con cualquier respuesta.",
   "feedback.yours.title": "Lo que has enviado",
   "feedback.yours.private": "Solo tú y el equipo de WonderHome podéis verlo.",
   "feedback.yours.empty.title": "Aún no has enviado nada",

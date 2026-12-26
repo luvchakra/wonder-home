@@ -58,7 +58,7 @@ export type ShellLabels = {
   settings?: string;
   household?: string;
   logout?: string;
-  /** The avatar menu's Send feedback row. */
+  /** Send feedback, in the sidebar, the phone drawer and the avatar menu. Absent while platform staff have it off: nothing is shown. */
   feedback?: string;
   /** The avatar menu's About WonderHome row. */
   about?: string;

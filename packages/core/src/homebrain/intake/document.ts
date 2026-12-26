@@ -1,3 +1,4 @@
+import { currencyCode } from "../../commerce/receipts";
 import type { DocumentRecordDomain, IntakeExtraction } from "../../ai/classify-intake";
 
 /**
@@ -107,7 +108,7 @@ export function documentRecords(extraction: IntakeExtraction): DocumentRecord[] 
         billKind: record.billKind,
         payee: tidy(record.payee),
         amount: record.amount,
-        currency: tidy(record.currency),
+        currency: currencyCode(record.currency) ?? tidy(record.currency),
         quantity: record.quantity,
         unit: tidy(record.unit),
         location: tidy(record.location),
@@ -130,7 +131,7 @@ export function documentRecords(extraction: IntakeExtraction): DocumentRecord[] 
       billKind: extraction.billKind,
       payee: tidy(extraction.payee),
       amount: extraction.amount,
-      currency: tidy(extraction.currency),
+      currency: currencyCode(extraction.currency) ?? tidy(extraction.currency),
       quantity: extraction.quantity,
       unit: tidy(extraction.unit),
       location: null,

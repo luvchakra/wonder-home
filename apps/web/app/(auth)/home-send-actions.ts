@@ -30,7 +30,7 @@ import { log } from "@wonderhome/core/observability/logger";
 import { hitRateLimitFair, rateLimitMessage } from "@wonderhome/core/security/rate-limit";
 import { cancelSchoolItem, restoreSchoolItem, updateSchoolItem } from "@wonderhome/core/school/repository";
 import { standDownActivity, standDownActivityNote } from "@wonderhome/core/school/activities";
-import { setEventCancelled } from "@wonderhome/core/family/event-detail";
+import { moveEvent, readEventTimes, setEventCancelled } from "@wonderhome/core/family/event-detail";
 
 import { learnSubject } from "@wonderhome/core/homebrain/learning/learned-repository";
 import { learnFromAnswer } from "@wonderhome/core/homebrain/rules-repository";
@@ -626,6 +626,10 @@ async function reverseChange(supabase: Awaited<ReturnType<typeof createClient>>,
       // portal's due date is read, midnight UTC being a day.
       const dueTimeKnown = typeof previous.dueTimeKnown === "boolean" ? previous.dueTimeKnown : Boolean(dueAt && !dueAt.includes("T00:00:00"));
       await updateSchoolItem(supabase, householdId, change.entityId, { dueAt, dueTimeKnown, endsAt: (previous.endsAt as string | null | undefined) ?? null });
+    } else if (change.domain === "event" && typeof previous.startsAt === "string" && typeof previous.endsAt === "string") {
+      // A school notice moved it on the family calendar: back to the day and time it had.
+      const now = await readEventTimes(supabase, { householdId, eventId: change.entityId });
+      if (now) await moveEvent(supabase, { householdId, eventId: change.entityId, from: now.startsAt, to: { startsAt: previous.startsAt, endsAt: previous.endsAt, allDay: previous.allDay === true } });
     } else if (change.domain === "bill" && previous.payment && typeof previous.payment === "object") {
       // A payment proof marked it paid (2026-11-20 review): the payment is taken back, the bill as it was.
       await undoBillPayment(supabase, { householdId, obligationId: change.entityId, paid: previous.payment as PaidBill });

@@ -134,6 +134,12 @@ export function groundFacts(items: readonly HouseholdContextItem[], reading: Bra
   const asked = new Set(meaningfulWords(reading.retrievalText));
 
   const calledByAWord = reading.domains.has("calendar") ? eventsNamedByAWord(items, asked) : new Set<string>();
+  const plainQuestion = phraseText(reading.retrievalText);
+
+  // What a thing the question names was read from: the circular says what to bring and when to be there, the record only the day.
+  const namedNow = new Set(ranked.filter(({ item, reasons }) => isUsable(item) && item.tier <= 2 && item.entityType !== "member" && (reasons.includes("named in the question") || namedByAPhrase(item, plainQuestion))).map(({ item }) => item.entityId));
+
+  const messagesAsked = messagesAskedAbout(items, reading.retrievalText);
 
   const drafts: Omit<GroundedFact, "contextId">[] = [];
   for (const entry of ranked) {
@@ -142,6 +148,14 @@ export function groundFacts(items: readonly HouseholdContextItem[], reading: Bra
     const reasons = [...entry.reasons];
     const usable = isUsable(item);
     const date = typeof item.attributes.date === "string" ? item.attributes.date.slice(0, 10) : null;
+    if (item.entityType === "homesend_item" && item.attributes.status === "routed" && typeof item.attributes.routedId === "string" && namedNow.has(item.attributes.routedId)) {
+      score = Math.max(score, 0.7);
+      reasons.push("the message it was read from");
+    }
+    if (messagesAsked.has(item.id)) {
+      score = 0.95;
+      reasons.push("named in the question");
+    }
     // A replaced or out-of-date fact is not a candidate at all — the same line Wave 1 draws.
     if (!usable && score <= 0) continue;
 
@@ -154,6 +168,12 @@ export function groundFacts(items: readonly HouseholdContextItem[], reading: Bra
         score = 0.65;
         reasons.push("says what the question asks about");
       }
+    }
+
+    // "What does Vihaan need for sports day?" names the "Annual Sports Day", though not by its whole title (paid run, 2026-12-25, HS-01).
+    if (usable && item.tier <= 2 && !reasons.includes("named in the question") && namedByAPhrase(item, plainQuestion)) {
+      score = Math.max(score, 0.9);
+      reasons.push("named in the question");
     }
 
     // "When are we going to Goa?" names the "Goa trip" by the one word that sets it apart (live eval 2026-12-24, HB-61).
@@ -185,7 +205,7 @@ export function groundFacts(items: readonly HouseholdContextItem[], reading: Bra
       reasons.push("in the part of the home the question was understood to be about");
     }
 
-    if (score > 0 && reading.focus.size > 0 && item.tier !== 1 && !inScope.has(item.domain) && !reasons.includes("named in the question")) {
+    if (score > 0 && reading.focus.size > 0 && item.tier !== 1 && !inScope.has(item.domain) && !reasons.includes("named in the question") && !reasons.includes("the message it was read from")) {
       score = 0;
       reasons.splice(0, reasons.length, "not in the part of the home the question is about");
     }
@@ -494,6 +514,36 @@ function eventsNamedByAWord(items: readonly HouseholdContextItem[], asked: Reado
     }
   }
   return new Set([...byWord.values()].filter((ids) => ids.size <= 2).flatMap((ids) => [...ids]));
+}
+
+/** Words as they are said, one space apart, with a space at each end so a phrase is only found whole. */
+const phraseText = (text: string) => ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+
+/** Whether two telling words that stand side by side in an item's title stand side by side in the question too. */
+function namedByAPhrase(item: HouseholdContextItem, plainQuestion: string): boolean {
+  if (typeof item.attributes.title !== "string") return false;
+  const words = phraseText(item.attributes.title).trim().split(" ");
+  const tells = (word: string) => word.length >= 3 && !COMMON.has(word) && !NOT_A_NAME.has(word);
+  return words.some((word, index) => {
+    const next = words[index + 1];
+    if (next === undefined || (!tells(word) && !tells(next)) || COMMON.has(word) || COMMON.has(next)) return false;
+    return word.length >= 3 && next.length >= 3 && plainQuestion.includes(` ${word} ${next} `);
+  });
+}
+
+/** "What did the teacher's message say?", "the circular says what?": about something that was sent, not about the records. */
+const ASKS_WHAT_IT_SAID =
+  /\b(?:message|msg|circular|notice|letter|e-?mail|note|document|pdf|photo|forward)\b[^.?!]{0,40}\b(?:says?|said|asks?|asked|wants?|wanted|mentions?|mentioned|tells?|told|about|mean)\b|\b(?:says?|said|written|mentioned|asked)\b[^.?!]{0,20}\b(?:in|by) (?:the |that |this |her |his |their )?(?:\w+ ){0,2}(?:message|msg|circular|notice|letter|e-?mail|note|document|pdf|photo)\b|\b(?:check|read|see|look at|open)\b[^.?!]{0,30}\b(?:message|msg|circular|notice|letter|e-?mail)\b/i;
+
+/** The sent things a question about "the message" can mean: the ones sharing its telling words, else the latest one. */
+function messagesAskedAbout(items: readonly HouseholdContextItem[], question: string): Set<string> {
+  if (!ASKS_WHAT_IT_SAID.test(question)) return new Set();
+  const sent = items
+    .filter((item) => item.entityType === "homesend_item" && item.attributes.status !== "undone" && item.attributes.status !== "dismissed" && item.attributes.status !== "archived")
+    .sort((a, b) => Date.parse(b.source.capturedAt ?? "") - Date.parse(a.source.capturedAt ?? ""));
+  const asked = new Set(meaningfulWords(question).filter((word) => !/^(?:message|msg|circular|notice|letter|email|mail|note|document|pdf|photo|forward|says?|said|asked|sent|homesend)$/.test(word)));
+  const sharing = sent.filter((item) => meaningfulWords(item.summary).some((word) => asked.has(word))).slice(0, 3);
+  return new Set((sharing.length > 0 ? sharing : sent.slice(0, 1)).map((item) => item.id));
 }
 
 /** Words too common to say what a sentence is about. */

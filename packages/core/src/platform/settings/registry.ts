@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { BRAND_KEYS, PRODUCT_NAME, PRODUCT_TAGLINE } from "../../brand/identity";
+import { DEFAULT_COLORS, HEX } from "../../brand/palette";
 import { DEFAULT_LEGAL_NAME } from "../../config/legal-identity";
 import { cleanRazorpayKeyId, cleanRazorpayKeySecret, type CleanedKey } from "./razorpay-keys";
 
@@ -36,9 +38,11 @@ export const SETTING_GROUPS = {
   features: { label: "Features", page: "configuration" },
   retention: { label: "Old data", page: "configuration" },
   legal: { label: "Legal pages", page: "configuration" },
+  /** Edited together on their own page, which also draws the pictures (`/platform-admin/branding`). */
+  branding: { label: "Branding", page: "branding" },
 } as const satisfies Record<string, { label: string; page: SettingPage }>;
 
-export type SettingPage = "ai" | "integrations" | "configuration";
+export type SettingPage = "ai" | "integrations" | "configuration" | "branding";
 export type SettingGroup = keyof typeof SETTING_GROUPS;
 
 /** Who may change a setting. Every secret is the owner's, with a password step-up. */
@@ -75,6 +79,12 @@ export type SettingDefinition = {
 const text = (max = 200) => z.string().trim().min(1).max(max);
 const https = z.string().trim().regex(/^https:\/\/[^\s]+$/, "must be an https:// address").max(300);
 const choice = (...values: [string, ...string[]]) => z.enum(values);
+/** A brand word: letters, numbers and ordinary punctuation, never markup. */
+const words = (min: number, max: number) => z.string().trim().min(min, `needs at least ${min} characters`).max(max, `can be at most ${max} characters`).regex(/^[^<>{}\\`"\p{Cc}]+$/u, "can't contain < > { } \\ ` or a double quote");
+const brandWord = (key: string, label: string, min: number, max: number, defaultValue: string | null, description: string) =>
+  ({ key, label, group: "branding", kind: "config", input: { type: "text" }, schema: words(min, max), defaultValue, description, editableBy: "operator" }) as const;
+const brandColor = (key: string, label: string, defaultValue: string, description: string) =>
+  ({ key, label, group: "branding", kind: "config", input: { type: "text" }, schema: z.string().trim().toLowerCase().regex(HEX, "must be a colour like #6366f1"), defaultValue, description, editableBy: "operator" }) as const;
 const onOff = [
   { value: "on", label: "On" },
   { value: "off", label: "Off" },
@@ -1011,6 +1021,17 @@ const entries = [
       "How long what people write in Send feedback is kept, with its reply, counted from when it was sent and whatever its status. After this it is deleted for good overnight. There is no undo.",
     editableBy: "operator",
   },
+  // Branding
+  brandWord(BRAND_KEYS.name, "App name", 2, 24, PRODUCT_NAME, "What the app is called on every screen and in every message."),
+  brandWord(BRAND_KEYS.shortName, "Name under the icon", 2, 12, null, "The name under the icon on a phone's home screen. Unset: the app name."),
+  brandWord(BRAND_KEYS.tagline, "Tagline", 2, 40, PRODUCT_TAGLINE, "The line beside the logo, on emails and on the card a shared link shows."),
+  brandWord(BRAND_KEYS.description, "Description", 10, 200, null, "One sentence about the app, for search engines and shared links."),
+  brandColor(BRAND_KEYS.primary, "Main colour", DEFAULT_COLORS.primary, "Buttons, links and the start of the logo's gradient."),
+  brandColor(BRAND_KEYS.secondary, "Second colour", DEFAULT_COLORS.secondary, "The end of the gradient on the logo and highlights."),
+  brandColor(BRAND_KEYS.background, "Page background", DEFAULT_COLORS.background, "Behind the white cards on every screen."),
+  brandColor(BRAND_KEYS.ink, "Text colour", DEFAULT_COLORS.ink, "Headings, text and the app name."),
+  { ...brandWord(BRAND_KEYS.logo, "Logo", 6, 6, null, "Set when a logo was uploaded; the picture itself is in platform_brand_files."), schema: choice("custom") },
+  { ...brandWord(BRAND_KEYS.files, "Brand pictures", 8, 40, null, "Which set of icons and pictures is in use. Changes on every save."), schema: z.string().regex(/^[a-z0-9]{8,40}$/, "is made by the Branding page") },
 ] as const satisfies readonly SettingDefinition[];
 
 export type SettingKey = (typeof entries)[number]["key"];

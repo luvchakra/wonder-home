@@ -137,7 +137,7 @@ export function householdInsights(items: readonly HouseholdContextItem[], option
   // total: "how much do I owe this month?" is arithmetic over the open bills
   // due in the window (rule 9), each one listed beside the sum. A bill with no
   // amount on record is said apart, never counted as nothing.
-  if (options.question && BILL_TOTAL_QUESTION.test(options.question)) {
+  if (options.question && BILL_TOTAL_QUESTION.test(options.question) && !ONE_BILL_QUESTION.test(options.question)) {
     const window = billWindow(options.question, options.today);
     const due = usable.filter(
       (item) =>
@@ -372,6 +372,9 @@ function dayOfMonth(day: string): string {
 
 /** "How much do I owe this month?" / "what do we owe in bills" / "total of the bills due". */
 const BILL_TOTAL_QUESTION = /\bhow much\b.*\b(?:owe|owed|due|pay|bills?)\b|\bwhat (?:do|does|will) (?:i|we)\b.*\bowe\b|\btotal\b.*\bbills?\b|\bbills?\b.*\btotal\b/i;
+
+/** "How much is the gas bill?": one bill, never the sum of the others (paid run, 2026-12-25, HS-13). */
+const ONE_BILL_QUESTION = /\bhow much (?:is|was|are|for) (?:the |our |my |this |that )(?!total\b|whole\b)(?:[\w'-]+ ){1,3}bill\b/i;
 
 /** The days a total of bills covers: this month unless the question says next month or this week. */
 function billWindow(question: string, today: string): { from: string; to: string; label: string } {

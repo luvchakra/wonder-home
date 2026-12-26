@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import { freePeriodOpen } from "@wonderhome/core/billing/free-period";
 import { listPets } from "@wonderhome/core/home/repository";
 import type { Translate } from "@wonderhome/core/i18n/translate";
 import { describeAction, eventHref, isFamilyMoment, type FamilyEvent } from "@wonderhome/core/family/schedule";
@@ -40,6 +41,8 @@ import { Badge, PillLink, type BadgeTone } from "@wonderhome/core/ui/pill";
 import { QuoteCard } from "@wonderhome/core/ui/quote-card";
 import { SetupProgressCard } from "@wonderhome/core/ui/setup-progress";
 
+import { FeedbackCard } from "../_components/feedback-card";
+import { FreeNotice } from "../_components/free-notice";
 import { OnboardingResumeCard } from "../_components/onboarding-resume-card";
 import { PersonalizeCard } from "../_components/personalize-card";
 import { HeroCatFigure, HeroCatThought } from "../_components/hero-cat";
@@ -450,6 +453,9 @@ async function DashboardBody({ session, now }: { session: Session; now: Date }) 
           place onto its real entries (rule 21) instead of only linking away. */}
       <ExpandableMetricGrid pairs metrics={metrics} />
 
+      {/* Free until 31 March 2027, near the top so it is seen (owner, 2026-12-25); gone by itself after that day. */}
+      <FreeNotice t={t} language={session.locale.preferences.language} feedback={session.feedbackOn} />
+
       {/* Today's focus and the family moment: each full width. Both are
           primary reading rather than shortcuts, so neither is ever squeezed
           into half a row on a phone (rule 19: primary information is a
@@ -567,6 +573,10 @@ async function DashboardBody({ session, now }: { session: Session; now: Date }) 
           )}
         </Card>
       </div>
+
+      {/* A phone has no sidebar to keep Send feedback in sight, so Home says it (owner, 2026-12-25).
+          While the app is free, the notice above carries it instead. */}
+      {session.feedbackOn && !freePeriodOpen() ? <FeedbackCard title={t("feedback.nav")} body={t("feedback.hint")} /> : null}
 
       {handled.length > 0 ? (
         <Card
