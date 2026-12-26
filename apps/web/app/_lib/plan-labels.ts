@@ -30,7 +30,6 @@ export function planPriceNote(t: Translate, line: PriceLine): string | null {
 
 export function planFormLabels(t: Translate): PlanFormLabels {
   return {
-    earlyAccess: t("settingsPage.plan.earlyAccess"),
     current: t("settingsPage.plan.current"),
     checking: t("settingsPage.checking"),
     seeChanges: t("settingsPage.plan.seeChanges"),

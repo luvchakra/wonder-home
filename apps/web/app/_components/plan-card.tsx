@@ -18,7 +18,7 @@ export type PlanCardData = {
   priceText?: string | null;
   /** "₹239.16 a month · save 20%". */
   priceNote?: string | null;
-  /** Priced, with payments not open yet: members read "Free during early access". */
+  /** Platform admin only: priced, with payments not open yet. Members see no price until then. */
   earlyAccessLabel?: string | null;
   features?: readonly FeatureLine[];
 };

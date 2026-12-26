@@ -33,8 +33,6 @@ type PlanOption = {
   priceText?: string | null;
   /** The arithmetic behind a yearly price: "₹239.16 a month · save 20%". */
   priceNote?: string | null;
-  /** Priced, but switching is free until payments open (story 20-010). */
-  earlyAccess?: boolean;
   /** Our catalogue price for this interval — what a checkout would charge. */
   priceId?: string | null;
   /** What the plan includes, in the labels members read. */
@@ -51,7 +49,6 @@ type Preview = PlanChangeAssessment & {
 
 /** The form's words in the viewer's language, built on the server (story 22-004). */
 export type PlanFormLabels = {
-  earlyAccess: string;
   current: string;
   checking: string;
   seeChanges: string;
@@ -178,7 +175,6 @@ export function PlanForm({
                   description: plan.description,
                   priceText: plan.priceText,
                   priceNote: plan.priceNote,
-                  earlyAccessLabel: plan.earlyAccess && plan.priceText ? labels.earlyAccess : null,
                   features: plan.features,
                 }}
               />

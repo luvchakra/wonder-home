@@ -711,7 +711,7 @@ export const settingsZh: AreaCatalog<typeof settingsEn> = {
   "settingsPage.plan.perYear": "每年 {price}",
   "settingsPage.plan.saveNote": "{perMonth} · 节省 {percent}%",
   "settingsPage.plan.oncePaymentsOpen": "开放付款后为 {price}。在此之前不收取任何费用。",
-  "settingsPage.plan.freeAlways": "永久免费。不收取任何费用。",
+  "settingsPage.plan.freeNow": "免费。不收取任何费用。",
   "settingsPage.plan.staysUntil": "{plan} 将保留至 {date}，之后家庭将转为 Free。不会删除任何内容。",
   "settingsPage.plan.renews": "将于 {date} 续订。",
   "settingsPage.plan.pastDue": "上一笔付款未成功。重新尝试期间你的套餐保持不变。",

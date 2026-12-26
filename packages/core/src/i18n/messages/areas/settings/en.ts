@@ -755,7 +755,7 @@ export const settingsEn = {
   "settingsPage.plan.perYear": "{price} a year",
   "settingsPage.plan.saveNote": "{perMonth} · save {percent}%",
   "settingsPage.plan.oncePaymentsOpen": "{price} once payments open. Until then, nothing is charged.",
-  "settingsPage.plan.freeAlways": "Free, always. Nothing is charged.",
+  "settingsPage.plan.freeNow": "Free. Nothing is charged.",
   "settingsPage.plan.staysUntil": "{plan} stays until {date}, then the household moves to Free. Nothing is deleted.",
   "settingsPage.plan.renews": "Renews on {date}.",
   "settingsPage.plan.pastDue": "The last payment didn’t go through. Your plan stays while it is tried again.",

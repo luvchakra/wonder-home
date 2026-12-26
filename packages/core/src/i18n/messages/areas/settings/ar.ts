@@ -744,7 +744,7 @@ export const settingsAr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.plan.perYear": "{price} سنويًا",
   "settingsPage.plan.saveNote": "{perMonth} · وفّر {percent}%",
   "settingsPage.plan.oncePaymentsOpen": "{price} عند فتح المدفوعات. وحتى ذلك الحين، لا يُحتسب أي شيء.",
-  "settingsPage.plan.freeAlways": "مجانية دائمًا. لا يُحتسب أي شيء.",
+  "settingsPage.plan.freeNow": "مجانية. لا يُحتسب أي شيء.",
   "settingsPage.plan.staysUntil": "تبقى {plan} حتى {date}، ثم تنتقل الأسرة إلى Free. لا يُحذف أي شيء.",
   "settingsPage.plan.renews": "تتجدد في {date}.",
   "settingsPage.plan.pastDue": "لم تتم الدفعة الأخيرة. تبقى خطتك بينما تُعاد المحاولة.",

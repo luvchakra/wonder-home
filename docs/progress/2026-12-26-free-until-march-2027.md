@@ -9,8 +9,10 @@ The owner asked (2026-12-25) for the app to say clearly that it is free until 31
 ## Checked
 Unit tests (the date's edge, every language, the landing page before and after), typecheck, lint, client bundle, and a local production build driven at 360 px and 1280 px, with Arabic and Hindi for the signed-out pages.
 
-## Open, for the owner
-Not changed, because it wasn't asked:
+## Prices hidden (owner, 2026-12-26: "Hide the prices")
+`publishedPrices` (`billing/account.ts`) keeps a price off Your plan until its plan charges (`requires_payment`), and the classic landing page does the same. Until then each plan reads ₹0, the Monthly/Yearly choice is gone, and nothing says "always". Prices stay saved in Platform admin, which says members can't see them. Marking a plan paid publishes its price by itself. Help and the Legal page's "Prices" line were changed to match.
+
+## What was found first
 - The classic landing page (the one live) and Your plan show Pro at ₹299 a month or ₹2,870 a year and Max at ₹599 or ₹5,750, tagged "Free during early access". That reads as plans already published.
 - The Free plan is described as "₹0 always" and "Free, always", which promises more than March 2027.
-- No plan is marked as paid, so nobody can be charged today. The date doesn't enforce that: staff could still mark a plan paid before it.
+- Still open: no plan is marked as paid, so nobody can be charged today. The date doesn't enforce that: staff could still mark a plan paid before it.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bestYearlySaving, formatPrice, methodWords, paymentStatusWords, priceLines, type PlanTier } from "./account";
+import { bestYearlySaving, formatPrice, methodWords, paymentStatusWords, priceLines, publishedPrices, type PlanTier } from "./account";
 import type { PlanPrice } from "./prices";
 
 /** Story 20-010: what the plan screens say about money, all of it arithmetic over the catalogue. */
@@ -44,6 +44,13 @@ describe("prices come from the catalogue, never from the screen", () => {
     const lines = priceLines(PLANS, PRICES, "month");
     expect(lines.pro?.earlyAccess).toBe(true);
     expect(lines.max?.earlyAccess).toBe(false);
+  });
+
+  it("shows members only the prices of plans that charge", () => {
+    const lines = priceLines(PLANS, publishedPrices(PLANS, PRICES), "month");
+    expect(lines.pro).toBeNull();
+    expect(lines.max).not.toBeNull();
+    expect(bestYearlySaving(PLANS, publishedPrices(PLANS.map((plan) => ({ ...plan, requiresPayment: false })), PRICES))).toBeNull();
   });
 });
 

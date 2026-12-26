@@ -42,7 +42,7 @@ export default async function PlatformPlansPage() {
         title="Plans & billing"
         subtitle={canEdit ? "Each plan is shown as members see it. Edit it in place; a household moves to a paid plan only after a verified payment." : "Each plan as members see it. Only the platform owner can change a plan."}
       />
-      <Panel title="Plans" description="The same card members see under Settings → Your plan.">
+      <Panel title="Plans" description="The same card members see under Settings → Your plan. A price shows there, and on the landing page, only once members pay for the plan.">
         <div className="space-y-3">
           {plans.map((plan) => (
             <PlanEditor

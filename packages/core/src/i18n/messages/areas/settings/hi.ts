@@ -730,7 +730,7 @@ export const settingsHi: AreaCatalog<typeof settingsEn> = {
   "settingsPage.plan.perYear": "{price} प्रति वर्ष",
   "settingsPage.plan.saveNote": "{perMonth} · {percent}% बचत",
   "settingsPage.plan.oncePaymentsOpen": "भुगतान शुरू होने पर {price}। तब तक कोई शुल्क नहीं लिया जाता।",
-  "settingsPage.plan.freeAlways": "हमेशा मुफ़्त। कोई शुल्क नहीं लिया जाता।",
+  "settingsPage.plan.freeNow": "मुफ़्त। कोई शुल्क नहीं लिया जाता।",
   "settingsPage.plan.staysUntil": "{plan} {date} तक रहेगा, फिर घर Free पर चला जाएगा। कुछ भी हटाया नहीं जाता।",
   "settingsPage.plan.renews": "{date} को नवीनीकरण।",
   "settingsPage.plan.pastDue": "पिछला भुगतान नहीं हो सका। दोबारा कोशिश होने तक आपका प्लान बना रहता है।",

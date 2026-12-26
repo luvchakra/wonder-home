@@ -72,8 +72,7 @@ import { LanguageStrip, SendItToWonderHome, WhatsNew } from "./landing/whats-new
  * cards and iconography, and its product visuals are the real components.
  *
  * Nothing on it is fabricated: testimonials are marked illustrative, pricing
- * comes from the plan catalogue and carries no prices because none are
- * configured, and the security section claims only what the codebase does.
+ * comes from the plan catalogue and shows a price only once its plan charges, and the security section claims only what the codebase does.
  */
 type Plan = {
   key: string;
@@ -84,7 +83,7 @@ type Plan = {
   monthly: number | null;
   yearly: number | null;
   currency: string | null;
-  /** Priced, but switching is free until payments open. */
+  /** Free to switch to until payments open; its price is not shown before then. */
   earlyAccess: boolean;
 };
 
@@ -465,7 +464,7 @@ export async function ClassicLanding() {
         </Section>
 
         {/* Pricing */}
-        <Section id="pricing" eyebrow="Pricing" title="Start free. Grow into it." lede="Three plans, from a quiet watcher to a home that runs itself. Prices and plan details come from WonderHome's live catalogue, and paid plans are free during early access.">
+        <Section id="pricing" eyebrow="Pricing" title="Start free. Grow into it." lede={plans.some((plan) => !plan.earlyAccess && plan.monthly !== null) ? "Three plans, from a quiet watcher to a home that runs itself." : "Three plans, from a quiet watcher to a home that runs itself. Payment plans are published later, and nothing is charged until then."}>
           <FreeNotice t={t} language="en" className="mx-auto mb-6 max-w-xl" />
           <div className="grid gap-4 md:grid-cols-3">
             {plans.map((plan, index) => {
@@ -483,7 +482,7 @@ export async function ClassicLanding() {
                   <h3 className="text-2xl font-bold tracking-tight">{plan.name}</h3>
                   <p className="text-sm font-semibold text-[var(--wh-primary)]">{PLAN_TAGLINE[plan.key] ?? ""}</p>
                   {/* Prices are the catalogue's, never written here (spec §28). */}
-                  {plan.monthly !== null && plan.currency ? (
+                  {plan.monthly !== null && plan.currency && !plan.earlyAccess ? (
                     <div className="mt-3">
                       <p>
                         <span className="text-3xl font-bold tracking-tight">{formatPrice(plan.monthly, plan.currency)}</span>
@@ -495,16 +494,10 @@ export async function ClassicLanding() {
                           {yearlySaving(plan.monthly, plan.yearly) ? ` — save ${yearlySaving(plan.monthly, plan.yearly)}%` : ""}
                         </p>
                       ) : null}
-                      {plan.earlyAccess ? (
-                        <span className="mt-2 inline-flex rounded-[var(--wh-radius-pill)] bg-[var(--wh-handled-soft)] px-2.5 py-1 text-[0.6875rem] font-semibold text-[var(--wh-handled)]">
-                          Free during early access
-                        </span>
-                      ) : null}
                     </div>
-                  ) : plan.key === "free" ? (
+                  ) : plan.earlyAccess ? (
                     <p className="mt-3">
                       <span className="text-3xl font-bold tracking-tight">{formatPrice(0, DEFAULT_PRICE_CURRENCY)}</span>
-                      <span className="text-sm text-[var(--wh-foreground-muted)]"> always</span>
                     </p>
                   ) : null}
                   <p className="mt-2 text-sm text-[var(--wh-foreground-muted)]">{plan.description}</p>
