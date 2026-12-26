@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { scope } from "./ci-scope.mjs";
@@ -146,4 +147,14 @@ test("cleanup removes only E2E accounts older than the window", () => {
   assert.equal(isStale({ email: `run-2@${E2E_EMAIL_DOMAIN}`, created_at: fresh }, { now }), false);
   assert.equal(isStale({ email: "parent@gmail.com", created_at: old }, { now }), false);
   assert.equal(isStale({ email: `x@evil-${E2E_EMAIL_DOMAIN}`, created_at: old }, { now }), false);
+});
+
+// --- the specs --------------------------------------------------------------
+
+test("every spec takes `test` from e2e/own-address.ts, so no two tests share the sign-in limit", () => {
+  const dir = new URL("../e2e/", import.meta.url);
+  const specs = readdirSync(dir).filter((name) => name.endsWith(".spec.ts"));
+  assert.ok(specs.length > 0);
+  const own = specs.filter((name) => /^import \{ test \} from "\.\/own-address";$/m.test(readFileSync(new URL(name, dir), "utf8")));
+  assert.deepEqual(own, specs);
 });

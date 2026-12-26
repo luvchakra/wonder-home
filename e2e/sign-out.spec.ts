@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { type BrowserContext, expect, type Page } from "@playwright/test";
 
+import { test } from "./own-address";
 import { streamed } from "./streaming";
 import { SIGN_IN_TIMEOUT } from "./sign-in-timeout";
 

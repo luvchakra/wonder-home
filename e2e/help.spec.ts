@@ -1,9 +1,10 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import { FAQ, GUIDE } from "../packages/core/src/help/guide";
 import { answerQuestion } from "../packages/core/src/help/search";
 
+import { test } from "./own-address";
 import { streamed } from "./streaming";
 
 /**

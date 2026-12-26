@@ -11,6 +11,7 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-26 | [The nightly ran into the sign-in limit](2026-12-26-nightly-sign-in-limit.md) |
 | 2026-12-26 | [The four problems the AI tester left open (04-042)](2026-12-26-ai-tester-open-problems.md) |
 | 2026-12-26 | [Free to use until 31 March 2027 (20-012)](2026-12-26-free-until-march-2027.md) |
 | 2026-12-25 | [Branding: the name, logo and colours in one place (16-018)](2026-12-25-branding-settings.md) |

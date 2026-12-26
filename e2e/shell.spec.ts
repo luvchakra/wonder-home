@@ -1,4 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+
+import { test } from "./own-address";
 
 /**
  * Shell smoke tests. These guard the contract in design/UI-UX-REQUIREMENTS-v3.md

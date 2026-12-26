@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, type BrowserContext, type Page } from "@playwright/test";
 
+import { test } from "./own-address";
 import { open as openPage, streamed } from "./streaming";
 import { SIGN_IN_TIMEOUT } from "./sign-in-timeout";
 
