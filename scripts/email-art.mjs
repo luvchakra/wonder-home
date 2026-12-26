@@ -1,7 +1,8 @@
 /**
- * Writes `packages/core/src/email/art.ts`: the two pictures every WonderHome
- * email carries inside itself, shrunk to a few kilobytes and kept as base64 so
- * the server needs no file at run time. Run it after changing either picture:
+ * Writes `packages/core/src/email/art.ts`: the picture every WonderHome
+ * email carries inside itself, kept as base64 so the server needs no file at
+ * run time. Keep it under 2 KB: Gmail's inbox list puts a paperclip on an email
+ * whose embedded picture is larger (HUB-36). Run it after changing the mark:
  *
  *   node scripts/email-art.mjs
  */
@@ -15,8 +16,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC = join(ROOT, "apps/web/public");
 
 const PICTURES = [
-  { name: "mark", source: "icon-192.png", width: 108, colours: 64 },
-  { name: "home", source: "email/hello-home.png", width: 960, colours: 128 },
+  { name: "mark", source: "icon-192.png", width: 72, colours: 16 },
 ];
 
 const entries = await Promise.all(

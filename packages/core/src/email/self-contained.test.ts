@@ -118,6 +118,10 @@ describe("an email loads nothing from the web and hides nothing", () => {
     expect(raw.length).toBeLessThan(100_000);
   });
 
+  it("carries only pictures too small for Gmail's inbox list to show a paperclip (HUB-36)", () => {
+    for (const art of inlineArtOf(testMail(to, origin).html)) expect(art.content.length).toBeLessThanOrEqual(2048);
+  });
+
   it("carries no picture an email doesn't show", () => {
     expect(inlineArtOf("<p>Hello</p>")).toEqual([]);
   });

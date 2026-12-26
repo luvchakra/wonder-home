@@ -15,7 +15,7 @@ describe("every WonderHome email is a complete, signed-off message", () => {
     expect(html).toContain("WonderHome · home.wonderapps.biz");
     expect(html).toContain('href="https://home.wonderapps.biz/legal"');
     expect(text).toBe("Body\n\nLess mental load. More family time!\n\n—\nWonderHome · home.wonderapps.biz\nBecause email is on.\nPrivacy: https://home.wonderapps.biz/legal");
-    expect(html).toContain('src="cid:home@wonderhome"');
+    expect(html).toContain("🏡");
     expect(html).toContain("border-radius:28px");
   });
 
