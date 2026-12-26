@@ -22,9 +22,10 @@ const ask = (kind: string, data: object = {}, user: object = {}) => ({ user: { e
 async function run(request: Request, result: SendResult | "slow" = { ok: true }, over: object = {}) {
   const sent: OutgoingMail[] = [];
   const defer = vi.fn();
+  const failed = vi.fn();
   const mailer = { send: async (mail: OutgoingMail) => (sent.push(mail), result === "slow" ? new Promise<SendResult>((resolve) => setTimeout(() => resolve({ ok: true }), 60)) : result) };
-  const response = await handleAuthEmailHook(request, { secret, mailer, origin, defer, waitMs: 20, ...over });
-  return { status: response.status, body: await response.json(), sent, defer };
+  const response = await handleAuthEmailHook(request, { secret, mailer, origin, defer, failed, waitMs: 20, retryMs: [1, 1], ...over });
+  return { status: response.status, body: await response.json(), sent, defer, failed };
 }
 
 describe("the sign-in emails Supabase hands over", () => {
@@ -91,6 +92,14 @@ describe("the sign-in emails Supabase hands over", () => {
     expect(refused.status).toBe(500);
     expect(refused.body).toEqual({ error: { http_code: 500, message: "The email could not be sent." } });
     expect((await run(call(ask("signup")), { ok: true }, { mailer: null })).status).toBe(500);
+  });
+
+  it("tries again when the mail server fails, and reports a failure that stays", async () => {
+    const { sent, failed } = await run(call(ask("signup")), { ok: false, reason: "unreachable" }, { waitMs: 500 });
+    expect(sent).toHaveLength(3);
+    expect(failed).toHaveBeenCalledExactlyOnceWith("unreachable");
+    expect((await run(call(ask("signup")), { ok: false, reason: "rejected" })).failed).not.toHaveBeenCalled();
+    expect((await run(call(ask("signup")), { ok: true }, { mailer: null })).failed).toHaveBeenCalledWith("no_mailbox");
   });
 
   it("answers in time when the mail server is slow, and lets the email finish", async () => {
