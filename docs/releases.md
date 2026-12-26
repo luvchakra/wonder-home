@@ -40,7 +40,18 @@ Whatever the switches say, a build that fails stays off the site, and a migratio
 
 Migrations that only add things need no answer. Never open a pull request with a risky migration as a trial: it sends the owner a real question.
 
-Expand first, contract later: one release adds the new column or table; a later one, once nothing reads the old one, removes it. The test database gets a migration by itself on merge (`test-env.yml`). **Apply an added column or table (never a risky change, see above) to the live project before merging**, or right after: with tests off, nothing checks that the live database is ready.
+Expand first, contract later: one release adds the new column or table; a later one, once nothing reads the old one, removes it. 
+
+**A migration runs on the live database before its pull request is merged.** The release starts at the merge, so code merged first can be live before a migration run by hand afterwards, and nothing else checks that the live database is ready. In order:
+
+1. Open the pull request without auto-merge, and wait until its checks are green. "Stored data" is one of them, so a change that can lose stored data has the owner's yes by then.
+2. Run it on the test database: Actions → Test environment database → Run workflow on the pull request's branch, `migrate`.
+3. Run the same file, unchanged, on live, with its history row under the file's own name.
+4. Merge. After step 3 never edit the file, not even its name: a further change is a new migration.
+
+It must therefore work with the code that is live now as well as with the new code.
+
+What checks this keeps working as before. The merge runs `test-env.yml` again, which finds nothing left to apply. The daily "Migration drift" check looks for files on `main` that live doesn't have, so a migration that is on live early is fine; it compares names only, which is why an edited file would go unnoticed. If the pull request is dropped after step 3, say in it what stayed on live.
 
 ## The test site
 

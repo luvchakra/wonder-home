@@ -19,6 +19,8 @@
 - The release starts at the merge, beside the build.
 - A pull request's checks run on fewer machines (`scripts/ci-run.sh`), and the supply-chain scan is one job.
 - `main` keeps its full check after a merge, on one machine instead of ten (`after-merge.yml`). It wasn't dropped: pull requests run only related tests and needn't be up to date with `main`, and it saves the caches they read.
+- First result (#747): merge to live took 98 seconds. Its pull request ran 7 jobs and was green in 3 minutes; main's own check took under 7 minutes beside the release.
+- Because the release starts at the merge, a migration now runs on live before it (`docs/releases.md`, "Database changes").
 - Self-merging, which the shared files offer, is not used.
 
 **Open**

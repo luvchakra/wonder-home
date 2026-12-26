@@ -14,6 +14,11 @@ test("files match history by base name, whatever version the history stamped", (
   assert.deepEqual(missingFromHistory(files, ["food_preferences_diet", "chat_reactions"]), []);
 });
 
+test("a migration on live before its pull request is merged isn't drift, and isn't missing once it is merged", () => {
+  assert.deepEqual(missingFromHistory(["20261020200000_food_preferences_diet"], ["food_preferences_diet", "not_merged_yet"]), []);
+  assert.deepEqual(missingFromHistory(["20261020200000_food_preferences_diet", "20261227090000_not_merged_yet"], ["food_preferences_diet", "not_merged_yet"]), []);
+});
+
 test("the reconcile SQL in docs/migration-history.md has unique versions and real repo migrations", async () => {
   const { readFileSync, readdirSync } = await import("node:fs");
   const doc = readFileSync(new URL("../docs/migration-history.md", import.meta.url), "utf8");
