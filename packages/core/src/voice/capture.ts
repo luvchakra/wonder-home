@@ -64,6 +64,13 @@ export async function captureUtterance(input: {
     audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
   });
 
+  // Stopped while the browser was still asking for the microphone: the abort
+  // has already fired, so nothing below would ever hear it.
+  if (input.signal?.aborted) {
+    for (const track of stream.getTracks()) track.stop();
+    return null;
+  }
+
   const context = new AudioContext();
   const analyser = context.createAnalyser();
   analyser.fftSize = 2048;

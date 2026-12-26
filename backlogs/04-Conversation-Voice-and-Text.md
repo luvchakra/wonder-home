@@ -46,6 +46,7 @@
 | 40 | P0 | 04-040 | A veiled cry for help is heard; "pay the bill" asks which; a question is never a list item | Done | Found by the AI tester (19-009). `docs/progress/2026-12-25-ai-tester.md`. |
 | 41 | P0 | 04-041 | HomeTalk answers what was asked, or says it does not know, instead of reading out an unrelated list | Done | Found by the AI tester's paid run (19-009): stale answers, cut-off replies, partial names. `docs/progress/2026-12-25-ai-tester.md`. |
 | 42 | P1 | 04-042 | A school notice that moves a meeting already on the calendar moves it; a sent message can be asked about; vaguer follow-ups after an alert; misspelt and mixed Hindi and English requests | Done | Left open by the AI tester's paid run. `docs/progress/2026-12-26-ai-tester-open-problems.md`. |
+| 43 | P0 | 04-043 | The microphone shows words as they are said, Stop puts them in the box at once, and hearing nothing is said out loud | Done | Owner, 2026-12-26. `docs/progress/2026-12-26-dictation-live-words.md`. |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 
@@ -448,6 +449,17 @@ responsibilities .
 **Definition of Done**
 - Relevant unit tests pass (`components/ui/live-float.test.ts`, `shouldArmFloat`).
 - Browser-checked at 360px and desktop.
+
+### Story 04-043 — The microphone shows words as they are said
+**Epic:** Text Conversation
+**Priority:** P0
+**Goal:** Speaking into the box shows the words as they are heard, and Stop leaves them there straight away.
+
+**Acceptance criteria**
+- With the browser's own recogniser, words appear while the person speaks; Stop puts them in the box without waiting.
+- An attempt that heard nothing, or could not listen, says so in the viewer's language.
+- What was already typed is kept; nothing is sent until the person sends it.
+- No paid service. Words in all eight languages; help updated.
 
 ### Story 04-033 — HomeTalk knows the screen and offers the next step
 **Epic:** Text Conversation

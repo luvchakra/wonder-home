@@ -893,6 +893,7 @@ export const hi: Catalog = {
   "hometalk.composer.voiceUnsupported": "यह ब्राउज़र सुन नहीं सकता। WonderHome को Chrome में खोलें, या लिखकर पूछें।",
   "hometalk.composer.voiceSetup": "इस घर के लिए अभी आवाज़ का इस्तेमाल नहीं हो सकता। कोई Admin सेटिंग → आवाज़ देख सकता है।",
   "hometalk.composer.voiceFailed": "आवाज़ अभी शुरू नहीं हो पाई। दोबारा टैप करें, या लिखकर पूछें।",
+  "hometalk.composer.voiceNoWords": "कोई शब्द सुनाई नहीं दिया। देखें कि माइक्रोफ़ोन चालू है और ब्राउज़र उसी का इस्तेमाल कर रहा है, फिर दोबारा टैप करें या लिखें।",
   "hometalk.preview.title": "कार्य का पूर्वावलोकन",
   "hometalk.preview.state.prepared": "तैयार है, हुआ नहीं",
   "hometalk.preview.state.needs_approval": "आपकी मंज़ूरी का इंतज़ार",

@@ -10,7 +10,7 @@ import type { LiveFailureKind } from "../../voice/live-failure";
 import { setTalkActivity } from "../shell/talk-activity";
 import { BrandMark } from "./brand";
 import { useLiveTalk } from "./live-talk";
-import { useSpeechToText, type SpeechToTextState } from "./use-speech-to-text";
+import { useSpeechToText, type SpeechProblem, type SpeechToTextState } from "./use-speech-to-text";
 
 /**
  * HomeTalk — where a household talks to WonderHome — one control, four states.
@@ -128,6 +128,8 @@ export type TalkComposerLabels = {
   voiceUnsupported: string;
   voiceSetup: string;
   voiceFailed: string;
+  /** The microphone was open and no words were heard. */
+  voiceNoWords: string;
 };
 
 export const TALK_COMPOSER_LABELS: TalkComposerLabels = {
@@ -170,6 +172,7 @@ export const TALK_COMPOSER_LABELS: TalkComposerLabels = {
   voiceUnsupported: "This browser can't listen. Open WonderHome in Chrome, or type instead.",
   voiceSetup: "Voice can't be used for this home right now. An Admin can check Settings → Voice.",
   voiceFailed: "Voice couldn't start just now. Tap again, or type instead.",
+  voiceNoWords: "I didn't catch any words. Check that your microphone is on and is the one your browser uses, then tap again or type.",
 };
 
 const LabelsContext = createContext<TalkComposerLabels>(TALK_COMPOSER_LABELS);
@@ -184,6 +187,7 @@ export function TalkComposer({
   onLiveEnd,
   onError,
   onLiveStart,
+  onSpeakStart,
   onStateChange,
   onAttach,
   householdId,
@@ -220,6 +224,8 @@ export function TalkComposer({
    * is already blocked), and the tap said nothing (owner, 2026-11-20).
    */
   onLiveStart?: () => void;
+  /** The person tapped the microphone to dictate: the moment to clear an old message, as above. */
+  onSpeakStart?: () => void;
   /** What the composer is doing now, so the screen around it can react. */
   onStateChange?: (state: TalkComposerState) => void;
   /**
@@ -288,18 +294,31 @@ export function TalkComposer({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const server = useMemo(() => (serverVoice ? { householdId } : null), [serverVoice, householdId]);
 
+  const beforeSpeech = useRef("");
+  const latestValue = useRef(value);
+  latestValue.current = value;
+
   const speech = useSpeechToText({
     lang: voiceLanguage,
     server,
     onTranscript: (transcript, confidence) => {
       // Into the field for review, never straight out. Send is still what
       // makes it count, the same bargain WonderHome asks of any
-      // consequential action, extended to the words themselves.
-      setValue(transcript);
-      setSpokenConfidence(confidence);
-      textareaRef.current?.focus();
+      // consequential action, extended to the words themselves. Words
+      // already in the box stay, and the new ones follow them.
+      const before = value.trim();
+      beforeSpeech.current = before;
+      setValue(withSpoken(before, transcript));
+      setSpokenConfidence(before ? undefined : confidence);
     },
-    onError,
+    onRevised: (transcript, confidence, previous) => {
+      // Polished after Stop, and only while nobody has touched or sent it.
+      const before = beforeSpeech.current;
+      if (latestValue.current !== withSpoken(before, previous)) return;
+      setValue(withSpoken(before, transcript));
+      setSpokenConfidence(before ? undefined : confidence);
+    },
+    onError: (problem) => onError?.(speechProblemWords(problem, labels)),
   });
 
   // The live conversation itself lives at the root of the app (`LiveTalkProvider`),
@@ -459,7 +478,7 @@ export function TalkComposer({
             conversation. Always the full width, so a long message has room. */}
         <div className="flex min-h-10 px-2">
           {voiceBusy ? (
-            <ListeningField transcribing={state === "transcribing"} />
+            <ListeningField transcribing={state === "transcribing"} ready={speech.ready} words={speech.words} />
           ) : inLive ? (
             <LiveField
               paused={state === "paused"}
@@ -562,7 +581,10 @@ export function TalkComposer({
                 <RoundButton
                   tone="soft"
                   label={labels.speak}
-                  onClick={speech.start}
+                  onClick={() => {
+                    onSpeakStart?.();
+                    speech.start();
+                  }}
                   disabled={disabled}
                 >
                   <Mic className="size-5" />
@@ -608,6 +630,16 @@ export function liveFailureWords(failure: { message: string; kind?: LiveFailureK
     default:
       return failure.message || labels.voiceFailed;
   }
+}
+
+/** The sentence for a dictation that gave no words. */
+export function speechProblemWords(problem: SpeechProblem, labels: Pick<TalkComposerLabels, "voiceDenied" | "voiceUnsupported" | "voiceSetup" | "voiceFailed" | "voiceNoWords">): string {
+  return problem === "no_words" ? labels.voiceNoWords : liveFailureWords({ kind: problem, message: "" }, labels);
+}
+
+/** What was already in the box, then what was just said. */
+export function withSpoken(before: string, spoken: string): string {
+  return before ? `${before} ${spoken}` : spoken;
 }
 
 export type LiveEngineChoice = "wonderhome" | "gemini_live";
@@ -802,19 +834,36 @@ function LiveEnginePicker({
   );
 }
 
-/** The field while the microphone is open: what is happening, where the words will appear. */
-function ListeningField({ transcribing }: { transcribing: boolean }) {
+/**
+ * The field while the microphone is open: what is happening, and the words as
+ * they are heard. The newest words stay in view when there are many.
+ */
+function ListeningField({ transcribing, ready, words }: { transcribing: boolean; ready: boolean; words: string }) {
   const labels = useContext(LabelsContext);
+  const wordsRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (wordsRef.current) wordsRef.current.scrollTop = wordsRef.current.scrollHeight;
+  }, [words]);
   return (
-    <div
-      className="flex min-h-11 min-w-0 flex-1 items-center gap-3 self-center rounded-full bg-[var(--wh-primary-soft)] px-3.5"
-      role="status"
-      aria-live="polite"
-    >
-      <Bars active={!transcribing} tone="primary" />
-      <span className="min-w-0 text-[0.9375rem] font-medium text-[var(--wh-primary)]">
-        {transcribing ? labels.transcribing : labels.listening}
+    <div className="flex min-h-11 min-w-0 flex-1 items-start gap-3 self-center rounded-[1.375rem] bg-[var(--wh-primary-soft)] px-3.5 py-2">
+      <span className="flex h-7 items-center">
+        <Bars active={ready && !transcribing} tone="primary" />
       </span>
+      <div className="min-w-0 flex-1">
+        {/* Only the state is announced: words read aloud while they are being said would talk over the person. */}
+        <span
+          role="status"
+          aria-live="polite"
+          className={cn("font-medium text-[var(--wh-primary)]", words ? "sr-only" : "block text-[0.9375rem] leading-7")}
+        >
+          {transcribing ? labels.transcribing : ready ? labels.listening : labels.getReady}
+        </span>
+        {words ? (
+          <p ref={wordsRef} className="max-h-36 overflow-y-auto text-[0.9375rem] leading-7 break-words text-[var(--wh-foreground)]">
+            {words}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }

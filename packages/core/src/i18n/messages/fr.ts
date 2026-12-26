@@ -893,6 +893,7 @@ export const fr: Catalog = {
   "hometalk.composer.voiceUnsupported": "Ce navigateur ne peut pas écouter. Ouvrez WonderHome dans Chrome, ou écrivez plutôt.",
   "hometalk.composer.voiceSetup": "La voix ne peut pas être utilisée pour ce foyer pour l'instant. Un Admin peut vérifier Paramètres → Voix.",
   "hometalk.composer.voiceFailed": "La voix n'a pas pu démarrer. Touchez à nouveau, ou écrivez plutôt.",
+  "hometalk.composer.voiceNoWords": "Je n'ai entendu aucun mot. Vérifiez que votre micro est allumé et que c'est bien celui que votre navigateur utilise, puis touchez à nouveau ou écrivez.",
   "hometalk.preview.title": "Aperçu de l’action",
   "hometalk.preview.state.prepared": "Préparé, pas encore fait",
   "hometalk.preview.state.needs_approval": "En attente de votre accord",
