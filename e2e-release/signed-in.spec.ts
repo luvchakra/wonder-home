@@ -4,7 +4,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect } from "@playwright/test";
 
 import { streamed } from "../e2e/streaming";
-import { test, wayIn } from "./site";
+import { testSiteHeaders } from "../scripts/release-way-in.mjs";
+import { test } from "./site";
 
 /**
  * A made-up person on the test site: signs in, makes a household, opens the
@@ -51,7 +52,7 @@ test("a new member signs in, makes a home, opens every main screen and logs out"
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).not.toHaveURL(/\/sign-in/, { timeout: 30_000 });
 
-  const made = await page.request.post("/api/v1/households", { data: { householdName: "Release Check Home", displayName: "Release Check" }, headers: await wayIn(baseURL), maxRedirects: 0 });
+  const made = await page.request.post("/api/v1/households", { data: { householdName: "Release Check Home", displayName: "Release Check" }, headers: await testSiteHeaders(baseURL), maxRedirects: 0 });
   expect(made.ok(), await made.text()).toBe(true);
 
   for (const path of ["/", "/today", "/ai", "/more", "/settings/profile"]) {

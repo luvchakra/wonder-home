@@ -1,0 +1,233 @@
+# Every new version of main, from the test site to the live one. The rules, the stages and what
+# to do when it stops: docs/releases.md. From wonder-apps, with WonderHome's own test site.
+#
+# Vercel builds each merge to main but, once the project has the "Release gate" deployment check, keeps
+# it off home.wonderapps.biz until that commit status is green. This workflow tests it and turns it green.
+name: Release
+
+on:
+  repository_dispatch:
+    types: [vercel.deployment.ready, vercel.deployment.error, vercel.deployment.failed]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit on main to release (full)"
+        required: true
+      url:
+        description: "Address of the version Vercel built for it"
+        required: true
+
+permissions:
+  contents: read
+
+# One at a time. If several versions wait, only the newest runs; it carries the others' changes.
+# Vercel also reports the test site's builds: those start nothing, and get a group of their own so that
+# they can't push a waiting release out of the queue.
+concurrency:
+  group: ${{ (github.event_name == 'workflow_dispatch' || github.event.client_payload.environment == 'production') && 'release' || format('release-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_SHA: ${{ github.event.client_payload.git.sha || inputs.sha }}
+
+jobs:
+  # Branch `test` is what the test site shows. This job alone may write to the repository, and it installs
+  # nothing. It runs first, so Vercel builds the test site while the other tests run.
+  test-site:
+    name: Put it on the test site
+    if: github.event_name == 'workflow_dispatch' || (github.event.action == 'vercel.deployment.ready' && github.event.client_payload.environment == 'production' && github.event.client_payload.git.ref == 'main' && github.event.client_payload.project.id == 'prj_kQ8Yy1VUSvw8NncR9O0zMW72wHkz')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.put.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Only versions of main
+        run: git merge-base --is-ancestor "$RELEASE_SHA" origin/main
+      - id: put
+        run: node scripts/release-test-site.mjs put
+
+  release:
+    name: Release
+    needs: test-site
+    if: always() && (github.event_name == 'workflow_dispatch' || (github.event.client_payload.environment == 'production' && github.event.client_payload.git.ref == 'main' && github.event.client_payload.project.id == 'prj_kQ8Yy1VUSvw8NncR9O0zMW72wHkz'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write # the gate
+      id-token: write # proves to the portal, and to the test site's sign-in, which workflow this is
+    env:
+      CANDIDATE_URL: ${{ github.event.client_payload.url || inputs.url }}
+      LIVE_URL: https://home.wonderapps.biz
+      ROLLBACK_URL: https://vercel.com/d?to=%2F%5Bteam%5D%2Fwonder-home%2Fdeployments
+      # The build that will go live sits behind Vercel's sign-in, and the tests are only let into the test
+      # site. "true" opens its pages too, once the owner allows that (docs/releases.md, "The final check").
+      OPEN_CANDIDATE: "false"
+    steps:
+      - name: What Vercel said
+        env:
+          PAYLOAD: ${{ toJSON(github.event.client_payload) }}
+        run: echo "$PAYLOAD"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Open the change request
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs open
+
+      - name: Vercel couldn't build it
+        if: env.SKIP == 'false' && (github.event.action == 'vercel.deployment.error' || github.event.action == 'vercel.deployment.failed')
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs stage candidate failure --note "Vercel couldn't build this version."
+
+      # ---- Stage 2: the unit tests, the full browser suite on a fresh build with a database of its own,
+      # and then the test site itself.
+      - name: Install dependencies
+        if: env.SKIP == 'false'
+        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Unit tests
+        id: unit
+        if: env.SKIP == 'false'
+        continue-on-error: true
+        run: |
+          failed=0
+          (cd packages/core && npx vitest run --reporter=default --reporter=junit --outputFile.junit="$GITHUB_WORKSPACE/unit-core.xml") || failed=1
+          (cd apps/web && npx vitest run --reporter=default --reporter=junit --outputFile.junit="$GITHUB_WORKSPACE/unit-web.xml") || failed=1
+          exit $failed
+      # Its database's address goes only to the steps that name it, so nothing later can mistake it for the test site's.
+      - name: Browser tests
+        id: e2e
+        if: env.SKIP == 'false'
+        continue-on-error: true
+        timeout-minutes: 30
+        env:
+          E2E_SERVER_SERVICE_KEY: "1"
+          E2E_SKIP_BUILD: "1"
+          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/browser.json
+        run: |
+          set -a; vars=$(GITHUB_ENV="" scripts/e2e-local-supabase.sh); eval "$vars"; set +a
+          npm run build
+          npx playwright test --trace=off --output=test-results/e2e --reporter=list,json
+      - name: Stop the browser tests' database
+        if: always() && env.SKIP == 'false'
+        run: scripts/e2e-local-supabase.sh stop
+      - name: Wait for the test site to have this version
+        id: arrived
+        if: env.SKIP == 'false'
+        continue-on-error: true
+        env:
+          RELEASE_VERSION: ${{ needs.test-site.outputs.version }}
+          TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+        run: node scripts/release-test-site.mjs await
+      - name: Test site
+        id: site
+        if: env.SKIP == 'false' && steps.arrived.outcome == 'success'
+        continue-on-error: true
+        env:
+          RELEASE_BASE_URL: https://test.home.wonderapps.biz
+          RELEASE_VERSION: ${{ needs.test-site.outputs.version }}
+          RELEASE_REPORT: test-results/test-site.json
+          TEST_SUPABASE_URL: ${{ secrets.TEST_SUPABASE_URL }}
+          TEST_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TEST_SUPABASE_SERVICE_ROLE_KEY }}
+        run: npx playwright test -c playwright.release.config.ts
+      - name: Report the test stage
+        if: env.SKIP == 'false'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ steps.unit.outcome == 'success' && steps.e2e.outcome == 'success' && steps.site.outcome == 'success' && 'success' || 'failure' }}
+        run: node scripts/release.mjs stage test "$OUTCOME" --site https://test.home.wonderapps.biz --suite "Unit tests=unit-core.xml" --suite "Unit tests of the site=unit-web.xml" --suite "Browser tests=test-results/browser.json" --suite "Checks of the test site=test-results/test-site.json"
+
+      # ---- Stage 3: the exact version that will go live, and whether the live database is ready for it.
+      - name: Final check starts
+        if: env.SKIP == 'false'
+        run: node scripts/release.mjs stage candidate running --site "$CANDIDATE_URL"
+      - name: The live database has every migration
+        id: migrations
+        if: env.SKIP == 'false'
+        continue-on-error: true
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: node scripts/check-migrations-applied.mjs
+      - name: Final check
+        id: candidate
+        if: env.SKIP == 'false' && env.OPEN_CANDIDATE == 'true'
+        continue-on-error: true
+        env:
+          RELEASE_BASE_URL: ${{ env.CANDIDATE_URL }}
+          RELEASE_VERSION: ${{ env.RELEASE_SHA }}
+          RELEASE_REPORT: test-results/candidate.json
+        run: npx playwright test -c playwright.release.config.ts
+      - name: Report the final check
+        if: env.SKIP == 'false'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MIGRATED: ${{ steps.migrations.outcome }}
+          CHECKED: ${{ steps.candidate.outcome }}
+        run: |
+          if [ "$MIGRATED" != success ]; then
+            node scripts/release.mjs stage candidate failure --site "$CANDIDATE_URL" --note "The live database lacks a change this version needs."
+          elif [ "$OPEN_CANDIDATE" = true ]; then
+            node scripts/release.mjs stage candidate "$CHECKED" --site "$CANDIDATE_URL" --suite "Checks of the new version=test-results/candidate.json"
+          else
+            node scripts/release.mjs stage candidate success --site "$CANDIDATE_URL" --note "Built, and the live database is ready for it. Its pages were not opened here; the same code was checked on the test site."
+          fi
+
+      # ---- Stage 4: it goes live by itself, or waits for the owner's answer (release-approved.yml goes on from there).
+      - name: May it go live?
+        if: env.SKIP == 'false'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs gate
+      - name: Wait for the live address to switch
+        if: env.GO == 'true'
+        run: node scripts/release.mjs await-live
+
+      # ---- Stage 5: the live site.
+      - name: Live check starts
+        if: env.GO == 'true'
+        run: node scripts/release.mjs stage golive success && node scripts/release.mjs stage live running
+      - name: Live check
+        id: live
+        if: env.GO == 'true'
+        continue-on-error: true
+        env:
+          RELEASE_BASE_URL: ${{ env.LIVE_URL }}
+          RELEASE_VERSION: ${{ env.RELEASE_SHA }}
+          RELEASE_REPORT: test-results/live.json
+        run: npx playwright test -c playwright.release.config.ts
+      - name: Report the live check
+        if: env.GO == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs stage live "${{ steps.live.outcome }}" --site "$LIVE_URL" --suite "Checks of the live site=test-results/live.json"
+
+      - name: Say so if the run itself died
+        if: (failure() || cancelled()) && env.CHANGE_ID && env.SKIP == 'false' && env.REPORTED != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs abort
+      - name: Keep the reports
+        if: always() && env.SKIP == 'false'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-CHG-${{ env.CHANGE_ID }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            unit-*.xml
+            test-results/*.json
+          retention-days: 30
+          if-no-files-found: ignore
