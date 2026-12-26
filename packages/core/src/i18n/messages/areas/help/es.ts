@@ -430,7 +430,7 @@ export const helpEs: AreaCatalog<typeof helpEn> = {
   "help.guide.plan.body.1":
     "Ajustes → Tu plan muestra los planes, qué incluye cada uno y sus límites mensuales, y el uso de tu hogar en este periodo. Free cubre lo básico del hogar: resultados, recordatorios, mantenimiento, compras del súper y conversación por texto. Pro añade colegio, comidas, facturas, tiempo en familia, salud y forma física, voz y el tiempo. Max añade actuar sin preguntar antes, conexiones más profundas y sin límites mensuales.",
   "help.guide.plan.body.2":
-    "Hasta el 31 de marzo de 2027 todo es gratis y no se cobra nada. Los planes de pago se publicarán después de esa fecha. Hasta entonces, disfrútalo y cuéntanos qué te parece con Enviar comentarios. Durante el acceso anticipado, cambiar de plan es gratis y no se cobra nada. Los precios se muestran por mes o por año para que sepas qué esperar más adelante.",
+    "Hasta el 31 de marzo de 2027 todo es gratis y no se cobra nada. Los planes de pago se publicarán después de esa fecha. Hasta entonces, disfrútalo y cuéntanos qué te parece con Enviar comentarios. Durante el acceso anticipado, cambiar de plan es gratis y no se cobra nada.",
   "help.guide.plan.body.3":
     "Algo que no forma parte de tu plan lo dice allí donde aparecería, en lugar de ofrecer un botón que no hace nada. Si una función forma parte de una prueba, Ajustes te lo indica.",
   "help.guide.plan.body.4": "Cuando un plan pase a ser de pago, elegirlo abrirá la ventana de pago de Razorpay dentro de WonderHome — UPI, tarjetas, banca en línea o monederos —, mensual o anual, con renovación automática. WonderHome nunca ve tu tarjeta ni tu PIN de UPI, y el plan cambia solo cuando Razorpay confirma el pago. Si una renovación no se completa, conservas el plan mientras Razorpay lo reintenta y te envía un enlace de pago por correo. En Settings → Your plan → Billing quedan cada pago y cada recibo, y “Cancelar al final del periodo” detiene el próximo cargo: el plan sigue hasta que termine el periodo pagado. Para pasar a otro plan de pago, cancela antes el actual al final del periodo.",
@@ -557,7 +557,7 @@ export const helpEs: AreaCatalog<typeof helpEn> = {
     "Solo dilo: “no, me refería a Dev”. HomeTalk sustituye la propuesta, o deshace lo que hizo y hace el cambio corregido, dejando ambos registrados.",
   "help.faq.pay-for-plan.q": "¿Tengo que pagar por Pro o Max?",
   "help.faq.pay-for-plan.a":
-    "No. Todo es gratis hasta el 31 de marzo de 2027, y los planes de pago se publicarán después de esa fecha. Cambiar de plan es gratis y no se cobra nada; Ajustes → Tu plan muestra lo que costará cada plan más adelante.",
+    "No. Todo es gratis hasta el 31 de marzo de 2027, y los planes de pago se publicarán después de esa fecha. Cambiar de plan es gratis y no se cobra nada.",
   "help.faq.full-setup.q": "¿Cómo llego al 100% de la configuración?",
   "help.faq.full-setup.a":
     "Ajustes → Hogar enumera cada paso. Los pasos que no aplican a tu casa —sin niños, sin ayuda doméstica— quedan fuera del total, así que todos los hogares pueden llegar al 100%.",

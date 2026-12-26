@@ -1,6 +1,6 @@
 import { Receipt, Sparkles } from "lucide-react";
 
-import { bestYearlySaving, DEFAULT_PRICE_CURRENCY, formatPrice, listBillingHistory, loadBillingTerms, priceLines } from "@wonderhome/core/billing/account";
+import { bestYearlySaving, DEFAULT_PRICE_CURRENCY, formatPrice, listBillingHistory, loadBillingTerms, priceLines, publishedPrices } from "@wonderhome/core/billing/account";
 import { describeTrial } from "@wonderhome/core/billing/experiments";
 import { featureLines } from "@wonderhome/core/billing/plan-shared";
 import { listPlanPrices } from "@wonderhome/core/billing/prices";
@@ -43,7 +43,7 @@ export default async function PlanSettingsPage({ searchParams }: { searchParams:
   const timezone = membership.household.timezone;
   const interval: BillingInterval = requested === "year" ? "year" : "month";
   const manages = view.permissions.includes("household.manage");
-  const [subscription, plans, usage, prices, terms, history, planFeatures] = await Promise.all([
+  const [subscription, plans, usage, catalogue, terms, history, planFeatures] = await Promise.all([
     loadSubscription(supabase, householdId).catch(() => null),
     listPlans(supabase).catch(() => []),
     usageSummary(supabase, householdId).catch(() => ({ planKey: null, features: [] })),
@@ -63,6 +63,8 @@ export default async function PlanSettingsPage({ searchParams }: { searchParams:
   // A trial is never hidden from the household it applies to (story 20-008).
   const trialLines = usage.features.filter((feature) => feature.trial).map((feature) => describeTrial(feature.featureKey));
   const tiers = plans.map((plan) => ({ key: plan.key, name: plan.name, requiresPayment: plan.requiresPayment }));
+  // Members see a price only once its plan charges (owner, 2026-12-26).
+  const prices = publishedPrices(tiers, catalogue);
   const lines = priceLines(tiers, prices, interval);
   const currentLines = priceLines(tiers, prices, terms?.interval ?? "month");
   const saving = bestYearlySaving(tiers, prices);
@@ -99,7 +101,6 @@ export default async function PlanSettingsPage({ searchParams }: { searchParams:
               {current}
               {terms?.status === "past_due" ? <Badge tone="attention">{t("settingsPage.plan.badge.pastDue")}</Badge> : null}
               {terms?.cancelAtPeriodEnd ? <Badge tone="neutral">{t("settingsPage.plan.badge.endsWithPeriod")}</Badge> : null}
-              {!paid && currentPrice?.earlyAccess ? <Badge tone="handled">{t("settingsPage.plan.earlyAccess")}</Badge> : null}
             </p>
             {paid && terms?.amount !== null && terms?.currency ? (
               <p className="text-sm">
@@ -112,7 +113,7 @@ export default async function PlanSettingsPage({ searchParams }: { searchParams:
                 {t("settingsPage.plan.oncePaymentsOpen", { price: planPriceText(t, currentPrice) })}
               </p>
             ) : (
-              <p className="text-sm text-[var(--wh-foreground-muted)]">{t("settingsPage.plan.freeAlways")}</p>
+              <p className="text-sm text-[var(--wh-foreground-muted)]">{t("settingsPage.plan.freeNow")}</p>
             )}
             {paid && terms?.periodEnd ? (
               <p className="text-xs text-[var(--wh-foreground-subtle)]">
@@ -172,15 +173,14 @@ export default async function PlanSettingsPage({ searchParams }: { searchParams:
                 <PlanForm
                   householdId={householdId}
                   currentPlanKey={subscription?.planKey ?? null}
-                  plans={plans.map(({ key, name, description }) => {
+                  plans={plans.map(({ key, name, description, requiresPayment }) => {
                     const line = lines[key] ?? null;
                     return {
                       key,
                       name,
                       description,
-                      priceText: line ? planPriceText(t, line) : key === "free" ? formatPrice(0, DEFAULT_PRICE_CURRENCY) : null,
+                      priceText: line ? planPriceText(t, line) : !requiresPayment ? formatPrice(0, DEFAULT_PRICE_CURRENCY) : null,
                       priceNote: line ? planPriceNote(t, line) : null,
-                      earlyAccess: line?.earlyAccess ?? false,
                       priceId: line?.priceId ?? null,
                       features: featureLines(
                         planFeatures

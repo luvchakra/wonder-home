@@ -430,7 +430,7 @@ export const helpFr: AreaCatalog<typeof helpEn> = {
   "help.guide.plan.body.1":
     "Paramètres → Votre formule montre les formules, ce que chacune comprend et ses limites mensuelles, et l’utilisation de votre foyer sur la période. Free couvre l’essentiel du foyer : objectifs, rappels, entretien, courses et conversation écrite. Pro ajoute l’école, les repas, les factures, le temps en famille, la santé et la forme, la voix et la météo. Max ajoute l’action sans demander d’abord, des connexions plus poussées et aucune limite mensuelle.",
   "help.guide.plan.body.2":
-    "Jusqu’au 31 mars 2027, tout est gratuit et rien n’est facturé. Les formules payantes seront publiées après cette date. D’ici là, profitez-en et dites-nous ce que vous en pensez avec Envoyer un avis. Pendant l’accès anticipé, changer de formule est gratuit et rien n’est facturé. Les prix sont affichés au mois ou à l’année pour que vous sachiez à quoi vous attendre plus tard.",
+    "Jusqu’au 31 mars 2027, tout est gratuit et rien n’est facturé. Les formules payantes seront publiées après cette date. D’ici là, profitez-en et dites-nous ce que vous en pensez avec Envoyer un avis. Pendant l’accès anticipé, changer de formule est gratuit et rien n’est facturé.",
   "help.guide.plan.body.3":
     "Ce qui ne fait pas partie de votre formule le dit là où cela apparaîtrait, plutôt que de proposer un bouton qui ne fait rien. Si une fonctionnalité fait partie d’un essai, les Paramètres vous le disent.",
   "help.guide.plan.body.4": "Quand une formule deviendra payante, la choisir ouvrira la fenêtre de paiement de Razorpay directement dans WonderHome — UPI, cartes, virement bancaire en ligne ou portefeuilles —, au mois ou à l’année, avec renouvellement automatique. WonderHome ne voit jamais votre carte ni votre code UPI, et la formule ne change qu’une fois le paiement confirmé par Razorpay. Si un renouvellement échoue, vous gardez la formule pendant que Razorpay réessaie et vous envoie un lien de paiement par e-mail. Settings → Your plan → Billing conserve chaque paiement et chaque reçu, et “Annuler à la fin de la période” arrête le prochain prélèvement : la formule reste jusqu’à la fin de la période payée. Pour passer à une autre formule payante, résiliez d’abord l’actuelle en fin de période.",
@@ -557,7 +557,7 @@ export const helpFr: AreaCatalog<typeof helpEn> = {
     "Dites-le simplement — « non, je voulais dire Dev ». HomeTalk remplace la proposition, ou annule ce qu’il a fait et effectue le changement corrigé, en gardant les deux dans l’historique.",
   "help.faq.pay-for-plan.q": "Dois-je payer pour Pro ou Max ?",
   "help.faq.pay-for-plan.a":
-    "Non. Tout est gratuit jusqu’au 31 mars 2027, et les formules payantes seront publiées après cette date. Changer de formule est gratuit et rien n’est facturé ; Paramètres → Votre formule indique ce que coûtera chaque formule plus tard.",
+    "Non. Tout est gratuit jusqu’au 31 mars 2027, et les formules payantes seront publiées après cette date. Changer de formule est gratuit et rien n’est facturé.",
   "help.faq.full-setup.q": "Comment atteindre 100 % de la configuration ?",
   "help.faq.full-setup.a":
     "Paramètres → Foyer liste chaque étape. Les étapes qui ne concernent pas votre maison — pas d’enfants, pas d’aide à domicile — sont exclues du total, si bien que 100 % est atteignable pour chaque foyer.",
