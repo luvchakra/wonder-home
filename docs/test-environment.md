@@ -57,7 +57,7 @@ Vercel → team WonderHomeTeam → project `wonder-home` → Settings → Enviro
 
 The domain `test.home.wonderapps.biz` is assigned to branch `test` (Vercel → Domains), with a DNS CNAME `test.home` → `cname.vercel-dns.com`. In Supabase `wonderhome-test` → Authentication → URL Configuration, the Site URL is `https://test.home.wonderapps.biz` and `https://test.home.wonderapps.biz/**` is a redirect URL.
 
-**Build slots.** `vercel.json` deploys only `main` and `test` (`"**": false`), and `scripts/vercel-should-build.sh` skips any other branch as a second lock. `test` is updated by the release pipeline on every merge that builds (`docs/releases.md`), never per PR; don't push it by hand. Count the day's deployments first (CLAUDE.md, "Build-slot budget": 100 a day on Hobby).
+**Build slots.** `vercel.json` deploys only `main` and `test` (`"**": false`), and `scripts/vercel-should-build.sh` skips any other branch as a second lock. `test` is updated by the release pipeline when release tests are on, or by hand with Actions → Release test site (`docs/releases.md`), never per PR. Count the day's deployments first (CLAUDE.md, "Build-slot budget": 100 a day on Hobby).
 
 ## Migrate, seed, reset
 

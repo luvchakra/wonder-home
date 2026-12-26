@@ -109,7 +109,7 @@ Targets are in `TECH-STACK-AND-NFR.md`. P0 security and authorisation tests are 
 ## Applying a migration to the live project
 - A file in `supabase/migrations/` is not shipped. **Test first, then production** (owner, 2026-11-25): the **Test environment database** workflow (`test-env.yml`, also automatic when a migration lands on `main`) applies it to `wonderhome-test` (`docs/test-environment.md`), then apply it to the live project in the same session with the Supabase MCP `apply_migration` tool (`supabase-prod` from `.mcp.json`; `list_migrations` to check). The claude.ai `mcp__Supabase__*` connector may point at another account; setup: `docs/claude-code-mcp.md`.
 - Then run `npm run verify:live`. A green `test:db` run (fresh local database) does not prove the live project has it.
-- **A migration that changes stored values must be safe in either order** (the 2026-10-26 Responsibilities outage). Before the code ships, every reader of those values, screens included, accepts the old and the new ones; apply the migration while the release tests run (`docs/releases.md`), then load the screens that show them.
+- **A migration that changes stored values must be safe in either order** (the 2026-10-26 Responsibilities outage). Before the code ships, every reader of those values, screens included, accepts the old and the new ones; apply the migration right after merging, then load the screens that show them.
 - Live project: `wonderhome` (`kqxndableyysxqhxiorz`, ap-south-1).
 - **If `apply_migration` (or `execute_sql`) keeps failing or the approval times out**, don't leave the migration unapplied: give the owner the SQL to run by hand — the migration file(s) in order as one copyable `sql` block (the "Files for the owner" rule), with the one-line path (dashboard → project `wonderhome` → SQL Editor → paste → Run). Then note in the reply that the change isn't live until they run it (owner, 2026-10-28).
 
@@ -139,7 +139,7 @@ All SQL against the Supabase project, including `mcp__Supabase__execute_sql`, `a
 - **Before every push, run `scripts/branch-sync.sh`.** Auto-merge can land a PR between two of your pushes. When the script says a PR from the branch merged, the next push needs a new PR; never add commits to a branch whose PR merged and leave them without one.
 - Turn on auto-merge (squash) for every PR, as soon as it opens, whether or not this session opened it. Never ask first.
 - **A PR is done only when it has merged and deployed** (#351 sat red overnight). After enabling auto-merge, schedule one check (`ScheduleWakeup` or `send_later`) for when CI should be done, about 10 minutes. On it:
-  - merged → apply any pending live migration while the release tests run, then confirm `https://home.wonderapps.biz/api/version` shows the merge commit;
+  - merged → apply any pending live migration at once, then confirm `https://home.wonderapps.biz/api/version` shows the merge commit;
   - red CI → read the failing job's log, fix the cause and push (never lower a gate, a coverage count or a test to get green);
   - conflict → `scripts/branch-sync.sh`, push;
   - green and clean but not merged → merge it yourself (squash).
@@ -149,13 +149,13 @@ All SQL against the Supabase project, including `mcp__Supabase__execute_sql`, `a
 - Squash-merge. Docs, trackers, progress notes and test updates go in the PR for the code they describe.
 
 ## Releases
-`docs/releases.md`, read before touching `release*.yml`, `e2e-release/` or the live project's migrations. Each merge that builds goes to the test site, is tested there and goes live by itself; its change request is in the WonderApps portal. In the PR body: `Fixes HOME-<n>` closes a ticket once live, `Refs HOME-<n>` only comments, `Founder check:` with steps holds it for the owner; numbers only, never ticket text. Database changes: add first, remove in a later release.
+`docs/releases.md`, read before touching `release*.yml`, `e2e-release/` or the live project's migrations. Each merge that builds goes live by itself; its change request is in the WonderApps portal. Automatic release tests are off until the owner switches them on there (owner, 2026-12-27). In the PR body: `Fixes HOME-<n>` closes a ticket once live, `Refs HOME-<n>` only comments, `Founder check:` with steps holds it for the owner; numbers only, never ticket text. Database changes: add first, remove in a later release.
 
 ## Where tests run
 Full account: `docs/CI.md`.
 - **Pull requests:** typecheck, ESLint on changed files, related unit tests, security and evaluation gates, DB tests when migrations change, a build.
 - **Pushes to `main`:** every unit test and the whole lint.
-- **Every release:** unit tests, the full Playwright suite on a throwaway database, then the test site and the live site (`release.yml`, `docs/releases.md`).
+- **A release:** nothing unless the owner has switched its tests on; then unit tests, the full Playwright suite on a throwaway database and the test site (`docs/releases.md`).
 - **Full Playwright suite:** nightly at 03:00 IST (`e2e-nightly.yml`, cron `30 21 * * *` UTC) against its own Supabase, started on the runner from the migrations and thrown away (`scripts/e2e-local-supabase.sh`, 2026-12-24), never on a PR, never on a hosted project (what runs on the test site is `e2e-release/`).
 - **Before merging something risky** (sign-in, permissions, migrations, payments, a cross-feature flow), run its specs locally with `npm run test:e2e -- <spec files>`. It pins the app to a placeholder project.
 - Never skip, disable or delete a test to get green. Never re-run a failed run hoping it passes.
@@ -180,7 +180,7 @@ The user guide is for signed-in members only.
 ## Build-slot budget (Vercel's daily deployment cap)
 Vercel allows 100 deployments a day, and every deployment it creates counts, including one `scripts/vercel-should-build.sh` cancels. At the cap, production is refused too.
 1. Create no deployment you don't need. `vercel.json` `git.deploymentEnabled` deploys only `main` and `test` (pushed by the release pipeline, never per PR); keep it that way. Previews stay off unless someone will open one. Only one Vercel project may link to this repo.
-2. One merge to `main` is two deploys, production and the test site: merge in larger pieces, squash. Never open a docs-only PR while a code PR is open or about to open.
+2. One merge to `main` is one production deploy, and a second for the test site when release tests are on: merge in larger pieces, squash. Never open a docs-only PR while a code PR is open or about to open.
 3. Tests run on GitHub Actions or locally, never on Vercel. Don't add a check that deploys to run tests. A scheduled suite, if one is ever added, runs rarely, uses few shards and skips when `main` hasn't changed since the last green run.
 4. Verify before pushing: typecheck, lint, the touched unit tests, and `npm run build -w apps/web` when the build can change. Push once, when ready.
 5. Count the last 24 hours before deploy-heavy work (`gh api "repos/luvchakra/wonder-home/deployments?per_page=100"`, by `created_at`). Vercel's API may refuse this session. Above about 70 of 100, stop docs-only merges and anything else that deploys.

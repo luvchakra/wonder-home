@@ -1,6 +1,6 @@
 import { test as base, type Route } from "@playwright/test";
 
-import { TEST_HOST, testSiteHeaders } from "../scripts/release-way-in.mjs";
+import { BEHIND_SIGN_IN, wayIn } from "../scripts/release-way-in.mjs";
 
 /**
  * Sends a page's request with the token, once, and never lets the browser carry
@@ -22,19 +22,19 @@ export async function sendWithToken(route: Route, headersFor: (address: string) 
   return route.fulfill({ response });
 }
 
-/** Playwright's `test`, let through Vercel's sign-in on the test site (scripts/release-way-in.mjs says how). */
+/** Playwright's `test`, let through Vercel's sign-in (scripts/release-way-in.mjs says how). */
 export const test = base.extend<{ letIn: void }>({
   // A redirect is answered to the test, not followed, so the header can't travel to another site.
   request: async ({ playwright, baseURL }, use) => {
-    const context = await playwright.request.newContext({ baseURL, extraHTTPHeaders: await testSiteHeaders(baseURL), maxRedirects: 0 });
+    const context = await playwright.request.newContext({ baseURL, extraHTTPHeaders: await wayIn(baseURL), maxRedirects: 0 });
     await use(context);
     await context.dispose();
   },
   letIn: [
     async ({ context }, use) => {
       await context.route(
-        (url) => url.hostname === TEST_HOST,
-        (route) => sendWithToken(route, testSiteHeaders),
+        (url) => BEHIND_SIGN_IN.test(url.hostname),
+        (route) => sendWithToken(route, wayIn),
       );
       await use();
       // A page may still be loading things when a check ends; those are nobody's failure.
