@@ -903,6 +903,7 @@ export const en = {
   "hometalk.composer.voiceUnsupported": "This browser can't listen. Open WonderHome in Chrome, or type instead.",
   "hometalk.composer.voiceSetup": "Voice can't be used for this home right now. An Admin can check Settings → Voice.",
   "hometalk.composer.voiceFailed": "Voice couldn't start just now. Tap again, or type instead.",
+  "hometalk.composer.voiceNoWords": "I didn't catch any words. Check that your microphone is on and is the one your browser uses, then tap again or type.",
   "hometalk.preview.title": "Action preview",
   "hometalk.preview.state.prepared": "Prepared, not done",
   "hometalk.preview.state.needs_approval": "Waiting for your OK",

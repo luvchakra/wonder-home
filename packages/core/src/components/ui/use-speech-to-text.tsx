@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { captureUtterance, microphoneAvailable } from "../../voice/capture";
-import { recognitionConstructor, type RecognitionLike } from "../../voice/recognition";
+import { startDictation, type Dictation } from "../../voice/dictation";
+import { liveFailureKind, VoiceRouteError, type LiveFailureKind } from "../../voice/live-failure";
+import { recognitionConstructor } from "../../voice/recognition";
 
 /**
  * Speaking instead of typing — and nothing more than that.
@@ -15,15 +17,20 @@ import { recognitionConstructor, type RecognitionLike } from "../../voice/recogn
  * that is what made the old single-microphone design confusing, because
  * one tap could not tell the two intents apart.
  *
- * Two ways to hear, same shape either way. With a speech provider
- * configured the audio goes through our own server (better recognition,
- * every browser, the household's own language and phrase hints); without
- * one the browser's `SpeechRecognition` does it for free. `available` says
+ * Two ways to hear. With a speech provider configured the audio goes through
+ * our own server once the person has finished (better recognition, every
+ * browser, the household's own language and phrase hints), so `words` stays
+ * empty until then; without one the browser's `SpeechRecognition` does it for
+ * free, a word at a time (`voice/dictation.ts`). Every attempt that ends
+ * without words says why: `onError` is never skipped. `available` says
  * whether either is possible, so the caller never offers a microphone that
  * cannot listen.
  */
 
 export type SpeechToTextState = "idle" | "listening" | "transcribing" | "denied" | "unsupported";
+
+/** Why an attempt gave no words, for the caller to put in the viewer's language. */
+export type SpeechProblem = LiveFailureKind | "no_words";
 
 export function useSpeechToText(input: {
   lang?: string;
@@ -31,10 +38,16 @@ export function useSpeechToText(input: {
   server?: { householdId: string } | null;
   /** What was heard, once. The caller decides what to do with it — here, fills the field. */
   onTranscript: (transcript: string, confidence: number) => void;
+  /** A better reading of words `onTranscript` already gave: use it only where `previous` still stands untouched. */
+  onRevised?: (transcript: string, confidence: number, previous: string) => void;
   /** A problem worth telling somebody about. Cancelling is not one. */
-  onError?: (message: string) => void;
+  onError?: (problem: SpeechProblem) => void;
 }): {
   state: SpeechToTextState;
+  /** What has been heard so far, while it is being said. */
+  words: string;
+  /** The microphone is open. Until then, what is said is lost. */
+  ready: boolean;
   available: boolean;
   start: () => void;
   /** Stop listening and transcribe what was said so far. */
@@ -42,14 +55,18 @@ export function useSpeechToText(input: {
   /** Drop the whole attempt — nothing is transcribed and nothing is sent. */
   cancel: () => void;
 } {
-  const { lang = "en-IN", server = null, onTranscript, onError } = input;
+  const { lang = "en-IN", server = null, onTranscript, onRevised, onError } = input;
   const [state, setState] = useState<SpeechToTextState>("idle");
   const [available, setAvailable] = useState(true);
-  const recognitionRef = useRef<RecognitionLike | null>(null);
+  const [words, setWords] = useState("");
+  const [ready, setReady] = useState(false);
+  const dictationRef = useRef<Dictation | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const cancelledRef = useRef(false);
   const onTranscriptRef = useRef(onTranscript);
   onTranscriptRef.current = onTranscript;
+  const onRevisedRef = useRef(onRevised);
+  onRevisedRef.current = onRevised;
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
   const householdId = server?.householdId ?? null;
@@ -64,23 +81,26 @@ export function useSpeechToText(input: {
     setState("idle");
     const text = transcript.trim();
     if (text) onTranscriptRef.current(text, confidence);
+    else onErrorRef.current?.("no_words");
   }, []);
 
   const startWithProvider = useCallback(async () => {
     cancelledRef.current = false;
     abortRef.current = new AbortController();
+    setWords("");
+    setReady(false);
     setState("listening");
 
     try {
-      const heard = await captureUtterance({ signal: abortRef.current.signal });
+      const heard = await captureUtterance({ signal: abortRef.current.signal, onReady: () => setReady(true) });
       if (cancelledRef.current) {
         setState("idle");
         return;
       }
-      // Silence. Nothing to transcribe, nothing to say about it — the
-      // person simply did not speak, and telling them so is noise.
+      // Silence costs nothing to transcribe, but the person is told: a quiet
+      // or wrong microphone looks exactly like this.
       if (!heard) {
-        setState("idle");
+        finish("", 0);
         return;
       }
 
@@ -90,23 +110,22 @@ export function useSpeechToText(input: {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ audio: heard.clip.base64, mimeType: heard.clip.mimeType }),
       });
-      const payload = await response.json();
+      const payload = await response.json().catch(() => null);
       if (cancelledRef.current) {
         setState("idle");
         return;
       }
-      if (!response.ok) throw new Error(payload?.error?.message ?? "That could not be transcribed.");
+      if (!response.ok) throw new VoiceRouteError(payload?.error?.message ?? "That could not be transcribed.", response.status);
 
-      finish(String(payload.transcript ?? ""), Number(payload.confidence) || 0.5);
+      finish(String(payload?.transcript ?? ""), Number(payload?.confidence) || 0.5);
     } catch (thrown) {
       if (cancelledRef.current) {
         setState("idle");
         return;
       }
-      const message = thrown instanceof Error ? thrown.message : "That could not be transcribed.";
-      const denied = /permission|denied|notallowed/i.test(message);
-      setState(denied ? "denied" : "idle");
-      onErrorRef.current?.(denied ? "Microphone access was refused." : message);
+      const kind = liveFailureKind(thrown);
+      setState(kind === "denied" ? "denied" : "idle");
+      onErrorRef.current?.(kind);
     }
   }, [householdId, finish]);
 
@@ -114,51 +133,35 @@ export function useSpeechToText(input: {
     const Recognition = recognitionConstructor();
     if (!Recognition) {
       setState("unsupported");
-      onErrorRef.current?.("This browser cannot listen, so speaking is not available here.");
+      onErrorRef.current?.("unsupported");
       return;
     }
 
-    cancelledRef.current = false;
-    const recognition = new Recognition();
-    recognition.lang = lang;
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-
-    recognition.onresult = (event) => {
-      const best = event.results[0]?.[0];
-      if (cancelledRef.current) return;
-      // The recogniser has stopped hearing and is settling on words. It is
-      // brief, but it is a real step and the composer shows it as one.
-      setState("transcribing");
-      finish(best?.transcript ?? "", Number.isFinite(best?.confidence) ? (best?.confidence ?? 0.5) : 0.5);
-    };
-    recognition.onerror = (event) => {
-      recognitionRef.current = null;
-      if (cancelledRef.current) {
-        setState("idle");
-        return;
-      }
-      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-        setState("denied");
-        onErrorRef.current?.("Microphone access was refused.");
-        return;
-      }
-      // "no-speech" is somebody thinking better of it, not a failure.
-      setState("idle");
-    };
-    recognition.onend = () => {
-      recognitionRef.current = null;
-      setState((current) => (current === "listening" ? "idle" : current));
-    };
-
-    recognitionRef.current = recognition;
+    // One attempt at a time: a new one takes back the last one's late polish.
+    dictationRef.current?.cancel();
+    setWords("");
+    setReady(false);
     setState("listening");
-    try {
-      recognition.start();
-    } catch {
-      setState("idle");
-    }
+    let given = "";
+    dictationRef.current = startDictation({
+      Recognition,
+      lang,
+      onReady: () => setReady(true),
+      onWords: setWords,
+      onSettling: () => setState("transcribing"),
+      onDone: (heard) => {
+        given = heard.text;
+        finish(heard.text, heard.confidence);
+      },
+      onRevised: (heard) => {
+        onRevisedRef.current?.(heard.text, heard.confidence, given);
+        given = heard.text;
+      },
+      onProblem: (problem) => {
+        setState(problem === "denied" ? "denied" : "idle");
+        onErrorRef.current?.(problem);
+      },
+    });
   }, [lang, finish]);
 
   const start = useCallback(() => {
@@ -170,15 +173,15 @@ export function useSpeechToText(input: {
     // Ends the recording; whatever was said still gets transcribed, which
     // is the difference between this and `cancel`.
     abortRef.current?.abort();
-    recognitionRef.current?.stop();
+    dictationRef.current?.stop();
   }, []);
 
   const cancel = useCallback(() => {
     cancelledRef.current = true;
     abortRef.current?.abort();
     abortRef.current = null;
-    recognitionRef.current?.abort();
-    recognitionRef.current = null;
+    dictationRef.current?.cancel();
+    dictationRef.current = null;
     setState("idle");
   }, []);
 
@@ -186,10 +189,10 @@ export function useSpeechToText(input: {
     () => () => {
       cancelledRef.current = true;
       abortRef.current?.abort();
-      recognitionRef.current?.abort();
+      dictationRef.current?.cancel();
     },
     [],
   );
 
-  return { state, available, start, stop, cancel };
+  return { state, words, ready, available, start, stop, cancel };
 }
