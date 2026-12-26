@@ -24,6 +24,8 @@ export type AuthLayoutProps = {
   promise?: { headline: string; points: string[] };
   /** The handwritten line under the form. One per screen, decoration only. */
   accent?: string;
+  /** Small print closing the column, under everything else. */
+  note?: ReactNode;
   /** The reader's language (story 22-004): the frame's own words, and `<html lang dir>`. English when not given. */
   locale?: EntryLocale;
   /**
@@ -39,7 +41,7 @@ export type AuthLayoutProps = {
  * illustrated promise beside it (mockup sheet F, screen 1). Calm, warm, and
  * the same design language as the product behind it.
  */
-export function AuthLayout({ title, lede, children, footer, step, promise, accent, locale, offerInstall = true }: AuthLayoutProps) {
+export function AuthLayout({ title, lede, children, footer, step, promise, accent, note, locale, offerInstall = true }: AuthLayoutProps) {
   const t = locale?.t;
   const pitch = promise ?? {
     headline: t ? t("entry.layout.pitch.headline") : "A calmer home is possible.",
@@ -118,6 +120,8 @@ export function AuthLayout({ title, lede, children, footer, step, promise, accen
               </Link>
             </p>
           ) : null}
+
+          {note}
         </div>
       </main>
     </>
