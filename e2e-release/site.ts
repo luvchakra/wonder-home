@@ -37,6 +37,8 @@ export const test = base.extend<{ letIn: void }>({
         (route) => sendWithToken(route, testSiteHeaders),
       );
       await use();
+      // A page may still be loading things when a check ends; those are nobody's failure.
+      await context.unrouteAll({ behavior: "ignoreErrors" });
     },
     { auto: true },
   ],
