@@ -6,6 +6,9 @@ The owner asked (2026-12-25) for the app to say clearly that it is free until 31
 - **Code:** `billing/free-period.ts` holds the date; `_components/free-notice.tsx` draws it. It disappears by itself at midnight in India after 31 March 2027, and Home's phone Send feedback card, which it stands in for, comes back. The dates in Help are written words, so those need an edit then.
 - **Children's Home** doesn't show it: money stays with the adults.
 
+## Made subtle (owner, 2026-12-26: "keep this free message subtle not in middle of pages")
+The cards are gone. The message is now one small line at the foot of the same pages: the landing footer, under the sign-up form, and after the closing line of Home and Your plan. The phone's Send feedback card is back on Home. This replaces the placing described above.
+
 ## Checked
 Unit tests (the date's edge, every language, the landing page before and after), typecheck, lint, client bundle, and a local production build driven at 360 px and 1280 px, with Arabic and Hindi for the signed-out pages.
 

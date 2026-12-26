@@ -177,7 +177,6 @@ export async function ClassicLanding() {
               <p className="mt-6 max-w-md text-lg leading-relaxed text-[var(--wh-foreground-muted)]">
                 WonderHome helps your family stay organized, reduce mental load, and focus on what truly matters — more time together.
               </p>
-              <FreeNotice t={t} language="en" className="mt-6" />
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <ButtonLink href="/sign-up" className="min-h-12 rounded-[var(--wh-radius-pill)] px-6 text-base shadow-[var(--wh-shadow-primary)]">
                   Get Started Free <ArrowRight aria-hidden className="size-4" />
@@ -465,7 +464,6 @@ export async function ClassicLanding() {
 
         {/* Pricing */}
         <Section id="pricing" eyebrow="Pricing" title="Start free. Grow into it." lede={plans.some((plan) => !plan.earlyAccess && plan.monthly !== null) ? "Three plans, from a quiet watcher to a home that runs itself." : "Three plans, from a quiet watcher to a home that runs itself. Payment plans are published later, and nothing is charged until then."}>
-          <FreeNotice t={t} language="en" className="mx-auto mb-6 max-w-xl" />
           <div className="grid gap-4 md:grid-cols-3">
             {plans.map((plan, index) => {
               const highlighted = plan.key === "pro";
@@ -693,6 +691,7 @@ export async function ClassicLanding() {
               Your household is never training data.
             </p>
           </div>
+          <FreeNotice t={t} language="en" className="mt-6" />
         </div>
       </footer>
     </div>

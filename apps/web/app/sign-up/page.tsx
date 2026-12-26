@@ -40,9 +40,9 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
       footer={{ prompt: t("entry.signUp.footerPrompt"), href: keepNext("/sign-in", next), label: t("entry.link.signIn") }}
       step={invited ? undefined : { current: 1, total: 3 }}
       accent={t("entry.signUp.accent")}
+      note={<FreeNotice t={t} language={locale.language} />}
     >
       <div className="space-y-4">
-        <FreeNotice t={t} language={locale.language} />
         {google ? (
           <>
             <GoogleButton action={signInWithGoogle} label={t("entry.signUp.google")} pendingLabel={t("entry.google.pending")} next={after} />
