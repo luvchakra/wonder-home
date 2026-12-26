@@ -25,6 +25,8 @@ export type PaymentProof = {
   /** The day it was paid ("YYYY-MM-DD"), when the message says. */
   paidOn: string | null;
   method: PaymentMethod;
+  /** The 12-digit UPI/IMPS reference both sides of one payment carry, when the message gives it. */
+  reference?: string;
 };
 
 export type PaymentRead =
@@ -109,6 +111,11 @@ function cleanPayee(raw: string | undefined): string | null {
   return value;
 }
 
+/** The bank reference (RRN) of a UPI or IMPS payment: 12 digits after "Ref", "UTR", "RRN", "transaction ID" or "UPI/". */
+export function referenceOf(text: string): string | null {
+  return /\b(?:ref(?:erence)?|utr|rrn|txn|transaction|upi)\b[^0-9\n]{0,24}?\b(\d{12})\b/i.exec(text)?.[1] ?? null;
+}
+
 /** Who was paid: "to VPA x@y NAME", "paid to NAME", "at NAME", "UPI/123/NAME". */
 function payeeOf(text: string): string | null {
   const stop = String.raw`(?=\s+(?:on|via|ref|refno|ref\.?\s*no|upi|using|from|dated?|for|txn|avl|avbl|bal)\b|\s*[,;(]|\.(?:\s|$)|\s*$|\n)`;
@@ -141,7 +148,8 @@ export function readPaymentProof(...texts: (string | null | undefined)[]): Payme
   if (!debit) return { proof: null, reason: CREDIT.test(text) ? "credit" : "not_payment" };
   const money = amountOf(text);
   if (!money) return { proof: null, reason: "no_amount" };
-  return { proof: { ...money, payee: payeeOf(text), paidOn: paymentDay(text), method } };
+  const reference = referenceOf(text);
+  return { proof: { ...money, payee: payeeOf(text), paidOn: paymentDay(text), method, ...(reference ? { reference } : {}) } };
 }
 
 // --- Matching a payment to the bill it paid -------------------------------
@@ -222,6 +230,43 @@ export function matchPaymentToBill(proof: PaymentProof, bills: readonly OpenBill
   const conflicting = [...candidates].sort((a, b) => distance(a) - distance(b));
   if (conflicting.length > 1 && distance(conflicting[0]!) === distance(conflicting[1]!)) return { type: "none" };
   return { type: "amount_conflict", billId: conflicting[0]!.id };
+}
+
+/** Two messages about one payment come within this many days of each other (the bank's day, the app's, the day it was tapped). */
+export const SAME_PAYMENT_DAYS = 3;
+
+export type RecordedPayment = {
+  obligationId: string;
+  name: string;
+  payee: string | null;
+  paidOn: string;
+  /** Recorded on its own ("Paid to ..."), not for a bill of the household's. */
+  oneOff: boolean;
+  /** The reference of the message it was recorded from, when there was one. */
+  reference: string | null;
+};
+
+/**
+ * The payment already on record that this message is about too: a bank SMS
+ * and a UPI screenshot are one payment, never next month's bill as well. The
+ * same reference settles it; two different ones are two payments. Without
+ * them it is the same payee (amount and currency are the caller's), within
+ * three days for a bill, on the same day for a payment recorded on its own:
+ * the same shop can be paid the same amount twice in a week.
+ */
+export function samePaymentOnRecord(proof: PaymentProof, recorded: readonly RecordedPayment[], today: string): RecordedPayment | null {
+  const paidOn = proof.paidOn ?? today;
+  if (proof.reference) {
+    const exact = recorded.find((payment) => payment.reference === proof.reference);
+    if (exact) return exact;
+  }
+  const apart = (payment: RecordedPayment) => Math.abs(daysBetween(payment.paidOn, paidOn));
+  return (
+    recorded
+      .filter((payment) => !(proof.reference && payment.reference))
+      .filter((payment) => samePayee(proof.payee, payment) && apart(payment) <= (payment.oneOff ? 0 : SAME_PAYMENT_DAYS))
+      .sort((a, b) => apart(a) - apart(b))[0] ?? null
+  );
 }
 
 /** The title a payment with no bill is recorded under ("Paid to BESCOM"). */

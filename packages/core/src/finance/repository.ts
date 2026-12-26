@@ -396,6 +396,24 @@ async function recordAmountImpl(
   return { anomaly: true };
 }
 
+/** Payments on record of exactly this amount between two days: whether a message is about one already recorded. */
+export async function listPaymentsOf(
+  supabase: SupabaseClient,
+  input: { householdId: string; amountMinor: number; currency: string; from: string; to: string },
+): Promise<{ obligationId: string; payee: string | null; paidOn: string }[]> {
+  const { data, error } = await supabase
+    .from("obligation_history")
+    .select("obligation_id, payee, paid_on")
+    .eq("household_id", input.householdId)
+    .eq("amount_minor", input.amountMinor)
+    .eq("currency", input.currency)
+    .gte("paid_on", input.from)
+    .lte("paid_on", input.to)
+    .limit(50);
+  if (error) throw new Error(`listPaymentsOf failed: ${error.code ?? "unknown"}`);
+  return ((data ?? []) as Row[]).map((row) => ({ obligationId: row.obligation_id as string, payee: (row.payee as string | null) ?? null, paidOn: row.paid_on as string }));
+}
+
 /**
  * "Mark as paid" (story 23-005): the household says this bill is settled.
  *

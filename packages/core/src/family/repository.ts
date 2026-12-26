@@ -392,7 +392,11 @@ export async function familyAgenda(
       .from("schedule_conflicts")
       .select("id, left_label, right_label, overlap_starts_at, proposed_action, proposed_detail")
       .eq("household_id", householdId)
-      .eq("status", "open"),
+      .eq("status", "open")
+      // A clash that has passed needs nobody.
+      .gte("overlap_ends_at", now.toISOString())
+      .order("overlap_starts_at", { ascending: true })
+      .limit(50),
   ]);
 
   const gifts: GiftPlan[] = ((giftRows.data as Row[] | null) ?? []).map((row) => ({

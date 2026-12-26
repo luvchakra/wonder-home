@@ -39,6 +39,10 @@ the build container (no test project), which is why the default is report-only.
 | `upgrade-insecure-requests` | production only | |
 | `report-uri` | `/api/v1/security/csp-report` | free, in-app, redacted |
 
+Built files (`/_next/static`) carry one wider policy, `builtFileHeaders()`: `'wasm-unsafe-eval'` and
+`https://huggingface.co https://*.hf.co` in `connect-src`. A worker runs under the policy of its own script, so this is
+what lets voice typing in Firefox run its speech model (`voice/device/worker.ts`). Pages never get either allowance.
+
 No analytics or third-party script SDK is loaded, so no third-party script source is allowed.
 
 ## CSRF (SEC-09)

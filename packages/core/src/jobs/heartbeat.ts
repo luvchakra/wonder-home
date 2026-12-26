@@ -130,3 +130,8 @@ export async function recordHeartbeat(
     log.warn("job heartbeat not recorded", { step, reason: thrown instanceof Error ? thrown.name : "unknown", allow: ["step", "reason"] });
   }
 }
+
+/** A step that did part of its work: no heartbeat (so Vercel keeps it), and the run is red. */
+export class PartialStepError extends Error {
+  override name = "PartialStepError";
+}

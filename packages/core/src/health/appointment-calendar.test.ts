@@ -57,6 +57,26 @@ describe("an appointment and its calendar entry", () => {
     expect(db.tables.family_events![0]!.status).toBe("cancelled");
   });
 
+  it("keeps the clash for the household through the server, naming nothing private, and closes it when the visit moves", async () => {
+    const db = seed();
+    db.tables.family_events!.push({ ...event("e3", "Surprise party"), visibility: "private" });
+    adminClient.mockReturnValue(db.client);
+    const booked = await rescheduleAppointment(db.client, actor, "a1", { memberDisplayName: "Asmi", startsAt: "2026-12-28T05:45:00.000Z" });
+    expect(booked.conflicts).toHaveLength(2);
+    expect(db.tables.schedule_conflicts).toEqual([expect.objectContaining({ left_id: booked.appointment.id, right_id: "e2", right_label: "School pickup" })]);
+    // What the database fills in on its own.
+    db.tables.schedule_conflicts![0]!.status = "open";
+    db.tables.health_appointments!.find((row) => row.id === booked.appointment.id)!.status = "proposed";
+    await setAppointmentStatus(db.client, actor, booked.appointment.id, "confirmed");
+    expect(db.tables.schedule_conflicts![0]!.status).toBe("open");
+    await setAppointmentStatus(db.client, actor, booked.appointment.id, "cancelled");
+    expect(db.tables.schedule_conflicts![0]!.status).toBe("stale");
+    adminClient.mockReset();
+    adminClient.mockImplementation(() => {
+      throw new Error("no server key here");
+    });
+  });
+
   it("keeps no end when there was none", () => {
     expect(sameLength({ startsAt: appointment.starts_at, endsAt: null }, "2026-12-30T10:00:00.000Z")).toBeNull();
   });
