@@ -4,6 +4,7 @@ import { auditChange } from "../api/audit";
 import { ApiError } from "../api/errors";
 import { addFamilyEvent } from "../calendar/add-event";
 import { adminClientFor, adminGrant } from "../db/admin-context";
+import { reportError } from "../observability/error-reporter";
 import { getCheckup } from "./checkups";
 import type { PrivacyScope } from "./repository";
 
@@ -143,7 +144,7 @@ export async function getAppointment(supabase: SupabaseClient, householdId: stri
   return data ? toAppointment(data as Row) : null;
 }
 
-export type TimeWindow = { kind: "event" | "health_appointment"; id: string; label: string; startsAt: string; endsAt: string };
+export type TimeWindow = { kind: "event" | "health_appointment"; id: string; label: string; startsAt: string; endsAt: string; /** Only its owner may read what it is: never named to the whole household. */ personal?: true };
 
 /** Two windows conflict when they overlap at all — a shared boundary instant does not count as an overlap. */
 export function overlaps(aStart: string, aEnd: string, bStart: string, bEnd: string): boolean {
@@ -193,13 +194,13 @@ async function existingWindowsFor(supabase: SupabaseClient, householdId: string,
   const [events, appointments] = await Promise.all([
     supabase
       .from("family_events")
-      .select("id, title, starts_at, ends_at")
+      .select("id, title, starts_at, ends_at, visibility")
       .eq("household_id", householdId)
       .eq("owner_member_id", memberId)
       .in("status", ["proposed", "planned", "confirmed"]),
     supabase
       .from("health_appointments")
-      .select("id, starts_at, ends_at")
+      .select("id, starts_at, ends_at, privacy_scope")
       .eq("household_id", householdId)
       .eq("member_id", memberId)
       .in("status", OPEN_STATUSES),
@@ -211,6 +212,7 @@ async function existingWindowsFor(supabase: SupabaseClient, householdId: string,
     label: row.title as string,
     startsAt: row.starts_at as string,
     endsAt: row.ends_at as string,
+    ...(row.visibility === "private" ? { personal: true } : {}),
   }));
 
   const appointmentWindows: TimeWindow[] = ((appointments.data as Row[] | null) ?? [])
@@ -221,6 +223,7 @@ async function existingWindowsFor(supabase: SupabaseClient, householdId: string,
       label: "an appointment",
       startsAt: row.starts_at as string,
       endsAt: row.ends_at as string,
+      ...(row.privacy_scope === "household_operational" ? {} : { personal: true }),
     }));
 
   return [...eventWindows, ...appointmentWindows];
@@ -228,33 +231,51 @@ async function existingWindowsFor(supabase: SupabaseClient, householdId: string,
 
 /** A conflict is only ever written household-wide for a household_operational appointment — see the module comment. */
 async function persistConflictIfOperational(
-  supabase: SupabaseClient,
   input: { householdId: string; memberDisplayName: string; appointment: { id: string; startsAt: string; endsAt: string }; privacyScope: PrivacyScope },
   conflicts: readonly Conflict[],
 ): Promise<void> {
-  if (input.privacyScope !== "household_operational" || conflicts.length === 0) return;
+  // The other side is named to the whole household too, so a private event or visit is left out.
+  const shareable = conflicts.filter((conflict) => !conflict.with.personal);
+  if (input.privacyScope !== "household_operational" || shareable.length === 0) return;
 
   const label = `${input.memberDisplayName} — appointment`;
-  await Promise.all(
-    conflicts.map((conflict) =>
-      supabase.from("schedule_conflicts").upsert(
-        {
+  try {
+    // Written by the server: a member who could write a clash could make WonderHome propose moving somebody
+    // else's plans (`test-family-rls.mjs`). Their right to the appointment was checked when it was booked.
+    const { error } = await adminClientFor(adminGrant.worker("health.appointment-clash", "keep the clash a booking made, for the household to settle", input.householdId), input.householdId)
+      .from("schedule_conflicts")
+      .upsert(
+        shareable.map((conflict) => ({
           household_id: input.householdId,
           left_kind: "health_appointment",
           left_id: input.appointment.id,
-          left_label: label,
+          left_label: label.slice(0, 200),
           right_kind: conflict.with.kind,
           right_id: conflict.with.id,
-          right_label: conflict.with.kind === "health_appointment" ? label : conflict.with.label,
+          right_label: (conflict.with.kind === "health_appointment" ? label : conflict.with.label).slice(0, 200),
           overlap_starts_at: conflict.overlapStartsAt,
           overlap_ends_at: conflict.overlapEndsAt,
           proposed_action: "ask_household",
           proposed_detail: `${input.memberDisplayName} has two things booked at the same time.`,
-        },
+        })),
         { onConflict: "household_id,left_id,right_id,overlap_starts_at", ignoreDuplicates: true },
-      ),
+      );
+    if (error) throw new Error(error.code ?? "unknown");
+  } catch (thrown) {
+    // The booking stands, and whoever made it was told of the clash either way.
+    reportError({ message: "A schedule clash was not kept", cause: thrown });
+  }
+}
+
+/** A visit that is off or moved clashes with nothing any more. */
+async function closeConflictsOf(supabase: SupabaseClient, householdId: string, appointmentId: string): Promise<void> {
+  const results = await Promise.all(
+    (["left_id", "right_id"] as const).map((side) =>
+      supabase.from("schedule_conflicts").update({ status: "stale" }).eq("household_id", householdId).eq("status", "open").eq(side, appointmentId),
     ),
   );
+  const failed = results.find((result) => result.error);
+  if (failed) reportError({ message: "A schedule clash was not closed", context: { code: failed.error!.code ?? "unknown" } });
 }
 
 export type CreateAppointmentInput = {
@@ -350,7 +371,6 @@ export async function createAppointment(
 
   if (conflicts.length > 0) {
     await persistConflictIfOperational(
-      supabase,
       { householdId: actor.householdId, memberDisplayName: input.memberDisplayName, appointment: { id: appointment.id, startsAt, endsAt: endsAt! }, privacyScope: input.privacyScope },
       conflicts,
     );
@@ -503,6 +523,7 @@ export async function setAppointmentStatus(
 
   const appointment = toAppointment(data as Row);
   // A visit that is off comes off the family's calendar too.
+  if (status !== "confirmed") await closeConflictsOf(supabase, actor.householdId, id);
   if (status === "cancelled" && appointment.familyEventId) await changeLinkedEvent(supabase, actor.householdId, appointment.familyEventId, { status: "cancelled" });
 
   await auditChange({
@@ -564,6 +585,7 @@ export async function rescheduleAppointment(
   await supabase.from("health_appointments").update({ rescheduled_from_id: id }).eq("id", result.appointment.id);
   const { error } = await supabase.from("health_appointments").update({ status: "rescheduled" }).eq("id", id).eq("household_id", actor.householdId);
   if (error) throw new Error(`rescheduleAppointment failed to close the old appointment: ${error.code ?? "unknown"}`);
+  await closeConflictsOf(supabase, actor.householdId, id);
 
   await auditChange({
     householdId: actor.householdId,

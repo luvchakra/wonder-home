@@ -11,6 +11,7 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-26 | [Issues found and fixed without the owner (HOME-52 to HOME-77)](2026-12-26-issues-fixed-without-input.md) |
 | 2026-12-26 | [The household menu as submenus (00-017)](2026-12-26-menu-submenus.md) |
 | 2026-12-26 | [Voice typing in Firefox, read on the device (04-045)](2026-12-26-device-speech.md) |
 | 2026-12-26 | [Voice typing in Firefox, and a browser that gives no words (04-044)](2026-12-26-dictation-firefox.md) |
