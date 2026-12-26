@@ -20,9 +20,12 @@ The owner asked for sign-up, sign-in, sign-out, forgot and reset password and ac
 ## Verified
 Unit tests for each. On a local Supabase with confirmations and the email hook on, a production build and a stand-in mail server: sign-up in Hindi, sign-in before confirming, the link, a new home, Change password, asking for deletion, calling it off, asking again, the reset email in Arabic, and the deletion itself through `scripts/jobs.mjs daily`. Eight emails arrived, one for each. Every email drawn at 360 px and 1000 px: nothing overflows and the pictures show. On live, a deletion was carried out and its email arrived.
 
+## The test site's sign-in emails (HUB-34)
+The owner asked that every app write and send its own account emails. Live already did (2026-12-25); the test site's were still Supabase's plain ones. Its Supabase now hands them to the live address, under a key of its own, because the test site has no mailbox and Vercel's login would refuse the call. They link only to the test site, start with "[Test site]", and reach only the testers on production's `WONDERHOME_TEST_RECIPIENTS`. `docs/auth-email.md`.
+
 ## Open
 - An account with no home has no screen to delete itself from.
 - "Invite someone" on Family makes a link and emails nobody; Invite on a member's own card does email.
-- The test site has no mailbox, so its sign-in emails are Supabase's plain ones, two an hour, and WonderHome's own aren't sent there.
+- The test site's own emails (password changed, deletion, invitations, reminders) aren't sent: it has no mailbox. Its sign-up and reset emails now come from WonderHome, below.
 
 Code: `email/auth-email.ts`, `email/auth-email-hook.ts`, `privacy/fulfill-deletion.ts`, `i18n/messages/areas/account/`, `apps/web/app/_lib/account-mail.ts`. How it works: `docs/auth-email.md`.

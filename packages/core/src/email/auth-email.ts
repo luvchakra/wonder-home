@@ -26,8 +26,16 @@ import { escapeHtml, freshSubject, singleRecipient, type OutgoingMail } from "./
 
 /** The secret Supabase signs the hook with, as the shared verifier reads it (`v1,whsec_…` → `whsec_…`). */
 export function authEmailHookSecret(env: Readonly<Record<string, string | undefined>>): string | null {
-  const saved = env.WONDERHOME_AUTH_EMAIL_HOOK_SECRET?.trim();
-  return saved ? saved.replace(/^v1,/, "") : null;
+  return hookSecret(env.WONDERHOME_AUTH_EMAIL_HOOK_SECRET);
+}
+
+/** The same for the test site's Supabase project, whose emails production sends too: the test site has no mailbox and sits behind Vercel's login. */
+export function testSiteHookSecret(env: Readonly<Record<string, string | undefined>>): string | null {
+  return hookSecret(env.WONDERHOME_TEST_AUTH_EMAIL_HOOK_SECRET);
+}
+
+function hookSecret(value: string | undefined): string | null {
+  return value?.trim().replace(/^v1,/, "") || null;
 }
 
 const optional = z.string().nullish();
