@@ -225,6 +225,8 @@ export async function setIssueStatus(
   actor: { householdId: string; memberId: string },
   id: string,
   status: IssueStatus,
+  /** The household's day; the server's when a caller has none. */
+  today: string = new Date().toISOString().slice(0, 10),
 ): Promise<HealthIssue> {
   const current = await getIssue(supabase, actor.householdId, id);
   if (!current) throw ApiError.notFound("That issue could not be found.");
@@ -233,7 +235,7 @@ export async function setIssueStatus(
   }
 
   const patch: Row = { status };
-  patch.resolved_at = RESOLVED_STATUSES.includes(status) ? new Date().toISOString().slice(0, 10) : null;
+  patch.resolved_at = RESOLVED_STATUSES.includes(status) ? today : null;
 
   const { data, error } = await supabase.from("health_issues").update(patch).eq("id", id).eq("household_id", actor.householdId).select(SELECT).single();
 

@@ -22,6 +22,7 @@ import { PRIVACY_SCOPES } from "@wonderhome/core/health/repository";
 import { requireMembership } from "@wonderhome/core/identity/households";
 import { householdInstant } from "@wonderhome/core/school/times";
 
+import { editedText } from "../_lib/form-text";
 import type { ActionState } from "./actions";
 import { applyHealthSharing, sharingNotSaved } from "./health-sharing";
 
@@ -123,7 +124,7 @@ const updateGoalSchema = z.object({
   targetCount: z.coerce.number().int().positive().optional(),
   frequencyPeriod: z.enum(FITNESS_FREQUENCY_PERIODS).optional(),
   preferredTime: z.string().optional(),
-  notes: z.string().trim().max(1000).optional(),
+  notes: z.string().trim().max(1000).nullable().optional(),
   privacyScope: z.enum(PRIVACY_SCOPES).optional(),
 });
 
@@ -134,7 +135,7 @@ export async function updateFitnessGoalAction(_previous: ActionState, formData: 
     targetCount: formData.get("targetCount") || undefined,
     frequencyPeriod: formData.get("frequencyPeriod") || undefined,
     preferredTime: formData.get("preferredTime") || undefined,
-    notes: formData.get("notes") || undefined,
+    notes: editedText(formData, "notes"),
     privacyScope: formData.get("privacyScope") || undefined,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check the details above." };
@@ -261,7 +262,7 @@ const updateSessionSchema = z.object({
   durationMinutes: z.coerce.number().int().positive().optional(),
   distanceValue: z.coerce.number().positive().optional(),
   distanceUnit: z.string().trim().min(1).max(20).optional(),
-  notes: z.string().trim().max(1000).optional(),
+  notes: z.string().trim().max(1000).nullable().optional(),
   privacyScope: z.enum(PRIVACY_SCOPES).optional(),
 });
 
@@ -272,7 +273,7 @@ export async function updateFitnessSessionAction(_previous: ActionState, formDat
     durationMinutes: formData.get("durationMinutes") || undefined,
     distanceValue: formData.get("distanceValue") || undefined,
     distanceUnit: formData.get("distanceUnit") || undefined,
-    notes: formData.get("notes") || undefined,
+    notes: editedText(formData, "notes"),
     privacyScope: formData.get("privacyScope") || undefined,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check the details above." };

@@ -312,6 +312,7 @@ export const groceryMr: AreaCatalog<typeof groceryEn> = {
   "instamart.problem.reconnect": "तुमचे Swiggy साइन-इन संपले आहे. पुन्हा जोडा.",
   "instamart.problem.busy": "खूप शोध झाला. काही मिनिटांनी पुन्हा प्रयत्न करा; काहीही हरवले नाही.",
   "instamart.problem.unreachable": "Instamart सध्या उत्तर देत नाही. थोड्या वेळाने पुन्हा प्रयत्न करा.",
+  "instamart.problem.partly": "या ऑर्डरमधील काही वस्तू अजून घरच्या साठ्यात गेल्या नाहीत. उरलेल्यांसाठी बटण पुन्हा दाबा; काहीही दोनदा मोजले जात नाही.",
   "instamart.problem.nothing": "तुमची 'घ्यायचे' यादी रिकामी आहे. आधी घ्यायच्या वस्तू जोडा.",
   "instamart.problem.invalid": "ते झाले नाही. पुन्हा प्रयत्न करा.",
   "instamart.problem.declined": "Swiggy जोडले गेले नाही. तयार असाल तेव्हा पुन्हा प्रयत्न करा.",

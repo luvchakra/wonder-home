@@ -19,6 +19,7 @@ import {
   isHouseholdAdmin,
   listMembers,
 } from "@wonderhome/core/identity/households";
+import { localMoment } from "@wonderhome/core/calendar/dates";
 import { asAutonomyMode } from "@wonderhome/core/household/autonomy";
 import { AppShell } from "@wonderhome/core/shell/app-shell";
 import { ActionRow } from "@wonderhome/core/ui/action-row";
@@ -35,6 +36,7 @@ import {
   AddHelperEngagementButton,
   HelperEngagementRowControls,
   RecordLeaveButton,
+  RemoveLeaveDayButton,
   WeeklyPatternButton,
 } from "../_components/helper-forms";
 import {
@@ -107,7 +109,8 @@ export default async function HousehelperPage({
   const householdId = membership.household.id;
   const timezone = membership.household.timezone;
   const now = new Date();
-  const today = now.toISOString().slice(0, 10);
+  const local = localMoment(now, timezone);
+  const today = local.dateKey;
   const active = tab === "schedule" || tab === "tasks" ? tab : "overview";
   const shell = {
     active: "more" as const,
@@ -199,7 +202,7 @@ export default async function HousehelperPage({
   const nameOf = (id: string | null) =>
     members.find((member) => member.id === id)?.displayName ?? null;
   const helperIds = new Set(helpers.map((helper) => helper.id));
-  const todayDow = now.getDay();
+  const todayDow = local.weekday;
   // Admins invite a helper the household keeps without an account to sign in as themselves.
   const invite = admin ? { householdName: membership.household.name, inviterName: membership.displayName, canEmail: platformMailConfig() !== null } : null;
   const helperOptions = helpers.map((helper) => ({
@@ -670,11 +673,20 @@ export default async function HousehelperPage({
                           (exception.available ? t("helpers.extraDay") : t("helpers.away"))
                         }
                         action={
-                          <Badge
-                            tone={exception.available ? "handled" : "attention"}
-                          >
-                            {exception.available ? t("helpers.extra") : t("helpers.away")}
-                          </Badge>
+                          <div className="flex items-center gap-1.5">
+                            <Badge tone={exception.available ? "handled" : "attention"}>
+                              {exception.available ? t("helpers.extra") : t("helpers.away")}
+                            </Badge>
+                            {mayEdit(exception.member_id) ? (
+                              <RemoveLeaveDayButton
+                                householdId={householdId}
+                                memberId={exception.member_id}
+                                onDate={exception.on_date}
+                                name={`${nameOf(exception.member_id) ?? t("helpers.helper")}, ${formatDate(timezone, new Date(exception.on_date), "long")}`}
+                                label={formLabels.remove}
+                              />
+                            ) : null}
+                          </div>
                         }
                       />
                     ))}

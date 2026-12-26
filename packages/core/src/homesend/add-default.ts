@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { localMoment } from "../calendar/dates";
 import { auditChange } from "../api/audit";
 import { CONSUMABLE_CATEGORIES } from "../commerce/consumables";
 import { createConsumable, listConsumables, recordPurchase } from "../commerce/repository";
@@ -158,7 +159,7 @@ export async function addWaitingItem(
       }
     } else if (kind === "receipt") {
       const currency = currencyCode(read?.currency);
-      const purchasedOn = read?.documentDate?.slice(0, 10) || (row.created_at as string).slice(0, 10);
+      const purchasedOn = read?.documentDate?.slice(0, 10) || localMoment(new Date(row.created_at as string), timezone).dateKey;
       const tracked = new Map((await listConsumables(client, householdId)).map((item) => [item.name.trim().toLowerCase(), item.id]));
       for (const line of receiptLines(read)) {
         const name = line.name.trim().slice(0, 120);

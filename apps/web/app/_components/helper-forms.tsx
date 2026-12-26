@@ -13,6 +13,7 @@ import type { ActionState } from "../(auth)/actions";
 import {
   createHelperEngagementAction,
   recordLeaveAction,
+  removeLeaveDayAction,
   removeHelperEngagementAction,
   setAvailabilityPatternAction,
   updateHelperEngagementAction,
@@ -117,6 +118,22 @@ export function RecordLeaveButton({
         </form>
       </Sheet>
     </>
+  );
+}
+
+/** Takes one recorded day off the list; `name` says whose and which, for a screen reader. */
+export function RemoveLeaveDayButton({ householdId, memberId, onDate, name, label }: { householdId: string; memberId: string; onDate: string; name: string; label: string }) {
+  const [state, formAction, pending] = useActionState<ActionState, FormData>(removeLeaveDayAction, {});
+  return (
+    <form action={formAction} className="flex flex-col items-end gap-1">
+      <input type="hidden" name="householdId" value={householdId} />
+      <input type="hidden" name="memberId" value={memberId} />
+      <input type="hidden" name="onDate" value={onDate} />
+      <Pill type="submit" tone="quiet" disabled={pending} aria-label={`${label}: ${name}`} title={label}>
+        <Trash2 aria-hidden className="size-3.5" />
+      </Pill>
+      {state.error ? <Alert>{state.error}</Alert> : null}
+    </form>
   );
 }
 

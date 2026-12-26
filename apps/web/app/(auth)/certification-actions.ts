@@ -9,6 +9,7 @@ import { forgetHouseholdContext } from "@wonderhome/core/conversation/brain";
 import { applyReview, type CertificationItem } from "@wonderhome/core/household/certification";
 import { requireMembership } from "@wonderhome/core/identity/households";
 import { homebrainCorrectionEvidence, recordCorrectionEvidence } from "@wonderhome/core/evaluation/evidence";
+import { reportError } from "@wonderhome/core/observability/error-reporter";
 import { log } from "@wonderhome/core/observability/logger";
 
 import type { ActionState } from "./actions";
@@ -130,49 +131,47 @@ async function reviewItem(
   const correction = decision === "corrected" ? input.correction ?? null : null;
 
   const admin = createAdminClient();
-  // The retired item keeps the claim it had: the correction is a new item
-  // (below), so what was believed and what replaced it are both on record.
-  await admin
-    .from("certification_items")
-    .update({
-      status: updated.status,
-      last_reviewed_at: now.toISOString(),
-      last_reviewed_by: membership.memberId,
-    })
-    .eq("id", item.id);
+  // Each write is checked: "Removed" was once said whether or not anything was (HOME-70).
+  const must = (error: { code?: string } | null, what: string) => {
+    if (error) throw new Error(`${what} failed: ${error.code ?? "unknown"}`);
+  };
 
   // What HomeBrain actually reads (Wave 2 §8): a belief HomeTalk learned
   // lives in `memories`, and a decision here has to reach it — confirmed
   // becomes the household's word, removed stops being believed, corrected
-  // replaces it with what the person just said.
+  // replaces it with what the person just said. Only one belief of a kind may
+  // be held at a time, so the old one steps aside first and is put back if
+  // the new words can't be kept: the household is never left with neither.
   const memoryId = (row.memory_id as string | null) ?? null;
+  const believed = ["learned", "confirmed"];
   let replacementMemoryId: string | null = null;
-  if (memoryId) {
-    if (decision === "confirmed") {
-      await admin.from("memories").update({ status: "confirmed", confidence: 1 }).eq("id", memoryId).in("status", ["learned", "confirmed"]);
-    } else if (decision === "removed") {
-      await admin.from("memories").update({ status: "rejected" }).eq("id", memoryId).in("status", ["learned", "confirmed"]);
-    } else if (correction) {
-      const { data: previous } = await admin.from("memories").select("scope, member_id, category, key").eq("id", memoryId).maybeSingle();
-      if (previous) {
-        await admin.from("memories").update({ status: "superseded" }).eq("id", memoryId).in("status", ["learned", "confirmed"]);
-        const { data: replacement } = await admin
-          .from("memories")
-          .insert({
-            household_id: householdId,
-            scope: previous.scope,
-            member_id: previous.member_id,
-            category: previous.category,
-            key: previous.key,
-            value: { statement: correction },
-            source_type: "conversation",
-            confidence: 1,
-            status: "confirmed",
-          })
-          .select("id")
-          .single();
-        replacementMemoryId = (replacement?.id as string | undefined) ?? null;
+  if (memoryId && correction) {
+    const { data: previous, error } = await admin.from("memories").select("scope, member_id, category, key, status").eq("id", memoryId).maybeSingle();
+    must(error, "reading the belief");
+    if (previous) {
+      const { error: retireError } = await admin.from("memories").update({ status: "superseded" }).eq("id", memoryId).in("status", believed);
+      must(retireError, "retiring the belief");
+      const { data: replacement, error: replaceError } = await admin
+        .from("memories")
+        .insert({
+          household_id: householdId,
+          scope: previous.scope,
+          member_id: previous.member_id,
+          category: previous.category,
+          key: previous.key,
+          value: { statement: correction },
+          source_type: "conversation",
+          confidence: 1,
+          status: "confirmed",
+        })
+        .select("id")
+        .single();
+      if (replaceError) {
+        const { error: restoreError } = await admin.from("memories").update({ status: previous.status }).eq("id", memoryId);
+        if (restoreError) reportError({ message: "A belief was not put back after a failed correction", context: { code: restoreError.code ?? "unknown" } });
       }
+      must(replaceError, "keeping the correction");
+      replacementMemoryId = (replacement?.id as string | undefined) ?? null;
     }
   }
 
@@ -192,8 +191,26 @@ async function reviewItem(
       last_reviewed_at: now.toISOString(),
       last_reviewed_by: membership.memberId,
     });
-    if (insertError) throw new Error(`replacement insert failed: ${insertError.code ?? "unknown"}`);
+    must(insertError, "keeping the correction");
   }
+
+  if (memoryId && (decision === "confirmed" || decision === "removed")) {
+    const change = decision === "confirmed" ? { status: "confirmed", confidence: 1 } : { status: "rejected" };
+    const { error } = await admin.from("memories").update(change).eq("id", memoryId).in("status", believed);
+    must(error, "changing the belief");
+  }
+
+  // The retired item keeps the claim it had: the correction is a new item
+  // (above), so what was believed and what replaced it are both on record.
+  const { error: updateError } = await admin
+    .from("certification_items")
+    .update({
+      status: updated.status,
+      last_reviewed_at: now.toISOString(),
+      last_reviewed_by: membership.memberId,
+    })
+    .eq("id", item.id);
+  must(updateError, "the review");
 
   // A belief WonderHome held, corrected by a person, is evaluation
   // evidence (Wave 5 §13) — alongside the review history, never instead.
@@ -208,7 +225,7 @@ async function reviewItem(
     }).catch((error) => log.warn("correction evidence not recorded", { reason: error instanceof Error ? error.message : "unknown" }));
   }
 
-  await admin.from("certification_reviews").insert({
+  const { error: trailError } = await admin.from("certification_reviews").insert({
     household_id: householdId,
     item_id: item.id,
     reviewer_member_id: membership.memberId,
@@ -216,6 +233,8 @@ async function reviewItem(
     previous_value: { claim: item.claim, status: item.status },
     new_value: { claim: correction ?? item.claim, status: updated.status },
   });
+  // The decision stands without its line in the trail; the gap is reported, not blamed on the person.
+  if (trailError) reportError({ message: "A review left no trail", context: { code: trailError.code ?? "unknown" } });
   return { found: true, correction };
 }
 
@@ -234,7 +253,7 @@ export async function reviewCertificationAction(_previous: ActionState, formData
   try {
     const membership = await requireMembership(supabase, parsed.data.householdId);
     // Children read their own items; changing what the household believes is an adult's call.
-    if (membership.memberType === "child") {
+    if (membership.memberType !== "adult") {
       return { error: "Only an adult in the household can review what WonderHome believes." };
     }
 
@@ -258,7 +277,7 @@ export async function reviewCertificationAction(_previous: ActionState, formData
               : "Left for later.",
     };
   } catch (error) {
-    log.warn("certification review failed", { reason: error instanceof Error ? error.name : "unknown" });
+    reportError({ message: "Reviewing a belief failed", cause: error });
     return { error: "That review didn’t go through. Please try again." };
   }
 }
@@ -286,7 +305,7 @@ export async function reviewManyAction(_previous: ActionState, formData: FormDat
   const supabase = await createClient();
   try {
     const membership = await requireMembership(supabase, parsed.data.householdId);
-    if (membership.memberType === "child") {
+    if (membership.memberType !== "adult") {
       return { error: "Only an adult in the household can review what WonderHome believes." };
     }
     let done = 0;
@@ -300,7 +319,7 @@ export async function reviewManyAction(_previous: ActionState, formData: FormDat
     const skipped = parsed.data.itemIds.length - done;
     return { notice: `${verb} ${done} ${done === 1 ? "item" : "items"}.${skipped > 0 ? ` ${skipped} had already been reviewed.` : ""}` };
   } catch (error) {
-    log.warn("bulk certification review failed", { reason: error instanceof Error ? error.name : "unknown" });
+    reportError({ message: "Reviewing several beliefs failed", cause: error });
     return { error: "Some of that didn’t go through. Please check the list and try again." };
   }
 }

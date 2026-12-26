@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, ChevronLeft, ChevronRight, CircleCheck, Plus } from "lucide-react";
+import { Ban, ChevronLeft, ChevronRight, CircleCheck, Pencil, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { startTransition, useActionState, useState } from "react";
 
@@ -15,9 +15,9 @@ import { Sheet } from "@wonderhome/core/ui/sheet";
 import { Switch } from "@wonderhome/core/ui/switch";
 
 import type { ActionState } from "../(auth)/actions";
-import { createAppointmentAction, setAppointmentStatusAction } from "../(auth)/health-appointment-actions";
+import { createAppointmentAction, setAppointmentStatusAction, updateAppointmentAction } from "../(auth)/health-appointment-actions";
 import type { HealthFormLabels } from "../_lib/health-form-labels";
-import { HealthPrivacyField } from "./health-privacy-field";
+import { HealthPrivacyField, useMayChangeHealthOf } from "./health-privacy-field";
 
 /** The stored values, in the order they are offered; their words come from `labels` (story 22-004). */
 const TYPES: AppointmentType[] = ["doctor", "dentist", "eye_care", "physiotherapy", "dermatology", "specialist", "diagnostic", "vaccination", "mental_wellness", "other"];
@@ -195,54 +195,104 @@ function ReminderToggle({ name, label, hint, defaultChecked = false }: { name: s
   );
 }
 
-/** Confirm, complete or cancel — the manual status actions alongside whatever HomeBrain proposes. */
-export function AppointmentStatusActions({
-  householdId,
-  appointmentId,
-  status,
-  labels,
-}: {
-  householdId: string;
-  appointmentId: string;
+export type AppointmentToEdit = {
+  id: string;
+  memberId: string;
+  memberName: string;
   status: "proposed" | "confirmed" | "completed" | "cancelled" | "rescheduled";
-  labels: HealthFormLabels;
-}) {
+  /** The household's own wall clock, as a datetime-local box takes it. */
+  startsAt: string;
+  endsAt: string;
+  provider: string | null;
+  facility: string | null;
+  location: string | null;
+  preparationNotes: string | null;
+  notes: string | null;
+  remindAdvance: boolean;
+  remindPreparation: boolean;
+  remindDayOf: boolean;
+  privacyScope: "private" | "selected_family" | "household_operational";
+};
+
+/** Everything about one appointment, its time included, in one sheet (HOME-65): before, a wrong time meant cancelling and booking again. */
+function EditAppointmentButton({ householdId, appointment, labels }: { householdId: string; appointment: AppointmentToEdit; labels: HealthFormLabels }) {
   const words = labels.appointment;
-  const [, formAction, pending] = useActionState<ActionState, FormData>(setAppointmentStatusAction, {});
+  const common = labels.common;
+  const [open, setOpen] = useState(false);
+  const [state, formAction, pending] = useActionState<ActionState, FormData>(async (previous, formData) => {
+    const next = await updateAppointmentAction(previous, formData);
+    if (!next.error && !next.notice) setOpen(false);
+    return next;
+  }, {});
+
+  return (
+    <>
+      <Pill type="button" tone="quiet" onClick={() => setOpen(true)} aria-label={words.editTitle} title={common.edit}>
+        <Pencil aria-hidden className="size-3.5" />
+      </Pill>
+      <Sheet open={open} onOpenChange={setOpen} title={words.editTitle} description={words.editDescription}>
+        <form action={formAction} className="space-y-3">
+          {state.error ? <Alert>{state.error}</Alert> : null}
+          {state.notice ? <Alert tone="info">{state.notice}</Alert> : null}
+          <input type="hidden" name="householdId" value={householdId} />
+          <input type="hidden" name="appointmentId" value={appointment.id} />
+          <input type="hidden" name="memberDisplayName" value={appointment.memberName} />
+          <input type="hidden" name="startedAt" value={appointment.startsAt} />
+          <input type="hidden" name="endedAt" value={appointment.endsAt} />
+          <Field label={words.starts} name="startsAt" type="datetime-local" required defaultValue={appointment.startsAt} />
+          <Field label={words.ends} name="endsAt" type="datetime-local" defaultValue={appointment.endsAt} />
+          <Field label={words.provider} name="provider" defaultValue={appointment.provider ?? ""} placeholder={words.providerPlaceholder} autoComplete="off" />
+          <Field label={words.facility} name="facility" defaultValue={appointment.facility ?? ""} placeholder={words.facilityPlaceholder} autoComplete="off" />
+          <Field label={words.location} name="location" defaultValue={appointment.location ?? ""} placeholder={words.locationPlaceholder} autoComplete="off" />
+          <Field label={words.prepare} name="preparationNotes" defaultValue={appointment.preparationNotes ?? ""} placeholder={words.preparePlaceholder} autoComplete="off" />
+          <TextareaField label={common.notes} name="notes" defaultValue={appointment.notes ?? ""} />
+          <HealthPrivacyField labels={labels} defaultValue={appointment.privacyScope} subjectMemberId={appointment.memberId} />
+          <ReminderToggle name="remindAdvance" label={words.remindAdvance} defaultChecked={appointment.remindAdvance} />
+          <ReminderToggle name="remindPreparation" label={words.remindPreparation} defaultChecked={appointment.remindPreparation} />
+          <ReminderToggle name="remindDayOf" label={words.remindDayOf} defaultChecked={appointment.remindDayOf} />
+          <Button type="submit" disabled={pending} className="w-full">
+            {pending ? common.saving : common.save}
+          </Button>
+        </form>
+      </Sheet>
+    </>
+  );
+}
+
+/**
+ * Confirm, complete, change or cancel. Only for the person whose visit it is,
+ * or a child's guardian: anyone else it is shared with used to get the same
+ * buttons, and a press did nothing and said nothing.
+ */
+export function AppointmentStatusActions({ householdId, appointment, labels }: { householdId: string; appointment: AppointmentToEdit; labels: HealthFormLabels }) {
+  const words = labels.appointment;
+  const mayChange = useMayChangeHealthOf(appointment.memberId);
+  const [state, formAction, pending] = useActionState<ActionState, FormData>(setAppointmentStatusAction, {});
+  const { status } = appointment;
+  if (!mayChange || (status !== "proposed" && status !== "confirmed")) return null;
 
   const submit = (next: string) => {
     const formData = new FormData();
     formData.set("householdId", householdId);
-    formData.set("appointmentId", appointmentId);
+    formData.set("appointmentId", appointment.id);
     formData.set("status", next);
     startTransition(() => formAction(formData));
   };
+  const forward = status === "proposed" ? { to: "confirmed", label: words.confirmLabel, title: words.confirm } : { to: "completed", label: words.completeLabel, title: words.complete };
 
-  if (status === "proposed") {
-    return (
+  return (
+    <div className="flex flex-col items-end gap-1.5">
       <div className="flex gap-1.5">
-        <Pill type="button" tone="soft" disabled={pending} onClick={() => submit("confirmed")} aria-label={words.confirmLabel} title={words.confirm}>
+        <Pill type="button" tone="soft" disabled={pending} onClick={() => submit(forward.to)} aria-label={forward.label} title={forward.title}>
           <CircleCheck aria-hidden className="size-3.5" />
         </Pill>
+        {/* A moved appointment is a new row, so the sheet starts again from it. */}
+        <EditAppointmentButton key={`${appointment.id}.${appointment.startsAt}`} householdId={householdId} appointment={appointment} labels={labels} />
         <Pill type="button" tone="quiet" disabled={pending} onClick={() => submit("cancelled")} aria-label={words.cancelLabel} title={words.cancel}>
           <Ban aria-hidden className="size-3.5" />
         </Pill>
       </div>
-    );
-  }
-
-  if (status === "confirmed") {
-    return (
-      <div className="flex gap-1.5">
-        <Pill type="button" tone="soft" disabled={pending} onClick={() => submit("completed")} aria-label={words.completeLabel} title={words.complete}>
-          <CircleCheck aria-hidden className="size-3.5" />
-        </Pill>
-        <Pill type="button" tone="quiet" disabled={pending} onClick={() => submit("cancelled")} aria-label={words.cancelLabel} title={words.cancel}>
-          <Ban aria-hidden className="size-3.5" />
-        </Pill>
-      </div>
-    );
-  }
-
-  return null;
+      {state.error ? <Alert>{state.error}</Alert> : null}
+    </div>
+  );
 }

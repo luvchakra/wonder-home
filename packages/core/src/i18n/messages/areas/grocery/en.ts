@@ -316,6 +316,7 @@ export const groceryEn = {
   "instamart.problem.reconnect": "Your Swiggy sign-in has run out. Connect again.",
   "instamart.problem.busy": "That was a lot of searching. Try again in a few minutes; nothing was lost.",
   "instamart.problem.unreachable": "Instamart is not answering right now. Try again in a moment.",
+  "instamart.problem.partly": "Some things from this order could not be put away yet. Press the button again to do the rest; nothing is counted twice.",
   "instamart.problem.nothing": "Your To buy list is empty. Add things to buy first.",
   "instamart.problem.invalid": "That did not work. Try again.",
   "instamart.problem.declined": "Swiggy did not connect. Try again when you are ready.",

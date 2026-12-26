@@ -36,3 +36,24 @@ Merged as #735 and live 2026-12-26, migration on test and live.
 Migration `20261226080000_bill_due_day_and_sent_once.sql`, additive, applied before the code.
 
 **Verified:** `bill-writes.test.ts`, `sent-bill.test.ts`, `test-bill-due-day-and-sent-once-rls.mjs` (new), the areas' tests, typecheck.
+
+Merged as #737 and live 2026-12-26, migrations on test and live.
+
+## Part 3: screens, undo and saved details
+
+- **HOME-61, emptying a field empties it.** A cleared note was read as "not sent" and kept. `editedText` (`_lib/form-text.ts`) tells the two apart in every health form.
+- **HOME-62, 64, 65 (21-011).** A food preference can be changed or taken off, a helper's day off taken back, and an appointment corrected in one sheet. Making a visit private takes it off the family calendar.
+- **HOME-63, a weekly event isn't over after its first week.** The event page and its invitation follow the next date.
+- **HOME-66.** Checkups and measurements further ahead are under "Later on"; long health lists open in full.
+- **HOME-67.** Undoing "Sunita is away" removes only the days it added and restores what was there; undoing several list items says which could not be undone.
+- **HOME-69, 75, 76.** Notifications that didn't load say so instead of reading as empty; an Instamart order is only "put away" once every line is; a refused role change is shown.
+- **HOME-70.** Correcting or removing a belief in Certification reaches what HomeBrain remembers. The old one is retired before the new one is written (one active per key) and put back if that fails.
+- **HOME-71.** A saved password belongs to the address it was typed for: changing the address or type drops it, so it can't be sent elsewhere.
+- **HOME-72.** "Today" in health, HomeTalk and receipts is the household's day, not the server's.
+- **HOME-77.** `npm audit fix`: no known vulnerabilities left.
+
+Migration `20261226100000_connection_secret_stays_with_its_address.sql`, safe in either order.
+
+**Verified:** `e2e/change-and-remove.spec.ts` (new), signed in on a local database at phone and desktop size; it also covers HOME-57 and 58. Unit and database tests, typecheck, evaluation.
+
+**Not checked:** HOME-69, 75 and 76 failures were not forced in a browser. **Left:** `gather-assessments` still reads the health agenda on the server's day.

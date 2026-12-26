@@ -312,6 +312,7 @@ export const groceryZh: AreaCatalog<typeof groceryEn> = {
   "instamart.problem.reconnect": "你的 Swiggy 登录已过期。请重新连接。",
   "instamart.problem.busy": "搜索次数有点多。过几分钟再试，什么都没丢。",
   "instamart.problem.unreachable": "Instamart 现在没有回应。请稍后再试。",
+  "instamart.problem.partly": "这份订单里有些东西还没放入家中库存。再按一次按钮即可完成其余部分；不会重复计算。",
   "instamart.problem.nothing": "你的待买清单是空的。先添加要买的东西。",
   "instamart.problem.invalid": "没有成功。请再试一次。",
   "instamart.problem.declined": "Swiggy 没有连接上。准备好了再试。",

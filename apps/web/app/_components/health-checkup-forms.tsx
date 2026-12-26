@@ -155,6 +155,7 @@ export function EditCheckupButton({
   label,
   notes,
   nextDueOn,
+  cadenceDays,
   memberId,
   privacyScope,
   labels,
@@ -164,6 +165,7 @@ export function EditCheckupButton({
   label: string;
   notes: string | null;
   nextDueOn: string;
+  cadenceDays: number | null;
   memberId: string;
   privacyScope: "private" | "selected_family" | "household_operational";
   labels: HealthFormLabels;
@@ -201,6 +203,18 @@ export function EditCheckupButton({
           <input type="hidden" name="checkupId" value={checkupId} />
           <Field label={words.whatsDue} name="label" defaultValue={label} required autoComplete="off" />
           <Field label={common.nextDue} name="nextDueOn" type="date" defaultValue={nextDueOn} required />
+          {/* A repeat this list has no words for is left alone rather than changed by opening the sheet. */}
+          {String(cadenceDays ?? "") in words.cadence ? (
+            <Select label={common.repeats} name="cadenceDays" defaultValue={String(cadenceDays ?? "")}>
+              {(Object.keys(words.cadence) as (keyof typeof words.cadence)[])
+                .sort((a, b) => Number(a) - Number(b))
+                .map((days) => (
+                  <option key={days} value={days}>
+                    {words.cadence[days]}
+                  </option>
+                ))}
+            </Select>
+          ) : null}
           <TextareaField label={common.notes} name="notes" defaultValue={notes ?? ""} />
           <HealthPrivacyField labels={labels} defaultValue={privacyScope} subjectMemberId={memberId} />
           <Button type="submit" disabled={pending} className="w-full">
@@ -235,6 +249,7 @@ export function CheckupActions({
     notes: string | null;
     checkupType: CheckupType;
     nextDueOn: string;
+    cadenceDays: number | null;
     status: "active" | "dismissed";
     linkedAppointmentId: string | null;
     privacyScope: "private" | "selected_family" | "household_operational";
@@ -264,7 +279,8 @@ export function CheckupActions({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    // Two and two on a phone, so the four leave the name its room (rule 11).
+    <div className="flex max-w-24 flex-wrap items-center justify-end gap-1.5 sm:max-w-none">
       <Pill type="button" tone="soft" disabled={completePending} onClick={() => submit(completeAction)} aria-label={common.markDone} title={common.markDone}>
         <CircleCheck aria-hidden className="size-3.5" />
       </Pill>
@@ -290,6 +306,7 @@ export function CheckupActions({
         label={checkup.label}
         notes={checkup.notes}
         nextDueOn={checkup.nextDueOn}
+        cadenceDays={checkup.cadenceDays}
         memberId={checkup.memberId}
         privacyScope={checkup.privacyScope}
         labels={labels}

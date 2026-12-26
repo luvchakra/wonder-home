@@ -11,6 +11,7 @@ import { archiveVital, createVital, reactivateVital, updateVital, VITAL_TYPES } 
 import { requireMembership } from "@wonderhome/core/identity/households";
 import { householdInstant } from "@wonderhome/core/school/times";
 
+import { editedText } from "../_lib/form-text";
 import type { ActionState } from "./actions";
 import { applyHealthSharing, sharingNotSaved } from "./health-sharing";
 
@@ -78,7 +79,7 @@ const updateSchema = z.object({
   value: z.coerce.number().finite().optional(),
   secondaryValue: z.coerce.number().finite().optional(),
   unit: z.string().trim().min(1).max(20).optional(),
-  notes: z.string().trim().max(1000).optional(),
+  notes: z.string().trim().max(1000).nullable().optional(),
   privacyScope: z.enum(PRIVACY_SCOPES).optional(),
 });
 
@@ -89,7 +90,7 @@ export async function updateVitalAction(_previous: ActionState, formData: FormDa
     value: formData.get("value") || undefined,
     secondaryValue: formData.get("secondaryValue") || undefined,
     unit: formData.get("unit") || undefined,
-    notes: formData.get("notes") || undefined,
+    notes: editedText(formData, "notes"),
     privacyScope: formData.get("privacyScope") || undefined,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check the details above." };

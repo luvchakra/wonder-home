@@ -1,5 +1,7 @@
+import { reportError } from "../observability/error-reporter";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { localMoment } from "../calendar/dates";
 import { ApiError } from "../api/errors";
 import { runHouseholdAgents, type RunActor } from "../ai/run";
 import { buildContextItems, personItems, type PersonLike } from "../context/builders";
@@ -22,7 +24,7 @@ import { completeSchoolItem, updateSchoolItem } from "../school/repository";
 import { movedSchoolWhen, schoolWhen } from "../school/times";
 import type { MealSlot } from "../meals/meals";
 import { createVital, type VitalType } from "../health/vitals";
-import { recordAvailabilityException } from "../household/helpers-repository";
+import { recordAvailabilityException, removeAvailabilityException } from "../household/helpers-repository";
 import { addBillFromTalk, recordBillPaymentFromTalk, setBillAmountFromTalk, undoBillTalk } from "./bill-talk";
 import { addToShoppingList, changeStockFromTalk, linesOf, markBoughtFromTalk, removeFromShoppingList, undoAddToList } from "./grocery-actions";
 import type { HouseholdIntent } from "./intent";
@@ -490,7 +492,8 @@ async function runIntent(intent: HouseholdIntent, context: ExecutionContext): Pr
       const sayAsIs = typeof thrown.details === "object" && thrown.details !== null && (thrown.details as { sayAsIs?: unknown }).sayAsIs === true;
       return { ok: false, reason: thrown.message, ...(sayAsIs ? { sayAsIs } : {}) };
     }
-    console.error("[conversation] execution failed", { action: intent.action, error: thrown instanceof Error ? thrown.name : "unknown" });
+    // Somebody was stopped by this, so the owner hears of it (docs/crash-alerts.md).
+    reportError({ message: "A HomeTalk action failed", context: { action: intent.action }, cause: thrown });
     return { ok: false, reason: "Something went wrong on my side, and nothing was changed." };
   }
 }
@@ -531,8 +534,13 @@ async function undoForCorrection(
       const keep = entries.map((entry) => String(entry.name ?? "")).filter((name) => wanted.has(name.toLowerCase()));
       const undoable = { ...result, items: entries.filter((entry) => !wanted.has(String(entry.name ?? "").toLowerCase())) };
       if ((undoable.items as unknown[]).length === 0) return { ok: true, text: "", keep };
-      const undone = await undoAddToList(undoable, context);
-      if (undone === null) return { ok: false, reason: "I could not find what I added earlier, so I left the list as it was." };
+      const back = await undoAddToList(undoable, context);
+      if (back === null) return { ok: false, reason: "I could not find what I added earlier, so I left the list as it was." };
+      const { undone, failed } = back;
+      if (failed.length > 0) {
+        const off = undone.length > 0 ? `Took ${joinWords(undone.map((entry) => `**${entry.name}**`))} off, but I ` : "";
+        return { ok: false, reason: `${off}${off ? "" : "I "}could not take ${joinWords(failed.map((entry) => `**${entry.name}**`))} back off the ${linkTo("/groceries?view=to-buy", "shopping list")}. You can remove it there.` };
+      }
       return { ok: true, text: `Took ${joinWords(undone.map((entry) => `**${entry.name}**`))} back off the ${linkTo("/groceries?view=to-buy", "shopping list")}.`, keep };
     }
     case "set_reminder": {
@@ -574,7 +582,18 @@ async function undoForCorrection(
       }
       const memberId = result.memberId;
       const days = Array.isArray(result.onDates) ? result.onDates.filter((day): day is string => typeof day === "string") : [result.onDate];
-      await Promise.all(days.map((onDate) => recordAvailabilityException(context.supabase, { householdId: context.householdId, memberId, onDate, available: true, reason: null })));
+      // Only the days this turn marked: leave already on record stays, and a day that said something else gets that back (HOME-67).
+      const marked = Array.isArray(result.markedDates) ? days.filter((day) => (result.markedDates as unknown[]).includes(day)) : days;
+      if (marked.length === 0) return { ok: true, text: "" };
+      const before = new Map((Array.isArray(result.previous) ? (result.previous as { onDate?: unknown; available?: unknown; reason?: unknown }[]) : []).map((day) => [day.onDate, day]));
+      await Promise.all(
+        marked.map((onDate) => {
+          const was = before.get(onDate);
+          return was
+            ? recordAvailabilityException(context.supabase, { householdId: context.householdId, memberId, onDate, available: was.available === true, reason: typeof was.reason === "string" ? was.reason : null })
+            : removeAvailabilityException(context.supabase, { householdId: context.householdId, memberId, onDate });
+        }),
+      );
       const until = days.length > 1 ? ` to ${describeDate(days[days.length - 1]!, "", context.timezone).replace(/^on /, "")}` : "";
       return { ok: true, text: `**${String(result.memberName ?? "They")}** is no longer marked away ${describeDate(result.onDate, "", context.timezone)}${until}.` };
     }
@@ -1021,7 +1040,10 @@ async function setReminder(intent: HouseholdIntent, context: ExecutionContext): 
     })
     .select("id")
     .single();
-  if (error || !data) return { ok: false, reason: "I could not set that reminder just now, and nothing was saved." };
+  if (error || !data) {
+    reportError({ message: "A HomeTalk reminder was not saved", context: { code: error?.code ?? "no row" } });
+    return { ok: false, reason: "I could not set that reminder just now, and nothing was saved." };
+  }
 
   const whenText = `${onDay(moment.day)} at ${moment.time}`;
   const assumed = moment.assumedFrom ? `\nI took "${moment.assumedFrom}" as ${moment.time} — say "${moment.otherTime}" if not.` : "";
@@ -1086,7 +1108,10 @@ async function setRepeatingReminder(intent: HouseholdIntent, phrase: string, con
     })
     .select("id")
     .single();
-  if (error || !data) return { ok: false, reason: "I could not set that reminder just now, and nothing was saved." };
+  if (error || !data) {
+    reportError({ message: "A HomeTalk reminder was not saved", context: { code: error?.code ?? "no row" } });
+    return { ok: false, reason: "I could not set that reminder just now, and nothing was saved." };
+  }
 
   const first = onDay(dayLabel(plan.date, clockIn(now, context.timezone).date));
   const assumed = plan.assumedFrom ? `\nI took "${plan.assumedFrom}" as ${plan.time} — say "${plan.otherTime}" if not.` : "";
@@ -1182,20 +1207,27 @@ async function recordAbsence(intent: HouseholdIntent, context: ExecutionContext)
   if (!onDate) return { ok: false, reason: `Which day is ${member.displayName} away? Say “today”, “tomorrow” or a day of the week.` };
 
   const away = member;
-  await Promise.all((dates ?? [onDate]).map((day) => recordAvailabilityException(context.supabase, { householdId: context.householdId, memberId: away.id, onDate: day, available: false, reason: null })));
+  const days = dates ?? [onDate];
+  // What those days already say: leave on record keeps its reason, and Undo must not take it off.
+  const { data: held, error: heldError } = await context.supabase.from("availability_exceptions").select("on_date, available, reason").eq("household_id", context.householdId).eq("member_id", away.id).in("on_date", days);
+  if (heldError) throw new Error(`recordAbsence read failed: ${heldError.code ?? "unknown"}`);
+  const existing = (held ?? []) as { on_date: string; available: boolean; reason: string | null }[];
+  const markedDates = days.filter((day) => !existing.some((row) => row.on_date === day && !row.available));
+  const previous = existing.filter((row) => row.available).map((row) => ({ onDate: row.on_date, available: row.available, reason: row.reason }));
+  await Promise.all(markedDates.map((day) => recordAvailabilityException(context.supabase, { householdId: context.householdId, memberId: away.id, onDate: day, available: false, reason: null })));
   if (dates && dates.length > 1) {
     const last = dates[dates.length - 1]!;
     return {
       ok: true,
       text: `Noted — **${member.displayName}** is away ${describeDate(onDate, "", context.timezone)} to ${describeDate(last, "", context.timezone).replace(/^on /, "")}. I will re-check what they usually handle on those days; see ${linkTo("/family", "Family")}.`,
-      result: { memberId: member.id, memberName: member.displayName, onDate, onDates: dates },
+      result: { memberId: member.id, memberName: member.displayName, onDate, onDates: dates, markedDates, previous },
     };
   }
 
   return {
     ok: true,
     text: `Noted — **${member.displayName}** is away ${describeDate(onDate, when, context.timezone)}. I will re-check what they usually handle that day; see ${linkTo("/family", "Family")}.`,
-    result: { memberId: member.id, memberName: member.displayName, onDate },
+    result: { memberId: member.id, memberName: member.displayName, onDate, markedDates, previous },
   };
 }
 
@@ -1275,7 +1307,7 @@ async function logHealthIssue(intent: HouseholdIntent, context: ExecutionContext
   const { issue, medicalAttention } = await createIssue(
     context.supabase,
     { householdId: context.householdId, memberId: context.actorMemberId },
-    { memberId: context.actorMemberId, label: capitalize(label), privacyScope: "private", startedAt },
+    { memberId: context.actorMemberId, label: capitalize(label), privacyScope: "private", startedAt: startedAt ?? localMoment(context.now ?? new Date(), context.timezone).dateKey },
   );
 
   const advisory = medicalAttention.recommend ? ` ${medicalAttention.message}` : "";
@@ -1309,7 +1341,7 @@ async function resolveHealthIssue(intent: HouseholdIntent, context: ExecutionCon
     return { ok: false, reason: `I do not have an open record of "${label}" for you — check ${linkTo("/health", "Health & Fitness")} to see what is tracked.` };
   }
 
-  await setIssueStatus(context.supabase, { householdId: context.householdId, memberId: context.actorMemberId }, match.id, "resolved");
+  await setIssueStatus(context.supabase, { householdId: context.householdId, memberId: context.actorMemberId }, match.id, "resolved", localMoment(now, context.timezone).dateKey);
   return {
     ok: true,
     text: `Good to hear — marked **${match.label}** resolved. See ${linkTo("/health", "Health & Fitness")}.`,

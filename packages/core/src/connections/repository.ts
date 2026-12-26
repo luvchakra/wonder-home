@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { ApiError } from "../api/errors";
 import { getConnectorType, publicParamKeys, secretParamKeys } from "../connectors/registry";
 import { assertCanSealSecrets, openSecret, sealSecret, sealedOwner } from "../security/sealed-secret";
 
@@ -111,6 +112,33 @@ export async function createConnection(
 }
 
 /** Update a connection's name and/or params; a blank secret keeps the stored one. */
+/** Where a sign-in is sent: the scheme, host and port of its web address. */
+function addressOf(params: Record<string, unknown>): string {
+  const value = String(params.url ?? params.baseUrl ?? "").trim();
+  try {
+    return new URL(value).origin;
+  } catch {
+    return value;
+  }
+}
+
+/**
+ * A saved password or key only ever goes to the address it was given for: any
+ * adult may edit a connection, and pointing it at another site would send it
+ * there (HOME-71). The database drops the saved one on such a change; this
+ * asks for it again first, so nobody is left with a connection that fails.
+ */
+async function assertSameAddress(supabase: SupabaseClient, input: { householdId: string; id: string }, next: Record<string, string>): Promise<void> {
+  const [current, { data: saved, error }] = await Promise.all([
+    getConnection(supabase, input.householdId, input.id),
+    supabase.from("connection_secrets").select("connection_id").eq("household_id", input.householdId).eq("connection_id", input.id),
+  ]);
+  if (error) throw new Error(`updateConnection failed: ${error.code ?? "unknown"}`);
+  if (current && (saved ?? []).length > 0 && addressOf(current.params) !== addressOf(next)) {
+    throw ApiError.badRequest("The web address changed, so type the password or key again. A saved one is only ever sent to the address it was given for.");
+  }
+}
+
 export async function updateConnection(
   supabase: SupabaseClient,
   input: { householdId: string; id: string; name?: string; connectorType: string; params?: Record<string, string> },
@@ -123,6 +151,7 @@ export async function updateConnection(
     patch.params = split.publicParams;
     secrets = split.secrets;
     if (Object.keys(secrets).length > 0) assertCanSealSecrets();
+    else await assertSameAddress(supabase, input, split.publicParams);
   }
   if (Object.keys(patch).length > 0) {
     const { error } = await supabase.from("connections").update(patch).eq("household_id", input.householdId).eq("id", input.id);
