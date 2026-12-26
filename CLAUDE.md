@@ -107,6 +107,7 @@ Targets are in `TECH-STACK-AND-NFR.md`. P0 security and authorisation tests are 
 - Sign in as a test household with `node scripts/qa-test-user.mjs create "Name"` (already-confirmed account) on the test project: set `NEXT_PUBLIC_SUPABASE_URL=$TEST_SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY=$TEST_SUPABASE_SERVICE_ROLE_KEY`. Public sign-up rejects sandbox domains like `.test` and `example.com`; that is Supabase Auth's validation, not an app bug. Delete when done (see Cleaning up test data).
 
 ## Applying a migration to the live project
+- **Anything that can lose stored data waits for the owner** (drop, truncate, delete, rename, change of type, `set not null`; owner, 2026-12-27): open the PR first, and neither merge it nor run its SQL on live, by hand either, until its check "Stored data" is green. That needs the owner's yes in the portal (`docs/releases.md`, "Database changes"). Never open one as a trial.
 - A file in `supabase/migrations/` is not shipped. **Test first, then production** (owner, 2026-11-25): the **Test environment database** workflow (`test-env.yml`, also automatic when a migration lands on `main`) applies it to `wonderhome-test` (`docs/test-environment.md`), then apply it to the live project in the same session with the Supabase MCP `apply_migration` tool (`supabase-prod` from `.mcp.json`; `list_migrations` to check). The claude.ai `mcp__Supabase__*` connector may point at another account; setup: `docs/claude-code-mcp.md`.
 - Then run `npm run verify:live`. A green `test:db` run (fresh local database) does not prove the live project has it.
 - **A migration that changes stored values must be safe in either order** (the 2026-10-26 Responsibilities outage). Before the code ships, every reader of those values, screens included, accepts the old and the new ones; apply the migration right after merging, then load the screens that show them.
@@ -132,7 +133,7 @@ Production runs beside the database (Vercel `bom1`, Supabase ap-south-1). A page
 - **Measure before and after** on a hot path: `pg_stat_statements` or the advisor first, `EXPLAIN ANALYZE` as `authenticated` with a real member's claims, warm timings on the production build (never a dev server). Put the numbers in the progress note. The 2026-10-19 pass is in `docs/progress/2026-10-19-performance-pass.md`.
 
 ## Database query permissions
-All SQL against the Supabase project, including `mcp__Supabase__execute_sql`, `apply_migration` and other Supabase MCP tools, is pre-authorised, including destructive statements. Investigate before deleting real household data, and keep QA cleanup to what this session's own account created.
+All SQL against the Supabase project, including `mcp__Supabase__execute_sql`, `apply_migration` and other Supabase MCP tools, is pre-authorised, including destructive statements, except on live where a migration can lose stored data ("Applying a migration to the live project"). Investigate before deleting real household data, and keep QA cleanup to what this session's own account created.
 
 ## Opening and merging pull requests
 - Every change reaches `main` through a PR, never a direct push. Open a PR for finished work pushed to a story or feature branch; never leave pushed commits with no PR against them.
@@ -149,7 +150,7 @@ All SQL against the Supabase project, including `mcp__Supabase__execute_sql`, `a
 - Squash-merge. Docs, trackers, progress notes and test updates go in the PR for the code they describe.
 
 ## Releases
-`docs/releases.md`, read before touching `release*.yml`, `e2e-release/` or the live project's migrations. Each merge that builds goes live by itself; its change request is in the WonderApps portal. Automatic release tests are off until the owner switches them on there (owner, 2026-12-27). In the PR body: `Fixes HOME-<n>` closes a ticket once live, `Refs HOME-<n>` only comments, `Founder check:` with steps holds it for the owner; numbers only, never ticket text. Database changes: add first, remove in a later release.
+`docs/releases.md`, read before touching `release*.yml`, `e2e-release/` or the live project's migrations. Each merge that builds goes live by itself; its change request is in the WonderApps portal. Automatic release tests are off until the owner switches them on there (owner, 2026-12-27). In the PR body: `Fixes HOME-<n>` closes a ticket once live, `Refs HOME-<n>` only comments, `Founder check:` with steps is a note for the owner and holds nothing; numbers only, never ticket text. Database changes: add first, remove in a later release.
 
 ## Where tests run
 Full account: `docs/CI.md`.
