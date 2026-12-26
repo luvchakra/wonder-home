@@ -9,8 +9,8 @@ import { defineConfig, devices } from "@playwright/test";
  *   RELEASE_BASE_URL=https://test.home.wonderapps.biz  every check in e2e-release/
  *   RELEASE_BASE_URL=https://home.wonderapps.biz       only live.spec.ts, which reads and never writes
  *
- * On the test site they need VERCEL_AUTOMATION_BYPASS_SECRET, because the
- * site sits behind Vercel's own sign-in.
+ * The test site sits behind Vercel's own sign-in, which lets only the release
+ * workflow through (e2e-release/site.ts), so its checks run there alone.
  */
 const baseURL = (process.env.RELEASE_BASE_URL ?? "").replace(/\/+$/, "");
 if (!/^https:\/\//.test(baseURL)) throw new Error("Set RELEASE_BASE_URL to the site to check.");
@@ -31,8 +31,8 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 15_000 },
   reporter: process.env.CI ? [["github"], ["list"], ["html", { open: "never" }]] : [["list"]],
-  // A trace of the test site would hold the key and a session, and this repository's artifacts are public.
-  use: { baseURL, trace: "off", screenshot: "only-on-failure" },
+  // A trace of the test site would hold the way in and a session, and this repository's artifacts are public.
+  use: { baseURL, trace: "off", serviceWorkers: "block", screenshot: "only-on-failure" },
   projects: [
     { name: "mobile", use: { ...devices["Pixel 7"], ...launch } },
     { name: "desktop", use: { ...devices["Desktop Chrome"], ...launch } },
