@@ -81,7 +81,7 @@ const SECTIONS: readonly SectionShape[] = [
   {
     id: "accounts",
     group: "Getting started",
-    updated: "2026-12-25",
+    updated: "2026-12-26",
     keywords: ["sign in", "login", "password", "change password", "current password", "forgot", "reset", "google", "account", "locked out", "log out", "sign out", "about", "version", "release"],
   },
   {
@@ -213,7 +213,7 @@ const SECTIONS: readonly SectionShape[] = [
   {
     id: "privacy",
     group: "Privacy and trust",
-    updated: "2026-12-25",
+    updated: "2026-12-26",
     keywords: ["privacy", "data", "security", "training", "delete", "export", "download", "gdpr", "consent", "retention", "cleanup", "old data", "delete old", "whatsapp messages", "keep everything", "reset home", "danger zone", "download full data", "start over", "wipe", "remove all members", "zip", "health password", "encrypted", "aes-256", "7-zip", "download my data", "my copy"],
   },
   {

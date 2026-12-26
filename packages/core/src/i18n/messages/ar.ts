@@ -13,6 +13,7 @@ import { landingAr } from "./areas/landing/ar";
 import { installAr } from "./areas/install/ar";
 import { eventsAr } from "./areas/events/ar";
 import { calendarAr } from "./areas/calendar/ar";
+import { accountAr } from "./areas/account/ar";
 import { memberInviteAr } from "./areas/memberinvite/ar";
 import { whatsNewAr } from "./areas/whatsnew/ar";
 import { feedbackAr } from "./areas/feedback/ar";
@@ -1245,6 +1246,7 @@ export const ar: Catalog = {
   ...todayAr,
   ...chatAr,
   ...amafAr,
+  ...accountAr,
   ...memberInviteAr,
   ...groceryAr,
   ...loadingAr,

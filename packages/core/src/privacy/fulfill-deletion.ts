@@ -1,7 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { accountMail } from "../email/auth-email";
+import { platformMailer, singleRecipient, type Mailer } from "../email/mailer";
 import { removeWithRetry } from "../household/reset-repository";
+import { translatorForRecipient } from "../notifications/deliver";
+import { siteOrigin } from "../notifications/email";
 import { log } from "../observability/logger";
+import { settledSettingsEnv } from "../platform/settings/runtime-env";
 import { dispatchWebhookEvent } from "../webhooks/dispatch";
 
 /**
@@ -26,6 +31,9 @@ import { dispatchWebhookEvent } from "../webhooks/dispatch";
  * that happen to mention the person are not rewritten, and the Privacy screen
  * says so.
  *
+ * The person is told by email once it is done. Their address goes with the
+ * rest, so it is read first and kept only until that email has gone.
+ *
  * Files are outside the transaction, so it lists them in
  * `privacy_file_removals`, and a row leaves that list only once Storage has
  * removed the file.
@@ -45,6 +53,7 @@ export type DeletionFulfillmentOutcome = {
 export async function fulfillMaturedDeletions(
   adminClient: SupabaseClient,
   now: Date = new Date(),
+  mailer?: Mailer | null,
 ): Promise<DeletionFulfillmentOutcome[]> {
   const { data, error } = await adminClient
     .from("privacy_requests")
@@ -62,6 +71,7 @@ export async function fulfillMaturedDeletions(
     const householdId = row.household_id as string;
     const subjectMemberId = (row.subject_member_id as string | null) ?? null;
 
+    const person = subjectMemberId ? await whoToTell(adminClient, householdId, subjectMemberId) : null;
     const { data: result, error: failed } = await adminClient.rpc("fulfill_member_deletion", { p_request_id: requestId });
     if (failed) {
       const waitsFor = /\b(is_owner|paid_plan)\b/.exec(failed.message ?? "")?.[1];
@@ -78,7 +88,9 @@ export async function fulfillMaturedDeletions(
 
     outcomes.push({ requestId, householdId, subjectMemberId, fulfilled: true });
     // A closed home has no endpoint left to tell.
-    const homeClosed = (result as { home_closed?: boolean } | null)?.home_closed === true;
+    const done = result as { home_closed?: boolean; account_deleted?: boolean } | null;
+    const homeClosed = done?.home_closed === true;
+    if (person) await tellThemItIsDone(person, { homeClosed, signInGone: done?.account_deleted === true }, mailer);
     if (subjectMemberId && !homeClosed) {
       // The data is gone whether or not the household's own endpoint hears of it.
       await dispatchWebhookEvent({
@@ -91,6 +103,40 @@ export async function fulfillMaturedDeletions(
 
   await removeWaitingFiles(adminClient);
   return outcomes;
+}
+
+type ToTell = { email: string; household: string; found: NonNullable<Awaited<ReturnType<typeof translatorForRecipient>>> };
+
+/** The address and language to tell a person in, or null for someone who never signs in. */
+async function whoToTell(adminClient: SupabaseClient, householdId: string, memberId: string): Promise<ToTell | null> {
+  try {
+    const [{ data: home }, { data: member }] = await Promise.all([
+      adminClient.from("households").select("name, timezone, region, currency, measurement_system, default_language").eq("id", householdId).maybeSingle(),
+      adminClient.from("household_members").select("profile_id, language, date_format, time_format, measurement_system").eq("id", memberId).maybeSingle(),
+    ]);
+    const profileId = (member as { profile_id: string | null } | null)?.profile_id;
+    if (!home || !profileId) return null;
+    const { data } = await adminClient.auth.admin.getUserById(profileId);
+    const email = data.user?.email ? singleRecipient(data.user.email) : null;
+    const found = await translatorForRecipient(home, member);
+    return email && found ? { email, household: (home as { name: string }).name, found } : null;
+  } catch {
+    log.warn("deleted person's address not read", { memberId, allow: ["memberId"] });
+    return null;
+  }
+}
+
+/** The data is gone whether or not the email arrives. */
+async function tellThemItIsDone(person: ToTell, outcome: { homeClosed: boolean; signInGone: boolean }, given?: Mailer | null): Promise<void> {
+  try {
+    const mailer = given === undefined ? platformMailer(await settledSettingsEnv()) : given;
+    const { t, preferences } = person.found;
+    const mail = accountMail(person.email, { kind: "deletion_done", household: person.household, closesHome: outcome.homeClosed, signInGone: outcome.signInGone }, { t, lang: preferences.language }, siteOrigin());
+    const sent = await mailer?.send(mail);
+    if (!sent?.ok) log.warn("deletion email not sent", { reason: sent ? sent.reason : "no_mailbox", allow: ["reason"] });
+  } catch (thrown) {
+    log.warn("deletion email not sent", { reason: thrown instanceof Error ? thrown.name : "unknown", allow: ["reason"] });
+  }
 }
 
 /** Empties the list of files to remove. Anything Storage refuses stays on it and is tried again the next night. */

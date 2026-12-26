@@ -13,6 +13,7 @@ import { landingMr } from "./areas/landing/mr";
 import { installMr } from "./areas/install/mr";
 import { eventsMr } from "./areas/events/mr";
 import { calendarMr } from "./areas/calendar/mr";
+import { accountMr } from "./areas/account/mr";
 import { memberInviteMr } from "./areas/memberinvite/mr";
 import { whatsNewMr } from "./areas/whatsnew/mr";
 import { feedbackMr } from "./areas/feedback/mr";
@@ -1203,6 +1204,7 @@ export const mr: Catalog = {
   ...todayMr,
   ...chatMr,
   ...amafMr,
+  ...accountMr,
   ...memberInviteMr,
   ...groceryMr,
   ...loadingMr,

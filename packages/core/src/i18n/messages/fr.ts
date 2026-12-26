@@ -13,6 +13,7 @@ import { landingFr } from "./areas/landing/fr";
 import { installFr } from "./areas/install/fr";
 import { eventsFr } from "./areas/events/fr";
 import { calendarFr } from "./areas/calendar/fr";
+import { accountFr } from "./areas/account/fr";
 import { memberInviteFr } from "./areas/memberinvite/fr";
 import { whatsNewFr } from "./areas/whatsnew/fr";
 import { feedbackFr } from "./areas/feedback/fr";
@@ -1203,6 +1204,7 @@ export const fr: Catalog = {
   ...todayFr,
   ...chatFr,
   ...amafFr,
+  ...accountFr,
   ...memberInviteFr,
   ...groceryFr,
   ...loadingFr,

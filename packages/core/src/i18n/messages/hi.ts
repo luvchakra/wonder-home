@@ -13,6 +13,7 @@ import { landingHi } from "./areas/landing/hi";
 import { installHi } from "./areas/install/hi";
 import { eventsHi } from "./areas/events/hi";
 import { calendarHi } from "./areas/calendar/hi";
+import { accountHi } from "./areas/account/hi";
 import { memberInviteHi } from "./areas/memberinvite/hi";
 import { whatsNewHi } from "./areas/whatsnew/hi";
 import { feedbackHi } from "./areas/feedback/hi";
@@ -1203,6 +1204,7 @@ export const hi: Catalog = {
   ...todayHi,
   ...chatHi,
   ...amafHi,
+  ...accountHi,
   ...memberInviteHi,
   ...groceryHi,
   ...loadingHi,

@@ -1,6 +1,7 @@
 import { verifySvixSignature } from "../homesend/email-gateway";
+import { translatorFor } from "../i18n/translate";
 import { log } from "../observability/logger";
-import { authEmails, parseAuthEmailPayload } from "./auth-email";
+import { authEmailLanguage, authEmails, parseAuthEmailPayload } from "./auth-email";
 import type { Mailer } from "./mailer";
 
 /** Supabase gives the hook five seconds in all; answer inside that. */
@@ -24,7 +25,8 @@ export async function handleAuthEmailHook(
   if (!deps.secret || !verifySvixSignature({ headers, rawBody, secret: deps.secret })) return answer(401, "Not signed by the sign-in service.");
 
   const payload = parseAuthEmailPayload(rawBody);
-  const mails = payload ? authEmails(payload, deps.origin) : null;
+  const lang = payload ? authEmailLanguage(payload) : "en";
+  const mails = payload ? authEmails(payload, deps.origin, await translatorFor(lang), lang) : null;
   if (!mails) {
     log.warn("sign-in email not understood", { kind: payload?.email_data.email_action_type ?? null });
     return answer(422, "This kind of email is not one WonderHome sends.");

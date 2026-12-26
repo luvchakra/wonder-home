@@ -2,7 +2,8 @@ import { createHmac } from "node:crypto";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { authEmailHookSecret } from "./auth-email";
+import { hi } from "../i18n/messages/hi";
+import { authCallback, authEmailHookSecret } from "./auth-email";
 import { handleAuthEmailHook } from "./auth-email-hook";
 import type { OutgoingMail, SendResult } from "./mailer";
 
@@ -40,6 +41,17 @@ describe("the sign-in emails Supabase hands over", () => {
     expect(sent[0]!.text).toContain("type=email&next=%2Fwelcome");
     expect(sent[0]!.text).not.toContain("evil.test");
     expect(sent[0]!.text).not.toContain("elsewhere.test");
+  });
+
+  it("writes in the language the person was reading, right to left where that is how it is read", async () => {
+    const { sent } = await run(call(ask("signup", { redirect_to: authCallback(origin, "/welcome", "hi") })));
+    expect(sent[0]!.subject).toBe(hi["account.confirm.subject"]);
+    expect(sent[0]!.html).toContain('<html lang="hi" dir="ltr">');
+    expect(sent[0]!.text).toContain("type=email&next=%2Fwelcome");
+    const arabic = await run(call(ask("recovery", { redirect_to: authCallback(origin, "/reset-password", "ar") })));
+    expect(arabic.sent[0]!.html).toContain('<html lang="ar" dir="rtl">');
+    const unknown = await run(call(ask("recovery", { redirect_to: `${origin}/auth/callback?lang=xx` })));
+    expect(unknown.sent[0]!.subject).toBe("Set a new WonderHome password");
   });
 
   it("gives each address of an email change its own token (Supabase's names are crossed over)", async () => {

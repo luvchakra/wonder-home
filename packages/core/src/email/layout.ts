@@ -1,5 +1,6 @@
 import { brand } from "../brand/identity";
 import { actionColor } from "../brand/palette";
+import { isLanguage, languageInfo } from "../i18n/locales";
 import { inlineArtUrl } from "./inline-art";
 import { escapeHtml } from "./mailer";
 
@@ -81,6 +82,7 @@ export const emailTagline = () => brand().tagline;
 
 export function renderEmailLayout(input: EmailLayoutInput): { html: string; text: string } {
   const C = EMAIL_COLORS;
+  const dir = isLanguage(input.lang) ? languageInfo(input.lang).dir : "ltr";
   const abs = (href: string) => new URL(href, input.origin).toString();
   const links = (input.links ?? []).map((link) => ({ label: link.label, href: abs(link.href) }));
   const home = abs("/");
@@ -90,11 +92,11 @@ export function renderEmailLayout(input: EmailLayoutInput): { html: string; text
     .join("");
 
   const html = `<!doctype html>
-<html lang="${escapeHtml(input.lang ?? "en")}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>WonderHome</title></head>
-<body style="margin:0;padding:0;background:${C.page};font-family:${FONT};color:${C.ink};-webkit-text-size-adjust:100%">
+<html lang="${escapeHtml(input.lang ?? "en")}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>WonderHome</title></head>
+<body dir="${dir}" style="margin:0;padding:0;background:${C.page};font-family:${FONT};color:${C.ink};-webkit-text-size-adjust:100%">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.page}" style="background:${C.page}"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px">
-<tr><td align="center" style="padding:0 4px 16px"><a href="${escapeHtml(home)}" style="text-decoration:none;color:${C.ink}"><img src="${inlineArtUrl("mark")}" width="36" height="36" alt="" style="display:inline-block;vertical-align:middle;border:0;border-radius:11px;width:36px;height:36px"><span style="display:inline-block;vertical-align:middle;margin-left:10px;font-size:20px;font-weight:700;letter-spacing:-0.2px;color:${C.ink}">WonderHome</span></a></td></tr>
+<tr><td align="center" dir="ltr" style="padding:0 4px 16px"><a href="${escapeHtml(home)}" style="text-decoration:none;color:${C.ink}"><img src="${inlineArtUrl("mark")}" width="36" height="36" alt="" style="display:inline-block;vertical-align:middle;border:0;border-radius:11px;width:36px;height:36px"><span style="display:inline-block;vertical-align:middle;margin-left:10px;font-size:20px;font-weight:700;letter-spacing:-0.2px;color:${C.ink}">WonderHome</span></a></td></tr>
 <tr><td bgcolor="${C.card}" style="background:${C.card};border:1px solid ${C.line};border-radius:28px;overflow:hidden">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td style="padding:10px 10px 0"><img src="${inlineArtUrl("home")}" width="538" alt="" style="display:block;width:100%;max-width:538px;height:auto;border:0;border-radius:22px"></td></tr>
@@ -103,7 +105,7 @@ ${input.bodyHtml}
 </td></tr>
 </table>
 </td></tr>
-<tr><td align="center" style="padding:22px 12px 4px;font-family:${SCRIPT};font-size:24px;line-height:1.2;color:${C.rose}">${escapeHtml(emailTagline())}</td></tr>
+<tr><td align="center" dir="ltr" style="padding:22px 12px 4px;font-family:${SCRIPT};font-size:24px;line-height:1.2;color:${C.rose}">${escapeHtml(emailTagline())}</td></tr>
 <tr><td align="center" style="padding:10px 16px 8px;font-size:12px;line-height:1.6;color:${C.subtle}">
 <div style="font-size:13px;font-weight:700;color:${C.muted};margin:0 0 4px">WonderHome · ${escapeHtml(host)}</div>
 <div style="margin:0 0 10px">${escapeHtml(input.reason)}</div>
