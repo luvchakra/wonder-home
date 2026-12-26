@@ -5,9 +5,12 @@ import { z } from "zod";
 import { adminClientFor, adminGrant } from "@wonderhome/core/db/admin-context";
 import { createIsolatedClient } from "@wonderhome/core/db/isolated";
 import { createClient } from "@wonderhome/core/db/server";
+import { listMemberships } from "@wonderhome/core/identity/households";
 import { log } from "@wonderhome/core/observability/logger";
 import { hitRateLimit } from "@wonderhome/core/security/rate-limit";
 
+import { tellAccount } from "../_lib/account-mail";
+import { memberLocale, visitorLocale } from "../_lib/entry-locale";
 import { passwordAccount } from "../_lib/password-account";
 import type { PasswordChangeState } from "../_lib/password-change-state";
 
@@ -53,6 +56,9 @@ export async function changePasswordAction(_previous: PasswordChangeState, formD
       log.warn("password change rejected", { reason: error.code ?? "unknown" });
       return { code: error.code === "same_password" ? "same" : error.code === "weak_password" ? "short" : "failed" };
     }
+    const [membership] = await listMemberships(supabase).catch(() => []);
+    const { t, language } = membership ? await memberLocale(membership) : await visitorLocale();
+    tellAccount(account.email, { kind: "password_changed" }, { t, lang: language });
     return { done: true };
   } catch {
     log.warn("password change unavailable", { event: "password_change_unavailable", allow: ["event"] });

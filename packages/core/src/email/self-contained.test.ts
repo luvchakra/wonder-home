@@ -27,7 +27,9 @@ import { platformKeyMail } from "../ai/platform-key-alert";
 import { inviteEmail } from "../identity/invite-email";
 import { notificationMail } from "../notifications/email";
 import { crashMail } from "../observability/crash-alerts";
-import { authEmails, testMail } from "./auth-email";
+import { en } from "../i18n/messages/en";
+import { translator } from "../i18n/translate";
+import { accountMail, authEmails, testMail, type AccountEvent } from "./auth-email";
 import { EMAIL_ART } from "./art";
 import { inlineArtOf } from "./inline-art";
 import { smtpMailer } from "./mailer";
@@ -37,11 +39,20 @@ const to = "asha@example.com";
 const now = new Date("2026-12-25T12:00:00Z");
 const signIn = (kind: string) => authEmails({ user: { email: to, new_email: "new@example.com" }, email_data: { token: "123456", token_hash: "h1", token_hash_new: "h2", redirect_to: null, email_action_type: kind } }, origin)![0]!.html;
 
+const reader = { t: translator("en", en), lang: "en" };
+const ACCOUNT: Record<string, AccountEvent> = {
+  "password changed": { kind: "password_changed" },
+  "deletion scheduled": { kind: "deletion_scheduled", date: "25 January 2027", household: "Arora Home", closesHome: true },
+  "deletion called off": { kind: "deletion_called_off" },
+  "deletion done": { kind: "deletion_done", household: "Arora Home", closesHome: false, signInGone: true },
+};
+
 /** Every email WonderHome writes, by the file that writes it. A new writer must be added here. */
 const EMAILS: Record<string, Record<string, string>> = {
   "email/auth-email.ts": {
     ...Object.fromEntries(["signup", "recovery", "magiclink", "invite", "email_change", "reauthentication", "password_changed_notification"].map((kind) => [kind, signIn(kind)])),
     test: testMail(to, origin).html,
+    ...Object.fromEntries(Object.entries(ACCOUNT).map(([name, event]) => [name, accountMail(to, event, reader, origin).html])),
   },
   "notifications/email.ts": {
     reminder: notificationMail({ title: "Electricity", body: "Due tomorrow", url: "/bills", priority: "normal", tag: "n1", emailWords: { open: "Open", why: "Email is on.", hello: "Hi Asha,", off: "Turn email off" }, emailOff: `${origin}/email-off?t=x` }, to, origin).html,
@@ -105,6 +116,10 @@ describe("an email loads nothing from the web and hides nothing", () => {
     for (const name of Object.keys(EMAIL_ART)) expect(headers.toLowerCase()).toContain(`content-id: <${name}@wonderhome>`);
     expect(headers.match(/disposition: inline/gi)).toHaveLength(Object.keys(EMAIL_ART).length);
     expect(raw.length).toBeLessThan(100_000);
+  });
+
+  it("carries only pictures too small for Gmail's inbox list to show a paperclip (HUB-36)", () => {
+    for (const art of inlineArtOf(testMail(to, origin).html)) expect(art.content.length).toBeLessThanOrEqual(2048);
   });
 
   it("carries no picture an email doesn't show", () => {

@@ -15,7 +15,7 @@ import { continueRepeatingReminders } from "../notifications/repeating";
 import { sweepMomentPassedProposals, sweepStaleNotifications } from "../notifications/stale";
 import { log } from "../observability/logger";
 import { runtimeEnvForAi } from "../platform/settings/runtime-env";
-import type { JobStep, StepSummary } from "./heartbeat";
+import { PartialStepError, type JobStep, type StepSummary } from "./heartbeat";
 
 /**
  * The delivery tick's steps (story 23-015), in one place for both sides
@@ -98,6 +98,8 @@ export const DELIVERY_STEPS: Record<DeliveryStep, Run> = {
         log.warn("dispatch failed for a household", { reason: thrown instanceof Error ? thrown.name : "unknown" });
       }
     }
+    // The others were served; the run still says so, or nobody hears that a household gets no reminders.
+    if (failed > 0) throw new PartialStepError(`partial: ${failed} of ${households.length} households failed`);
     return { households: households.length, delivered, failed };
   },
   "delivery.notices": async (admin, now, context) => {

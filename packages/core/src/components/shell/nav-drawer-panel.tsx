@@ -5,14 +5,14 @@ import Link from "next/link";
 import { Dialog } from "radix-ui";
 
 import { cn } from "../../lib/cn";
-import { currentNavHref } from "../../navigation/current-nav";
-import { groupSecondaryNavigation, type SecondaryNavItem } from "../../navigation/secondary-navigation";
+import type { SecondaryNavItem } from "../../navigation/secondary-navigation";
 import { Wordmark } from "../ui/brand";
 import { HomeIllustration } from "../ui/home-illustration";
 import { LeafDecor } from "../ui/leaf-decor";
 import { ScriptAccent } from "../ui/script-accent";
 import type { ShellLabels } from "./mobile-header";
-import { SECONDARY_ICONS, SidebarLink } from "./primary-nav";
+import { NavGroups } from "./nav-groups";
+import { SidebarLink } from "./nav-links";
 
 /**
  * The drawer itself, in a module of its own so Radix Dialog and the menu's
@@ -42,10 +42,6 @@ export default function NavDrawer({
   // the avatar menu now leads to Profile. It used to be dropped here because the
   // account menu was Settings' only door (design/UI-SIMPLIFICATION-v1.md M7);
   // that menu is Profile now, so the drawer carries Settings again.
-  const sections = groupSecondaryNavigation(secondary, groupLabels);
-
-  const currentHref = currentNavHref(pathname, secondary);
-  const isCurrent = (href: string) => href === currentHref;
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -106,9 +102,7 @@ export default function NavDrawer({
               picture is pushed to the foot (`mt-auto`). */}
           <div className="mt-1 flex min-h-0 flex-1 flex-col overflow-y-auto">
             <nav aria-label="Household menu" className="shrink-0 space-y-1 px-2 pb-3">
-              {sections.map((section) => (
-                <DrawerSection key={section.group} title={section.label} items={section.items} isCurrent={isCurrent} onNavigate={close} />
-              ))}
+              <NavGroups items={secondary} pathname={pathname} labels={groupLabels} size="lg" onNavigate={close} />
             </nav>
             <div aria-hidden className="pointer-events-none relative mt-auto h-28 shrink-0 overflow-hidden bg-[image:var(--wh-gradient-hero)]">
               <LeafDecor corner="bottom-left" size={150} opacity={0.3} />
@@ -126,43 +120,5 @@ export default function NavDrawer({
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
-  );
-}
-
-function DrawerSection({
-  title,
-  items,
-  isCurrent,
-  onNavigate,
-}: {
-  title: string;
-  items: readonly SecondaryNavItem[];
-  isCurrent: (href: string) => boolean;
-  onNavigate: () => void;
-}) {
-  if (items.length === 0) return null;
-
-  return (
-    <div>
-      <p className="mb-0.5 px-3 text-[0.625rem] font-semibold tracking-[0.12em] text-[var(--wh-foreground-subtle)] uppercase">
-        {title}
-      </p>
-      <ul className="space-y-px">
-        {items.map((item) => (
-          <li key={item.key}>
-            <SidebarLink
-              href={item.href}
-              icon={SECONDARY_ICONS[item.icon]}
-              label={item.label}
-              tone={item.tone}
-              badge={item.badge}
-              active={isCurrent(item.href)}
-              onClick={onNavigate}
-              size="lg"
-            />
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }

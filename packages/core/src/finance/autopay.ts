@@ -193,7 +193,8 @@ export async function applyAutopay(admin: SupabaseClient, householdId: string, n
 /** Every household with a bill on autopay, for the daily pass. */
 export async function autopayHouseholds(admin: SupabaseClient): Promise<string[]> {
   const { data, error } = await admin.from("obligation_autopay").select("household_id").limit(5000);
-  if (error) return [];
+  // Unread is not "nobody on autopay": the daily run must show it.
+  if (error) throw new Error(`autopay read failed: ${error.code ?? "unknown"}`);
   return [...new Set(((data ?? []) as { household_id: string }[]).map((row) => row.household_id))];
 }
 

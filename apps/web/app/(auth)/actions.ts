@@ -16,12 +16,17 @@ import { createHousehold } from "@wonderhome/core/identity/households";
 import { createHouseholdSchema } from "@wonderhome/core/identity/schemas";
 import { signOut as sharedSignOut } from "@wonderhome/core/identity/session-actions";
 import { justCreated, recordTermsAcceptance } from "@wonderhome/core/legal/terms";
+import { toErrorBody } from "@wonderhome/core/api/errors";
+import { authCallback } from "@wonderhome/core/email/auth-email";
 import { log } from "@wonderhome/core/observability/logger";
 import { applyPlatformAdminsVariable } from "@wonderhome/core/platform/admins-variable";
-import { hitRateLimit, rateLimitMessage } from "@wonderhome/core/security/rate-limit";
+import type { Translate, TranslationKey } from "@wonderhome/core/i18n/translate";
+import { hitRateLimit } from "@wonderhome/core/security/rate-limit";
 import { sameSitePath } from "@wonderhome/core/security/same-site-path";
 
+import { tellAccount } from "../_lib/account-mail";
 import { afterSignUp } from "../_lib/after-sign-up";
+import { visitorLocale } from "../_lib/entry-locale";
 import { passwordAccount } from "../_lib/password-account";
 
 /**
@@ -38,13 +43,23 @@ import { passwordAccount } from "../_lib/password-account";
 /** `error` is something that went wrong; `notice` is something that went right. */
 export type ActionState = { error?: string; notice?: string };
 
+/** What the sign-in screens answer, in the language their page is read in (HOME-79). */
+type Problem = Extract<TranslationKey, `account.msg.${string}`>;
+const problem = (error: Problem) => ({ error });
+
+/** The words for the first thing wrong; a check without its own says to look again. */
+function wrongWith(t: Translate, error: z.ZodError): string {
+  const found = error.issues[0]?.message;
+  return t(found?.startsWith("account.msg.") ? (found as Problem) : "account.msg.checkDetails");
+}
+
 const credentialsSchema = z.object({
-  email: z.email({ error: "Enter a valid email address." }),
-  password: z.string().min(8, { error: "Use at least 8 characters." }),
+  email: z.email(problem("account.msg.emailInvalid")),
+  password: z.string().min(8, problem("account.msg.passwordShort")),
 });
 
 const signUpSchema = credentialsSchema.extend({
-  displayName: z.string().trim().min(1, { error: "Tell us what to call you." }).max(80),
+  displayName: z.string().trim().min(1, problem("account.msg.nameMissing")).max(80),
 });
 
 /**
@@ -65,25 +80,23 @@ async function authAttemptAllowed(): Promise<boolean> {
 /** The terms record is the server's alone to write, and a new account has no session yet. */
 const termsClient = () => adminClientFor(adminGrant.signedRequest("supabase-auth", "record that a new account agreed to the terms"));
 
-const AUTH_PAUSED = rateLimitMessage("auth.attempt");
-
-/** The one message both failure modes return, so neither reveals which it was. */
-const SIGN_IN_FAILED = "That email and password did not match. Please try again.";
-
 export async function signIn(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { t, language } = await visitorLocale();
   const parsed = credentialsSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
   });
-  if (!parsed.success) return { error: SIGN_IN_FAILED };
-  if (!(await authAttemptAllowed())) return { error: AUTH_PAUSED };
+  if (!parsed.success) return { error: t("account.msg.signInFailed") };
+  if (!(await authAttemptAllowed())) return { error: t("account.msg.paused") };
 
   const supabase = await createClient();
   const { data: signedIn, error } = await supabase.auth.signInWithPassword(parsed.data);
 
   if (error) {
     log.warn("sign-in rejected", { reason: error.code ?? "unknown" });
-    return { error: SIGN_IN_FAILED };
+    // Said only once the password was right, so it tells nobody else that the account exists.
+    if (error.code === "email_not_confirmed") return confirmFirst(supabase, parsed.data.email, afterSignUp(formData.get("next")), t, language);
+    return { error: t("account.msg.signInFailed") };
   }
 
   // A family member the household recorded with this email becomes that member now.
@@ -93,9 +106,18 @@ export async function signIn(_previous: ActionState, formData: FormData): Promis
   redirect(safeNext(formData.get("next")));
 }
 
-/** Our mail failed, not their address: "try a different email" would send them in circles. */
-const CONFIRMATION_NOT_SENT = "We could not send the confirmation email just now. Please try again in a little while.";
+/**
+ * The right password, but the address was never confirmed: "did not match"
+ * would send them to reset a password that works (2026-12-26). A new link goes
+ * out with the answer, since the first may be lost or past its hour.
+ */
+async function confirmFirst(supabase: Awaited<ReturnType<typeof createClient>>, email: string, next: string, t: Translate, language: string): Promise<ActionState> {
+  const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: authCallback(await siteOrigin(), next, language) } });
+  if (error) log.warn("confirmation not sent again", { reason: error.code ?? "unknown" });
+  return error ? { error: t("account.msg.confirmFirst") } : { notice: t("account.msg.confirmFirstSent", { email }) };
+}
 
+/** Our mail failed, not their address: "try a different email" would send them in circles. */
 function confirmationNotSent(error: { code?: string; status?: number }): boolean {
   return (
     error.code === "over_email_send_rate_limit" ||
@@ -107,15 +129,16 @@ function confirmationNotSent(error: { code?: string; status?: number }): boolean
 }
 
 export async function signUp(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { t, language } = await visitorLocale();
   const parsed = signUpSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
     displayName: formData.get("displayName"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Please check the details above." };
+    return { error: wrongWith(t, parsed.error) };
   }
-  if (!(await authAttemptAllowed())) return { error: AUTH_PAUSED };
+  if (!(await authAttemptAllowed())) return { error: t("account.msg.paused") };
 
   const next = afterSignUp(formData.get("next"));
   const supabase = await createClient();
@@ -125,14 +148,14 @@ export async function signUp(_previous: ActionState, formData: FormData): Promis
     options: {
       data: { display_name: parsed.data.displayName },
       // Without this the emailed link lands on the front page, which exchanges nothing.
-      emailRedirectTo: `${await siteOrigin()}/auth/callback?next=${encodeURIComponent(next)}`,
+      emailRedirectTo: authCallback(await siteOrigin(), next, language),
     },
   });
 
   if (error) {
     log.warn("sign-up rejected", { reason: error.code ?? "unknown" });
-    if (confirmationNotSent(error)) return { error: CONFIRMATION_NOT_SENT };
-    return { error: "We could not create that account. Try a different email address." };
+    if (confirmationNotSent(error)) return { error: t("account.msg.confirmationNotSent") };
+    return { error: t("account.msg.signUpFailed") };
   }
 
   // For an address that already has an account Supabase answers with a made-up user that has no identities.
@@ -143,57 +166,53 @@ export async function signUp(_previous: ActionState, formData: FormData): Promis
   // This is a notice, not a failure: nothing went wrong, and showing it in the
   // red of an error made a normal sign-up look like a rejection.
   if (!data.session) {
-    return { notice: "Check your email to confirm your address, then sign in." };
+    return { notice: t("account.msg.checkEmail") };
   }
 
   redirect(next);
 }
 
-const emailSchema = z.object({ email: z.email({ error: "Enter a valid email address." }) });
+const emailSchema = z.object({ email: z.email(problem("account.msg.emailInvalid")) });
 
 /**
- * The one answer a password reset request ever gives.
+ * A password reset request only ever gets one answer.
  *
  * It is the same whether or not the address has an account, because the
  * alternative is an endpoint that tells anybody who asks which of their
  * guesses are real people. Sign-in already holds this line; so does this.
  */
-const RESET_REQUESTED =
-  "If that address has a WonderHome account, a link to set a new password is on its way. It expires in an hour.";
-
 export async function requestPasswordReset(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  const { t, language } = await visitorLocale();
   const parsed = emailSchema.safeParse({ email: formData.get("email") });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Enter a valid email address." };
-  if (!(await authAttemptAllowed())) return { error: AUTH_PAUSED };
+  if (!parsed.success) return { error: wrongWith(t, parsed.error) };
+  if (!(await authAttemptAllowed())) return { error: t("account.msg.paused") };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     // Supabase sends the person here with a one-time code; the callback
     // exchanges it for a session and hands them to the form.
-    redirectTo: `${await siteOrigin()}/auth/callback?next=%2Freset-password`,
+    redirectTo: authCallback(await siteOrigin(), "/reset-password", language),
   });
 
   // A failure is logged and never shown: the message must not differ by
   // outcome, or it becomes the enumeration oracle the wording avoids.
   if (error) log.warn("password reset request failed", { reason: error.code ?? "unknown" });
 
-  return { notice: RESET_REQUESTED };
+  return { notice: t("account.msg.resetRequested") };
 }
 
 const newPasswordSchema = z
   .object({
-    password: z.string().min(8, { error: "Use at least 8 characters." }),
+    password: z.string().min(8, problem("account.msg.passwordShort")),
     confirm: z.string(),
   })
   .refine((value) => value.password === value.confirm, {
-    error: "Those two passwords do not match.",
+    error: "mismatch",
     path: ["confirm"],
   });
-
-const LINK_USED = "That link has expired or has already been used. Ask for a new one and try again.";
 
 /**
  * Sets a new password for whoever just opened an emailed reset link.
@@ -211,25 +230,28 @@ export async function resetPassword(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  const { t, language } = await visitorLocale();
   const parsed = newPasswordSchema.safeParse({
     password: formData.get("password"),
     confirm: formData.get("confirm"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Please check the details above." };
+    return { error: parsed.error.issues[0]?.message === "mismatch" ? t("changePassword.error.mismatch") : wrongWith(t, parsed.error) };
   }
 
   const supabase = await createClient();
   const account = await passwordAccount(supabase);
-  if (!account) return { error: LINK_USED };
+  if (!account) return { error: t("account.msg.linkUsed") };
   if (!account.freshLink) redirect("/settings/password");
 
   const admin = adminClientFor(adminGrant.capabilityToken("password-reset-link", "set the password of the account whose emailed link was just opened"));
   const { error } = await admin.auth.admin.updateUserById(account.id, { password: parsed.data.password });
   if (error) {
     log.warn("password reset rejected", { reason: error.code ?? "unknown" });
-    return { error: error.code === "weak_password" ? "Choose a password that is harder to guess." : "We could not save that password just now. Please try again." };
+    return { error: error.code === "weak_password" ? t("changePassword.error.short") : t("account.msg.resetFailed") };
   }
+
+  if (account.email) tellAccount(account.email, { kind: "password_changed" }, { t, lang: language });
 
   // Every session is ended, this one and any left open elsewhere, and a new one begins here.
   await supabase.auth.signOut();
@@ -248,8 +270,6 @@ export async function resetPassword(
 /** The phone sign-in's two steps: the number, then the code texted to it. */
 export type PhoneSignInState = ActionState & { phone?: string };
 
-const PHONE_UNAVAILABLE = "Signing in by phone isn't available here yet. Use your email, or ask your household's Admin for an invite link.";
-
 /**
  * Step one of signing in by phone (story 01-011): text a one-time code to the
  * number. Supabase sends it and limits how often; a number with no account
@@ -262,33 +282,35 @@ const phoneField = z.preprocess((value) => (typeof value === "string" ? value.sl
 const codeField = z.preprocess((value) => (typeof value === "string" ? value.slice(0, 32) : ""), z.string());
 
 export async function sendPhoneCode(_previous: PhoneSignInState, formData: FormData): Promise<PhoneSignInState> {
-  if (!phoneAuthEnabled()) return { error: PHONE_UNAVAILABLE };
+  const { t } = await visitorLocale();
+  if (!phoneAuthEnabled()) return { error: t("account.msg.phoneUnavailable") };
   const phone = normalPhone(phoneField.parse(formData.get("phone")));
-  if (!phone) return { error: "Enter your phone number. An Indian number works as it is; add the country code for any other (+44…)." };
-  if (!(await authAttemptAllowed())) return { error: AUTH_PAUSED };
+  if (!phone) return { error: t("account.msg.phoneInvalid") };
+  if (!(await authAttemptAllowed())) return { error: t("account.msg.paused") };
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({ phone });
   if (error) {
     log.warn("phone code not sent", { reason: error.code ?? "unknown" });
     // No SMS provider is connected in Supabase Auth yet: say so, not "check the number".
-    if (error.code === "phone_provider_disabled") return { error: PHONE_UNAVAILABLE };
-    return { error: error.code === "over_sms_send_rate_limit" ? "Too many codes were asked for. Wait a minute, then try again." : "The code could not be sent. Check the number and try again." };
+    if (error.code === "phone_provider_disabled") return { error: t("account.msg.phoneUnavailable") };
+    return { error: error.code === "over_sms_send_rate_limit" ? t("account.msg.codeTooMany") : t("account.msg.codeNotSent") };
   }
-  return { phone, notice: `We texted a code to ${formatPhone(phone)}.` };
+  return { phone, notice: t("account.msg.codeSent", { phone: formatPhone(phone) }) };
 }
 
 /** Step two: the code. A verified number becomes the member recorded with it. */
 export async function verifyPhoneCode(previous: PhoneSignInState, formData: FormData): Promise<PhoneSignInState> {
-  if (!phoneAuthEnabled()) return { error: PHONE_UNAVAILABLE };
+  const { t } = await visitorLocale();
+  if (!phoneAuthEnabled()) return { error: t("account.msg.phoneUnavailable") };
   const phone = normalPhone(phoneField.parse(formData.get("phone")));
   const token = codeField.parse(formData.get("code")).replace(/\s+/g, "");
-  if (!phone) return { error: "Start again with your phone number." };
-  if (!/^[0-9]{4,10}$/.test(token)) return { ...previous, phone, error: "Enter the code from the text message." };
+  if (!phone) return { error: t("account.msg.phoneStartAgain") };
+  if (!/^[0-9]{4,10}$/.test(token)) return { ...previous, phone, error: t("account.msg.codeMissing") };
   const supabase = await createClient();
   const { data: verified, error } = await supabase.auth.verifyOtp({ phone, token, type: "sms" });
   if (error) {
     log.warn("phone code rejected", { reason: error.code ?? "unknown" });
-    return { phone, error: "That code didn't work. It may have expired — ask for a new one." };
+    return { phone, error: t("account.msg.codeFailed") };
   }
   if (verified.user && justCreated(verified.user)) await recordTermsAcceptance(termsClient(), verified.user.id, "phone");
   // A member the household recorded with this number becomes this account now.
@@ -300,8 +322,9 @@ export async function signInWithGoogle(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  const { t } = await visitorLocale();
   if (!googleAuthEnabled()) {
-    return { error: "Google sign-in is not available on this deployment." };
+    return { error: t("account.msg.googleUnavailable") };
   }
 
   const next = safeNext(formData.get("next"));
@@ -318,7 +341,7 @@ export async function signInWithGoogle(
 
   if (error || !data.url) {
     log.warn("google sign-in could not start", { reason: error?.code ?? "no-url" });
-    return { error: "Google sign-in could not be started. Try again, or use your email address." };
+    return { error: t("account.msg.googleFailed") };
   }
 
   redirect(data.url);
@@ -347,13 +370,14 @@ export async function createHouseholdAction(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  const { t } = await visitorLocale();
   const parsed = createHouseholdSchema.safeParse({
     householdName: formData.get("householdName"),
     displayName: formData.get("displayName"),
     timezone: formData.get("timezone") || undefined,
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Please check the details above." };
+    return { error: wrongWith(t, parsed.error) };
   }
 
   const supabase = await createClient();
@@ -361,8 +385,9 @@ export async function createHouseholdAction(
   try {
     created = await createHousehold(supabase, parsed.data);
   } catch (error) {
-    log.error("household creation failed", { reason: error instanceof Error ? error.name : "unknown" });
-    return { error: "We could not create the household. Please try again." };
+    // Reports anything but a refusal, so a fault here alerts (HOME-78); the person gets our own words.
+    toErrorBody(error, "onboarding");
+    return { error: t("account.msg.householdFailed") };
   }
 
   // Straight into guided setup (story 02-009). If starting it fails, the

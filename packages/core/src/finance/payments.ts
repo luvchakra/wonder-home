@@ -54,6 +54,8 @@ export type Obligation = {
   amountMinor: number | null;
   currency: string | null;
   dueOn: string | null;
+  /** The day of the month it falls on, when a short month has it earlier (HOME-57). */
+  dueDay?: number | null;
   /** How often it comes; absent where the reader did not ask (older callers, imports). */
   recurrence?: "monthly" | "quarterly" | "yearly" | "one_off" | null;
   /** Which typical bill it is (`bill-catalog.ts`), when the household picked one. */
@@ -425,22 +427,32 @@ export function auditMetadata(input: {
   };
 }
 
-/** The next due date of a recurring bill, clamped to the month's last day (31 Jan → 28 Feb). */
-/** The due date one period before, the same way `nextDueDate` steps forward (the 31st falls back to a shorter month's last day). */
-export function previousDueDate(dueOn: string, recurrence: string | null): string | null {
-  return shiftDueDate(dueOn, recurrence, -1);
+/**
+ * The next due date of a recurring bill, clamped to the month's last day
+ * (31 Jan → 28 Feb). `dueDay` is the day it really falls on, kept on the bill
+ * (`obligations.due_day`): without it, a bill moved to 28 February stayed on
+ * the 28th for good (HOME-57).
+ */
+export function nextDueDate(dueOn: string, recurrence: string | null, dueDay?: number | null): string | null {
+  return shiftDueDate(dueOn, recurrence, 1, dueDay);
 }
 
-export function nextDueDate(dueOn: string, recurrence: string | null): string | null {
-  return shiftDueDate(dueOn, recurrence, 1);
+/** The due date one period before, the same way `nextDueDate` steps forward. */
+export function previousDueDate(dueOn: string, recurrence: string | null, dueDay?: number | null): string | null {
+  return shiftDueDate(dueOn, recurrence, -1, dueDay);
 }
 
-function shiftDueDate(dueOn: string, recurrence: string | null, direction: 1 | -1): string | null {
+function lastDayOf(year: number, monthIndex: number): number {
+  return new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
+}
+
+function shiftDueDate(dueOn: string, recurrence: string | null, direction: 1 | -1, dueDay?: number | null): string | null {
   const months = recurrence === "monthly" ? 1 : recurrence === "quarterly" ? 3 : recurrence === "yearly" ? 12 : 0;
   if (months === 0) return null;
   const [year, month, day] = dueOn.split("-").map(Number) as [number, number, number];
+  // The kept day counts only where this date is that day cut short by its month.
+  const wanted = dueDay && dueDay > day && day === lastDayOf(year, month - 1) ? dueDay : day;
   const target = new Date(Date.UTC(year, month - 1 + direction * months, 1));
-  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
-  target.setUTCDate(Math.min(day, lastDay));
+  target.setUTCDate(Math.min(wanted, lastDayOf(target.getUTCFullYear(), target.getUTCMonth())));
   return target.toISOString().slice(0, 10);
 }

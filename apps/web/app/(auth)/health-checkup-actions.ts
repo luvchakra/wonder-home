@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { localMoment } from "@wonderhome/core/calendar/dates";
 import { may } from "@wonderhome/core/billing/repository";
 import { toErrorBody } from "@wonderhome/core/api/errors";
 import { createClient } from "@wonderhome/core/db/server";
@@ -18,6 +19,7 @@ import {
 import { PRIVACY_SCOPES } from "@wonderhome/core/health/repository";
 import { requireMembership } from "@wonderhome/core/identity/households";
 
+import { editedText } from "../_lib/form-text";
 import type { ActionState } from "./actions";
 import { applyHealthSharing, sharingNotSaved } from "./health-sharing";
 
@@ -84,7 +86,7 @@ export async function completeCheckupAction(_previous: ActionState, formData: Fo
     const supabase = await createClient();
     const membership = await requireMembership(supabase, parsed.data.householdId);
 
-    await completeCheckup(supabase, { householdId: parsed.data.householdId, memberId: membership.memberId }, parsed.data.checkupId);
+    await completeCheckup(supabase, { householdId: parsed.data.householdId, memberId: membership.memberId }, parsed.data.checkupId, localMoment(new Date(), membership.household.timezone).dateKey);
 
     revalidatePath("/health");
     return { notice: "Marked done." };
@@ -132,7 +134,7 @@ const updateSchema = z.object({
   checkupId: z.uuid(),
   label: z.string().trim().min(1).max(160).optional(),
   cadenceDays: z.string().optional(),
-  notes: z.string().trim().max(1000).optional(),
+  notes: z.string().trim().max(1000).nullable().optional(),
   nextDueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   privacyScope: z.enum(PRIVACY_SCOPES).optional(),
 });
@@ -144,7 +146,7 @@ export async function updateCheckupAction(_previous: ActionState, formData: Form
     checkupId: formData.get("checkupId"),
     label: formData.get("label") || undefined,
     cadenceDays: formData.get("cadenceDays") ?? undefined,
-    notes: formData.get("notes") || undefined,
+    notes: editedText(formData, "notes"),
     nextDueOn: formData.get("nextDueOn") || undefined,
     privacyScope: formData.get("privacyScope") || undefined,
   });

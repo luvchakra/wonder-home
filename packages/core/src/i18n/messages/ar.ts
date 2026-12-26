@@ -13,6 +13,7 @@ import { landingAr } from "./areas/landing/ar";
 import { installAr } from "./areas/install/ar";
 import { eventsAr } from "./areas/events/ar";
 import { calendarAr } from "./areas/calendar/ar";
+import { accountAr } from "./areas/account/ar";
 import { memberInviteAr } from "./areas/memberinvite/ar";
 import { whatsNewAr } from "./areas/whatsnew/ar";
 import { feedbackAr } from "./areas/feedback/ar";
@@ -55,6 +56,7 @@ export const ar: Catalog = {
   "nav.logout": "تسجيل الخروج",
   "nav.group.family": "العائلة والأشخاص",
   "nav.group.home": "المنزل والطعام",
+  "nav.group.money": "المال والصحة",
   "nav.group.ai": "الأدوات الذكية",
   "nav.group.manage": "الإدارة",
   "nav.item.responsibilities": "المسؤوليات",
@@ -521,6 +523,8 @@ export const ar: Catalog = {
   "notifications.empty.upcoming.body": "حين تقترب فاتورة أو أمر مدرسي أو العشاء أو خطة عائلية، يظهر تذكيرها هنا مع وقته.",
   "notifications.empty.updates.title": "لم يُنجَز شيء هذا الأسبوع بعد",
   "notifications.empty.none.title": "لا شيء يحتاجك",
+  "notifications.loadError": "لم تُحمَّل إشعاراتك",
+  "notifications.loadErrorBody": "ما زالت موجودة. حاول مرة أخرى بعد لحظة.",
   "notifications.empty.body": "لا يقاطعك WonderHome إلا حين يلزم شخص فعلًا، ويزيل التذكير لحظة انتهاء الأمر.",
   "notifications.day.today": "اليوم",
   "notifications.day.tomorrow": "غدًا",
@@ -932,6 +936,14 @@ export const ar: Catalog = {
   "hometalk.composer.voiceSetup": "لا يمكن استخدام الصوت لهذا المنزل الآن. يمكن لأحد المسؤولين مراجعة الإعدادات ← الصوت.",
   "hometalk.composer.voiceFailed": "تعذّر بدء الصوت الآن. انقر مرة أخرى، أو اكتب بدلاً من ذلك.",
   "hometalk.composer.voiceNoWords": "لم ألتقط أي كلمات. تأكد من أن الميكروفون يعمل وأنه هو الذي يستخدمه متصفحك، ثم انقر مرة أخرى أو اكتب.",
+  "hometalk.composer.voiceNoService": "لم يتمكن متصفحك من تحويل كلامك إلى نص. جرّب متصفحًا آخر مثل Chrome، أو اكتب بدلاً من ذلك.",
+  "hometalk.composer.deviceVoiceOffer": "تحتاج الكتابة بالصوت في هذا المتصفح إلى تنزيل لمرة واحدة بحجم 80 ميغابايت تقريبًا. بعد ذلك يتحول صوتك إلى نص على هذا الجهاز ولا يُرسل إلى أي مكان.",
+  "hometalk.composer.deviceVoiceDownload": "تنزيل",
+  "hometalk.composer.deviceVoiceNotNow": "ليس الآن",
+  "hometalk.composer.deviceVoiceLoading": "جارٍ تجهيز الكتابة بالصوت… {percent}%",
+  "hometalk.composer.deviceVoiceReady": "الكتابة بالصوت جاهزة. اضغط على الميكروفون وتحدث.",
+  "hometalk.composer.deviceVoiceFailed": "لم يكتمل التنزيل. تحقق من اتصالك بالإنترنت ثم أعد المحاولة.",
+  "hometalk.composer.deviceVoiceRetry": "إعادة المحاولة",
   "hometalk.preview.title": "معاينة الإجراء",
   "hometalk.preview.state.prepared": "مُعدّ، لم يُنفّذ",
   "hometalk.preview.state.needs_approval": "بانتظار موافقتك",
@@ -1189,6 +1201,8 @@ export const ar: Catalog = {
   "mealForm.methodPlaceholder": "انقع، اطبخ في قدر الضغط، شوّح…",
   "mealForm.addPreference": "أضف تفضيلًا",
   "mealForm.preferenceTitle": "أضف تفضيلًا",
+  "mealForm.preferenceEdit": "تغيير هذا التفضيل",
+  "mealForm.preferenceRemove": "إزالة من القائمة",
   "mealForm.preferenceDescription": "ما يحبه أحد الأفراد أو لا يحبه، أو تفضيل في التوقيت، أو قاعدة للمنزل — والحساسية تتقدم دائمًا على كل شيء آخر.",
   "mealForm.who": "عمّن يتحدث هذا؟",
   "mealForm.kind": "النوع",
@@ -1243,6 +1257,7 @@ export const ar: Catalog = {
   ...todayAr,
   ...chatAr,
   ...amafAr,
+  ...accountAr,
   ...memberInviteAr,
   ...groceryAr,
   ...loadingAr,

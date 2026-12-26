@@ -13,6 +13,7 @@ import { landingZh } from "./areas/landing/zh";
 import { installZh } from "./areas/install/zh";
 import { eventsZh } from "./areas/events/zh";
 import { calendarZh } from "./areas/calendar/zh";
+import { accountZh } from "./areas/account/zh";
 import { memberInviteZh } from "./areas/memberinvite/zh";
 import { whatsNewZh } from "./areas/whatsnew/zh";
 import { feedbackZh } from "./areas/feedback/zh";
@@ -55,6 +56,7 @@ export const zh: Catalog = {
   "nav.logout": "退出登录",
   "nav.group.family": "家人与亲友",
   "nav.group.home": "家居与饮食",
+  "nav.group.money": "财务与健康",
   "nav.group.ai": "智能工具",
   "nav.group.manage": "管理",
   "nav.item.responsibilities": "职责分工",
@@ -491,6 +493,8 @@ export const zh: Catalog = {
   "notifications.empty.upcoming.body": "当账单、学校事项、晚餐或家庭计划临近时，相应的提醒会连同时间显示在这里。",
   "notifications.empty.updates.title": "本周还没有处理任何事",
   "notifications.empty.none.title": "没有需要你处理的事",
+  "notifications.loadError": "通知没有加载出来",
+  "notifications.loadErrorBody": "它们都还在。请稍后再试。",
   "notifications.empty.body": "WonderHome 只在真正需要人出面时才打扰你，事情一解决就会立即清除。",
   "notifications.day.today": "今天",
   "notifications.day.tomorrow": "明天",
@@ -894,6 +898,14 @@ export const zh: Catalog = {
   "hometalk.composer.voiceSetup": "此家庭现在无法使用语音。管理员可以查看 设置 → 语音。",
   "hometalk.composer.voiceFailed": "语音暂时无法启动。请再点一次，或改为输入文字。",
   "hometalk.composer.voiceNoWords": "没有听到任何话。请确认麦克风已打开，并且浏览器使用的就是它，然后再点一次或改为输入。",
+  "hometalk.composer.voiceNoService": "你的浏览器没能把语音转成文字。请换一个浏览器（例如 Chrome），或改为输入文字。",
+  "hometalk.composer.deviceVoiceOffer": "在此浏览器中使用语音输入，需要一次性下载约 80 MB。之后，语音会在本设备上转成文字，不会发送到任何地方。",
+  "hometalk.composer.deviceVoiceDownload": "下载",
+  "hometalk.composer.deviceVoiceNotNow": "暂不",
+  "hometalk.composer.deviceVoiceLoading": "正在准备语音输入… {percent}%",
+  "hometalk.composer.deviceVoiceReady": "语音输入已就绪。点一下麦克风，然后说话。",
+  "hometalk.composer.deviceVoiceFailed": "下载没有完成。请检查网络连接，然后重试。",
+  "hometalk.composer.deviceVoiceRetry": "重试",
   "hometalk.preview.title": "操作预览",
   "hometalk.preview.state.prepared": "已准备，尚未执行",
   "hometalk.preview.state.needs_approval": "等你同意",
@@ -1147,6 +1159,8 @@ export const zh: Catalog = {
   "mealForm.methodPlaceholder": "浸泡、高压锅煮、爆香…",
   "mealForm.addPreference": "添加偏好",
   "mealForm.preferenceTitle": "添加一项偏好",
+  "mealForm.preferenceEdit": "修改这项偏好",
+  "mealForm.preferenceRemove": "从列表中移除",
   "mealForm.preferenceDescription": "某位家人自己的喜好或忌口、用餐时间偏好，或家里的规矩——过敏永远优先于其他一切。",
   "mealForm.who": "这是关于谁的？",
   "mealForm.kind": "类型",
@@ -1201,6 +1215,7 @@ export const zh: Catalog = {
   ...todayZh,
   ...chatZh,
   ...amafZh,
+  ...accountZh,
   ...memberInviteZh,
   ...groceryZh,
   ...loadingZh,

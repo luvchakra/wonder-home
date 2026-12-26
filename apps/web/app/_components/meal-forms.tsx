@@ -2,7 +2,7 @@
 
 import { Lightbulb, Pencil, Plus, X } from "lucide-react";
 import { SLOT_READY_BY } from "@wonderhome/core/meals/week";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useId, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 import { Alert } from "@wonderhome/core/ui/alert";
@@ -25,6 +25,7 @@ import type { Diet } from "@wonderhome/core/meals/diet";
 import type { PickerDish } from "@wonderhome/core/meals/recipe-picker";
 import {
   addSuggestedMealAction,
+  changePreferenceAction,
   createMealAction,
   removeMealAction,
   updateMealAction,
@@ -121,6 +122,8 @@ export type MealFormLabels = {
   methodPlaceholder: string;
   addPreference: string;
   preferenceTitle: string;
+  preferenceEdit: string;
+  preferenceRemove: string;
   preferenceDescription: string;
   who: string;
   wholeHousehold: string;
@@ -885,49 +888,89 @@ export function AddPreferenceButton({
           {state.error ? <Alert>{state.error}</Alert> : null}
           {state.notice ? <Alert tone="info">{state.notice}</Alert> : null}
           <input type="hidden" name="householdId" value={householdId} />
-          <div className="space-y-1.5">
-            <label htmlFor="memberId" className="block text-sm font-medium">
-              {labels.who}
-            </label>
-            <select
-              id="memberId"
-              name="memberId"
-              defaultValue=""
-              className="block min-h-11 w-full rounded-[var(--wh-radius-sm)] border border-[var(--wh-border)] bg-[var(--wh-surface)] px-3 text-base"
-            >
-              <option value="">{labels.wholeHousehold}</option>
-              {options.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.displayName}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-1.5">
-            <label htmlFor="kind" className="block text-sm font-medium">
-              {labels.kind}
-            </label>
-            <select
-              id="kind"
-              name="kind"
-              defaultValue="preference"
-              className="block min-h-11 w-full rounded-[var(--wh-radius-sm)] border border-[var(--wh-border)] bg-[var(--wh-surface)] px-3 text-base"
-            >
-              {PREFERENCE_KINDS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {labels.preferenceKinds[kind]}
-                </option>
-              ))}
-            </select>
-          </div>
-          <Field
-            label={labels.subject}
-            name="subject"
-            required
-            placeholder={labels.subjectPlaceholder}
-            autoComplete="off"
-          />
+          <PreferenceFields options={options} labels={labels} />
           <Submit label={labels.addPreference} pendingLabel={labels.adding} />
+        </form>
+      </Sheet>
+    </>
+  );
+}
+
+/** Whose a preference is, what kind and what about: the same boxes to add one and to change one. */
+function PreferenceFields({ options, labels, value }: { options: { id: string; displayName: string }[]; labels: MealFormLabels; value?: PreferenceValue }) {
+  const id = useId();
+  const select = "block min-h-11 w-full rounded-[var(--wh-radius-sm)] border border-[var(--wh-border)] bg-[var(--wh-surface)] px-3 text-base";
+  return (
+    <>
+      <div className="space-y-1.5">
+        <label htmlFor={`${id}-who`} className="block text-sm font-medium">
+          {labels.who}
+        </label>
+        <select id={`${id}-who`} name="memberId" defaultValue={value?.memberId ?? ""} className={select}>
+          <option value="">{labels.wholeHousehold}</option>
+          {options.map((member) => (
+            <option key={member.id} value={member.id}>
+              {member.displayName}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="space-y-1.5">
+        <label htmlFor={`${id}-kind`} className="block text-sm font-medium">
+          {labels.kind}
+        </label>
+        <select id={`${id}-kind`} name="kind" defaultValue={value?.kind ?? "preference"} className={select}>
+          {PREFERENCE_KINDS.map((kind) => (
+            <option key={kind} value={kind}>
+              {labels.preferenceKinds[kind]}
+            </option>
+          ))}
+        </select>
+      </div>
+      <Field label={labels.subject} name="subject" required defaultValue={value?.subject} placeholder={labels.subjectPlaceholder} autoComplete="off" />
+    </>
+  );
+}
+
+type PreferenceValue = { id: string; memberId: string | null; kind: string; subject: string };
+
+/** One preference on the list, changed or taken off it (rule 12). An allergy typed wrong could not be put right before (HOME-62). */
+export function EditPreferenceButton({
+  householdId,
+  members,
+  preference,
+  labels,
+}: {
+  householdId: string;
+  /** Whose it can be made: everyone for an Admin, otherwise the person themselves. */
+  members: { id: string; displayName: string }[];
+  preference: PreferenceValue;
+  labels: MealFormLabels;
+}) {
+  const [open, setOpen] = useState(false);
+  const [state, formAction, pending] = useActionState<ActionState, FormData>(async (previous, formData) => {
+    const next = await changePreferenceAction(previous, formData);
+    if (!next.error) setOpen(false);
+    return next;
+  }, {});
+
+  return (
+    <>
+      <Pill type="button" tone="quiet" onClick={() => setOpen(true)} aria-label={`${labels.preferenceEdit}: ${preference.subject}`} title={labels.preferenceEdit}>
+        <Pencil aria-hidden className="size-3.5" />
+      </Pill>
+      <Sheet open={open} onOpenChange={setOpen} title={labels.preferenceEdit} description={labels.preferenceDescription}>
+        <form action={formAction} className="space-y-3">
+          {state.error ? <Alert>{state.error}</Alert> : null}
+          <input type="hidden" name="householdId" value={householdId} />
+          <input type="hidden" name="preferenceId" value={preference.id} />
+          <PreferenceFields options={members} labels={labels} value={preference} />
+          <Button type="submit" disabled={pending} className="w-full">
+            {pending ? labels.saving : labels.save}
+          </Button>
+          <Button type="submit" name="intent" value="remove" variant="secondary" formNoValidate disabled={pending} className="w-full">
+            {labels.preferenceRemove}
+          </Button>
         </form>
       </Sheet>
     </>

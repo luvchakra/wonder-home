@@ -13,6 +13,7 @@ import { landingMr } from "./areas/landing/mr";
 import { installMr } from "./areas/install/mr";
 import { eventsMr } from "./areas/events/mr";
 import { calendarMr } from "./areas/calendar/mr";
+import { accountMr } from "./areas/account/mr";
 import { memberInviteMr } from "./areas/memberinvite/mr";
 import { whatsNewMr } from "./areas/whatsnew/mr";
 import { feedbackMr } from "./areas/feedback/mr";
@@ -55,6 +56,7 @@ export const mr: Catalog = {
   "nav.logout": "लॉग आउट",
   "nav.group.family": "कुटुंब आणि लोक",
   "nav.group.home": "घर आणि अन्न",
+  "nav.group.money": "पैसे आणि आरोग्य",
   "nav.group.ai": "स्मार्ट साधने",
   "nav.group.manage": "व्यवस्थापन",
   "nav.item.responsibilities": "जबाबदाऱ्या",
@@ -491,6 +493,8 @@ export const mr: Catalog = {
   "notifications.empty.upcoming.body": "बिल, शाळेचे काम, रात्रीचे जेवण किंवा कौटुंबिक योजना जवळ आली की तिचे स्मरणपत्र वेळेसह इथे दिसते.",
   "notifications.empty.updates.title": "या आठवड्यात अजून काही हाताळले नाही",
   "notifications.empty.none.title": "सध्या तुमच्यासाठी काही नाही",
+  "notifications.loadError": "तुमच्या सूचना उघडल्या नाहीत",
+  "notifications.loadErrorBody": "त्या अजून तिथेच आहेत. थोड्या वेळाने पुन्हा प्रयत्न करा.",
   "notifications.empty.body": "WonderHome तेव्हाच व्यत्यय आणते जेव्हा खरोखर कोणाची गरज असते, आणि परिस्थिती सुटताच ते काढून टाकते.",
   "notifications.day.today": "आज",
   "notifications.day.tomorrow": "उद्या",
@@ -894,6 +898,14 @@ export const mr: Catalog = {
   "hometalk.composer.voiceSetup": "या घरासाठी आत्ता आवाज वापरता येत नाही. एखादा Admin सेटिंग्ज → आवाज तपासू शकतो.",
   "hometalk.composer.voiceFailed": "आवाज आत्ता सुरू होऊ शकला नाही. पुन्हा टॅप करा, किंवा लिहून विचारा.",
   "hometalk.composer.voiceNoWords": "एकही शब्द ऐकू आला नाही. मायक्रोफोन चालू आहे आणि ब्राउझर तोच वापरत आहे हे पाहा, मग पुन्हा टॅप करा किंवा लिहा.",
+  "hometalk.composer.voiceNoService": "तुमचा ब्राउझर तुमच्या बोलण्याचे शब्द करू शकला नाही. Chrome सारखा दुसरा ब्राउझर वापरून पाहा, किंवा लिहून विचारा.",
+  "hometalk.composer.deviceVoiceOffer": "या ब्राउझरमध्ये बोलून लिहिण्यासाठी एकदाच सुमारे 80 MB डाउनलोड करावे लागेल. त्यानंतर तुमचा आवाज याच डिव्हाइसवर शब्दांत बदलतो आणि कुठेही पाठवला जात नाही.",
+  "hometalk.composer.deviceVoiceDownload": "डाउनलोड करा",
+  "hometalk.composer.deviceVoiceNotNow": "आत्ता नको",
+  "hometalk.composer.deviceVoiceLoading": "बोलून लिहिण्याची तयारी सुरू आहे… {percent}%",
+  "hometalk.composer.deviceVoiceReady": "बोलून लिहिणे तयार आहे. मायक्रोफोनवर टॅप करा आणि बोला.",
+  "hometalk.composer.deviceVoiceFailed": "डाउनलोड पूर्ण झाले नाही. तुमचे इंटरनेट कनेक्शन तपासा, मग पुन्हा प्रयत्न करा.",
+  "hometalk.composer.deviceVoiceRetry": "पुन्हा प्रयत्न करा",
   "hometalk.preview.title": "कृतीचे पूर्वावलोकन",
   "hometalk.preview.state.prepared": "तयार, पण केले नाही",
   "hometalk.preview.state.needs_approval": "तुमच्या होकाराची वाट",
@@ -1147,6 +1159,8 @@ export const mr: Catalog = {
   "mealForm.methodPlaceholder": "भिजवा, कुकरमध्ये शिजवा, फोडणी द्या…",
   "mealForm.addPreference": "आवडनिवड जोडा",
   "mealForm.preferenceTitle": "आवडनिवड जोडा",
+  "mealForm.preferenceEdit": "ही आवडनिवड बदला",
+  "mealForm.preferenceRemove": "यादीतून काढा",
   "mealForm.preferenceDescription": "एखाद्या सदस्याची स्वतःची आवड किंवा नावड, वेळेची आवड किंवा घराचा नियम — ॲलर्जी नेहमी इतर सगळ्यांच्या वर असते.",
   "mealForm.who": "हे कोणाबद्दल आहे?",
   "mealForm.kind": "प्रकार",
@@ -1201,6 +1215,7 @@ export const mr: Catalog = {
   ...todayMr,
   ...chatMr,
   ...amafMr,
+  ...accountMr,
   ...memberInviteMr,
   ...groceryMr,
   ...loadingMr,

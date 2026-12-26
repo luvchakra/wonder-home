@@ -12,12 +12,14 @@ import {
   createAppointment,
   rescheduleAppointment,
   setAppointmentStatus,
+  updateAppointment,
 } from "@wonderhome/core/health/appointments";
 import { syncCheckupForAppointment } from "@wonderhome/core/health/checkups";
 import { PRIVACY_SCOPES } from "@wonderhome/core/health/repository";
 import { requireMembership } from "@wonderhome/core/identity/households";
 import { householdInstant } from "@wonderhome/core/school/times";
 
+import { editedText } from "../_lib/form-text";
 import type { ActionState } from "./actions";
 import { applyHealthSharing, sharingNotSaved } from "./health-sharing";
 
@@ -149,7 +151,7 @@ export async function setAppointmentStatusAction(_previous: ActionState, formDat
       parsed.data.appointmentId,
       parsed.data.status as Exclude<(typeof APPOINTMENT_STATUSES)[number], "rescheduled">,
     );
-    await syncCheckupForAppointment(supabase, actor, appointment);
+    await syncCheckupForAppointment(supabase, actor, appointment, membership.household.timezone);
 
     revalidatePath("/health");
     return { notice: "Saved." };
@@ -158,39 +160,95 @@ export async function setAppointmentStatusAction(_previous: ActionState, formDat
   }
 }
 
-const rescheduleSchema = z.object({
+const words = (max: number) => z.string().trim().max(max).nullable().optional();
+
+const updateSchema = z.object({
   householdId: z.uuid(),
   appointmentId: z.uuid(),
   memberDisplayName: z.string().trim().min(1).max(160),
   startsAt: z.string().min(1),
   endsAt: z.string().optional(),
+  /** What the sheet opened with, so only a time that was changed moves the appointment. */
+  startedAt: z.string(),
+  endedAt: z.string().optional(),
+  privacyScope: z.enum(PRIVACY_SCOPES),
+  provider: words(200),
+  facility: words(200),
+  location: words(200),
+  preparationNotes: words(1000),
+  notes: words(1000),
+  remindAdvance: z.enum(["true", "false"]),
+  remindPreparation: z.enum(["true", "false"]),
+  remindDayOf: z.enum(["true", "false"]),
 });
 
-export async function rescheduleAppointmentAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
-  const parsed = rescheduleSchema.safeParse({
+/** Everything about an appointment from its one edit sheet (HOME-65); a new time also moves it, its reminders and its calendar entry. */
+export async function updateAppointmentAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = updateSchema.safeParse({
     householdId: formData.get("householdId"),
     appointmentId: formData.get("appointmentId"),
     memberDisplayName: formData.get("memberDisplayName"),
     startsAt: formData.get("startsAt"),
     endsAt: formData.get("endsAt") || undefined,
+    startedAt: formData.get("startedAt"),
+    endedAt: formData.get("endedAt") || undefined,
+    privacyScope: formData.get("privacyScope"),
+    provider: editedText(formData, "provider"),
+    facility: editedText(formData, "facility"),
+    location: editedText(formData, "location"),
+    preparationNotes: editedText(formData, "preparationNotes"),
+    notes: editedText(formData, "notes"),
+    remindAdvance: formData.get("remindAdvance"),
+    remindPreparation: formData.get("remindPreparation"),
+    remindDayOf: formData.get("remindDayOf"),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check the details above." };
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    return { error: FRIENDLY_FIELD_ERROR[String(issue?.path[0] ?? "")] ?? issue?.message ?? "Please check the details above." };
+  }
+  const input = parsed.data;
 
   try {
     const supabase = await createClient();
-    const membership = await requireMembership(supabase, parsed.data.householdId);
-
+    const membership = await requireMembership(supabase, input.householdId);
+    const actor = { householdId: input.householdId, memberId: membership.memberId };
     const zone = membership.household.timezone;
-    const startsAt = householdInstant(parsed.data.startsAt, zone);
-    if (!startsAt) return { error: "Those times did not make sense." };
-    await rescheduleAppointment(supabase, { householdId: parsed.data.householdId, memberId: membership.memberId }, parsed.data.appointmentId, {
-      memberDisplayName: parsed.data.memberDisplayName,
-      startsAt,
-      endsAt: parsed.data.endsAt ? (householdInstant(parsed.data.endsAt, zone) ?? undefined) : undefined,
+    const moved = input.startsAt !== input.startedAt || (input.endsAt ?? "") !== (input.endedAt ?? "");
+    const startsAt = householdInstant(input.startsAt, zone);
+    const endsAt = input.endsAt ? householdInstant(input.endsAt, zone) : null;
+    if (moved && (!startsAt || (input.endsAt && !endsAt))) return { error: "Those times did not make sense." };
+    // Moving only the start keeps the visit's own length, so the end it had is not compared with the new start.
+    const endMoved = (input.endsAt ?? "") !== (input.endedAt ?? "");
+    if (moved && endMoved && endsAt && startsAt && endsAt <= startsAt) return { error: "It has to end after it starts." };
+
+    const appointment = await updateAppointment(supabase, actor, input.appointmentId, {
+      provider: input.provider,
+      facility: input.facility,
+      location: input.location,
+      preparationNotes: input.preparationNotes,
+      notes: input.notes,
+      privacyScope: input.privacyScope,
+      remindAdvance: input.remindAdvance === "true",
+      remindPreparation: input.remindPreparation === "true",
+      remindDayOf: input.remindDayOf === "true",
     });
+    const sharing = await applyHealthSharing(supabase, actor, formData, { subjectMemberId: appointment.memberId, privacyScope: appointment.privacyScope });
+
+    let clashes = 0;
+    if (moved && startsAt) {
+      const result = await rescheduleAppointment(supabase, actor, input.appointmentId, {
+        memberDisplayName: input.memberDisplayName,
+        startsAt,
+        ...(endMoved ? { endsAt } : {}),
+      });
+      clashes = result.conflicts.length;
+    }
 
     revalidatePath("/health");
-    return { notice: "Rescheduled." };
+    revalidatePath("/calendar");
+    if (sharing) return { error: sharingNotSaved(sharing) };
+    if (clashes > 0) return { notice: `Moved. ${clashes === 1 ? "Something else is" : "Some things are"} booked at the same time.` };
+    return {};
   } catch (thrown) {
     return { error: toErrorBody(thrown, "health-appointments").body.error.message };
   }

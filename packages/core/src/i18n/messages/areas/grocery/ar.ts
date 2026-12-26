@@ -384,6 +384,7 @@ export const groceryAr: AreaCatalog<typeof groceryEn> = {
   "instamart.problem.reconnect": "انتهى تسجيل دخولك في Swiggy. اربط من جديد.",
   "instamart.problem.busy": "كان هذا بحثًا كثيرًا. حاول بعد دقائق؛ لم يضِع شيء.",
   "instamart.problem.unreachable": "لا يستجيب Instamart الآن. حاول بعد لحظة.",
+  "instamart.problem.partly": "بعض أغراض هذا الطلب لم تُضَف إلى مخزون البيت بعد. اضغط الزر مرة أخرى لإكمال الباقي؛ لا يُحسب شيء مرتين.",
   "instamart.problem.nothing": "قائمة «للشراء» فارغة. أضف أشياء للشراء أولًا.",
   "instamart.problem.invalid": "لم ينجح ذلك. حاول مرة أخرى.",
   "instamart.problem.declined": "لم يُربط Swiggy. حاول عندما تكون مستعدًا.",

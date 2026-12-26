@@ -245,7 +245,7 @@ async function reconcile(
     await Promise.all([
       admin
         .from("obligations")
-        .select("id, name, payee, amount_minor, currency, due_on, status, responsible_member_id, recurrence")
+        .select("id, name, payee, amount_minor, currency, due_on, due_day, status, responsible_member_id, recurrence")
         .eq("household_id", householdId)
         .in("status", ["expected", "received", "scheduled", "overdue"])
         .lte("due_on", horizon(BILL_AHEAD_DAYS).slice(0, 10)),
@@ -806,13 +806,15 @@ export async function deliverDueNotifications(
 ): Promise<number> {
   const managed = new Set<string>(RECONCILED_SOURCE_TYPES);
   let delivered = 0;
-  const { data: due } = await admin
+  const { data: due, error: dueError } = await admin
     .from("notifications")
     .update({ status: "delivered", delivered_at: now.toISOString() })
     .eq("household_id", householdId)
     .eq("status", "generated")
     .lte("scheduled_for", now.toISOString())
     .select("id, recipient_member_id, title, body, message, priority, scheduled_for, source_type, category");
+  // Refused is not "nothing due": the clock must see it, or reminders stop with every run green.
+  if (dueError) throw new Error(`due reminders not marked: ${dueError.code ?? "unknown"}`);
   for (const row of (due ?? []) as { id: string; recipient_member_id: string; title: string; body: string; message: unknown; priority: string; scheduled_for: string; source_type: string | null; category: string | null }[]) {
     delivered += 1;
     const fresh = now.getTime() - new Date(row.scheduled_for).getTime() <= FRESH_DELIVERY_MINUTES * 60_000;

@@ -88,7 +88,7 @@ export async function PATCH(request: Request, { params }: Params) {
 
     if (body.action === "set_status") {
       const appointment = await setAppointmentStatus(supabase, actor, appointmentId, body.status as Exclude<(typeof APPOINTMENT_STATUSES)[number], "rescheduled">);
-      await syncCheckupForAppointment(supabase, actor, appointment);
+      await syncCheckupForAppointment(supabase, actor, appointment, membership.household.timezone);
       return { appointment };
     }
 

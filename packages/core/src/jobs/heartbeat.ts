@@ -58,7 +58,7 @@ export const JOB_STEPS = {
   "calendar-sync": { staleAfterMinutes: 45 },
   /** Developer webhooks waiting to be delivered or retried. */
   webhooks: { staleAfterMinutes: 180 },
-  /** The nightly retention sweeps that send nothing (purge, cleanup, handoffs, deletions, old events, catalog). */
+  /** The nightly retention sweeps (only a carried-out deletion emails its person; purge, cleanup, handoffs, deletions, old events, catalog). */
   "daily.retention": { staleAfterMinutes: 26 * 60 },
 } as const;
 
@@ -129,4 +129,9 @@ export async function recordHeartbeat(
   } catch (thrown) {
     log.warn("job heartbeat not recorded", { step, reason: thrown instanceof Error ? thrown.name : "unknown", allow: ["step", "reason"] });
   }
+}
+
+/** A step that did part of its work: no heartbeat (so Vercel keeps it), and the run is red. */
+export class PartialStepError extends Error {
+  override name = "PartialStepError";
 }

@@ -16,7 +16,7 @@ import { CLOCK_DRAIN_LIMIT, drainKnowledge } from "../knowledge/facts";
 import { deliverPendingWebhooks } from "../webhooks/deliver";
 import { runRetentionSweeps } from "./daily";
 import { DELIVERY_ORDER, DELIVERY_STEPS, type DeliveryContext } from "./delivery";
-import { githubHeartbeats, JOB_STEPS, recordHeartbeat, type JobStep, type StepSummary } from "./heartbeat";
+import { githubHeartbeats, JOB_STEPS, PartialStepError, recordHeartbeat, type JobStep, type StepSummary } from "./heartbeat";
 
 /**
  * The background jobs the GitHub Actions runner does
@@ -36,7 +36,7 @@ import { githubHeartbeats, JOB_STEPS, recordHeartbeat, type JobStep, type StepSu
  *  - calendar-sync: every 15 minutes, the feeds whose next sync has come
  *    (claimed `for update skip locked`).
  *  - webhooks: hourly, developer webhooks waiting (once a day on Vercel's plan).
- *  - daily: the retention sweeps that send nothing.
+ *  - daily: the retention sweeps. Only a carried-out deletion emails anyone: its person.
  *  - delivery (2026-11-23): the five-minute delivery tick — stages, health,
  *    due reminders and their pushes, notices, proposals, stale clears,
  *    senders, the key alert, digests (`delivery.ts`). Dispatched by pg_cron
@@ -118,11 +118,6 @@ export const STEP_RUNNERS: Record<JobStep, StepRunner> = {
     return { deleted, deletionsFulfilled: result.deletionsFulfilled, catalogSaved: result.catalog?.saved ?? 0 };
   },
 };
-
-/** A step that did part of its work: no heartbeat (so Vercel keeps it), and the run is red. */
-export class PartialStepError extends Error {
-  override name = "PartialStepError";
-}
 
 export type StepReport = { step: JobStep; state: "done" | "failed" | "left-to-vercel" | "dry-run"; summary?: StepSummary; reason?: string };
 

@@ -1,5 +1,5 @@
 import { EMAIL_COLORS, emailButton, renderEmailLayout } from "../email/layout";
-import { escapeHtml, type OutgoingMail } from "../email/mailer";
+import { escapeHtml, freshSubject, type OutgoingMail } from "../email/mailer";
 
 /**
  * The email that carries a family member's sign-in link (story 01-010).
@@ -42,5 +42,5 @@ export function inviteEmail(input: {
     reason: input.footer,
     ...(input.privacy ? { links: [{ label: input.privacy, href: "/legal" }] } : {}),
   });
-  return { to: input.to, subject: input.subject, text, html };
+  return { to: input.to, subject: freshSubject(input.subject), text, html };
 }

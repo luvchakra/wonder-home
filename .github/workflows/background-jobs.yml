@@ -10,7 +10,7 @@
 #                                 (04:00 household time), HomeBrain Sleep (2–5 am household time); then the
 #                                 calendar feeds whose sync has come
 #   webhooks       hourly         developer webhooks waiting (daily on Vercel's plan)
-#   daily          07:47 IST      the retention sweeps that send nothing (purge, cleanup, deletions, catalog)
+#   daily          07:47 IST      the retention sweeps (purge, cleanup, deletions, catalog); only a carried-out deletion emails its person
 #
 # Repository secrets (Settings → Secrets and variables → Actions): SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
 # (required; the live project's, the values Vercel has as NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY).

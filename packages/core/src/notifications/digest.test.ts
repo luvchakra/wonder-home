@@ -122,4 +122,19 @@ describe("the reminders a digest holds do not also buzz", () => {
     const plain = database({ notification_preferences: [{ household_id: "h1", member_id: "m1", channel: "email", enabled: true, digest: false, quiet_from: null, quiet_until: null, target: null }] });
     expect(await deliverNotification(plain.client, input("normal"), adapters)).toEqual({ sent: ["email"], failed: [] });
   });
+
+  it("doesn't count the day as done when the reminders can't be read, and says so", async () => {
+    const { client, tables } = database();
+    const broken = { ...client, from: (table: string) => (table === "notifications" ? brokenRead() : client.from(table)) } as never;
+    await expect(sendDueDigests(broken, NOW, { adapters })).rejects.toThrow("digest failed for 1");
+    expect(tables.notification_preferences![0]!.digest_last_on).toBeNull();
+    sentMessages.length = 0;
+    expect(await sendDueDigests(client, NOW, { adapters })).toBe(1);
+  });
 });
+
+function brokenRead(): unknown {
+  const query: Record<string, unknown> = { then: (resolve: (value: unknown) => void) => resolve({ data: null, error: { code: "57014" } }) };
+  for (const method of ["select", "eq", "in", "lte", "order", "limit"]) query[method] = () => query;
+  return query;
+}

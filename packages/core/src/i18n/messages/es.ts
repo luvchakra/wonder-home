@@ -13,6 +13,7 @@ import { landingEs } from "./areas/landing/es";
 import { installEs } from "./areas/install/es";
 import { eventsEs } from "./areas/events/es";
 import { calendarEs } from "./areas/calendar/es";
+import { accountEs } from "./areas/account/es";
 import { memberInviteEs } from "./areas/memberinvite/es";
 import { whatsNewEs } from "./areas/whatsnew/es";
 import { feedbackEs } from "./areas/feedback/es";
@@ -55,6 +56,7 @@ export const es: Catalog = {
   "nav.logout": "Cerrar sesión",
   "nav.group.family": "Familia y personas",
   "nav.group.home": "Hogar y comida",
+  "nav.group.money": "Dinero y salud",
   "nav.group.ai": "Herramientas inteligentes",
   "nav.group.manage": "Gestionar",
   "nav.item.responsibilities": "Responsabilidades",
@@ -491,6 +493,8 @@ export const es: Catalog = {
   "notifications.empty.upcoming.body": "Cuando se acerque una factura, algo del colegio, la cena o un plan familiar, su recordatorio aparecerá aquí con su hora.",
   "notifications.empty.updates.title": "Nada resuelto esta semana todavía",
   "notifications.empty.none.title": "Nada te necesita",
+  "notifications.loadError": "Tus avisos no se han cargado",
+  "notifications.loadErrorBody": "Siguen ahí. Inténtalo de nuevo en un momento.",
   "notifications.empty.body": "WonderHome solo interrumpe cuando de verdad hace falta una persona, y lo retira en cuanto la situación se resuelve.",
   "notifications.day.today": "Hoy",
   "notifications.day.tomorrow": "Mañana",
@@ -894,6 +898,14 @@ export const es: Catalog = {
   "hometalk.composer.voiceSetup": "La voz no se puede usar en este hogar ahora mismo. Un Admin puede revisar Ajustes → Voz.",
   "hometalk.composer.voiceFailed": "La voz no pudo empezar ahora. Vuelve a tocar o escribe.",
   "hometalk.composer.voiceNoWords": "No capté ninguna palabra. Comprueba que tu micrófono está encendido y que es el que usa tu navegador, y vuelve a tocar o escribe.",
+  "hometalk.composer.voiceNoService": "Tu navegador no pudo convertir tu voz en texto. Prueba otro navegador, como Chrome, o escribe.",
+  "hometalk.composer.deviceVoiceOffer": "Para dictar en este navegador hace falta una descarga única de unos 80 MB. Después, tu voz se convierte en texto en este dispositivo y no se envía a ningún sitio.",
+  "hometalk.composer.deviceVoiceDownload": "Descargar",
+  "hometalk.composer.deviceVoiceNotNow": "Ahora no",
+  "hometalk.composer.deviceVoiceLoading": "Preparando el dictado… {percent} %",
+  "hometalk.composer.deviceVoiceReady": "El dictado está listo. Toca el micrófono y habla.",
+  "hometalk.composer.deviceVoiceFailed": "La descarga no terminó. Comprueba tu conexión a internet e inténtalo de nuevo.",
+  "hometalk.composer.deviceVoiceRetry": "Intentar de nuevo",
   "hometalk.preview.title": "Vista previa de la acción",
   "hometalk.preview.state.prepared": "Preparado, sin hacer",
   "hometalk.preview.state.needs_approval": "Esperando tu visto bueno",
@@ -1147,6 +1159,8 @@ export const es: Catalog = {
   "mealForm.methodPlaceholder": "Poner en remojo, cocer en la olla exprés, sofreír…",
   "mealForm.addPreference": "Añadir preferencia",
   "mealForm.preferenceTitle": "Añadir una preferencia",
+  "mealForm.preferenceEdit": "Cambiar esta preferencia",
+  "mealForm.preferenceRemove": "Quitar de la lista",
   "mealForm.preferenceDescription": "Lo que a alguien le gusta o no, una preferencia de horario o una norma de la casa: las alergias siempre van por delante de todo.",
   "mealForm.who": "¿A quién se refiere?",
   "mealForm.kind": "Tipo",
@@ -1201,6 +1215,7 @@ export const es: Catalog = {
   ...todayEs,
   ...chatEs,
   ...amafEs,
+  ...accountEs,
   ...memberInviteEs,
   ...groceryEs,
   ...loadingEs,

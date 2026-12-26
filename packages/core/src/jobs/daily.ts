@@ -11,7 +11,7 @@ import { fulfillMaturedDeletions } from "../privacy/fulfill-deletion";
 import { purgeExpired, summarise } from "../privacy/purge";
 
 /**
- * The nightly retention sweeps that send nothing to anyone (story 15-007 and
+ * The nightly retention sweeps, which email nobody but the person whose deletion was carried out (story 15-007 and
  * the sweeps folded in beside it): the published retention schedule, staged
  * share handoffs, matured deletion requests, the household's own cleanup
  * window (hiding passed entries, deleting them for good 30 days later, and
@@ -154,7 +154,7 @@ export async function runRetentionSweeps(admin: SupabaseClient, now: Date = new 
     platform,
     catalog,
     autopay,
-    partial: failed.length > 0 || deletionsFailed !== 0 || hadTrouble(cleanup) || hadTrouble(purge) || hadTrouble(direct) || hadTrouble(platform) || "error" in autopay,
+    partial: failed.length > 0 || deletionsFailed !== 0 || hadTrouble(cleanup) || hadTrouble(purge) || hadTrouble(direct) || hadTrouble(platform) || "error" in autopay || autopay.failed > 0,
   };
 }
 

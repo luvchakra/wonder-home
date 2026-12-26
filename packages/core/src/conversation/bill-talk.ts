@@ -262,10 +262,10 @@ export async function setBillAmountFromTalk(intent: HouseholdIntent, context: Co
   const amount = typeof intent.parameters.amount === "number" ? intent.parameters.amount : null;
   if (amount === null) return { ok: false, reason: "How much is it?" };
   const name = String(intent.parameters.billLabel ?? intent.target.reference ?? "the bill");
-  const { data: bill } = await context.supabase.from("obligations").select("due_on, recurrence, amount_minor, currency").eq("id", id).eq("household_id", context.householdId).maybeSingle();
-  const row = bill as { due_on: string | null; recurrence: string | null; amount_minor: number | null; currency: string | null } | null;
+  const { data: bill } = await context.supabase.from("obligations").select("due_on, due_day, recurrence, amount_minor, currency").eq("id", id).eq("household_id", context.householdId).maybeSingle();
+  const row = bill as { due_on: string | null; due_day?: number | null; recurrence: string | null; amount_minor: number | null; currency: string | null } | null;
   if (!row?.due_on) return { ok: false, reason: `**${name}** has no due date yet, so I don't know which month that is. Add one under ${bills()}.` };
-  const dueOn = intent.parameters.period === "next" ? nextDueDate(row.due_on, row.recurrence) : row.due_on;
+  const dueOn = intent.parameters.period === "next" ? nextDueDate(row.due_on, row.recurrence, row.due_day) : row.due_on;
   if (!dueOn) return { ok: false, reason: `**${name}** comes only once, so it has no next month.` };
   const currency = row.currency ?? (await householdCurrency(context));
   const periodLabel = dueOn.slice(0, 7);

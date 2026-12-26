@@ -22,6 +22,7 @@ import { landingEn } from "./areas/landing/en";
 import { installEn } from "./areas/install/en";
 import { eventsEn } from "./areas/events/en";
 import { calendarEn } from "./areas/calendar/en";
+import { accountEn } from "./areas/account/en";
 import { memberInviteEn } from "./areas/memberinvite/en";
 import { whatsNewEn } from "./areas/whatsnew/en";
 import { feedbackEn } from "./areas/feedback/en";
@@ -65,6 +66,7 @@ export const en = {
   "nav.logout": "Log out",
   "nav.group.family": "Family & People",
   "nav.group.home": "Home & Food",
+  "nav.group.money": "Money & Health",
   "nav.group.ai": "Smart tools",
   "nav.group.manage": "Manage",
   "nav.item.responsibilities": "Responsibilities",
@@ -501,6 +503,8 @@ export const en = {
   "notifications.empty.upcoming.body": "When a bill, a school item, dinner or a family plan is coming up, its reminder shows here with its time.",
   "notifications.empty.updates.title": "Nothing handled this week yet",
   "notifications.empty.none.title": "Nothing needs you",
+  "notifications.loadError": "Your notifications didn't load",
+  "notifications.loadErrorBody": "They are still there. Try again in a moment.",
   "notifications.empty.body": "WonderHome only interrupts when a person is genuinely needed, and clears it the moment the situation resolves.",
   "notifications.day.today": "Today",
   "notifications.day.tomorrow": "Tomorrow",
@@ -904,6 +908,14 @@ export const en = {
   "hometalk.composer.voiceSetup": "Voice can't be used for this home right now. An Admin can check Settings → Voice.",
   "hometalk.composer.voiceFailed": "Voice couldn't start just now. Tap again, or type instead.",
   "hometalk.composer.voiceNoWords": "I didn't catch any words. Check that your microphone is on and is the one your browser uses, then tap again or type.",
+  "hometalk.composer.voiceNoService": "Your browser couldn't turn your speech into words. Try another browser, such as Chrome, or type instead.",
+  "hometalk.composer.deviceVoiceOffer": "Voice typing in this browser needs a one-time download of about 80 MB. After that, your voice is turned into words on this device and isn't sent anywhere.",
+  "hometalk.composer.deviceVoiceDownload": "Download",
+  "hometalk.composer.deviceVoiceNotNow": "Not now",
+  "hometalk.composer.deviceVoiceLoading": "Getting voice typing ready… {percent}%",
+  "hometalk.composer.deviceVoiceReady": "Voice typing is ready. Tap the microphone and speak.",
+  "hometalk.composer.deviceVoiceFailed": "The download didn't finish. Check your internet connection, then try again.",
+  "hometalk.composer.deviceVoiceRetry": "Try again",
   "hometalk.preview.title": "Action preview",
   "hometalk.preview.state.prepared": "Prepared, not done",
   "hometalk.preview.state.needs_approval": "Waiting for your OK",
@@ -1157,6 +1169,8 @@ export const en = {
   "mealForm.methodPlaceholder": "Soak, pressure-cook, temper…",
   "mealForm.addPreference": "Add preference",
   "mealForm.preferenceTitle": "Add a preference",
+  "mealForm.preferenceEdit": "Change this preference",
+  "mealForm.preferenceRemove": "Remove from the list",
   "mealForm.preferenceDescription": "A member's own like or dislike, a timing preference, or a household rule — allergies always win over everything else.",
   "mealForm.who": "Who's this about?",
   "mealForm.kind": "Kind",
@@ -1211,6 +1225,7 @@ export const en = {
   ...todayEn,
   ...chatEn,
   ...amafEn,
+  ...accountEn,
   ...memberInviteEn,
   ...groceryEn,
   ...loadingEn,

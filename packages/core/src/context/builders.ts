@@ -1,3 +1,4 @@
+import { householdDay } from "../calendar/dates";
 import { assessConsumable, type Consumable } from "../commerce/consumables";
 import { ingredientNames } from "../meals/shortfall";
 import type { Order } from "../commerce/orders";
@@ -745,7 +746,7 @@ export function buildContextItems(records: ContextRecords, options: BuildOptions
     for (const bill of open) {
       const paid = (records.billPayments ?? []).filter((payment) => payment.obligationId === bill.id).map((payment) => ({ periodLabel: payment.periodLabel, amountMinor: payment.amountMinor, currency: payment.currency, paidOn: payment.paidOn }));
       const ahead = (records.billAhead ?? []).filter((period) => period.obligationId === bill.id);
-      for (const period of billPeriods({ dueOn: bill.dueOn, recurrence: bill.recurrence ?? null, status: bill.status, amountMinor: bill.amountMinor, currency: bill.currency }, paid, ahead)) {
+      for (const period of billPeriods({ dueOn: bill.dueOn, dueDay: bill.dueDay, recurrence: bill.recurrence ?? null, status: bill.status, amountMinor: bill.amountMinor, currency: bill.currency }, paid, ahead)) {
         if (period.current || period.state === "paid") continue;
         const what =
           period.amountMinor !== null && period.currency
@@ -1107,7 +1108,7 @@ export function buildContextItems(records: ContextRecords, options: BuildOptions
   }
   if (records.healthCheckups) {
     for (const checkup of records.healthCheckups) {
-      const urgency = classifyCheckup(checkup, options.now);
+      const urgency = classifyCheckup(checkup, householdDay(options.now, options.timezone));
       add({
         domain: "health",
         entityType: "health_checkup",

@@ -9,6 +9,11 @@ import { atLocal, localMoment, shiftDate } from "../notifications/timing";
 
 export { atLocal, localMoment, shiftDate };
 
+/** The household's own today, as the UTC-midnight Date day arithmetic takes. The server's day is still yesterday until 5:30 in the morning in India (HOME-72). */
+export function householdDay(now: Date, timeZone: string): Date {
+  return new Date(`${localMoment(now, timeZone).dateKey}T00:00:00Z`);
+}
+
 export const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
 export function isDateKey(value: unknown): value is string {

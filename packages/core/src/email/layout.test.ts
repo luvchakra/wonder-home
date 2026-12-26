@@ -9,13 +9,13 @@ const origin = "https://home.wonderapps.biz";
 describe("every WonderHome email is a complete, signed-off message", () => {
   it("is a whole document with a language, a charset, the sender and why it came", () => {
     const { html, text } = renderEmailLayout({ origin, lang: "hi", bodyHtml: "<p>Body</p>", bodyText: "Body", reason: "Because email is on.", links: [{ label: "Privacy", href: "/legal" }] });
-    expect(html).toMatch(/^<!doctype html>\n<html lang="hi"><head><meta charset="utf-8">/);
+    expect(html).toMatch(/^<!doctype html>\n<html lang="hi" dir="ltr"><head><meta charset="utf-8">/);
     expect(html).toContain("<title>WonderHome</title>");
     expect(html).toContain('src="cid:mark@wonderhome"');
     expect(html).toContain("WonderHome · home.wonderapps.biz");
     expect(html).toContain('href="https://home.wonderapps.biz/legal"');
     expect(text).toBe("Body\n\nLess mental load. More family time!\n\n—\nWonderHome · home.wonderapps.biz\nBecause email is on.\nPrivacy: https://home.wonderapps.biz/legal");
-    expect(html).toContain('src="cid:home@wonderhome"');
+    expect(html).toContain("🏡");
     expect(html).toContain("border-radius:28px");
   });
 

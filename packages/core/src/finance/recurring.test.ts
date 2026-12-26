@@ -9,7 +9,8 @@ import { endBillSeries, repeatOf, skipBillPeriod } from "./recurring";
 
 type Write = { table: string; op: string; values: unknown };
 
-function fake(bill: Record<string, unknown>, opts: { skipError?: { code: string }; paid?: string[]; skips?: string[] } = {}) {
+function fake(bill: Record<string, unknown>, opts: { skipError?: { code: string }; paid?: string[]; skips?: string[]; refused?: boolean } = {}) {
+  const refused = opts.refused === true;
   const writes: Write[] = [];
   const builder = (table: string) => {
     let op = "select";
@@ -20,6 +21,8 @@ function fake(bill: Record<string, unknown>, opts: { skipError?: { code: string 
       if (table === "obligation_skips" && op === "insert") return { data: null, error: opts.skipError ?? null };
       if (table === "obligation_history" && op === "select") return { data: (opts.paid ?? []).map((period_label) => ({ period_label, amount_minor: 100 })), error: null };
       if (table === "obligation_skips" && op === "select") return { data: (opts.skips ?? []).map((period_label) => ({ period_label })), error: null };
+      // A write answers with the rows it changed; `refused` is what the database's rules do to someone who may not.
+      if (op === "update" || op === "delete") return { data: refused ? [] : [{ id: "b1" }], error: null };
       return { data: [], error: null };
     };
     const chain: Record<string, unknown> = {};

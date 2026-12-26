@@ -189,3 +189,20 @@ describe("noticesSince", () => {
     expect(minutesBefore(noticesSince(now, at("2026-11-22T23:00:00Z")))).toBe(6);
   });
 });
+
+describe("a household whose reminders can't be sent", () => {
+  it("turns the step red instead of passing for nothing due", async () => {
+    const query: Record<string, unknown> = {};
+    let update = false;
+    Object.assign(query, {
+      update: () => ((update = true), query),
+      then: (resolve: (value: unknown) => void) => {
+        const refused = update;
+        update = false;
+        resolve(refused ? { data: null, error: { code: "57014" } } : { data: [{ household_id: "h1" }], error: null });
+      },
+    });
+    for (const method of ["select", "eq", "lte", "limit"]) query[method] = () => query;
+    await expect(DELIVERY_STEPS["delivery.due"]({ from: () => query } as unknown as SupabaseClient, new Date(), { lastOkAt: null })).rejects.toThrow("partial: 1 of 1");
+  });
+});

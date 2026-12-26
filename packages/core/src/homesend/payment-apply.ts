@@ -3,9 +3,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { auditChange } from "../api/audit";
 import { localMoment } from "../notifications/timing";
 import { listAutopayRuns, settleAutopayRun } from "../finance/autopay";
-import { cancelObligation, createObligation, listObligations, markObligationPaid, type PaidBill } from "../finance/repository";
+import { cancelObligation, createObligation, listObligations, listPaymentsOf, markObligationPaid, type PaidBill } from "../finance/repository";
 import { confirmByEvidence, recordHomeSendChange } from "./changes";
-import { matchPaymentForHousehold, matchPaymentToBill, paymentTitle, type Judge, type OpenBill, type PaymentProof } from "../homebrain/intake-api";
+import { matchPaymentForHousehold, matchPaymentToBill, paymentTitle, SAME_PAYMENT_DAYS, samePaymentOnRecord, type Judge, type OpenBill, type PaymentProof } from "../homebrain/intake-api";
 
 /**
  * A payment proof written down (decision 2, the owner 2026-11-20). Run by
@@ -13,6 +13,8 @@ import { matchPaymentForHousehold, matchPaymentToBill, paymentTitle, type Judge,
  * (`home-send-auto.ts` asks for that household's pass at once) and on every
  * pass after, so nothing waits:
  *
+ *   - the payment is on record already (a second message about it, or a person
+ *     marked it): the item is filed with it and nothing is recorded again;
  *   - it matches one open bill (payee, amount, date window): that bill is
  *     marked paid through the governed `markObligationPaid` a person's "Mark
  *     paid" uses, recorded as a HomeSend change with what it replaced (Undo
@@ -47,6 +49,7 @@ export function storedPayment(value: unknown): StoredPayment | null {
     payee: typeof row.payee === "string" ? row.payee : null,
     paidOn: typeof row.paidOn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(row.paidOn) ? row.paidOn : null,
     method,
+    ...(typeof row.reference === "string" && /^\d{12}$/.test(row.reference) ? { reference: row.reference } : {}),
     ...(row.outcome === "paid" || row.outcome === "recorded" || row.outcome === "conflict" ? { outcome: row.outcome } : {}),
     ...(typeof row.billId === "string" ? { billId: row.billId } : {}),
     ...(typeof row.billName === "string" ? { billName: row.billName } : {}),
@@ -103,12 +106,13 @@ export async function settlePaymentProof(
   });
   const autopayMatch = runBills.length > 0 ? matchPaymentToBill(proof, runBills, today) : ({ type: "none" } as const);
   const autopayRun = autopayMatch.type === "none" ? null : runs.find((run) => run.id === autopayMatch.billId)!;
-  const match = autopayRun ? ({ type: "none" } as const) : await matchPaymentForHousehold(client, householdId, proof, bills, today, judge);
+  const already = autopayRun ? null : await alreadyRecorded(client, householdId, proof, amountMinor, today, byId);
+  const match = autopayRun || already ? ({ type: "none" } as const) : await matchPaymentForHousehold(client, householdId, proof, bills, today, judge);
 
   // Claimed by its review columns first, so a person who settled it meanwhile wins.
   const { data: claimed, error: claimError } = await client
     .from("home_send_items")
-    .update({ review_decision: match.type === "paid" || autopayMatch.type === "paid" ? "updated" : "auto_added", review_subject: "not_needed", review_corrected: false, reviewed_at: now.toISOString() })
+    .update({ review_decision: already || match.type === "paid" || autopayMatch.type === "paid" ? "updated" : "auto_added", review_subject: "not_needed", review_corrected: false, reviewed_at: now.toISOString() })
     .eq("household_id", householdId)
     .eq("id", itemId)
     .eq("status", "classified")
@@ -117,6 +121,12 @@ export async function settlePaymentProof(
   if (claimError) throw new Error(`payment claim failed: ${claimError.code ?? "unknown"}`);
   if ((claimed ?? []).length === 0) return "settled";
   const release = () => client.from("home_send_items").update({ review_decision: null, review_subject: null, review_corrected: null, reviewed_at: null }).eq("household_id", householdId).eq("id", itemId).eq("status", "classified");
+
+  if (already) {
+    await route(client, householdId, itemId, already.obligationId, now, { ...understanding, payment: { ...proof, outcome: "paid", billId: already.obligationId, billName: already.name } });
+    await auditChange({ householdId, eventType: "homesend.payment_recorded", targetTable: "obligations", targetId: already.obligationId, metadata: { intakeId: itemId, outcome: "already_recorded", method: proof.method } });
+    return "paid";
+  }
 
   if (autopayRun && autopayMatch.type === "paid") {
     const bill = byId.get(autopayRun.obligationId)!;
@@ -187,6 +197,38 @@ export async function settlePaymentProof(
   await recordHomeSendChange(client, { householdId, intakeId: itemId, domain: "bill", entityId: created.id, createdByMemberId: actor, auto: { state: "unconfirmed", confidence: null, source: "payment_proof" } });
   await auditChange({ householdId, eventType: "homesend.payment_recorded", targetTable: "obligations", targetId: created.id, metadata: { intakeId: itemId, outcome: conflict ? "conflict" : "recorded", method: proof.method } });
   return conflict ? "conflict" : "recorded";
+}
+
+/** The payment this one repeats, if it is on record: read through Bills' own reads, with the reference its message carried. */
+async function alreadyRecorded(client: SupabaseClient, householdId: string, proof: PaymentProof, amountMinor: number, today: string, bills: ReadonlyMap<string, { name: string | null; payee: string | null; recurrence?: string | null }>) {
+  const day = (offset: number) => new Date(Date.parse(`${proof.paidOn ?? today}T00:00:00Z`) + offset * 86_400_000).toISOString().slice(0, 10);
+  const payments = await listPaymentsOf(client, { householdId, amountMinor, currency: proof.currency, from: day(-SAME_PAYMENT_DAYS), to: day(SAME_PAYMENT_DAYS) });
+  if (payments.length === 0) return null;
+  const { data, error } = await client
+    .from("home_send_items")
+    .select("routed_id, understanding")
+    .eq("household_id", householdId)
+    .eq("routed_table", "obligations")
+    .in("routed_id", payments.map((payment) => payment.obligationId))
+    .order("routed_at", { ascending: false })
+    .limit(100);
+  if (error) throw new Error(`payment references read failed: ${error.code ?? "unknown"}`);
+  const referenceFor = (payment: { obligationId: string; paidOn: string }) => {
+    for (const row of (data ?? []) as Row[]) {
+      if (row.routed_id !== payment.obligationId) continue;
+      const kept = storedPayment((row.understanding as Record<string, unknown> | null)?.payment);
+      if (kept?.reference && Math.round(kept.amount * 100) === amountMinor && (kept.paidOn ?? payment.paidOn) === payment.paidOn) return kept.reference;
+    }
+    return null;
+  };
+  return samePaymentOnRecord(
+    proof,
+    payments.map((payment) => {
+      const bill = bills.get(payment.obligationId);
+      return { ...payment, name: bill?.name ?? "", payee: payment.payee ?? bill?.payee ?? null, oneOff: !bill?.recurrence || bill.recurrence === "one_off", reference: referenceFor(payment) };
+    }),
+    today,
+  );
 }
 
 async function route(client: SupabaseClient, householdId: string, itemId: string, billId: string, now: Date, understanding: Record<string, unknown>): Promise<void> {

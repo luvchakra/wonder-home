@@ -312,6 +312,7 @@ export const groceryEs: AreaCatalog<typeof groceryEn> = {
   "instamart.problem.reconnect": "Tu sesión de Swiggy ha caducado. Vuelve a conectar.",
   "instamart.problem.busy": "Han sido muchas búsquedas. Inténtalo en unos minutos; no se ha perdido nada.",
   "instamart.problem.unreachable": "Instamart no responde ahora mismo. Inténtalo en un momento.",
+  "instamart.problem.partly": "Algunas cosas de este pedido aún no se han guardado. Pulsa el botón otra vez para terminar; nada se cuenta dos veces.",
   "instamart.problem.nothing": "Tu lista de Por comprar está vacía. Añade primero cosas que comprar.",
   "instamart.problem.invalid": "No ha funcionado. Inténtalo de nuevo.",
   "instamart.problem.declined": "Swiggy no se conectó. Inténtalo cuando quieras.",

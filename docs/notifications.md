@@ -136,8 +136,8 @@ reminders about real records, never lines of text fired and forgotten.
   `renderEmailLayout`: a whole document with its language and charset, a
   greeting by first name, and a footer naming WonderHome, why it came and where to change
   that. A bare card from the same mailbox went to Gmail's spam (2026-10-23). An email
-  loads nothing from the web and hides no text (2026-12-25): its pictures travel inside it
-  (`email/inline-art.ts`, made by `scripts/email-art.mjs`); `email/self-contained.test.ts` checks
+  loads nothing from the web and hides no text (2026-12-25): its one picture, the mark, travels inside it and stays under 2 KB, or Gmail's list shows a paperclip (HUB-36;
+  `email/inline-art.ts`, made by `scripts/email-art.mjs`); `email/self-contained.test.ts` checks
   every email, and a new writer must join it.
 - **What goes where** (story 27-002, `notifications/routing.ts`). A person keeps one
   kind of reminder off one channel (`notification_channel_mutes`, their own rows only);

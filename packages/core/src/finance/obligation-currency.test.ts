@@ -14,7 +14,7 @@ import { createObligation, markObligationPaid, updateObligation } from "./reposi
 
 type Write = { table: string; op: string; values: Record<string, unknown> };
 
-function fakeDatabase(bill: Record<string, unknown>) {
+function fakeDatabase(bill: Record<string, unknown>, refused = false) {
   const writes: Write[] = [];
   const builder = (table: string) => {
     let op = "select";
@@ -23,6 +23,8 @@ function fakeDatabase(bill: Record<string, unknown>) {
       if (op !== "select") writes.push({ table, op, values });
       if (op === "insert") return { data: { id: "new-bill" }, error: null };
       if (table === "obligations" && op === "select") return { data: bill, error: null };
+      // A write answers with the rows it changed; `refused` is what the database's rules do to someone who may not.
+      if (op === "update" || op === "delete") return { data: refused ? [] : [{ id: "b1" }], error: null };
       return { data: [], error: null };
     };
     const chain: Record<string, unknown> = {};

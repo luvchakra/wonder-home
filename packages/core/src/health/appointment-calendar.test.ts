@@ -9,7 +9,7 @@ const adminClient = vi.fn((): unknown => {
 });
 vi.mock("../db/admin", () => ({ createAdminClient: () => adminClient() }));
 
-const { rescheduleAppointment, sameLength, setAppointmentStatus } = await import("./appointments");
+const { rescheduleAppointment, sameLength, setAppointmentStatus, updateAppointment } = await import("./appointments");
 const { candidatesFor } = await import("./reminders");
 const { chooseRecipient } = await import("../notifications/decide");
 
@@ -30,6 +30,22 @@ describe("an appointment and its calendar entry", () => {
     const db = seed();
     await setAppointmentStatus(db.client, actor, "a1", "cancelled");
     expect(db.tables.family_events!.map((row) => row.status)).toEqual(["cancelled", "planned"]);
+  });
+
+  it("takes the entry off when the appointment stops being for the whole household (HOME-65)", async () => {
+    const db = seed();
+    const changed = await updateAppointment(db.client, actor, "a1", { privacyScope: "private", notes: null });
+    expect(changed.familyEventId).toBeNull();
+    expect(db.tables.family_events!.map((row) => row.status)).toEqual(["cancelled", "planned"]);
+    const kept = seed();
+    await updateAppointment(kept.client, actor, "a1", { privacyScope: "household_operational" });
+    expect(kept.tables.family_events![0]!.status).toBe("planned");
+  });
+
+  it("takes the end away when asked to, and keeps the length when not", async () => {
+    const at = { memberDisplayName: "Asmi", startsAt: "2026-12-30T10:00:00.000Z" };
+    expect((await rescheduleAppointment(seed().client, actor, "a1", { ...at, endsAt: null })).appointment.endsAt).toBeNull();
+    expect((await rescheduleAppointment(seed().client, actor, "a1", at)).appointment.endsAt).toBe("2026-12-30T10:30:00.000Z");
   });
 
   it("keeps it when the appointment is done", async () => {
@@ -55,6 +71,26 @@ describe("an appointment and its calendar entry", () => {
     adminClient.mockReturnValueOnce(db.client);
     await setAppointmentStatus(refused, actor, "a1", "cancelled");
     expect(db.tables.family_events![0]!.status).toBe("cancelled");
+  });
+
+  it("keeps the clash for the household through the server, naming nothing private, and closes it when the visit moves", async () => {
+    const db = seed();
+    db.tables.family_events!.push({ ...event("e3", "Surprise party"), visibility: "private" });
+    adminClient.mockReturnValue(db.client);
+    const booked = await rescheduleAppointment(db.client, actor, "a1", { memberDisplayName: "Asmi", startsAt: "2026-12-28T05:45:00.000Z" });
+    expect(booked.conflicts).toHaveLength(2);
+    expect(db.tables.schedule_conflicts).toEqual([expect.objectContaining({ left_id: booked.appointment.id, right_id: "e2", right_label: "School pickup" })]);
+    // What the database fills in on its own.
+    db.tables.schedule_conflicts![0]!.status = "open";
+    db.tables.health_appointments!.find((row) => row.id === booked.appointment.id)!.status = "proposed";
+    await setAppointmentStatus(db.client, actor, booked.appointment.id, "confirmed");
+    expect(db.tables.schedule_conflicts![0]!.status).toBe("open");
+    await setAppointmentStatus(db.client, actor, booked.appointment.id, "cancelled");
+    expect(db.tables.schedule_conflicts![0]!.status).toBe("stale");
+    adminClient.mockReset();
+    adminClient.mockImplementation(() => {
+      throw new Error("no server key here");
+    });
   });
 
   it("keeps no end when there was none", () => {

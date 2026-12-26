@@ -13,6 +13,7 @@ import { landingFr } from "./areas/landing/fr";
 import { installFr } from "./areas/install/fr";
 import { eventsFr } from "./areas/events/fr";
 import { calendarFr } from "./areas/calendar/fr";
+import { accountFr } from "./areas/account/fr";
 import { memberInviteFr } from "./areas/memberinvite/fr";
 import { whatsNewFr } from "./areas/whatsnew/fr";
 import { feedbackFr } from "./areas/feedback/fr";
@@ -55,6 +56,7 @@ export const fr: Catalog = {
   "nav.logout": "Se déconnecter",
   "nav.group.family": "Famille et proches",
   "nav.group.home": "Maison et repas",
+  "nav.group.money": "Argent et santé",
   "nav.group.ai": "Outils intelligents",
   "nav.group.manage": "Gérer",
   "nav.item.responsibilities": "Responsabilités",
@@ -491,6 +493,8 @@ export const fr: Catalog = {
   "notifications.empty.upcoming.body": "Quand une facture, un devoir, le dîner ou un projet familial approche, son rappel s’affiche ici avec son heure.",
   "notifications.empty.updates.title": "Rien de réglé cette semaine pour l’instant",
   "notifications.empty.none.title": "Rien n’a besoin de vous",
+  "notifications.loadError": "Vos notifications ne se sont pas chargées",
+  "notifications.loadErrorBody": "Elles sont toujours là. Réessayez dans un instant.",
   "notifications.empty.body": "WonderHome n’interrompt que lorsqu’une personne est vraiment nécessaire, et retire le rappel dès que la situation se règle.",
   "notifications.day.today": "Aujourd’hui",
   "notifications.day.tomorrow": "Demain",
@@ -894,6 +898,14 @@ export const fr: Catalog = {
   "hometalk.composer.voiceSetup": "La voix ne peut pas être utilisée pour ce foyer pour l'instant. Un Admin peut vérifier Paramètres → Voix.",
   "hometalk.composer.voiceFailed": "La voix n'a pas pu démarrer. Touchez à nouveau, ou écrivez plutôt.",
   "hometalk.composer.voiceNoWords": "Je n'ai entendu aucun mot. Vérifiez que votre micro est allumé et que c'est bien celui que votre navigateur utilise, puis touchez à nouveau ou écrivez.",
+  "hometalk.composer.voiceNoService": "Votre navigateur n'a pas pu transformer votre voix en texte. Essayez un autre navigateur, comme Chrome, ou écrivez plutôt.",
+  "hometalk.composer.deviceVoiceOffer": "Pour dicter dans ce navigateur, un téléchargement unique d'environ 80 Mo est nécessaire. Ensuite, votre voix est transformée en texte sur cet appareil et n'est envoyée nulle part.",
+  "hometalk.composer.deviceVoiceDownload": "Télécharger",
+  "hometalk.composer.deviceVoiceNotNow": "Pas maintenant",
+  "hometalk.composer.deviceVoiceLoading": "Préparation de la dictée… {percent} %",
+  "hometalk.composer.deviceVoiceReady": "La dictée est prête. Touchez le micro et parlez.",
+  "hometalk.composer.deviceVoiceFailed": "Le téléchargement n'est pas allé au bout. Vérifiez votre connexion internet, puis réessayez.",
+  "hometalk.composer.deviceVoiceRetry": "Réessayer",
   "hometalk.preview.title": "Aperçu de l’action",
   "hometalk.preview.state.prepared": "Préparé, pas encore fait",
   "hometalk.preview.state.needs_approval": "En attente de votre accord",
@@ -1147,6 +1159,8 @@ export const fr: Catalog = {
   "mealForm.methodPlaceholder": "Faire tremper, cuire à l’autocuiseur, faire revenir…",
   "mealForm.addPreference": "Ajouter une préférence",
   "mealForm.preferenceTitle": "Ajouter une préférence",
+  "mealForm.preferenceEdit": "Modifier cette préférence",
+  "mealForm.preferenceRemove": "Retirer de la liste",
   "mealForm.preferenceDescription": "Ce qu’un membre aime ou n’aime pas, une préférence d’horaire ou une règle du foyer — les allergies passent toujours avant tout le reste.",
   "mealForm.who": "Qui est concerné ?",
   "mealForm.kind": "Type",
@@ -1201,6 +1215,7 @@ export const fr: Catalog = {
   ...todayFr,
   ...chatFr,
   ...amafFr,
+  ...accountFr,
   ...memberInviteFr,
   ...groceryFr,
   ...loadingFr,

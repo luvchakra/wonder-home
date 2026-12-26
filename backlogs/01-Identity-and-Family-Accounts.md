@@ -4,7 +4,7 @@
 
 | # | Priority | Story ID | Story | Status | Notes |
 |---|---|---|---|---|---|
-| 1 | P0 | 01-001 | Create household and owner | Done | Tenant model + creation path; auth/onboarding UI added (spec gap) |
+| 1 | P0 | 01-001 | Create household and owner | Done | Tenant model + creation path; auth/onboarding UI added (spec gap). Since 2026-12-26 a failure alerts, and sign-in messages and emails are in the reader's language (HOME-78, HOME-79, `docs/progress/2026-12-26-account-emails.md`) |
 | 2 | P0 | 01-002 | Invite adult members | Done | Token digests only; expiry, revocation, single use, supersession. An invitation is kept through Create account and email confirmation (HOME-29) |
 | 3 | P0 | 01-003 | Roles and permissions | Done | Permission catalogue; deny by default for child and helper |
 | 4 | P0 | 01-004 | Child profiles | Done | No account needed; guardianship links; age bands derived on read |

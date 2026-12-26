@@ -243,18 +243,25 @@ block.
 
 **Collapsed by default, everywhere.** The state a viewer is in before any tap
 is always closed — nothing calls `setOpen(true)` on mount. This only changes
-the phone experience: the desktop sidebar already shows every primary area
-and every domain at once, permanently, so there was never anything on desktop
-for a hamburger to collapse, and the trigger is `lg:hidden` for exactly that
-reason.
+the phone experience: the desktop sidebar is always on screen, so there is
+nothing for a hamburger to open there, and the trigger is `lg:hidden` for
+exactly that reason.
+
+**Submenus, not one long list (owner, 2026-12-26).** `NavGroups`
+(`shell/nav-groups.tsx`) draws the domains in the sidebar and the drawer: a
+heading row per group that opens and shuts it with one tap anywhere on the
+row. The group holding the current page is open by itself; one a person opens
+stays open on other pages and later visits (`navigation/menu-groups.ts`, kept
+in the browser). A shut group holding the current page wears the current pill
+and any "new" count inside it. A group of one is a plain link.
 
 **One nav tree, filtered once.** The drawer's content is not a second copy of
 the household's permissions logic — it renders the same `secondary` list
 `AppShell` already receives (filtered server-side, per rule 9), grouped the
 same way `/more` already groups it: `groupSecondaryNavigation()`
 (`navigation/secondary-navigation.ts`) buckets it into five labelled
-sections — Family & People, Food & Essentials, Home & Lifestyle, AI & Smart
-Tools, Manage — in that fixed order, dropping any section this viewer has
+sections — Family & People, Home & Food, Money & Health, Smart tools,
+Manage — in that fixed order, dropping any section this viewer has
 nothing in. Both the drawer and `/more` call the one function rather than
 each grouping the flat list their own way, so the two can never drift apart
 on which item lives in which section. A `NavDrawerProvider` context is what

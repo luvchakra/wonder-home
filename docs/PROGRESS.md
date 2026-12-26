@@ -11,32 +11,32 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**505 of 554 stories done — 91.2%**
+**512 of 559 stories done — 91.6%**
 
 | Status | Stories |
 |---|---:|
-| Done | 505 |
+| Done | 512 |
 | In Progress | 15 |
 | Blocked | 1 |
-| Not Started | 29 |
+| Not Started | 27 |
 | Deferred | 4 |
 
 ## By module
 
 | Module | Progress | Done | Total | Left |
 |---|---|---:|---:|---|
-| 00 Project Bootstrap & Architecture | `██████████` | 16 | 16 | — |
+| 00 Project Bootstrap & Architecture | `██████████` | 17 | 17 | — |
 | 01 Identity & Family Accounts | `█████████░` | 14 | 15 | 1 in progress |
 | 02 Household Configuration & Playbook | `██████████` | 13 | 13 | — |
 | 03 Outcome & Routine Engine | `██████████` | 8 | 8 | — |
-| 04 Conversation, Voice & Text | `█████████░` | 41 | 43 | 1 in progress, 1 not started |
+| 04 Conversation, Voice & Text | `█████████░` | 43 | 45 | 1 in progress, 1 not started |
 | 05 Household Certification & Understanding | `██████████` | 12 | 12 | — |
 | 06 Actionable Notification Engine | `██████████` | 8 | 8 | — |
 | 07 Househelper & Home Operations | `██████████` | 10 | 10 | — |
 | 08 Kids & School Intelligence | `███████░░░` | 27 | 36 | 8 in progress, 1 not started |
 | 09 Commerce, Groceries & Pet Supplies | `██████████` | 9 | 9 | — |
 | 10 Meals & Cooking | `██████████` | 16 | 16 | — |
-| 11 Bills, Fees & Finance | `█████████░` | 24 | 26 | 2 not started |
+| 11 Bills, Fees & Finance | `█████████░` | 25 | 26 | 1 not started |
 | 12 Family Time & Social Activities | `██████████` | 9 | 9 | — |
 | 13 Maintenance, Laundry & Pet Care | `█████████░` | 10 | 11 | 1 in progress |
 | 14 AI Orchestration & Learning | `████████░░` | 75 | 84 | 2 in progress, 4 not started, 3 deferred |
@@ -46,12 +46,12 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 18 API & Developer Platform | `██████████` | 8 | 8 | — |
 | 19 Testing, Observability & Production | `██████████` | 9 | 9 | — |
 | 20 Subscriptions, Entitlements & Usage | `██████████` | 12 | 12 | — |
-| 21 Health and Fitness | `█████████░` | 12 | 13 | 1 not started |
+| 21 Health and Fitness | `██████████` | 13 | 13 | — |
 | 22 Internationalization and Localization | `████████░░` | 7 | 8 | 1 deferred |
 | 23 Smart Notifications | `██████████` | 20 | 20 | — |
 | 24 HomePlaces | `██████████` | 15 | 15 | — |
-| 25 HomeFood | `████████░░` | 45 | 55 | 10 not started |
-| 26 HomeEvents | `███████░░░` | 20 | 26 | 2 in progress, 4 not started |
+| 25 HomeFood | `████████░░` | 46 | 56 | 10 not started |
+| 26 HomeEvents | `███████░░░` | 21 | 27 | 2 in progress, 4 not started |
 | 27 Notification Channels and Events | `█████████░` | 25 | 26 | 1 blocked |
 
 ## What is left
@@ -71,7 +71,6 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `08-034` Kids Trivia: topics, safety check, built-in cards and the Home card | 08 Kids & School Intelligence | P1 | In Progress |
 | `08-035` Kids Trivia: generated cards per topic, refilled in the background | 08 Kids & School Intelligence | P1 | In Progress |
 | `11-011` Payees beyond the catalogue's cities, and outside India | 11 Bills, Fees & Finance | P2 | Not Started |
-| `11-017` No second bill from two separate sends at once, or from a late "Add this bill?" | 11 Bills, Fees & Finance | P1 | Not Started |
 | `13-009` A pet's likes, dislikes, favourites, fears and allergies | 13 Maintenance, Laundry & Pet Care | P1 | In Progress |
 | `14-021` HomeBrain 3.0 phase B — retrieval and one pass | 14 AI Orchestration & Learning | P0 | Deferred |
 | `14-022` HomeBrain 3.0 phase C — one answer source | 14 AI Orchestration & Learning | P0 | Deferred |
@@ -88,7 +87,6 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `16-013` Claude model choice without a deploy | 16 Platform Admin & Operations | P2 | Not Started |
 | `16-016` Tell the sender their feedback was answered | 16 Platform Admin & Operations | P2 | Not Started |
 | `17-017` Read approved senders by signing in (Gmail / Outlook OAuth, read-only) | 17 External Integrations | P2 | Not Started |
-| `21-011` Edit an appointment | 21 Health and Fitness | P2 | Not Started |
 | `22-008` Right-to-left readiness | 22 Internationalization and Localization | P1 | Deferred |
 | `25-004` Send to Cook over WhatsApp | 25 HomeFood | P1 | Not Started |
 | `25-007` USDA nutrition for catalog items, linked in phases | 25 HomeFood | P2 | Not Started |
@@ -112,7 +110,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 00 — Project Bootstrap & Architecture
 
-16 of 16 done `██████████`
+17 of 17 done `██████████`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -132,6 +130,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `00-014` UI simplification: Family is the one people page; Today is the Calendar's Day view (M3, M4) | P1 | Done | Invite, add, remove and relationships on Family; Today's plan under today in the Calendar's Day view; events at /calendar/events |
 | `00-015` UI simplification: one Connections page under Settings (M2) | P1 | Done | Settings → Connections: WhatsApp, Voice assistants, Connect school, Websites and services, Shopping, Providers, devices, weather and partner keys; five old pages redirect |
 | `00-016` UI simplification: Settings with You and Household tabs; one setup wizard (M5, M6) | P1 | Done | Manage Household, its address and activity pages and the setup walk-through fold into Settings → Household; playbook and policy add forms and Teach WonderHome moved there; /onboarding is the one guided setup |
+| `00-017` The household menu as submenus that open and close | P1 | Done | Owner, 2026-12-26. Sidebar and phone menu: Family & People, Home & Food, Money & Health, Smart tools; the current page's opens by itself, the rest are remembered |
 
 ### 01 — Identity & Family Accounts
 
@@ -139,7 +138,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
-| `01-001` Create household and owner | P0 | Done | Tenant model + creation path; auth/onboarding UI added (spec gap) |
+| `01-001` Create household and owner | P0 | Done | Tenant model + creation path; auth/onboarding UI added (spec gap). Since 2026-12-26 a failure alerts, and sign-in messages and emails are in the reader's language (HOME-78, HOME-79, `docs/progress/2026-12-26-account-emails.md`) |
 | `01-002` Invite adult members | P0 | Done | Token digests only; expiry, revocation, single use, supersession. An invitation is kept through Create account and email confirmation (HOME-29) |
 | `01-003` Roles and permissions | P0 | Done | Permission catalogue; deny by default for child and helper |
 | `01-004` Child profiles | P0 | Done | No account needed; guardianship links; age bands derived on read |
@@ -192,7 +191,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 04 — Conversation, Voice & Text
 
-41 of 43 done `█████████░`
+43 of 45 done `█████████░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -239,6 +238,8 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `04-041` HomeTalk answers what was asked, or says it does not know, instead of reading out an unrelated list | P0 | Done | Found by the AI tester's paid run (19-009): stale answers, cut-off replies, partial names. `docs/progress/2026-12-25-ai-tester.md`. |
 | `04-042` A school notice that moves a meeting already on the calendar moves it; a sent message can be asked about; vaguer follow-ups after an alert; misspelt and mixed Hindi and English requests | P1 | Done | Left open by the AI tester's paid run. `docs/progress/2026-12-26-ai-tester-open-problems.md`. |
 | `04-043` The microphone shows words as they are said, Stop puts them in the box at once, and hearing nothing is said out loud | P0 | Done | Owner, 2026-12-26. `docs/progress/2026-12-26-dictation-live-words.md`. |
+| `04-044` Firefox, whose own speech recognition returns no words, says to use Chrome; a deaf browser is told apart from a silent microphone | P1 | Done | Owner, 2026-12-26. `docs/progress/2026-12-26-dictation-firefox.md`. |
+| `04-045` Voice typing in Firefox, free, read on the device after a one-time download | P1 | Done | Owner, 2026-12-26. English only. `docs/progress/2026-12-26-device-speech.md`. |
 
 ### 05 — Household Certification & Understanding
 
@@ -375,7 +376,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 11 — Bills, Fees & Finance
 
-24 of 26 done `█████████░`
+25 of 26 done `█████████░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -395,7 +396,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `11-014` A bill's months chart as soon as they are entered; Add a bill on its line; a Budget tab | P1 | Done | The owner, 2026-10-21 ("gas bills are added but the line chart didn't appear … as soon as bill entries are added, chart should appear immediately"; "move Add Bill pill in same line as upcoming bills … add a new tab called Budget on right of transaction tab"). Monthly spend charted only paid months (`obligation_history`), so amounts entered under Month by month (`obligation_periods`) and an open bill's own amount never showed. `finance/billed-months.ts` (tested) now gives each bill one figure a month — paid, else the amount given for that month, else the open bill's own for its due month — up to this month, never twice. Add a bill moved from the page header to the Upcoming bills line, which always shows — with no bills it sits above the empty section ("Nothing due"), which no longer carries a second Add a bill. Budgets moved from Overview to a new Budget tab after Transactions, with its count; help (Bills → Budget) in all eight languages. Browser QA at 360px on a QA household seeded like the owner's: piped gas charts Jul–Oct from the given months and the open bill, no horizontal scroll. |
 | `11-015` Spend charts answer a touch | P1 | Done | The owner, 2026-10-21 ("make the line charts touch enabled, showing numbers as per touch"). Press anywhere on a chart and slide along it: a guide line follows to the nearest month on record and the label reads that month and its amount ("Aug · ₹2,600"); hover does the same with a mouse, a dot still takes focus. Vertical scrolling still works over a chart (`touch-action: pan-y`), and sliding along one never moves to another screen (`data-swipe="own"`). |
 | `11-016` Remove a bill, Tidy up, and one email added once | P0 | Done | The owner, 2026-11-20 ("add option to delete these entries … many electricity items are there so there should be option to clean up easily"). **Remove:** the bill row's old cancel icon became Remove with one confirm naming the bill, amount and due date (rule 14: one control); it stands the bill down (`status = cancelled`, never a hard delete), its reminders stop at the next reconcile, payments already recorded stay on Transactions, and a bill HomeSend added has its live `homesend_changes` marked undone by that person and the item marked undone when nothing else from it is live (`finance/remove-bills.ts`, `removeBillsAction`; Admins only; audited `finance.bill_removed`). **Tidy up:** a quiet pill beside Add a bill opens bills that look entered twice — same kind of bill (picked type, words, or a catalogue payee: "BESCOM electricity bill for October" is electricity) due within 7 days — each with its reason from the records and a suggested one to keep (confirmed, read from what was sent in, has the amount, newest), the person choosing; and every upcoming bill grouped by kind to tick and remove with one confirm listing them (`finance/duplicates.ts`, `_components/bill-tidy.tsx`). Different months of one bill are never duplicates; nothing is removed or merged by default; nothing pays. **Cause of the owner's two electricity bills due 5 Nov:** an email's body and its PDF were added at the same moment, each checking for the bill before the other wrote it; they are now added one after the other (`homesend/email-webhook.ts`), so the second matches the first as an update (eval HS-124). Words in all eight languages; help Bills ¶11. |
-| `11-017` No second bill from two separate sends at once, or from a late "Add this bill?" | P1 | Not Started | Left open by 11-016. Two deliveries arriving together (a WhatsApp forward and an email of one bill) still each check before the other writes; and `homesend/add-default.ts` `addWaitingItem` (a tap or the 24-hour default on "Add this bill?") adds without checking again, so a bill recorded meanwhile can be doubled. Needs a per-household serialisation of HomeSend bill writes (or a payee + due-date guard) and a re-match before `addWaitingItem` writes that resolves the item rather than leaving it waiting. |
+| `11-017` No second bill from two separate sends at once, or from a late "Add this bill?" | P1 | Done | 2026-12-26 (HOME-59). A sent bill carries what was sent (`obligations.sent_key`: payee, due day, amount) and the database refuses a second live one; `homesend/sent-bill.ts` then compares the two, so two children's equal fees are both kept. `addWaitingItem` matches again before it writes: the same bill is set aside as already recorded, a newer amount or date updates it (Checking, Undo). A bill with no due date has no key and relies on the nightly duplicate check. |
 | `11-018` Mark a bill paid from the Bills list, mark it unpaid, several at once | P0 | Done | The owner, 2026-11-21 ("give option to mark it as paid"): his list was full of bills already paid elsewhere. Every unpaid bill row's action is now **Mark paid** for an Admin (the old blue "Pay" only opened HomeTalk with "Pay the …", and WonderHome can't pay; rule 14, one button per job). One tap opens a small confirm — paid today, the bill's own amount, both editable, and **Who paid** picked from the adults (defaults to whoever handles it) — then records at once with Undo through the governed write HomeTalk's "I paid…" uses (`markObligationPaid`): a one-off bill moves to Settled, a recurring one moves on to its next month, an amount not in yet stays blank, a Checking bill is confirmed (`marked_paid`), and reminders reconcile straight after (`after()`). A settled bill has **Mark as unpaid** (`markObligationUnpaid`: back to waiting, its month's payment out of the totals). **Tidy up → Mark selected as paid** clears several with one confirm listing them (`markBillsPaidAction`). HomeTalk: eval HT-196 "Mark the internet bill as paid on the 14th". Not yet: part payment and "how it was paid" (11-019), Admin-only as today. |
 | `11-019` Part payment and how a bill was paid | P1 | Done | The owner, 2026-11-21 ("build all seven in sequence"). Mark paid now asks **How much** — Paid in full / Part of it (picked, rule 20) — and **How it was paid** (UPI, Card, Cash, Bank transfer, or Not saying). The month keeps one `obligation_history` row: `amount_minor` is paid so far, `due_minor` the whole bill while some is left, `parts` each payment (`finance/part-payment.ts`, pure, tested). A part leaves the bill as it is; the row says "₹500 paid · ₹700 left", the total line counts only what is left, Mark paid then offers the rest and the last part settles it. A smaller amount alone never means part (a bill can come to less). Undo puts the earlier part back. Transactions shows how it was paid and "part of ₹1,200". Migration `20261121160000_bill_part_payment.sql`, additive and safe in either order (writes retry without the new columns; part payment says it isn't on yet). Not yet: "I paid half the rent" in HomeTalk. Help ¶14. |
 | `11-020` Bills grouped by Overdue / This week / Later / No due date, with one total line | P0 | Done | The owner, 2026-11-21 ("also add more useful features"). Upcoming was one flat list cut at 8; it is now grouped by what the reader is deciding (rule 17), each in due order, and an overdue row says "51 days overdue" in words (rule 3). Above it one line: "₹8,168.82 due · ₹7,018.82 of it overdue · 1 amount not in yet", per currency and never converted; tapping it lists each amount added (rule 9). Pure `finance/bill-groups.ts` (tests: groups across a month end, the owner's own list, two currencies). `listObligations` now bounded (500). Help Bills ¶13. |
@@ -543,7 +544,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `15-004` Encryption/secrets | P0 | Done | Secret lint; redaction; HSTS and secure cookies |
 | `15-005` AI privacy | P0 | Done | Consent gate before assembly; context minimised and pseudonymised; retry is idempotent |
 | `15-006` Audit | P0 | Done | Catalogue with a coverage test; nine unrecorded actions closed; household-facing trail |
-| `15-007` Privacy Center | P0 | Done | Step-up that actually verifies; export, deletion with a grace window, retention applied by a nightly sweep; since 2026-12-24 deletion removes everything that is the person's and the owner can hand over ownership; an owner nobody can take over from closes the home with their data (HOME-22, `docs/progress/2026-12-25-close-home-with-sole-owner.md`) |
+| `15-007` Privacy Center | P0 | Done | Step-up that actually verifies; export, deletion with a grace window, retention applied by a nightly sweep; since 2026-12-24 deletion removes everything that is the person's and the owner can hand over ownership; an owner nobody can take over from closes the home with their data (HOME-22, `docs/progress/2026-12-25-close-home-with-sole-owner.md`); asked for, called off and done are each told by email (`docs/progress/2026-12-26-account-emails.md`) |
 | `15-008` Security testing | P0 | Done | Nine-area suite with a deterministic signal; SSRF guard, prompt-injection and session-abuse coverage |
 | `15-009` Hardening against AI-assisted reverse engineering | P0 | Done | The owner, 2026-10-21 (a hardening prompt). Audit and fixes in `docs/progress/2026-10-21-reverse-engineering-hardening.md`. Fixed: an open redirect after sign-in (`/\evil.com` passed the `?next=` check; one `security/same-site-path.ts` check now backs all five places); the full API description (`/api/v1/openapi`) is for signed-in members in production; the sign-in gate is deny-by-default (`/health`, `/home-send` and `/onboarding` were reachable to their pages signed out); `robots.txt` refuses AI crawlers and lets search engines read only the landing and legal pages; signed-in pages carry noindex and every page `X-Robots-Tag: noai, noimageai`; sign-in, sign-up, password reset and phone codes are throttled per hashed address (`auth.attempt`); a 429 carries `Retry-After`; every rate-limit refusal is logged; HomeBrain's answer prompt treats facts as data and never reveals its instructions, and a fact can no longer start a line of its own; `check:bundle` fails if a prompt reaches client JavaScript; a proprietary `LICENSE`; a canary record in the partner sandbox; draft terms for legal review (`docs/legal/TERMS-DRAFT.md`). Owner actions listed in the note. |
 | `15-010` Data retention: periodic cleanup framework (phase 1) | P1 | Done | The owner, 2026-10-28. Soft-delete→grace→purge framework; Admin retention window (default 90d, Privacy Centre, 8 languages); nightly cleanup engine on `/platform/retention`; counts-only audit (`retention_cleanup_runs`); soft-delete enabled for `availability_exceptions` and `family_event_changes`; hard purge gated off (G7). Design + open questions in `docs/data-retention.md`; `docs/progress/2026-10-28-data-retention-cleanup.md`. |
@@ -650,7 +651,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 21 — Health and Fitness
 
-12 of 13 done `█████████░`
+13 of 13 done `██████████`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -664,7 +665,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `21-008` Fitness & connected-health scaffolding | P1 | Done | `health_fitness_goals`/`health_fitness_sessions` (new migration, applied live, verified via direct schema/RLS introspection — no local Supabase credentials available in this session to run `verify:live`'s scripted checks), same self-or-guardian RLS shape as every other health entity; `health/health-provider.ts`'s `HealthProvider` is a real registry — manual/home_talk/home_send/calendar declared `live: true`, apple_health_kit/android_health_connect/wearable `live: false` and refused by `assertHealthProviderLive` before any write; `health/fitness.ts`'s goal (active/dismissed, mirroring measurement routines) and session (active/archived, mirroring vitals) services depend only on that abstraction, never a provider SDK. No leaderboard, no guilt messaging, no child fitness surveillance anywhere in the module — a goal or session lives only in Overview's Recent, never escalated to Needs attention. HomeTalk's `set_fitness_goal` ("I want to walk three times a week") now genuinely executes via `createFitnessGoal`, replacing the "not tracked yet" stub from 21-006; `mapFitnessActivity` maps free speech onto the known activity set or keeps the household's own words. Add/edit/dismiss/reactivate UI for goals and add/edit/archive/reactivate for sessions on `/health`, a session optionally linking to the goal it counts toward. `countSessionsInCurrentPeriod` is pure, verifiable arithmetic, never a scored conclusion. OpenAPI extended with the four new routes |
 | `21-009` One Add for Health & Fitness | P2 | Done | The owner, 2026-10-21 ("too many entry options"). Eight header pills became one Add opening a grouped sheet (Health · Doctor visits · Fitness), kit `AddMenu`; every form reachable as before. Help (Health) in all eight languages. |
 | `21-010` Who can see it, on every sheet | P1 | Done | The owner, 2026-10-21: an edit sheet had no "Who can see this", and picking "People I choose" offered no people. One `HealthPrivacyField` (`_components/health-privacy-field.tsx`) on every create and edit sheet: the scope, and for "People I choose" a checkbox list of the other members, pre-ticked from the subject's `health_consents`, with a line saying it is that person's own sharing list. A viewer who is neither the subject nor their guardian sees that said, never a control. Saving makes the list equal to the ticks (`(auth)/health-sharing.ts`, pure `health/sharing.ts`'s `planSharingChange`), under the actor's session so RLS decides. `privacyScope` added to the issue, appointment, checkup and routine update inputs; no migration (the update policies are row-level). Awaiting browser QA at 360px and desktop. Same PR: a reading's Unit is picked, not typed (the owner: "make the unit a drop-down, avoid free text fields as much as possible"), from `VITAL_UNITS` per measurement with Add new… (`VitalUnitField`, in Record a reading, its edit and routine readings). Browser QA at 360px: Record a reading offers kg/lb/g for Weight; choosing People I choose listed Priya QA; saving with her ticked stored the reading as `selected_family` and her `health_consents` row. |
-| `21-011` Edit an appointment | P2 | Not Started | Follow-up from 21-010: an appointment has status actions only, no edit sheet, so its details and "Who can see this" cannot be changed after booking (rule 12). `updateAppointment` already accepts `privacyScope`; it needs an action and a sheet. |
+| `21-011` Edit an appointment | P2 | Done | 2026-12-26 (HOME-65): Change appointment corrects time, end, doctor, place, notes and "Who can see this" in one sheet; making a visit private takes it off the family calendar. `e2e/change-and-remove.spec.ts`. |
 | `21-012` Attach a report, read it, suggest next steps | P1 | Done | The owner, 2026-10-21: "give option to add the report, once added, there should be ai analysis on the report… suggestions should be actionable, which can use existing WonderHome features". Add/Edit record sheets take a PDF or photo (≤4MB), checked from its bytes and by the malware seam (`health/report-upload.ts`), uploaded to `health-records/<householdId>/<uuid>.<ext>` through the person's session; Edit replaces or removes it, the old object let go only once no record carries it. "Open the report" is `/health/records/[recordId]/report`, a 60-second signed link made through the viewer's session so the bucket policy decides. A record opens in place (`ExpandableRow`, rule 21) to its notes, report and "What the report says". "Read the report" (record's person or guardian only) runs only past the plan, the person's own AI-help-with-health switch, a configured provider, the data-use agreement and the `health` content class; the model (`health/report-model.ts`, `provider-clients.ts`' `vision` budget) only proposes findings from the PDF's own text layer (`health/report-text.ts`) or, failing that, the picture, fenced as untrusted; `health/report-reading.ts` keeps a finding only when its name and value are in that text (or, from a picture, in its own quote, marked so), a flag only with a printed flag mark, and "outside the range" only from the report's own printed range. Suggestions are rules (`health/report-suggestions.ts`): follow-up appointment, weekly home tracking for BP/weight/pulse/blood sugar, recheck checkup in 3 or 6 months — each opens the existing sheet prefilled, never saves on its own; nothing flagged is one calm line. Readings kept in `health_record_readings` (migration `20261021040000_health_report_readings.sql`, RLS via the record's `wh.may_see_health`, set-form membership, DB test `scripts/test-health-readings-rls.mjs`) — **not yet applied to the live project: waits on the owner**; until then a fresh reading shows for that request and says it couldn't be kept. Words in all eight languages; Help (Health) body 4. PR #291. Browser QA at 360px and 1280px: a PDF attached in Add a health record filed as `health-records/<household>/<uuid>.pdf`, the record opened in place, Open the report answered with a signed link, Read the report showed the plain "AI assistant isn't set up" refusal (no local AI key), no horizontal scroll. The model path is covered by 24 golden tests on the validator and the suggestions, not yet by a live reading. |
 | `21-014` Appointments stay in step with the calendar and the parent | P1 | Done | Cancelling an appointment takes off the calendar entry it made; moving it moves that entry and keeps its length. A child's appointment and measurement reminders go to a guardian, even when the child has a sign-in. `docs/progress/2026-12-24-policies-and-small-gaps.md` |
 
@@ -734,7 +735,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 25 — HomeFood
 
-45 of 55 done `████████░░`
+46 of 56 done `████████░░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -793,10 +794,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `25-055` A long grocery list keeps your place | P1 | Done | Found in the review of the 2026-12-23 speed work: the list draws its first 24 rows with the page, so coming back to it from an item could land higher up. Coming back inside the app now draws the whole list at once, and the page holds the undrawn rows' room (`ui/use-grown.tsx`). Tests: `use-grown.test.tsx`, `e2e/speed-regressions.spec.ts`. |
 | `25-056` Allergies checked when a meal is planned by hand | P0 | Done | Planning a dish, changing a meal or adding a recipe to one names who it is not safe for and which ingredient, and plans nothing until "Plan it anyway" is ticked; the picker says it beside the dish; Copy last week leaves it out. Matching: `meals/allergy.ts`. `docs/progress/2026-12-24-policies-and-small-gaps.md` |
 | `25-057` The same allergy check on every other way to plan a meal | P1 | Done | HOME-20. One check, `meals/allergy-check.ts`, now stands before every write: HomeTalk (names who and which ingredient and waits for a yes, whatever the autonomy; names neither on WhatsApp), a WonderHome recipe's own page, ideas, suggestions, ingredients typed in later, the meals API, and Choose again and the week template (which also go by the dish's name and plan nothing they could not check). `allergy-check.test.ts` fails when a new way to plan a meal skips it. `docs/progress/2026-12-24-allergy-check-everywhere.md` |
+| `25-058` A food preference can be changed or removed; an Instamart order is put away whole | P1 | Done | 2026-12-26 (HOME-62, HOME-75): tap a preference in Meals to correct it or take it off the list; an order counts as put away only once every line went in, and pressing again finishes the rest without counting twice. `e2e/change-and-remove.spec.ts` covers the preference. |
 
 ### 26 — HomeEvents
 
-20 of 26 done `███████░░░`
+21 of 27 done `███████░░░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -826,6 +828,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `26-026` Voice and typed answers never hide a birthday | P0 | Done | The owner's voice conversation, 2026-11-22 (Gemini Live): "which family member's birthday is coming up?" and "for the next month?" were both answered "none" while Asmi's (9 Dec) and Kunal's (11 Dec) birthdays were on the calendar. Causes: the Gemini tool `get_upcoming_events` dropped the topic ("What is happening this week?"); "this week" said on a Sunday was that Sunday only; December was cut at a dozen entries (through 7 Dec). Fixed: the tool carries `about` (birthdays, holidays) and keeps it on follow-ups; "this week" on a Sunday is the week ahead (`conversation/temporal.ts`); a long month's answer always lists its birthdays and holidays under "Also in …", and a question naming birthdays or holidays answers only that kind (`calendar/answer.ts` `calendarKindIn`, `isBirthday` — never a public holiday called a birthday); Hinglish "aane wala", "agle", "janamdin". Gemini is told never to claim absence unless the tool said so. Eval HT-197–HT-202. One reader serves typed, WhatsApp and voice (`hometalk-turn.ts`). |
 | `26-027` Repeating events and yearly birthdays show wherever events are listed | P0 | Done | Gaps review, 2026-12-24 (PR #688). Home, Family, a child's Home and Today read only a repeating event's first date, and a birthday only in the year its row holds; `listEvents` with `exams` now gives each date in the window, less those called off and with those moved (`family/repository.ts` `repeatingEvents`). An all-day family moment says "All day", never "12:00 am – 12:00 am" |
 | `26-028` Move a repeating event from HomeTalk | P1 | Not Started | Follow-up of 04-036 (2026-12-24): HomeTalk moves one-off events; for a repeating one it says so and points to the event page. Needs a choice between this one day and every day. |
+| `26-029` A repeating event isn't over after its first date | P1 | Done | 2026-12-26 (HOME-63): the event page and its invitation read the next date of a weekly or yearly event, so it no longer says it has passed and the link still opens. `family/event-detail.ts`, `e2e/change-and-remove.spec.ts`. |
 
 ### 27 — Notification Channels and Events
 

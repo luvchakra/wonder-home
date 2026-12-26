@@ -52,26 +52,28 @@ export type SecondaryNavItem = {
   requires: readonly Permission[] | null;
   /** Hidden from a child's view even when no permission is involved. */
   adultOnly?: boolean;
-  /** Which labelled section this item falls under in the nav drawer and the More page. */
+  /** Which submenu this item sits in, and its section on the More page. */
   group: SecondaryNavGroup;
   /** A count worth a glance beside the label. */
   badge?: number;
 };
 
 /**
- * The nav drawer / More page's section groupings, in display order. Three
- * domain groups (design/UI-SIMPLIFICATION-v1.md M8): food and the home are one
- * group, Notifications is not listed (the bell is its door), and Manage holds
+ * The menu's submenus and the More page's sections, in display order. Four
+ * domain groups: food and the home are one, and bills and health have their own
+ * since the groups fold shut (owner, 2026-12-26), because nobody looks for a
+ * bill behind "Home & Food". Notifications is not listed (the bell is its door), and Manage holds
  * only Settings — the app and household level, reached from the sidebar's foot
  * and the account menu. Anything personal lives on Profile (`/settings/profile`),
  * whose door is the avatar menu (the owner's 2026-10-29 split).
  */
-export const SECONDARY_GROUP_ORDER = ["family", "home", "ai", "manage"] as const;
+export const SECONDARY_GROUP_ORDER = ["family", "home", "money", "ai", "manage"] as const;
 export type SecondaryNavGroup = (typeof SECONDARY_GROUP_ORDER)[number];
 
 export const SECONDARY_GROUP_LABELS: Record<SecondaryNavGroup, string> = {
   family: "Family & People",
   home: "Home & Food",
+  money: "Money & Health",
   ai: "Smart tools",
   manage: "Manage",
 };
@@ -83,9 +85,9 @@ export const SECONDARY_NAVIGATION: readonly SecondaryNavItem[] = [
   { key: "househelper", label: "Househelper", href: "/househelper", icon: "hand-heart", tone: "people", purpose: "Support that works", requires: null, adultOnly: true, group: "family" },
   { key: "groceries", label: "Groceries", href: "/groceries", icon: "shopping-basket", tone: "care", purpose: "Always be stocked", requires: null, adultOnly: true, group: "home" },
   { key: "meals", label: "Meals & Recipes", href: "/meals", icon: "utensils", tone: "meals", purpose: "Plan, cook, enjoy", requires: null, group: "home" },
-  { key: "bills", label: "Bills & Finance", href: "/bills", icon: "wallet", tone: "money", purpose: "Stay on top", requires: ["finance.view"], group: "home" },
   { key: "upkeep", label: "Home & Upkeep", href: "/household/home", icon: "wrench", tone: "home", purpose: "A well-kept home", requires: null, adultOnly: true, group: "home" },
-  { key: "health", label: "Health & Fitness", href: "/health", icon: "heart-pulse", tone: "health", purpose: "Stay on top, without keeping track of it all", requires: null, adultOnly: true, group: "home" },
+  { key: "bills", label: "Bills & Finance", href: "/bills", icon: "wallet", tone: "money", purpose: "Stay on top", requires: ["finance.view"], group: "money" },
+  { key: "health", label: "Health & Fitness", href: "/health", icon: "heart-pulse", tone: "health", purpose: "Stay on top, without keeping track of it all", requires: null, adultOnly: true, group: "money" },
   { key: "certification", label: "HomeBrain", href: "/certification", icon: "badge-check", tone: "ai", purpose: "Your home, understood", requires: null, adultOnly: true, group: "ai" },
   { key: "homesend", label: "HomeSend", href: "/home-send", icon: "send", tone: "ai", purpose: "Send WonderHome anything", requires: null, adultOnly: true, group: "ai" },
   { key: "places", label: "HomePlaces", href: "/places", icon: "map-pin", tone: "ai", purpose: "Places your family likes", requires: null, group: "ai" },
@@ -95,9 +97,9 @@ export const SECONDARY_NAVIGATION: readonly SecondaryNavItem[] = [
 /**
  * Buckets an already-filtered, already-permission-checked item list into its
  * labelled sections, in `SECONDARY_GROUP_ORDER`, dropping any section that
- * has nothing in it for this viewer — the nav drawer and the More page both
- * read this rather than each grouping the flat list their own way, so the
- * two can never drift apart on which item lives in which section.
+ * has nothing in it for this viewer — the sidebar, the nav drawer and the More
+ * page all read this rather than each grouping the flat list their own way, so they
+ * can never drift apart on which item lives in which section.
  */
 export function groupSecondaryNavigation(
   items: readonly SecondaryNavItem[],

@@ -127,6 +127,25 @@ export function contentSecurityPolicyHeaders(
   };
 }
 
+/**
+ * The policy for built files, which is what a worker started from one runs under (04-045).
+ * Voice typing in Firefox reads speech in such a worker: it compiles WebAssembly and fetches the
+ * speech model from Hugging Face (`voice/device/model.ts`), which stores its files on `*.hf.co`.
+ * Pages keep the narrower policy above: neither allowance ever reaches them.
+ */
+export function builtFileHeaders(options: SecurityHeaderOptions = {}): HeaderTuple[] {
+  return securityHeaders(options).map((header) =>
+    header.key === "Content-Security-Policy"
+      ? {
+          ...header,
+          value: header.value
+            .replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'")
+            .replace("connect-src 'self'", "connect-src 'self' https://huggingface.co https://*.hf.co"),
+        }
+      : header,
+  );
+}
+
 export function securityHeaders(options: SecurityHeaderOptions = {}): HeaderTuple[] {
   const development = options.development ?? process.env.NODE_ENV !== "production";
   const supabaseOrigin = options.supabaseOrigin ?? originOf(process.env.NEXT_PUBLIC_SUPABASE_URL);

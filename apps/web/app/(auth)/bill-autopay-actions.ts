@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { z } from "zod";
 
 import { toErrorBody } from "@wonderhome/core/api/errors";
+import { adminClientFor, adminGrant } from "@wonderhome/core/db/admin-context";
 import { createClient } from "@wonderhome/core/db/server";
 import { setAutopay, undoAutopayRun } from "@wonderhome/core/finance/autopay";
 import { isHouseholdAdmin, requireHouseholdAdmin, requireMembership } from "@wonderhome/core/identity/households";
@@ -38,7 +39,11 @@ export async function undoAutopayAction(input: { householdId: string; runId: str
   try {
     const supabase = await createClient();
     const membership = await requireMembership(supabase, parsed.data.householdId);
-    await undoAutopayRun(supabase, { ...parsed.data, memberId: membership.memberId, isAdmin: isHouseholdAdmin(membership) });
+    const isAdmin = isHouseholdAdmin(membership);
+    // Only an Admin may write bills. The bill's owner may take back what autopay recorded for them, which
+    // `undoAutopayRun` checks against the run itself (members can't write what a run holds), so theirs goes through the server.
+    const client = isAdmin ? supabase : adminClientFor(adminGrant.member(membership, "undo an autopay payment on this member's own bill"), parsed.data.householdId);
+    await undoAutopayRun(client, { ...parsed.data, memberId: membership.memberId, isAdmin });
     settle(parsed.data.householdId);
     return {};
   } catch (thrown) {

@@ -1,9 +1,10 @@
 import { after } from "next/server";
 
-import { authEmailHookSecret } from "@wonderhome/core/email/auth-email";
+import { authEmailHookSecret, testSiteHookSecret } from "@wonderhome/core/email/auth-email";
 import { handleAuthEmailHook } from "@wonderhome/core/email/auth-email-hook";
 import { platformMailer } from "@wonderhome/core/email/mailer";
 import { siteOrigin } from "@wonderhome/core/notifications/email";
+import { testRecipients } from "@wonderhome/core/platform/environment";
 import { settledSettingsEnv } from "@wonderhome/core/platform/settings/runtime-env";
 
 /**
@@ -13,7 +14,7 @@ import { settledSettingsEnv } from "@wonderhome/core/platform/settings/runtime-e
  */
 export async function POST(request: Request): Promise<Response> {
   const env = await settledSettingsEnv(800);
-  return handleAuthEmailHook(request, { secret: authEmailHookSecret(env), mailer: platformMailer(env), origin: siteOrigin(), defer: (work) => after(work), waitMs: 3_500 });
+  return handleAuthEmailHook(request, { secret: authEmailHookSecret(env), mailer: platformMailer(env), origin: siteOrigin(), testSite: { secret: testSiteHookSecret(env), recipients: testRecipients() }, defer: (work) => after(work), waitMs: 3_500 });
 }
 
 export const dynamic = "force-dynamic";

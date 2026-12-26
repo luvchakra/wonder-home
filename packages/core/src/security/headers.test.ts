@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildContentSecurityPolicy, contentSecurityPolicyHeaders, cspModeFromEnv, securityHeaders } from "./headers";
+import { buildContentSecurityPolicy, builtFileHeaders, contentSecurityPolicyHeaders, cspModeFromEnv, securityHeaders } from "./headers";
 
 function asMap(options?: Parameters<typeof securityHeaders>[0]) {
   return Object.fromEntries(securityHeaders(options).map((h) => [h.key, h.value]));
@@ -23,6 +23,18 @@ describe("security headers", () => {
     const csp = buildContentSecurityPolicy({ development: false, supabaseOrigin: "https://example.supabase.co", nonce: "abc" });
     expect(csp).toMatch(/connect-src 'self' https:\/\/example\.supabase\.co wss:\/\/generativelanguage\.googleapis\.com https:\/\/api\.razorpay\.com https:\/\/lumberjack\.razorpay\.com;/);
     expect(csp).not.toMatch(/connect-src[^;]* ws:/);
+  });
+
+  it("lets only built files, never a page, compile WebAssembly and fetch the speech model", () => {
+    const options = { development: false, supabaseOrigin: "https://example.supabase.co" };
+    const csp = (headers: { key: string; value: string }[]) => headers.find((h) => h.key === "Content-Security-Policy")!.value;
+    const built = csp(builtFileHeaders(options));
+    expect(built).toContain("script-src 'self' 'wasm-unsafe-eval'");
+    expect(built).toContain("connect-src 'self' https://huggingface.co https://*.hf.co ");
+    for (const page of [csp(securityHeaders(options)), buildContentSecurityPolicy({ ...options, nonce: "abc" })]) {
+      expect(page).not.toContain("wasm-unsafe-eval");
+      expect(page).not.toContain("hf.co");
+    }
   });
 
   it("keeps microphone and geolocation to WonderHome's own pages, and denies camera and payment", () => {

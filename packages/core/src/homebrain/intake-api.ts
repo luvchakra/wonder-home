@@ -53,7 +53,7 @@ export { dayFromDateText } from "../ai/classify-intake";
 export { gateTranscript, recordsWhatWasHeard, uncertainTranscriptPrompt } from "./intake/audio";
 export { detectInstructionInjection, withoutInstructedPeople } from "./intake/injection";
 export type { InjectionScan } from "./intake/injection";
-export { matchPaymentToBill, paymentTitle, readPaymentProof } from "./intake/payment-proof";
+export { matchPaymentToBill, paymentTitle, readPaymentProof, SAME_PAYMENT_DAYS, samePaymentOnRecord } from "./intake/payment-proof";
 export type { OpenBill, PaymentProof } from "./intake/payment-proof";
 export { matchPaymentForHousehold } from "./intake/payment-judge";
 export { judgeSenderDomain } from "./intake/sender-judge";

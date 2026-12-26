@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { localMoment } from "@wonderhome/core/calendar/dates";
 import { toErrorBody } from "@wonderhome/core/api/errors";
 import { may } from "@wonderhome/core/billing/repository";
 import { createClient } from "@wonderhome/core/db/server";
@@ -11,6 +12,7 @@ import { PRIVACY_SCOPES } from "@wonderhome/core/health/repository";
 import { VITAL_TYPES } from "@wonderhome/core/health/vitals";
 import { requireMembership } from "@wonderhome/core/identity/households";
 
+import { editedText } from "../_lib/form-text";
 import type { ActionState } from "./actions";
 import { applyHealthSharing, sharingNotSaved } from "./health-sharing";
 
@@ -111,7 +113,7 @@ const updateSchema = z.object({
   cadenceDays: z.coerce.number().int().positive().optional(),
   preferredTime: z.string().optional(),
   reminderEnabled: z.string().optional(),
-  notes: z.string().trim().max(1000).optional(),
+  notes: z.string().trim().max(1000).nullable().optional(),
   nextDueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   privacyScope: z.enum(PRIVACY_SCOPES).optional(),
 });
@@ -123,7 +125,7 @@ export async function updateRoutineAction(_previous: ActionState, formData: Form
     cadenceDays: formData.get("cadenceDays") || undefined,
     preferredTime: formData.get("preferredTime") || undefined,
     reminderEnabled: formData.get("reminderEnabled") ?? undefined,
-    notes: formData.get("notes") || undefined,
+    notes: editedText(formData, "notes"),
     nextDueOn: formData.get("nextDueOn") || undefined,
     privacyScope: formData.get("privacyScope") || undefined,
   });
@@ -177,7 +179,7 @@ export async function completeRoutineAction(_previous: ActionState, formData: Fo
     const membership = await requireMembership(supabase, parsed.data.householdId);
     const { routineId, value, secondaryValue, unit, notes } = parsed.data;
 
-    await completeRoutine(supabase, { householdId: parsed.data.householdId, memberId: membership.memberId }, routineId, { value, secondaryValue, unit, notes });
+    await completeRoutine(supabase, { householdId: parsed.data.householdId, memberId: membership.memberId }, routineId, { value, secondaryValue, unit, notes }, localMoment(new Date(), membership.household.timezone).dateKey);
 
     revalidatePath("/health");
     return { notice: "Recorded." };

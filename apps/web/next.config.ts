@@ -6,7 +6,7 @@ import { testIconRewrites } from "@wonderhome/core/brand/test-icons";
 import { isTestEnvironment } from "@wonderhome/core/platform/environment";
 import { publicFileCacheHeaders } from "@wonderhome/core/security/cache-policy";
 import { MEMBERS_ROBOTS_META } from "@wonderhome/core/security/exposure";
-import { securityHeaders } from "@wonderhome/core/security/headers";
+import { builtFileHeaders, securityHeaders } from "@wonderhome/core/security/headers";
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@wonderhome/core"],
@@ -80,6 +80,7 @@ const nextConfig: NextConfig = {
       // No page is material for AI training or AI answers; signed-in pages
       // also say noindex in their own robots meta (layout.tsx).
       { source: "/:path*", headers: [...securityHeaders(), { key: "X-Robots-Tag", value: "noai, noimageai" }] },
+      { source: "/_next/static/:path*", headers: builtFileHeaders() },
       // Icons, the share card and the manifest: cached by name (security/cache-policy.ts).
       ...publicFileCacheHeaders(),
       { source: "/help", headers: membersOnly },

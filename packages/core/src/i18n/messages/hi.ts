@@ -13,6 +13,7 @@ import { landingHi } from "./areas/landing/hi";
 import { installHi } from "./areas/install/hi";
 import { eventsHi } from "./areas/events/hi";
 import { calendarHi } from "./areas/calendar/hi";
+import { accountHi } from "./areas/account/hi";
 import { memberInviteHi } from "./areas/memberinvite/hi";
 import { whatsNewHi } from "./areas/whatsnew/hi";
 import { feedbackHi } from "./areas/feedback/hi";
@@ -55,6 +56,7 @@ export const hi: Catalog = {
   "nav.logout": "लॉग आउट",
   "nav.group.family": "परिवार और लोग",
   "nav.group.home": "घर और भोजन",
+  "nav.group.money": "पैसा और स्वास्थ्य",
   "nav.group.ai": "स्मार्ट टूल्स",
   "nav.group.manage": "प्रबंधन",
   "nav.item.responsibilities": "ज़िम्मेदारियाँ",
@@ -491,6 +493,8 @@ export const hi: Catalog = {
   "notifications.empty.upcoming.body": "जब कोई बिल, स्कूल का काम, रात का खाना या पारिवारिक योजना पास आती है, तो उसका रिमाइंडर समय के साथ यहाँ दिखता है।",
   "notifications.empty.updates.title": "इस हफ़्ते अभी तक कुछ निपटाया नहीं गया",
   "notifications.empty.none.title": "अभी आपके लिए कुछ नहीं",
+  "notifications.loadError": "आपकी सूचनाएँ नहीं खुलीं",
+  "notifications.loadErrorBody": "वे अब भी मौजूद हैं। थोड़ी देर में फिर कोशिश करें।",
   "notifications.empty.body": "WonderHome तभी टोकता है जब सचमुच किसी की ज़रूरत हो, और स्थिति सुलझते ही उसे हटा देता है।",
   "notifications.day.today": "आज",
   "notifications.day.tomorrow": "कल",
@@ -894,6 +898,14 @@ export const hi: Catalog = {
   "hometalk.composer.voiceSetup": "इस घर के लिए अभी आवाज़ का इस्तेमाल नहीं हो सकता। कोई Admin सेटिंग → आवाज़ देख सकता है।",
   "hometalk.composer.voiceFailed": "आवाज़ अभी शुरू नहीं हो पाई। दोबारा टैप करें, या लिखकर पूछें।",
   "hometalk.composer.voiceNoWords": "कोई शब्द सुनाई नहीं दिया। देखें कि माइक्रोफ़ोन चालू है और ब्राउज़र उसी का इस्तेमाल कर रहा है, फिर दोबारा टैप करें या लिखें।",
+  "hometalk.composer.voiceNoService": "आपका ब्राउज़र आपकी आवाज़ को शब्दों में नहीं बदल पाया। Chrome जैसा कोई दूसरा ब्राउज़र आज़माएँ, या लिखकर पूछें।",
+  "hometalk.composer.deviceVoiceOffer": "इस ब्राउज़र में बोलकर लिखने के लिए एक बार लगभग 80 MB डाउनलोड करना होगा। उसके बाद आपकी आवाज़ इसी डिवाइस पर शब्दों में बदलती है और कहीं नहीं भेजी जाती।",
+  "hometalk.composer.deviceVoiceDownload": "डाउनलोड करें",
+  "hometalk.composer.deviceVoiceNotNow": "अभी नहीं",
+  "hometalk.composer.deviceVoiceLoading": "बोलकर लिखने की तैयारी हो रही है… {percent}%",
+  "hometalk.composer.deviceVoiceReady": "बोलकर लिखना तैयार है। माइक्रोफ़ोन पर टैप करें और बोलें।",
+  "hometalk.composer.deviceVoiceFailed": "डाउनलोड पूरा नहीं हुआ। अपना इंटरनेट कनेक्शन जाँचें, फिर दोबारा कोशिश करें।",
+  "hometalk.composer.deviceVoiceRetry": "दोबारा कोशिश करें",
   "hometalk.preview.title": "कार्य का पूर्वावलोकन",
   "hometalk.preview.state.prepared": "तैयार है, हुआ नहीं",
   "hometalk.preview.state.needs_approval": "आपकी मंज़ूरी का इंतज़ार",
@@ -1147,6 +1159,8 @@ export const hi: Catalog = {
   "mealForm.methodPlaceholder": "भिगोएँ, कुकर में पकाएँ, तड़का लगाएँ…",
   "mealForm.addPreference": "पसंद जोड़ें",
   "mealForm.preferenceTitle": "एक पसंद जोड़ें",
+  "mealForm.preferenceEdit": "यह पसंद बदलें",
+  "mealForm.preferenceRemove": "सूची से हटाएँ",
   "mealForm.preferenceDescription": "किसी सदस्य की अपनी पसंद या नापसंद, समय की पसंद, या घर का कोई नियम — एलर्जी हमेशा बाकी सब से ऊपर रहती है।",
   "mealForm.who": "यह किसके बारे में है?",
   "mealForm.kind": "प्रकार",
@@ -1201,6 +1215,7 @@ export const hi: Catalog = {
   ...todayHi,
   ...chatHi,
   ...amafHi,
+  ...accountHi,
   ...memberInviteHi,
   ...groceryHi,
   ...loadingHi,

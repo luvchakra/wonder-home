@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { localMoment } from "@wonderhome/core/calendar/dates";
 import { requireUser } from "@wonderhome/core/api/auth";
 import { ApiError } from "@wonderhome/core/api/errors";
 import { defineRoute } from "@wonderhome/core/api/route";
@@ -87,7 +88,7 @@ export async function PATCH(request: Request, { params }: Params) {
     }
 
     if (body.action === "complete") {
-      const checkup = body.completedOn ? await completeCheckup(supabase, actor, checkupId, body.completedOn) : await completeCheckup(supabase, actor, checkupId);
+      const checkup = await completeCheckup(supabase, actor, checkupId, body.completedOn ?? localMoment(new Date(), membership.household.timezone).dateKey);
       return { checkup };
     }
 

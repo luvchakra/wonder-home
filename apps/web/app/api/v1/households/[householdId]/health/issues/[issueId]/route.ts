@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { localMoment } from "@wonderhome/core/calendar/dates";
 import { requireUser } from "@wonderhome/core/api/auth";
 import { ApiError } from "@wonderhome/core/api/errors";
 import { defineRoute } from "@wonderhome/core/api/route";
@@ -60,7 +61,7 @@ export async function PATCH(request: Request, { params }: Params) {
       return result;
     }
 
-    const issue = await setIssueStatus(supabase, actor, issueId, body.status);
+    const issue = await setIssueStatus(supabase, actor, issueId, body.status, localMoment(new Date(), membership.household.timezone).dateKey);
     return { issue };
   })(request);
 }
