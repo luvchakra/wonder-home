@@ -2,9 +2,9 @@ import { verifySvixSignature } from "../homesend/email-gateway";
 import { translatorFor } from "../i18n/translate";
 import { log } from "../observability/logger";
 import { authEmailLanguage, authEmails, parseAuthEmailPayload } from "./auth-email";
-import type { Mailer, OutgoingMail } from "./mailer";
+import { sendPersistently, type Mailer, type OutgoingMail, type SendResult } from "./mailer";
 
-/** Supabase gives the hook five seconds in all; answer inside that. */
+/** A project that calls this address itself gives it five seconds in all; answer inside that. */
 export const HOOK_ANSWER_MS = 4_000;
 
 /** The test site, whose Supabase project hands its emails to production under a key of its own. */
@@ -20,10 +20,12 @@ const answer = (status: number, message?: string) => Response.json(message ? { e
 
 /**
  * Supabase Auth's Send Email hook. Believed only once its signature over the
- * raw body verifies. A refusal by the mail server is reported back, so sign-up
- * can say so. A mail server that is merely slow is left to finish after the
- * answer (`defer`): an answer past five seconds would fail the sign-up although
- * the email arrives.
+ * raw body verifies. It comes through the project's database
+ * (`wh.queue_auth_email`), which has already answered the sign-up: Supabase
+ * allows five seconds, and a cold server with a slow mail server can take more.
+ * So nobody is waiting to hear that an email failed: it is tried again, and a
+ * failure that stays is reported (`failed`). A mail server that is merely slow
+ * is left to finish after the answer (`defer`).
  *
  * The key decides which site a call is from: one signed with the test site's
  * links only to the test site, says so in its subject, and reaches only the
@@ -31,7 +33,7 @@ const answer = (status: number, message?: string) => Response.json(message ? { e
  */
 export async function handleAuthEmailHook(
   request: Request,
-  deps: { secret: string | null; mailer: Mailer | null; origin: string; testSite?: TestSite; defer: (work: () => Promise<unknown>) => void; waitMs?: number },
+  deps: { secret: string | null; mailer: Mailer | null; origin: string; testSite?: TestSite; defer: (work: () => Promise<unknown>) => void; failed: (reason: string) => void; waitMs?: number; retryMs?: readonly number[] },
 ): Promise<Response> {
   const rawBody = await request.text();
   const headers = { id: request.headers.get("webhook-id"), timestamp: request.headers.get("webhook-timestamp"), signature: request.headers.get("webhook-signature") };
@@ -48,6 +50,7 @@ export async function handleAuthEmailHook(
   }
   if (!deps.mailer) {
     log.warn("sign-in email not sent: no mailbox is set in Platform admin", {});
+    deps.failed("no_mailbox");
     return answer(500, "No mailbox is set.");
   }
 
@@ -60,7 +63,12 @@ export async function handleAuthEmailHook(
   }
 
   const mailer = deps.mailer;
-  const sending = Promise.all(mails.map((mail) => mailer.send(mail)));
+  const sending = Promise.all(mails.map((mail) => sendPersistently(mailer, mail, deps.retryMs))).then((results) => {
+    // An address the mail server refuses is the person's to correct, not a fault to report.
+    const fault = results.find((result): result is Extract<SendResult, { ok: false }> => !result.ok && result.reason !== "rejected");
+    if (fault) deps.failed(fault.reason);
+    return results;
+  });
   let timer: ReturnType<typeof setTimeout> | undefined;
   const slow = new Promise<null>((resolve) => {
     timer = setTimeout(() => resolve(null), deps.waitMs ?? HOOK_ANSWER_MS);

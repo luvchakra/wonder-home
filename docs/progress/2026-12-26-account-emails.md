@@ -23,6 +23,9 @@ Unit tests for each. On a local Supabase with confirmations and the email hook o
 ## The test site's sign-in emails (HUB-34)
 The owner asked that every app write and send its own account emails. Live already did (2026-12-25); the test site's were still Supabase's plain ones. Its Supabase now hands them to the live address, under a key of its own, because the test site has no mailbox and Vercel's login would refuse the call. They link only to the test site, start with "[Test site]", and reach only the testers on production's `WONDERHOME_TEST_RECIPIENTS`. `docs/auth-email.md`.
 
+## Sign-up no longer waits for the mail server (2026-12-27)
+Wonder Creator found that a first sign-up after a quiet spell passed Supabase's five seconds: the email arrived and the sign-up was refused. Measured on live after half an hour of quiet: 5.4 seconds for the sign-up, and 4.6 seconds for the next one, so nearly all of it is the mail server, and a colder server would pass the limit. Supabase's hook is now the database function `wh.queue_auth_email`, which queues the same signed call with pg_net and answers at once. The address has 30 seconds, tries a failed email twice more, and reports one that stays failed to the crash alerts, since the screen can no longer say so. `docs/auth-email.md`, `scripts/test-auth-email-queue-rls.mjs`.
+
 ## Open
 - An account with no home has no screen to delete itself from.
 - "Invite someone" on Family makes a link and emails nobody; Invite on a member's own card does email.

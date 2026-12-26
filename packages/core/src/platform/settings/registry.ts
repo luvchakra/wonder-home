@@ -481,7 +481,7 @@ const entries = [
     input: { type: "text" },
     schema: secret(32, 200).regex(/^v1,whsec_[A-Za-z0-9+/=]+$/, "must start with v1,whsec_"),
     defaultValue: null,
-    description: "Lets Supabase hand sign-up and password-reset emails to this mailbox. It must be the same as the Send Email hook's secret in Supabase, or those emails stop.",
+    description: "Lets Supabase hand sign-up and password-reset emails to this mailbox. It must be the same as the Vault secret auth_email_hook_key in Supabase, or those emails stop.",
     editableBy: "owner",
   },
   {
@@ -492,7 +492,7 @@ const entries = [
     input: { type: "text" },
     schema: secret(32, 200).regex(/^v1,whsec_[A-Za-z0-9+/=]+$/, "must start with v1,whsec_"),
     defaultValue: null,
-    description: "Lets the test site's Supabase hand its sign-up and password-reset emails to this mailbox. It must differ from the key above and match the Send Email hook's secret in the test project. Empty: the test site's emails are refused here.",
+    description: "Lets the test site's Supabase hand its sign-up and password-reset emails to this mailbox. It must differ from the key above and match the Vault secret auth_email_hook_key in the test project. Empty: the test site's emails are refused here.",
     editableBy: "owner",
   },
   {
