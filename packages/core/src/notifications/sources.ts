@@ -127,6 +127,8 @@ export type BillRow = {
   amount_minor: number | null;
   currency: string | null;
   due_on: string | null;
+  /** The day of the month it falls on, when a short month has it earlier. */
+  due_day?: number | null;
   status: string;
   responsible_member_id: string | null;
   recurrence?: string | null;
@@ -157,13 +159,13 @@ const BILL_KEPT_DAYS = 366;
  * ahead or skipped are passed over. In between, and for a one-off long past,
  * `onlyIfOpen`: the reminder already there stays, and none is made.
  */
-export function billDueToRemind(row: Pick<BillRow, "due_on" | "recurrence">, today: string, closed: ReadonlySet<string> = new Set()): { dueOn: string; onlyIfOpen: boolean } | null {
+export function billDueToRemind(row: Pick<BillRow, "due_on" | "due_day" | "recurrence">, today: string, closed: ReadonlySet<string> = new Set()): { dueOn: string; onlyIfOpen: boolean } | null {
   if (!row.due_on) return null;
   const from = shiftDate(today, -BILL_OVERDUE_DAYS);
   if (row.due_on >= from) return { dueOn: row.due_on, onlyIfOpen: false };
   let last = row.due_on;
   for (let guard = 0; guard < 120; guard += 1) {
-    const next = nextOpenDueDate(last, row.recurrence ?? null, closed);
+    const next = nextOpenDueDate(last, row.recurrence ?? null, closed, row.due_day);
     if (!next || next > shiftDate(today, BILL_AHEAD_DAYS)) return { dueOn: last, onlyIfOpen: true };
     if (next >= from) return { dueOn: next, onlyIfOpen: false };
     last = next;

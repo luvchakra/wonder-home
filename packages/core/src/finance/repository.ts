@@ -31,31 +31,45 @@ import { applyPayment, isPartRow, remainingMinor, type PaidWith, type PaymentPar
 
 type Row = Record<string, unknown>;
 
+const OBLIGATION_COLUMNS = "id, name, kind, payee, amount_minor, currency, due_on, due_day, recurrence, bill_type, responsible_member_id, status, requires_review, updated_at";
+/** Every list has a bound (CLAUDE.md performance); far above any household's bills. */
+const OBLIGATION_LIMIT = 500;
+
+/** Soonest due first, those with no due date last. */
 export async function listObligations(
   supabase: SupabaseClient,
   householdId: string,
   options: { id?: string; dueFrom?: string; dueTo?: string } = {},
 ): Promise<Obligation[]> {
-  let query = supabase
-    .from("obligations")
-    .select(
-      "id, name, kind, payee, amount_minor, currency, due_on, recurrence, bill_type, responsible_member_id, status, requires_review, updated_at",
-    )
-    .eq("household_id", householdId)
-    .order("due_on", { ascending: true, nullsFirst: false })
-    // Every list has a bound (CLAUDE.md performance); far above any household's bills.
-    .limit(500);
-  // One row by id: a write path reading back the bill it changes, not the whole history.
-  if (options.id) query = query.eq("id", options.id);
-  // A near-term window (ISO days) for a caller that shows only those days; without one, every bill.
-  if (options.dueFrom) query = query.gte("due_on", options.dueFrom);
-  if (options.dueTo) query = query.lte("due_on", options.dueTo);
-  const { data, error } = await query;
+  const read = async (openOnly: boolean): Promise<Row[]> => {
+    let query = supabase
+      .from("obligations")
+      .select(OBLIGATION_COLUMNS)
+      .eq("household_id", householdId)
+      // Newest first, so what the bound leaves out is the oldest, never this month's bill (HOME-60).
+      .order("due_on", { ascending: false, nullsFirst: true })
+      .limit(OBLIGATION_LIMIT);
+    // One row by id: a write path reading back the bill it changes, not the whole history.
+    if (options.id) query = query.eq("id", options.id);
+    // A near-term window (ISO days) for a caller that shows only those days; without one, every bill.
+    if (options.dueFrom) query = query.gte("due_on", options.dueFrom);
+    if (options.dueTo) query = query.lte("due_on", options.dueTo);
+    if (openOnly) query = query.in("status", OPEN_STATUSES);
+    const { data, error } = await query;
+    if (error) throw new Error(`listObligations failed: ${error.code ?? "unknown"}`);
+    return (data ?? []) as Row[];
+  };
 
-  if (error)
-    throw new Error(`listObligations failed: ${error.code ?? "unknown"}`);
+  let rows = await read(false);
+  if (rows.length >= OBLIGATION_LIMIT) {
+    // Past the bound, a bill still open from long ago is kept: only settled ones may fall away.
+    const seen = new Set(rows.map((row) => row.id));
+    rows = [...rows, ...(await read(true)).filter((row) => !seen.has(row.id))];
+  }
+  const day = (row: Row) => (row.due_on as string | null) ?? "9999-12-31";
+  rows = [...rows].sort((a, b) => day(a).localeCompare(day(b)));
 
-  return (data ?? []).map((row: Row) => ({
+  return rows.map((row) => ({
     id: row.id as string,
     name: row.name as string,
     kind: row.kind as ObligationKind,
@@ -63,6 +77,7 @@ export async function listObligations(
     amountMinor: row.amount_minor === null ? null : Number(row.amount_minor),
     currency: (row.currency as string | null) ?? null,
     dueOn: (row.due_on as string | null) ?? null,
+    dueDay: dueDayOf(row),
     recurrence: (row.recurrence as Obligation["recurrence"]) ?? null,
     billType: (row.bill_type as string | null) ?? null,
     responsibleMemberId: (row.responsible_member_id as string | null) ?? null,
@@ -70,6 +85,13 @@ export async function listObligations(
     requiresReview: row.requires_review as boolean,
     updatedAt: (row.updated_at as string | null) ?? null,
   }));
+}
+
+const OPEN_STATUSES = ["expected", "received", "scheduled", "overdue"];
+
+/** The day of the month a bill falls on (31), kept while a shorter month has it on the 28th or 30th (HOME-57). */
+export function dueDayOf(row: { due_day?: unknown }): number | null {
+  return typeof row.due_day === "number" ? row.due_day : null;
 }
 
 export type CreateObligationInput = {
@@ -84,7 +106,17 @@ export type CreateObligationInput = {
   responsibleMemberId?: string | null;
   /** Which typical bill it is (`bill-catalog.ts`), or null for "something else". */
   billType?: string | null;
+  /** What was sent, for a bill HomeSend adds: the same one can't be added twice (`homesend/sent-bill.ts`). */
+  sentKey?: string | null;
 };
+
+/** The same sent bill is already on record: two copies arrived together (11-017). */
+export class SentBillExistsError extends Error {
+  constructor() {
+    super("That bill was already added from another copy of it.");
+    this.name = "SentBillExistsError";
+  }
+}
 
 /**
  * A bill typed in by hand — "member_stated", the table's own default source,
@@ -109,11 +141,13 @@ async function createObligationImpl(
       responsible_member_id: input.responsibleMemberId ?? null,
       bill_type: input.billType ?? null,
       status: "received",
+      ...(input.sentKey ? { sent_key: input.sentKey } : {}),
     })
     .select("id")
     .single();
 
   if (error) {
+    if (error.code === "23505" && input.sentKey) throw new SentBillExistsError();
     if (error.code === "42501")
       throw ApiError.forbidden(
         "Only a household administrator can add a bill.",
@@ -124,6 +158,15 @@ async function createObligationImpl(
   }
 
   return { id: (data as Row).id as string };
+}
+
+/**
+ * A write the database's own rules refuse changes no row and gives no error,
+ * so "no error" alone said "done" to a person whose change never happened
+ * (HOME-56). No row changed is refused in words instead.
+ */
+export function requireChanged(rows: unknown, message: string): void {
+  if (!Array.isArray(rows) || rows.length === 0) throw ApiError.forbidden(message);
 }
 
 export type UpdateObligationInput = {
@@ -158,11 +201,12 @@ async function updateObligationImpl(
   if (input.responsibleMemberId !== undefined) patch.responsible_member_id = input.responsibleMemberId;
   if (input.billType !== undefined) patch.bill_type = input.billType;
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("obligations")
     .update(patch)
     .eq("id", input.id)
-    .eq("household_id", input.householdId);
+    .eq("household_id", input.householdId)
+    .select("id");
 
   if (error) {
     if (error.code === "42501")
@@ -171,6 +215,7 @@ async function updateObligationImpl(
       );
     throw new Error(`updateObligation failed: ${error.code ?? "unknown"}`);
   }
+  requireChanged(data, "Only a household administrator can change a bill.");
 }
 
 /**
@@ -182,11 +227,12 @@ async function cancelObligationImpl(
   supabase: SupabaseClient,
   input: { id: string; householdId: string },
 ): Promise<void> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("obligations")
     .update({ status: "cancelled" })
     .eq("id", input.id)
-    .eq("household_id", input.householdId);
+    .eq("household_id", input.householdId)
+    .select("id");
 
   if (error) {
     if (error.code === "42501")
@@ -195,6 +241,7 @@ async function cancelObligationImpl(
       );
     throw new Error(`cancelObligation failed: ${error.code ?? "unknown"}`);
   }
+  requireChanged(data, "Only a household administrator can cancel a bill.");
 }
 
 /**
@@ -205,17 +252,19 @@ async function restoreObligationImpl(
   supabase: SupabaseClient,
   input: { id: string; householdId: string; status: string },
 ): Promise<void> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("obligations")
     .update({ status: input.status })
     .eq("id", input.id)
     .eq("household_id", input.householdId)
-    .eq("status", "cancelled");
+    .eq("status", "cancelled")
+    .select("id");
 
   if (error) {
     if (error.code === "42501") throw ApiError.forbidden("Only a household administrator can change a bill.");
     throw new Error(`restoreObligation failed: ${error.code ?? "unknown"}`);
   }
+  requireChanged(data, "That bill isn't cancelled any more, or only a household administrator can change it.");
 }
 
 /** Intents that are approved or in flight, so a settled bill stays quiet. */
@@ -442,7 +491,7 @@ async function markObligationPaidImpl(
 ): Promise<PaidBill> {
   const { data, error } = await supabase
     .from("obligations")
-    .select("id, status, due_on, recurrence, amount_minor, currency, payee, kind, responsible_member_id")
+    .select("id, status, due_on, due_day, recurrence, amount_minor, currency, payee, kind, responsible_member_id")
     .eq("id", input.obligationId)
     .eq("household_id", input.householdId)
     .maybeSingle();
@@ -464,6 +513,10 @@ async function markObligationPaidImpl(
     .eq("period_label", periodLabel)
     .maybeSingle();
   const existing = (monthRow as Row | null) ?? null;
+  const recurrence = (bill.recurrence as string | null) ?? null;
+  const repeats = Boolean(recurrence) && recurrence !== "one_off";
+  // With no due date the bill stays open once paid: a second payment in the same month would replace the first on record.
+  if (!dueOn && repeats && existing && !isPartRow(existing as never)) throw ApiError.badRequest("That bill is already marked paid for this month. Give it a due date to record another.");
   const partBefore = isPartRow(existing as never) ? (existing as Row) : null;
   const billAmount = bill.amount_minor === null ? null : Number(bill.amount_minor);
   // Unsaid, the amount is what is left of the bill, never the whole again.
@@ -509,10 +562,9 @@ async function markObligationPaidImpl(
 
   // A recurring bill moves on to its next period not already paid ahead, and
   // takes the amount someone gave for that period, if anyone did (11-010).
-  const recurrence = (bill.recurrence as string | null) ?? null;
   let nextDueOn: string | null = null;
   let nextAmount: { amountMinor: number; currency: string } | null = null;
-  if (dueOn && recurrence && recurrence !== "one_off") {
+  if (dueOn && repeats) {
     const [{ data: paidRows }, { data: givenRows }, { data: skipRows }] = await Promise.all([
       // `*`: a month paid only in part is not paid ahead (11-019).
       supabase.from("obligation_history").select("*").eq("obligation_id", input.obligationId).gte("period_label", periodLabel).limit(40),
@@ -520,11 +572,14 @@ async function markObligationPaidImpl(
       // Months an Admin skipped (11-022) are passed over too; none before that migration.
       supabase.from("obligation_skips").select("period_label").eq("obligation_id", input.obligationId).gte("period_label", periodLabel).limit(40),
     ]);
-    nextDueOn = nextOpenDueDate(dueOn, recurrence, new Set([...((paidRows ?? []) as Row[]).filter((row) => !isPartRow(row as never)).map((row) => row.period_label as string), ...((skipRows ?? []) as Row[]).map((row) => row.period_label as string)]));
+    nextDueOn = nextOpenDueDate(dueOn, recurrence, new Set([...((paidRows ?? []) as Row[]).filter((row) => !isPartRow(row as never)).map((row) => row.period_label as string), ...((skipRows ?? []) as Row[]).map((row) => row.period_label as string)]), dueDayOf(bill));
     const given = nextDueOn ? ((givenRows ?? []) as Row[]).find((row) => row.period_label === nextDueOn!.slice(0, 7)) : undefined;
     if (given) nextAmount = { amountMinor: Number(given.amount_minor), currency: given.currency as string };
   }
-  const { error: updateError } = await supabase
+  // One that repeats with no due date has no next day to move to, but it still
+  // comes again: it stays open, its amount not in yet, rather than settled for good (HOME-58).
+  const staysOpen = !dueOn && repeats;
+  const { data: moved, error: updateError } = await supabase
     .from("obligations")
     .update(
       nextDueOn
@@ -537,14 +592,18 @@ async function markObligationPaidImpl(
             amount_minor: nextAmount?.amountMinor ?? null,
             currency: nextAmount?.currency ?? null,
           }
-        : { status: "paid" },
+        : staysOpen
+          ? { status: "expected", amount_minor: null, currency: null }
+          : { status: "paid" },
     )
     .eq("id", input.obligationId)
-    .eq("household_id", input.householdId);
+    .eq("household_id", input.householdId)
+    .select("id");
   if (updateError) {
     if (updateError.code === "42501") throw ApiError.forbidden("Only a household administrator can mark a bill paid.");
     throw new Error(`markObligationPaid failed: ${updateError.code ?? "unknown"}`);
   }
+  requireChanged(moved, "Only a household administrator can mark a bill paid.");
   if (nextAmount && nextDueOn) {
     await supabase.from("obligation_periods").delete().eq("obligation_id", input.obligationId).eq("period_label", nextDueOn.slice(0, 7));
   }
@@ -609,9 +668,13 @@ async function undoBillPaymentImpl(
       { onConflict: "obligation_id,period_label" },
     );
     if (restoreError) throw new Error(`undoBillPayment failed: ${restoreError.code ?? "unknown"}`);
-  } else if (input.paid.recorded) await removeTransactionImpl(supabase, { householdId: input.householdId, obligationId: input.obligationId, periodLabel: input.paid.periodLabel });
+  } else if (input.paid.recorded) {
+    const removed = await deleteTransaction(supabase, { householdId: input.householdId, obligationId: input.obligationId, periodLabel: input.paid.periodLabel });
+    // A part payment has nothing else to put back, so its row is the whole undo.
+    if (input.paid.partial && removed === 0) throw ApiError.forbidden("That payment is no longer here, or only a household administrator can take it back.");
+  }
   if (input.paid.partial) return;
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("obligations")
     .update({
       due_on: input.paid.previous.dueOn,
@@ -620,11 +683,13 @@ async function undoBillPaymentImpl(
       currency: input.paid.previous.currency,
     })
     .eq("id", input.obligationId)
-    .eq("household_id", input.householdId);
+    .eq("household_id", input.householdId)
+    .select("id");
   if (error) {
     if (error.code === "42501") throw ApiError.forbidden("Only a household administrator can change a bill.");
     throw new Error(`undoBillPayment failed: ${error.code ?? "unknown"}`);
   }
+  requireChanged(data, "Only a household administrator can change a bill.");
   // The next month's amount someone gave ahead goes back where it was.
   const took = input.paid.tookAhead;
   if (took) {
@@ -655,17 +720,25 @@ async function markObligationUnpaidImpl(
   if (!data) throw ApiError.notFound("That bill is no longer here.");
   if ((data as Row).status !== "paid") throw ApiError.badRequest("That bill isn't marked as paid.");
   const dueOn = ((data as Row).due_on as string | null) ?? null;
-  const periodLabel = dueOn ? dueOn.slice(0, 7) : null;
-  if (periodLabel) await removeTransactionImpl(supabase, { householdId: input.householdId, obligationId: input.obligationId, periodLabel });
-  const { error: updateError } = await supabase
+  let periodLabel = dueOn ? dueOn.slice(0, 7) : null;
+  if (!periodLabel) {
+    // No due date: its payment was kept under the month it was paid in, the latest on record.
+    const { data: last, error: lastError } = await supabase.from("obligation_history").select("period_label").eq("household_id", input.householdId).eq("obligation_id", input.obligationId).order("period_label", { ascending: false }).limit(1);
+    if (lastError) throw new Error(`markObligationUnpaid failed: ${lastError.code ?? "unknown"}`);
+    periodLabel = ((last ?? []) as Row[])[0]?.period_label as string | undefined ?? null;
+  }
+  if (periodLabel) await deleteTransaction(supabase, { householdId: input.householdId, obligationId: input.obligationId, periodLabel });
+  const { data: reopened, error: updateError } = await supabase
     .from("obligations")
     .update({ status: "expected" })
     .eq("id", input.obligationId)
-    .eq("household_id", input.householdId);
+    .eq("household_id", input.householdId)
+    .select("id");
   if (updateError) {
     if (updateError.code === "42501") throw ApiError.forbidden("Only a household administrator can change a bill.");
     throw new Error(`markObligationUnpaid failed: ${updateError.code ?? "unknown"}`);
   }
+  requireChanged(reopened, "Only a household administrator can change a bill.");
   return { periodLabel };
 }
 
@@ -762,18 +835,28 @@ async function removeTransactionImpl(
   supabase: SupabaseClient,
   input: { householdId: string; obligationId: string; periodLabel: string },
 ): Promise<void> {
-  const { error } = await supabase
+  if ((await deleteTransaction(supabase, input)) === 0) throw ApiError.forbidden("That payment is no longer here, or only a household administrator can remove it.");
+}
+
+/** How many rows went: none when there was nothing, or when this person may not remove it. */
+async function deleteTransaction(
+  supabase: SupabaseClient,
+  input: { householdId: string; obligationId: string; periodLabel: string },
+): Promise<number> {
+  const { data, error } = await supabase
     .from("obligation_history")
     .delete()
     .eq("household_id", input.householdId)
     .eq("obligation_id", input.obligationId)
-    .eq("period_label", input.periodLabel);
+    .eq("period_label", input.periodLabel)
+    .select("obligation_id");
 
   if (error) {
     if (error.code === "42501")
       throw ApiError.forbidden("You cannot remove transactions for this household.");
     throw new Error(`removeTransaction failed: ${error.code ?? "unknown"}`);
   }
+  return (data ?? []).length;
 }
 
 /**

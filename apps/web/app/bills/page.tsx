@@ -137,6 +137,7 @@ export default async function BillsPage({
     );
   }
 
+  const today = isoDateIn(new Date(), timezone);
   const active = tab === "transactions" || tab === "budget" ? tab : "overview";
   const [agenda, obligations, members, historyRows, budgetRows, integrations, address, givenPeriods, checkingIds, sourcedIds, skips, shares, yearRows, autopayIds, autopayRuns] =
     await Promise.all([
@@ -168,8 +169,15 @@ export default async function BillsPage({
       listSkips(supabase, householdId).catch(() => new Map<string, Set<string>>()),
       // How bills are split between adults (11-026).
       listShares(supabase, householdId).catch(() => new Map<string, Share[]>()),
-      // This year's payments, for spend by kind (11-026); bounded.
-      supabase.from("obligation_history").select("obligation_id, period_label, amount_minor, currency, kind").eq("household_id", householdId).gte("period_label", `${new Date().getUTCFullYear()}-01`).limit(2000),
+      // This year's payments, by the month they are for or the day they were made: spend by kind (11-026)
+      // and what each budget has used. The list above holds only the latest, and a yearly budget lost the rest (HOME-60).
+      supabase
+        .from("obligation_history")
+        .select("obligation_id, period_label, amount_minor, currency, kind, paid_on")
+        .eq("household_id", householdId)
+        .or(`period_label.gte.${today.slice(0, 4)}-01,paid_on.gte.${today.slice(0, 4)}-01-01`)
+        .order("period_label", { ascending: false })
+        .limit(2000),
       // Bills on autopay and the payments it recorded that are still Checking (11-024); none before its migration.
       listAutopay(supabase, householdId).catch(() => new Set<string>()),
       listAutopayRuns(supabase, householdId).catch((): AutopayRun[] => []),
@@ -197,21 +205,21 @@ export default async function BillsPage({
   const kindOfBill = new Map(obligations.map((o) => [o.id, o.kind as string]));
   // And the line item it is (electricity, petrol…), what a budget is now set for (2026-10-20).
   const typeOfBill = new Map(obligations.map((o) => [o.id, o.billType ?? null]));
-  const payments: BudgetPayment[] = history.flatMap((row) => {
+  const thisYearRows = (yearRows.data ?? []) as Pick<HistoryRow, "obligation_id" | "period_label" | "amount_minor" | "currency" | "kind" | "paid_on">[];
+  const payments: BudgetPayment[] = thisYearRows.flatMap((row) => {
     const kind = row.kind ?? kindOfBill.get(row.obligation_id);
     return kind ? [{ kind, billType: typeOfBill.get(row.obligation_id) ?? null, currency: row.currency, amountMinor: Number(row.amount_minor), paidOn: row.paid_on, periodLabel: row.period_label }] : [];
   });
-  const today = isoDateIn(new Date(), timezone);
   const budgets = budgetRows.map((budget) => ({ ...budget, ...budgetSpend(budget, payments, today) }));
   const nameOf = (id: string | null) =>
     members.find((member) => member.id === id)?.displayName ?? null;
   const admin = isHouseholdAdmin(membership);
   const memberNames = new Map(members.map((member) => [member.id, member.displayName]));
   // A year's spend by kind beside the months (11-026): a payment's own kind, else its bill's; per currency, never converted.
-  const thisYear = new Date().getUTCFullYear();
+  const thisYear = Number(today.slice(0, 4));
   const kindOfBillId = new Map(obligations.map((o) => [o.id, o.kind as string]));
   const byKind = yearByKind(
-    ((yearRows.data ?? []) as { obligation_id: string; period_label: string; amount_minor: number; currency: string; kind: string | null }[]).map((row) => ({ kind: row.kind ?? kindOfBillId.get(row.obligation_id) ?? null, amountMinor: Number(row.amount_minor), currency: row.currency, periodLabel: row.period_label })),
+    thisYearRows.map((row) => ({ kind: row.kind ?? kindOfBillId.get(row.obligation_id) ?? null, amountMinor: Number(row.amount_minor), currency: row.currency, periodLabel: row.period_label })),
     thisYear,
   );
   const formLabels = billFormLabels(t);
@@ -408,8 +416,9 @@ export default async function BillsPage({
       canRepeat: admin,
       periods: isOpen
         ? billPeriods(
-            { dueOn: bill.dueOn, recurrence: bill.recurrence ?? null, status: bill.status, amountMinor: bill.amountMinor, currency: bill.currency },
-            paidMonths.map((row) => ({ periodLabel: row.period_label, amountMinor: Number(row.amount_minor), currency: row.currency, paidOn: row.paid_on })),
+            { dueOn: bill.dueOn, dueDay: bill.dueDay, recurrence: bill.recurrence ?? null, status: bill.status, amountMinor: bill.amountMinor, currency: bill.currency },
+            // A month paid only in part is still due, never shown as paid (HOME-74).
+            paidMonths.filter((row) => !isPartRow(row)).map((row) => ({ periodLabel: row.period_label, amountMinor: Number(row.amount_minor), currency: row.currency, paidOn: row.paid_on })),
             givenPeriods.get(bill.id) ?? [],
             undefined,
             PERIODS_BEHIND,

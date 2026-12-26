@@ -245,7 +245,7 @@ async function reconcile(
     await Promise.all([
       admin
         .from("obligations")
-        .select("id, name, payee, amount_minor, currency, due_on, status, responsible_member_id, recurrence")
+        .select("id, name, payee, amount_minor, currency, due_on, due_day, status, responsible_member_id, recurrence")
         .eq("household_id", householdId)
         .in("status", ["expected", "received", "scheduled", "overdue"])
         .lte("due_on", horizon(BILL_AHEAD_DAYS).slice(0, 10)),

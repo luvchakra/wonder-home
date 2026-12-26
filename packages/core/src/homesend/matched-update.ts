@@ -1,8 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { auditChange } from "../api/audit";
-import { cancelObligation, createObligation, listObligations, updateObligation } from "../finance/repository";
+import { cancelObligation, listObligations, updateObligation } from "../finance/repository";
 import { recordHomeSendChange } from "./changes";
 import { billShape } from "./record-types";
+import { createSentBill } from "./sent-bill";
 import type { HomeSendExtraction, HomeSendKind } from "./items";
 import { canRecordBill, matchOnRecord, type Judge, type ReconcilableDomain } from "../homebrain/intake-api";
 
@@ -161,7 +162,7 @@ export async function applyMatchedUpdate(
 }
 
 /** The new copy says nothing the record doesn't already: set aside as "already on record". */
-async function setAsideAsRecorded(client: SupabaseClient, householdId: string, row: Row, how: { byDefault: boolean; memberId: string | null; now: Date }): Promise<MatchedUpdateResult> {
+export async function setAsideAsRecorded(client: SupabaseClient, householdId: string, row: Row, how: { byDefault: boolean; memberId: string | null; now: Date }): Promise<MatchedUpdateResult> {
   const { data } = await client
     .from("home_send_items")
     .update({ status: "archived", archived_from: row.status, archived_at: how.now.toISOString(), archive_reason: "already_recorded", retry_requested_at: null })
@@ -209,7 +210,7 @@ export async function recordWaitingBill(client: SupabaseClient, householdId: str
   if (!canRecordBill(read, Array.isArray(row.records) ? row.records : null) || !read) return "settled";
   const title = read.title!.trim();
   const amount = typeof read.amount === "number" && read.amount > 0 ? read.amount : null;
-  const { data: household } = await client.from("households").select("owner_member_id").eq("id", householdId).maybeSingle();
+  const { data: household } = await client.from("households").select("owner_member_id, timezone").eq("id", householdId).maybeSingle();
   const actor = (row.created_by_member_id as string | null) ?? ((household?.owner_member_id as string | null) ?? null);
   if (!actor) return "settled";
 
@@ -226,10 +227,16 @@ export async function recordWaitingBill(client: SupabaseClient, householdId: str
   if (claimError) throw new Error(`waiting-bill claim failed: ${claimError.code ?? "unknown"}`);
   if ((claimed ?? []).length === 0) return "settled";
 
-  let created: { id: string };
+  const release = () =>
+    client
+      .from("home_send_items")
+      .update({ review_decision: null, review_subject: null, review_corrected: null, reviewed_at: null })
+      .eq("household_id", householdId)
+      .eq("id", itemId);
+  let created: { id: string } | { alreadyOn: string };
   try {
     const shape = billShape({ title, payee: read.payee ?? null, kind: null });
-    created = await createObligation(client, {
+    created = await createSentBill(client, {
       householdId,
       name: title.slice(0, 160),
       kind: shape.kind,
@@ -239,14 +246,16 @@ export async function recordWaitingBill(client: SupabaseClient, householdId: str
       amountMinor: amount !== null ? Math.round(amount * 100) : null,
       currency: amount !== null ? read.currency || null : null,
       dueOn: read.dueDate?.slice(0, 10) || null,
-    });
+    }, { timezone: ((household?.timezone as string | null) || "UTC") as string, now });
   } catch (thrown) {
-    await client
-      .from("home_send_items")
-      .update({ review_decision: null, review_subject: null, review_corrected: null, reviewed_at: null })
-      .eq("household_id", householdId)
-      .eq("id", itemId);
+    await release();
     throw thrown;
+  }
+  // Another copy of it was recorded a moment ago (11-017): this one is let go and set aside.
+  if ("alreadyOn" in created) {
+    await release();
+    const { data: fresh } = await client.from("home_send_items").select("id, status, updated_at").eq("household_id", householdId).eq("id", itemId).maybeSingle();
+    return fresh ? setAsideAsRecorded(client, householdId, fresh as Row, { byDefault: true, memberId: null, now }) : "settled";
   }
   // Routed, its table and id together, only on the claim we hold.
   const { error: routeError } = await client
@@ -258,7 +267,7 @@ export async function recordWaitingBill(client: SupabaseClient, householdId: str
   if (routeError) {
     // Never left as a bill nobody can see came from here: stood down (a status, never a delete), and it waits again.
     await cancelObligation(client, { id: created.id, householdId }).catch(() => undefined);
-    await client.from("home_send_items").update({ review_decision: null, review_subject: null, review_corrected: null, reviewed_at: null }).eq("household_id", householdId).eq("id", itemId);
+    await release();
     throw new Error(`waiting-bill route failed: ${routeError.code ?? "unknown"}`);
   }
   await recordHomeSendChange(client, {

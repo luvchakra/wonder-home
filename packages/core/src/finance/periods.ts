@@ -39,6 +39,8 @@ export type BillPeriod = {
 
 export type PeriodBill = {
   dueOn: string | null;
+  /** The day of the month it falls on, when a short month has it earlier. */
+  dueDay?: number | null;
   recurrence: string | null;
   status: string;
   amountMinor: number | null;
@@ -67,7 +69,7 @@ export function billPeriods(bill: PeriodBill, paid: readonly PaidPeriod[], given
   const periods: BillPeriod[] = [];
   // The months before this one, oldest first: paid, or waiting to be filled in.
   const earlier: BillPeriod[] = [];
-  let back = previousDueDate(bill.dueOn, bill.recurrence);
+  let back = previousDueDate(bill.dueOn, bill.recurrence, bill.dueDay);
   for (let index = 0; back && index < behind; index += 1) {
     const label = back.slice(0, 7);
     const done = paidBy.get(label);
@@ -89,7 +91,7 @@ export function billPeriods(bill: PeriodBill, paid: readonly PaidPeriod[], given
             usualMinor: null,
           },
     );
-    back = previousDueDate(back, bill.recurrence);
+    back = previousDueDate(back, bill.recurrence, bill.dueDay);
   }
   periods.push(...earlier);
   let dueOn: string | null = bill.dueOn;
@@ -117,7 +119,7 @@ export function billPeriods(bill: PeriodBill, paid: readonly PaidPeriod[], given
         usualMinor: latest && (!bill.currency || latest.currency === bill.currency) ? latest.amountMinor : null,
       });
     }
-    dueOn = nextDueDate(dueOn, bill.recurrence);
+    dueOn = nextDueDate(dueOn, bill.recurrence, bill.dueDay);
   }
   return periods;
 }
@@ -127,8 +129,8 @@ export function billPeriods(bill: PeriodBill, paid: readonly PaidPeriod[], given
  * date whose period isn't already paid (a month paid ahead is skipped), at
  * most two years on. Null for a bill that doesn't recur.
  */
-export function nextOpenDueDate(dueOn: string, recurrence: string | null, paidLabels: ReadonlySet<string>): string | null {
-  let next = nextDueDate(dueOn, recurrence);
-  for (let guard = 0; next && paidLabels.has(next.slice(0, 7)) && guard < 24; guard += 1) next = nextDueDate(next, recurrence);
+export function nextOpenDueDate(dueOn: string, recurrence: string | null, paidLabels: ReadonlySet<string>, dueDay?: number | null): string | null {
+  let next = nextDueDate(dueOn, recurrence, dueDay);
+  for (let guard = 0; next && paidLabels.has(next.slice(0, 7)) && guard < 24; guard += 1) next = nextDueDate(next, recurrence, dueDay);
   return next;
 }
