@@ -24,7 +24,7 @@ permissions:
 # Vercel also reports the test site's builds: those start nothing, and get a group of their own so that
 # they can't push a waiting release out of the queue.
 concurrency:
-  group: ${{ (github.event_name == 'workflow_dispatch' || github.event.client_payload.environment == 'production') && 'release' || format('release-{0}', github.run_id) }}
+  group: ${{ (github.event_name == 'workflow_dispatch' || (github.event.client_payload.environment == 'production' && github.event.client_payload.git.ref == 'main' && github.event.client_payload.project.id == 'prj_kQ8Yy1VUSvw8NncR9O0zMW72wHkz')) && 'release' || format('release-{0}', github.run_id) }}
   cancel-in-progress: false
 
 env:
