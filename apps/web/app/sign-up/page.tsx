@@ -9,6 +9,7 @@ import { AuthForm } from "../_components/auth-form";
 import { afterSignUp } from "../_lib/after-sign-up";
 import { AuthLayout } from "../_components/auth-layout";
 import { FreeNotice } from "../_components/free-notice";
+import { VisitSourceField } from "../_components/visit-source";
 import { TermsLine } from "../_components/terms-line";
 import { AuthDivider, GoogleButton } from "../_components/google-button";
 import { visitorLocale } from "../_lib/entry-locale";
@@ -52,6 +53,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
 
         <AuthForm action={signUp} submitLabel={t("entry.signUp.submit")} pendingLabel={t("entry.signUp.pending")}>
           <input type="hidden" name="next" value={after} />
+          <VisitSourceField />
           <Field
             label={t("entry.signUp.fullName")}
             name="displayName"

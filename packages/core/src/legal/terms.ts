@@ -10,7 +10,7 @@ import { log } from "../observability/logger";
  * published; publishing them (HOME-03) needs a new version here, and a way to
  * ask the people who already have an account.
  */
-export const TERMS_VERSION = "notice-2026-12-25";
+export const TERMS_VERSION = "notice-2026-12-27";
 
 export type SignUpMethod = "email" | "google" | "phone";
 

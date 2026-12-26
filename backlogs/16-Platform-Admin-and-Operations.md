@@ -22,6 +22,7 @@
 | 16 | P2 | 16-016 | Tell the sender their feedback was answered | Not Started | Follow-up of 16-015: a reply shows on Send feedback only; a notification kind (module 23 source, policy entry and words in every language) would tell them |
 | 17 | P1 | 16-017 | Crash alerts for the live app | Done | Owner, 2026-12-24. An unhandled failure on the live site (a screen, a save, an API request, a signed-in person's browser) emails the platform's owners and operators: at once for a new kind, then at most daily, a few a day in all, with nothing of a household in it. `site-watch.yml` asks from outside every 5 minutes whether the site is up and opens an issue that mentions the owner when it isn't. `docs/crash-alerts.md` |
 | 18 | P1 | 16-018 | Branding | Done | Owner, 2026-12-25. Platform admin → Branding sets the name, the name under the icon, tagline, description, logo and four colours in one place; every screen, email, notification, WhatsApp, Alexa and spoken reply, icon and share card follows within a minute. Code keeps writing "WonderHome"; it becomes the saved name where words reach a person. What it cannot reach is listed on the page and in the note |
+| 19 | P1 | 16-019 | Where new members come from | Done | Owner, 2026-12-27 (HOME-99). A new adult member's source is saved once at sign-up; the WonderApps portal reads totals only, through `wonderapps_dashboard.new_members_by_source`. |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 
@@ -287,6 +288,20 @@ alerts .
 - What cannot follow is listed on the page.
 
 **Evidence:** `packages/core/src/brand/{identity,palette}.test.ts`, `packages/core/src/branded/jsx.test.tsx`, `scripts/test-brand-files-rls.mjs`, `docs/progress/2026-12-25-branding-settings.md`
+
+### Story 16-019 — Where new members come from
+**Epic:** Platform operations
+**Priority:** P1
+**Goal:** The owner sees which posts, links and pages bring people to WonderHome, without following anybody around (owner, 2026-12-27).
+
+**Acceptance criteria**
+- The kind of place, the link's tags and the first public page are kept in the browser tab only, and saved once when the person joins. No cookie, no IP address, no full address.
+- An email sign-up, a Google sign-in and an accepted invitation (always "share") each save it; a failure never stops a sign-up.
+- Nothing is saved about a child, and a child's login is not counted.
+- `/legal` says so, the data download holds it, and it goes with the account.
+- The portal's role reads the totals and none of the tables behind them.
+
+**Evidence:** `packages/core/src/marketing/member-source.test.ts`, `scripts/test-member-sources-rls.mjs`, `e2e/member-source.spec.ts`, `docs/progress/2026-12-27-member-sources.md`
 
 ## Module Completion Rule
 Complete dependency-ready P0 stories before P1/P2, but do not block unrelated work on unavailable external providers.

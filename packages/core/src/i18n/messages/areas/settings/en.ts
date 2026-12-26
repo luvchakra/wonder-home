@@ -398,6 +398,7 @@ export const settingsEn = {
   "settingsPage.privacy.export.section.obligations": "Bills and what was owed",
   "settingsPage.privacy.export.section.orders": "What was ordered",
   "settingsPage.privacy.export.section.integrations": "Accounts connected to your household",
+  "settingsPage.privacy.export.section.member_source": "How you found WonderHome",
   "settingsPage.privacy.export.error": "We could not prepare your copy just now.",
   "settingsPage.privacy.export.preparing": "Preparing your copy…",
   "settingsPage.privacy.export.download": "Download my copy",

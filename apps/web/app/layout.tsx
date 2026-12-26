@@ -13,6 +13,7 @@ import { LiveTalkProvider } from "@wonderhome/core/ui/live-talk";
 
 import { LocationReporter } from "./_components/location-reporter";
 import { TestEnvironmentBadge } from "./_components/test-environment-badge";
+import { VisitSource } from "./_components/visit-source";
 import "./globals.css";
 
 /**
@@ -167,6 +168,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <InstallPromptCapture />
         {/* Says where this device is while the app is open, only for someone whose location sharing is on. */}
         <LocationReporter />
+        {/* Notes where a visit came from, in this tab only, until the person joins. */}
+        <VisitSource />
         {/* A live HomeTalk conversation lives here, so it carries on from screen to screen. */}
         <LiveTalkProvider>{children}</LiveTalkProvider>
       </body>

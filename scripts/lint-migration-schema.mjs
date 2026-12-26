@@ -48,6 +48,10 @@ const NON_TENANT_TABLES = new Set([
   "homesend_share_handoffs",
   // An account agrees before it has any household.
   "terms_acceptances",
+  // Where an account came from, saved at sign-up, before it has any household.
+  "member_sources",
+  // Account ids the WonderApps portal's totals leave out (HOME-99): platform-level, no app role reads it.
+  "excluded_accounts",
   "rate_limit_counters",
   // Keyed by an API key's fingerprint: one key can serve the platform or several households; households are matched at read time.
   "ai_key_alerts",

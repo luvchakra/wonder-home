@@ -9,6 +9,7 @@ import { ChoiceChips } from "@wonderhome/core/ui/choice-chips";
 import { Field } from "@wonderhome/core/ui/field";
 import { Pill } from "@wonderhome/core/ui/pill";
 import { Sheet } from "@wonderhome/core/ui/sheet";
+import { sharedLink } from "@wonderhome/core/marketing/member-source";
 
 import type { ActionState } from "../(auth)/actions";
 import { updateEventAction } from "../(auth)/event-actions";
@@ -303,7 +304,7 @@ export function EventLinkShare({
   // invitation opens with "Your name" already filled in, and they can change it.
   const [guest, setGuest] = useState("");
   const name = guest.trim().replace(/\s+/g, " ").slice(0, 80);
-  const url = `${origin}${path}${name ? `?to=${encodeURIComponent(name)}` : ""}`;
+  const url = sharedLink(`${origin}${path}${name ? `?to=${encodeURIComponent(name)}` : ""}`, "event");
   const [copied, setCopied] = useState(false);
   const [sharingCard, setSharingCard] = useState(false);
   const text = (name ? labels.shareTextFor.replace("{name}", name) : labels.shareText).replace("{title}", title);
