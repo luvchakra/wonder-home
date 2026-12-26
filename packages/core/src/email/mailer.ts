@@ -82,8 +82,8 @@ export function freshSubject(subject: string): string {
 
 /**
  * Sends, and tries again when the mail server couldn't be reached or turned
- * the login away for a moment. For an email nobody is waiting on a screen for:
- * one about a deletion was lost for good that way (2026-12-26).
+ * the login away for a moment. For an email nobody is waiting on a screen for,
+ * and that is sent once: the address is gone after a deletion.
  */
 export async function sendPersistently(mailer: Mailer, mail: OutgoingMail, waitsMs: readonly number[] = [2_000, 8_000]): Promise<SendResult> {
   let result = await mailer.send(mail);
