@@ -8,7 +8,7 @@ A version goes live by itself as soon as Vercel has built it. **Automatic tests 
 | Tests can stop a release | off | The version goes live at once; the tests run beside it (`release-tests.yml`) and the owner is told of a failure | They run first (`release.yml`), and a failure stops the release |
 | Check the live site | on | Nothing looks at the live site after a release | Read-only checks, signed out, beside the live version |
 
-These hold a release whatever the switches say: a build that fails, a `Founder check:`, a migration that can lose stored data, something that was rolled back. A pull request's own checks (`ci.yml`) still run before its merge.
+Whatever the switches say, a build that fails stays off the site, and a migration that can lose stored data waits for the owner. Nothing else asks (owner, 2026-12-27: "remove all these dependencies on me, unless it can destroy the website"). A pull request's own checks (`ci.yml`) still run before its merge.
 
 ## What runs when tests are on
 
@@ -19,14 +19,21 @@ These hold a release whatever the switches say: a build that fails, a `Founder c
 ## What a pull request says
 
 - `Fixes HOME-<n>` closes that ticket once the change is live. `Refs HOME-<n>` only comments on it: use that when a person or a later run still has to confirm it.
-- `Founder check:` followed by steps, one per line, holds the change for the owner's answer. For prices, legal text, and anything only a person can judge.
+- `Founder check:` followed by steps, one per line, shows them on the change request as "Worth a look". It holds nothing.
 - Ticket numbers only, never ticket text: the repository and its logs are public.
-
-It also waits for an answer when a migration can lose or break stored data (drop, truncate, delete, rename, change of type, `not null`), or when it brings back something rolled back. There is no hosting key yet, so an approved change goes live at the next scheduled run of `release-approved.yml`, which GitHub can start hours late. To pick it up at once: Actions → Release approved → Run workflow.
 
 ## Database changes
 
-Expand first, contract later: one release adds the new column or table; a later one, once nothing reads the old one, removes it. The test database gets a migration by itself on merge (`test-env.yml`). **Apply an added column or table to the live project before merging**, or right after: with tests off, nothing checks that the live database is ready.
+**A migration that can lose stored data asks the owner first.** That is any drop, truncate, delete, rename, change of type or `set not null`. Live has no backups, and migrations go to live by hand, so nothing but this rule stands in the way:
+
+1. Open the pull request first. Its check "Stored data" (`stored-data` in `ci.yml`, part of the required `ci` check) stays red until the owner says yes in the portal.
+2. Until it is green, don't merge, and **don't run its SQL on the live database, by hand either**. SQL that would lose stored data without being a migration goes into one first. Removing the test rows a session made itself isn't covered (CLAUDE.md, "Cleaning up test data").
+3. The yes covers the file as it stands: edit it and it is asked again.
+4. After a yes the check runs again by itself (`release-approved.yml`), which GitHub can start hours late. To do it at once, re-run the failed check.
+
+Migrations that only add things need no answer. Never open a pull request with a risky migration as a trial: it sends the owner a real question.
+
+Expand first, contract later: one release adds the new column or table; a later one, once nothing reads the old one, removes it. The test database gets a migration by itself on merge (`test-env.yml`). **Apply an added column or table (never a risky change, see above) to the live project before merging**, or right after: with tests off, nothing checks that the live database is ready.
 
 ## The test site
 
@@ -37,12 +44,12 @@ Expand first, contract later: one release adds the new column or table; a later 
 ## Settings in Vercel
 
 - **Repository dispatch events** on (Settings → Git), or `release.yml` never starts by itself.
-- **GitHub deployments** on (same page), or `release-start.yml`, which starts a release when that signal hasn't come 12 minutes after a merge, can't find the build.
-- **"Release gate" deployment check**: a GitHub commit status, blocks the live address, production only, timeout 30 days. Added only after a release has been seen to work, because without a working pipeline it blocks every one. Until then Vercel switches the live site by itself and nothing above can hold a version.
+- **GitHub deployments** on (same page), or `release-start.yml`, which starts a release when that signal hasn't come 12 minutes after a merge, has no address for the build and the final check can't open it when tests can stop a release.
+- **"Release gate" deployment check**: a GitHub commit status, blocks the live address, production only, timeout 30 days. Added on 2026-12-27, after the first release had worked. Without a working pipeline it blocks every version: removing the check lets them through again.
 
 ## When something is stuck
 
-- **A new version isn't going live.** The "Release gate" status on the commit says why. Pending: it waits for tests or an answer. Missing: `release.yml` didn't start; run it by hand with the full commit and the address Vercel gave the build.
+- **A new version isn't going live.** The "Release gate" status on the commit says why. Pending: it waits for tests or an answer. Failed, "kept off": the site was rolled back while it was on its way; it goes out with the next release, or when `release.yml` is started again for it. Missing: `release.yml` didn't start, and `release-start.yml` starts it 12 minutes after the merge; or run it by hand with the full commit.
 - **Several merges at once.** They go one at a time; if more wait, only the newest runs and it carries the others.
 - **The portal is down.** Vercel → Deployments → the version → Promote. This skips the gate and leaves no change request: for emergencies only.
 - **Rolling back.** One-click rollback isn't set up here (it needs a hosting key). Vercel → Deployments → the version before → Instant Rollback.

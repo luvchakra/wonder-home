@@ -11,7 +11,10 @@
 
 **Verified before merging.** The read-only checks against the live site (all but the version, which needs this change live); that the test site and a build's private address stay closed without the token; putting a version on a scratch copy of the repository; `actionlint`; the script and route tests. The workflows themselves can only run from `main`.
 
+**Live on 2026-12-27.** The first release (#742, CHG-10) went from merge to live by itself, and the 10 live checks passed. The settings in Vercel are on, and "Release gate" was added after it.
+
+**Second set of shared files, same day.** Only a migration that can lose stored data asks the owner now. The new check "Stored data" (part of `ci`) asks before the merge, because migrations here reach live by hand. A `Founder check:` is only a note.
+
 **Open**
-- The settings in Vercel (`docs/releases.md`, "Settings in Vercel") wait for the owner's yes.
 - The first run with tests on.
 - One-click rollback needs a hosting key, which is not approved.
