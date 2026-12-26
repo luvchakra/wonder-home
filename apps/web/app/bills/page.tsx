@@ -139,7 +139,15 @@ export default async function BillsPage({
 
   const today = isoDateIn(new Date(), timezone);
   const active = tab === "transactions" || tab === "budget" ? tab : "overview";
-  const [agenda, obligations, members, historyRows, budgetRows, integrations, address, givenPeriods, checkingIds, sourcedIds, skips, shares, yearRows, autopayIds, autopayRuns] =
+  const yearStart = `${today.slice(0, 4)}-01`;
+  const yearPayments = () =>
+    supabase
+      .from("obligation_history")
+      .select("obligation_id, period_label, amount_minor, currency, kind, paid_on")
+      .eq("household_id", householdId)
+      .order("period_label", { ascending: false })
+      .limit(2000);
+  const [agenda, obligations, members, historyRows, budgetRows, integrations, address, givenPeriods, checkingIds, sourcedIds, skips, shares, yearRows, lateRows, autopayIds, autopayRuns] =
     await Promise.all([
       financeAgenda(supabase, householdId).catch(() => null),
       listObligations(supabase, householdId).catch(() => []),
@@ -171,13 +179,9 @@ export default async function BillsPage({
       listShares(supabase, householdId).catch(() => new Map<string, Share[]>()),
       // This year's payments, by the month they are for or the day they were made: spend by kind (11-026)
       // and what each budget has used. The list above holds only the latest, and a yearly budget lost the rest (HOME-60).
-      supabase
-        .from("obligation_history")
-        .select("obligation_id, period_label, amount_minor, currency, kind, paid_on")
-        .eq("household_id", householdId)
-        .or(`period_label.gte.${today.slice(0, 4)}-01,paid_on.gte.${today.slice(0, 4)}-01-01`)
-        .order("period_label", { ascending: false })
-        .limit(2000),
+      // Two reads that never overlap, so no filter is built out of text.
+      yearPayments().gte("period_label", yearStart),
+      yearPayments().lt("period_label", yearStart).gte("paid_on", `${yearStart}-01`),
       // Bills on autopay and the payments it recorded that are still Checking (11-024); none before its migration.
       listAutopay(supabase, householdId).catch(() => new Set<string>()),
       listAutopayRuns(supabase, householdId).catch((): AutopayRun[] => []),
@@ -205,7 +209,7 @@ export default async function BillsPage({
   const kindOfBill = new Map(obligations.map((o) => [o.id, o.kind as string]));
   // And the line item it is (electricity, petrol…), what a budget is now set for (2026-10-20).
   const typeOfBill = new Map(obligations.map((o) => [o.id, o.billType ?? null]));
-  const thisYearRows = (yearRows.data ?? []) as Pick<HistoryRow, "obligation_id" | "period_label" | "amount_minor" | "currency" | "kind" | "paid_on">[];
+  const thisYearRows = [...(yearRows.data ?? []), ...(lateRows.data ?? [])] as Pick<HistoryRow, "obligation_id" | "period_label" | "amount_minor" | "currency" | "kind" | "paid_on">[];
   const payments: BudgetPayment[] = thisYearRows.flatMap((row) => {
     const kind = row.kind ?? kindOfBill.get(row.obligation_id);
     return kind ? [{ kind, billType: typeOfBill.get(row.obligation_id) ?? null, currency: row.currency, amountMinor: Number(row.amount_minor), paidOn: row.paid_on, periodLabel: row.period_label }] : [];
