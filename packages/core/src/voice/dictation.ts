@@ -14,7 +14,11 @@ import type { RecognitionConstructor, RecognitionLike } from "./recognition";
  * is cancelled.
  */
 
-export type DictationProblem = "denied" | "failed" | "no_words";
+/**
+ * `no_service`: the browser's speech service could not be reached or does not
+ * know the language, so tapping again here is unlikely to help.
+ */
+export type DictationProblem = "denied" | "failed" | "no_words" | "no_service";
 
 /** After words, this long without another one ends the attempt: a pause to think, not a gap. */
 export const QUIET_AFTER_WORDS_MS = 4000;
@@ -118,6 +122,11 @@ export function startDictation(input: {
 
   const stop = () => {
     if (phase !== "listening") return;
+    if (!ready) {
+      // The microphone never opened: there are no last sounds to wait for.
+      problem("failed");
+      return;
+    }
     if (heard.text) {
       handOver();
     } else {
@@ -167,6 +176,7 @@ export function startDictation(input: {
       return;
     }
     if (event.error === "not-allowed" || event.error === "service-not-allowed") problem("denied");
+    else if (event.error === "network" || event.error === "language-not-supported") problem("no_service");
     else problem(event.error === "no-speech" || event.error === "aborted" ? "no_words" : "failed");
   };
 

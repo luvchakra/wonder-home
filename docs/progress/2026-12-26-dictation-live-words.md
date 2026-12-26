@@ -40,5 +40,5 @@ No paid service is used, and no audio goes anywhere it did not go before.
 
 ## Open
 
-- Not tried with a real voice: the test browser has no speech service. The owner should try it once on their own computer.
+- The owner tried it by voice the same day: it works in Chrome, not in Firefox (`2026-12-26-dictation-firefox.md`).
 - Live words with a Google speech key would need Google's paid streaming service.

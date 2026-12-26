@@ -5,7 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { captureUtterance, microphoneAvailable } from "../../voice/capture";
 import { startDictation, type Dictation } from "../../voice/dictation";
 import { liveFailureKind, VoiceRouteError, type LiveFailureKind } from "../../voice/live-failure";
-import { recognitionConstructor } from "../../voice/recognition";
+import { listensWithoutWords, recognitionConstructor } from "../../voice/recognition";
+import { startSoundCheck, type SoundCheck } from "../../voice/sound-check";
 
 /**
  * Speaking instead of typing — and nothing more than that.
@@ -30,7 +31,7 @@ import { recognitionConstructor } from "../../voice/recognition";
 export type SpeechToTextState = "idle" | "listening" | "transcribing" | "denied" | "unsupported";
 
 /** Why an attempt gave no words, for the caller to put in the viewer's language. */
-export type SpeechProblem = LiveFailureKind | "no_words";
+export type SpeechProblem = LiveFailureKind | "no_words" | "no_service";
 
 export function useSpeechToText(input: {
   lang?: string;
@@ -61,6 +62,7 @@ export function useSpeechToText(input: {
   const [words, setWords] = useState("");
   const [ready, setReady] = useState(false);
   const dictationRef = useRef<Dictation | null>(null);
+  const soundRef = useRef<SoundCheck | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const cancelledRef = useRef(false);
   const onTranscriptRef = useRef(onTranscript);
@@ -74,7 +76,9 @@ export function useSpeechToText(input: {
   useEffect(() => {
     // Whether anything here can work at all, decided once on the client so
     // the button is never rendered live on a browser that cannot listen.
-    setAvailable(householdId ? microphoneAvailable() : recognitionConstructor() !== null);
+    // Firefox keeps it: its own voice setup makes people expect one, so the
+    // tap says to use Chrome instead of the button quietly missing.
+    setAvailable(householdId ? microphoneAvailable() : recognitionConstructor() !== null || listensWithoutWords(window.navigator.userAgent));
   }, [householdId]);
 
   const finish = useCallback((transcript: string, confidence: number) => {
@@ -139,6 +143,8 @@ export function useSpeechToText(input: {
 
     // One attempt at a time: a new one takes back the last one's late polish.
     dictationRef.current?.cancel();
+    soundRef.current?.close();
+    soundRef.current = null;
     setWords("");
     setReady(false);
     setState("listening");
@@ -146,11 +152,19 @@ export function useSpeechToText(input: {
     dictationRef.current = startDictation({
       Recognition,
       lang,
-      onReady: () => setReady(true),
-      onWords: setWords,
+      onReady: () => {
+        setReady(true);
+        soundRef.current = startSoundCheck();
+      },
+      onWords: (soFar) => {
+        // Words are coming: there is nothing left to find out.
+        soundRef.current?.close();
+        setWords(soFar);
+      },
       onSettling: () => setState("transcribing"),
       onDone: (heard) => {
         given = heard.text;
+        soundRef.current?.close();
         finish(heard.text, heard.confidence);
       },
       onRevised: (heard) => {
@@ -158,8 +172,11 @@ export function useSpeechToText(input: {
         given = heard.text;
       },
       onProblem: (problem) => {
+        const sound = soundRef.current?.result();
+        soundRef.current?.close();
         setState(problem === "denied" ? "denied" : "idle");
-        onErrorRef.current?.(problem);
+        // Sound came in and no words came back: the browser's doing, not the microphone's.
+        onErrorRef.current?.(problem === "no_words" && sound === "sound" ? "no_service" : problem);
       },
     });
   }, [lang, finish]);
@@ -182,6 +199,7 @@ export function useSpeechToText(input: {
     abortRef.current = null;
     dictationRef.current?.cancel();
     dictationRef.current = null;
+    soundRef.current?.close();
     setState("idle");
   }, []);
 
@@ -190,6 +208,7 @@ export function useSpeechToText(input: {
       cancelledRef.current = true;
       abortRef.current?.abort();
       dictationRef.current?.cancel();
+      soundRef.current?.close();
     },
     [],
   );

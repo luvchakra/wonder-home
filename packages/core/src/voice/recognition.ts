@@ -30,9 +30,21 @@ export type RecognitionLike = {
 
 export type RecognitionConstructor = new () => RecognitionLike;
 
-/** Null where the browser has no recogniser at all, which the caller must handle. */
+/**
+ * Firefox on a computer has had a recogniser of its own since version 160. It
+ * asks for a 141 MB download and then returns no words: checked on 162.0.2 with
+ * clear speech, with and without WonderHome's code, and on the owner's own
+ * computer (2026-12-26). It is treated as a browser that cannot listen, as it
+ * was before 160, so nobody downloads that for nothing. Try a newer Firefox
+ * now and then, and remove this once it returns words.
+ */
+export function listensWithoutWords(userAgent: string): boolean {
+  return /\bFirefox\/\d/.test(userAgent);
+}
+
+/** Null where the browser has no recogniser that works, which the caller must handle. */
 export function recognitionConstructor(): RecognitionConstructor | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || listensWithoutWords(window.navigator?.userAgent ?? "")) return null;
   const candidate = window as unknown as {
     SpeechRecognition?: RecognitionConstructor;
     webkitSpeechRecognition?: RecognitionConstructor;

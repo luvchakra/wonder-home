@@ -11,11 +11,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**505 of 554 stories done — 91.2%**
+**506 of 555 stories done — 91.2%**
 
 | Status | Stories |
 |---|---:|
-| Done | 505 |
+| Done | 506 |
 | In Progress | 15 |
 | Blocked | 1 |
 | Not Started | 29 |
@@ -29,7 +29,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 01 Identity & Family Accounts | `█████████░` | 14 | 15 | 1 in progress |
 | 02 Household Configuration & Playbook | `██████████` | 13 | 13 | — |
 | 03 Outcome & Routine Engine | `██████████` | 8 | 8 | — |
-| 04 Conversation, Voice & Text | `█████████░` | 41 | 43 | 1 in progress, 1 not started |
+| 04 Conversation, Voice & Text | `█████████░` | 42 | 44 | 1 in progress, 1 not started |
 | 05 Household Certification & Understanding | `██████████` | 12 | 12 | — |
 | 06 Actionable Notification Engine | `██████████` | 8 | 8 | — |
 | 07 Househelper & Home Operations | `██████████` | 10 | 10 | — |
@@ -192,7 +192,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 04 — Conversation, Voice & Text
 
-41 of 43 done `█████████░`
+42 of 44 done `█████████░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -239,6 +239,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `04-041` HomeTalk answers what was asked, or says it does not know, instead of reading out an unrelated list | P0 | Done | Found by the AI tester's paid run (19-009): stale answers, cut-off replies, partial names. `docs/progress/2026-12-25-ai-tester.md`. |
 | `04-042` A school notice that moves a meeting already on the calendar moves it; a sent message can be asked about; vaguer follow-ups after an alert; misspelt and mixed Hindi and English requests | P1 | Done | Left open by the AI tester's paid run. `docs/progress/2026-12-26-ai-tester-open-problems.md`. |
 | `04-043` The microphone shows words as they are said, Stop puts them in the box at once, and hearing nothing is said out loud | P0 | Done | Owner, 2026-12-26. `docs/progress/2026-12-26-dictation-live-words.md`. |
+| `04-044` Firefox, whose own speech recognition returns no words, says to use Chrome; a deaf browser is told apart from a silent microphone | P1 | Done | Owner, 2026-12-26. `docs/progress/2026-12-26-dictation-firefox.md`. |
 
 ### 05 — Household Certification & Understanding
 

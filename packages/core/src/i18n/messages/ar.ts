@@ -932,6 +932,7 @@ export const ar: Catalog = {
   "hometalk.composer.voiceSetup": "لا يمكن استخدام الصوت لهذا المنزل الآن. يمكن لأحد المسؤولين مراجعة الإعدادات ← الصوت.",
   "hometalk.composer.voiceFailed": "تعذّر بدء الصوت الآن. انقر مرة أخرى، أو اكتب بدلاً من ذلك.",
   "hometalk.composer.voiceNoWords": "لم ألتقط أي كلمات. تأكد من أن الميكروفون يعمل وأنه هو الذي يستخدمه متصفحك، ثم انقر مرة أخرى أو اكتب.",
+  "hometalk.composer.voiceNoService": "لم يتمكن متصفحك من تحويل كلامك إلى نص. جرّب متصفحًا آخر مثل Chrome، أو اكتب بدلاً من ذلك.",
   "hometalk.preview.title": "معاينة الإجراء",
   "hometalk.preview.state.prepared": "مُعدّ، لم يُنفّذ",
   "hometalk.preview.state.needs_approval": "بانتظار موافقتك",

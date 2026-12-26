@@ -211,6 +211,7 @@ test.describe("HomeTalk's talk button always answers a tap", () => {
     await openHomeTalk(page);
     const composer = page.locator("[data-hometalk-composer]");
     await composer.getByRole("button", { name: /your words go in the box/ }).click();
+    await expect(composer.getByText("Listening…")).toBeVisible();
     await composer.getByRole("button", { name: "Stop listening" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "I didn't catch any words." })).toBeVisible();
   });

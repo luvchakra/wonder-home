@@ -894,6 +894,7 @@ export const mr: Catalog = {
   "hometalk.composer.voiceSetup": "या घरासाठी आत्ता आवाज वापरता येत नाही. एखादा Admin सेटिंग्ज → आवाज तपासू शकतो.",
   "hometalk.composer.voiceFailed": "आवाज आत्ता सुरू होऊ शकला नाही. पुन्हा टॅप करा, किंवा लिहून विचारा.",
   "hometalk.composer.voiceNoWords": "एकही शब्द ऐकू आला नाही. मायक्रोफोन चालू आहे आणि ब्राउझर तोच वापरत आहे हे पाहा, मग पुन्हा टॅप करा किंवा लिहा.",
+  "hometalk.composer.voiceNoService": "तुमचा ब्राउझर तुमच्या बोलण्याचे शब्द करू शकला नाही. Chrome सारखा दुसरा ब्राउझर वापरून पाहा, किंवा लिहून विचारा.",
   "hometalk.preview.title": "कृतीचे पूर्वावलोकन",
   "hometalk.preview.state.prepared": "तयार, पण केले नाही",
   "hometalk.preview.state.needs_approval": "तुमच्या होकाराची वाट",

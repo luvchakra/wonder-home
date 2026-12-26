@@ -894,6 +894,7 @@ export const es: Catalog = {
   "hometalk.composer.voiceSetup": "La voz no se puede usar en este hogar ahora mismo. Un Admin puede revisar Ajustes → Voz.",
   "hometalk.composer.voiceFailed": "La voz no pudo empezar ahora. Vuelve a tocar o escribe.",
   "hometalk.composer.voiceNoWords": "No capté ninguna palabra. Comprueba que tu micrófono está encendido y que es el que usa tu navegador, y vuelve a tocar o escribe.",
+  "hometalk.composer.voiceNoService": "Tu navegador no pudo convertir tu voz en texto. Prueba otro navegador, como Chrome, o escribe.",
   "hometalk.preview.title": "Vista previa de la acción",
   "hometalk.preview.state.prepared": "Preparado, sin hacer",
   "hometalk.preview.state.needs_approval": "Esperando tu visto bueno",

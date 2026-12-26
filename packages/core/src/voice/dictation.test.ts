@@ -120,6 +120,13 @@ describe("speaking into the box", () => {
     expect(onProblem).toHaveBeenCalledOnce();
   });
 
+  it("does not claim to have listened when Stop comes before the microphone opened", () => {
+    const { dictation, onProblem, onSettling } = begin();
+    dictation.stop();
+    expect(onProblem).toHaveBeenCalledExactlyOnceWith("failed");
+    expect(onSettling).not.toHaveBeenCalled();
+  });
+
   it("finishes by itself after a pause, and gives up on a silent microphone", () => {
     const spoke = begin();
     spoke.mic.says("add milk");
@@ -145,7 +152,8 @@ describe("speaking into the box", () => {
   it.each([
     ["not-allowed", "denied"],
     ["service-not-allowed", "denied"],
-    ["network", "failed"],
+    ["network", "no_service"],
+    ["language-not-supported", "no_service"],
     ["audio-capture", "failed"],
     ["no-speech", "no_words"],
   ])("tells the person about %s, once", (error, problem) => {
