@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { accountMail } from "../email/auth-email";
-import { platformMailer, singleRecipient, type Mailer } from "../email/mailer";
+import { platformMailer, sendPersistently, singleRecipient, type Mailer } from "../email/mailer";
 import { removeWithRetry } from "../household/reset-repository";
 import { translatorForRecipient } from "../notifications/deliver";
 import { siteOrigin } from "../notifications/email";
@@ -132,7 +132,7 @@ async function tellThemItIsDone(person: ToTell, outcome: { homeClosed: boolean; 
     const mailer = given === undefined ? platformMailer(await settledSettingsEnv()) : given;
     const { t, preferences } = person.found;
     const mail = accountMail(person.email, { kind: "deletion_done", household: person.household, closesHome: outcome.homeClosed, signInGone: outcome.signInGone }, { t, lang: preferences.language }, siteOrigin());
-    const sent = await mailer?.send(mail);
+    const sent = mailer ? await sendPersistently(mailer, mail) : null;
     if (!sent?.ok) log.warn("deletion email not sent", { reason: sent ? sent.reason : "no_mailbox", allow: ["reason"] });
   } catch (thrown) {
     log.warn("deletion email not sent", { reason: thrown instanceof Error ? thrown.name : "unknown", allow: ["reason"] });

@@ -12,6 +12,9 @@ The owner asked for sign-up, sign-in, sign-out, forgot and reset password and ac
 - **Sign-in answers and account emails were in English only** (HOME-79). They follow the browser's language before sign-in and the member's own after it, in all eight. Arabic emails read right to left.
 - **Failures creating a household or an invitation alerted nobody** (HOME-78). They go through `toErrorBody`, which reports anything but a refusal. The same for adding a child or a helper.
 - The confirmation email's subject now names WonderHome.
+- **A second email with the same subject** was filed under the first by Gmail, which folds the repeated part away, button included (HUB-35; seen on live with two confirmation emails). Account, invitation and test emails now end in a short code, and every email carries a header asking Gmail to keep it apart.
+- **One of the first deletion emails on live never arrived.** Why isn't known (the log had gone by; most likely the mail server didn't take it), and nothing tried again. Account emails now try twice more.
+- **An invited person who confirmed their email was told the invitation was no longer valid.** Confirming had already let them in. The link now takes them home.
 
 ## Verified
 Unit tests for each. On a local Supabase with confirmations and the email hook on, a production build and a stand-in mail server: sign-up in Hindi, sign-in before confirming, the link, a new home, Change password, asking for deletion, calling it off, asking again, the reset email in Arabic, and the deletion itself through `scripts/jobs.mjs daily`. Eight emails arrived, one for each. Every email drawn at 360 px and 1000 px: nothing overflows and both pictures show.

@@ -16,7 +16,7 @@ const words = {
 describe("inviteEmail", () => {
   it("carries the link as a button and written out, in plain text too", () => {
     const mail = inviteEmail(words);
-    expect(mail).toMatchObject({ to: "asha@example.com", subject: "Join The Sharmas on WonderHome" });
+    expect(mail).toMatchObject({ to: "asha@example.com", subject: expect.stringContaining("Join The Sharmas on WonderHome") });
     expect(mail.text).toContain("https://home.wonderapps.biz/invite/abc123");
     expect(mail.html.match(/href="https:\/\/home\.wonderapps\.biz\/invite\/abc123"/g)).toHaveLength(2);
     expect(mail.html).toContain("The link works once");

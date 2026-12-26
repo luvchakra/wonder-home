@@ -220,6 +220,25 @@ export async function acceptInvitation(
   return { householdId: row.household_id, memberId: row.member_id };
 }
 
+/**
+ * Whether one of these members is who the invitation brought in. Confirming the
+ * email address an Admin recorded already links the person to their member and
+ * uses the invitation up, so the link then has nothing left to accept.
+ *
+ * Read with the server's key, since only Admins may read invitations: it answers
+ * only about the caller's own members, never whether a link exists.
+ */
+export async function invitationUsedBy(admin: SupabaseClient, token: string, memberIds: string[]): Promise<boolean> {
+  if (memberIds.length === 0) return false;
+  const { data } = await admin
+    .from("household_invitations")
+    .select("id")
+    .eq("token_hash", await hashInvitationToken(token))
+    .in("accepted_member_id", memberIds)
+    .limit(1);
+  return (data ?? []).length > 0;
+}
+
 export type PendingInvitation = {
   id: string;
   email: string | null;

@@ -4,7 +4,7 @@ import { DEFAULT_LANGUAGE, isLanguage, type LanguageCode } from "../i18n/locales
 import { en } from "../i18n/messages/en";
 import { translator, type Translate } from "../i18n/translate";
 import { EMAIL_COLORS, emailButton, renderEmailLayout } from "./layout";
-import { escapeHtml, singleRecipient, type OutgoingMail } from "./mailer";
+import { escapeHtml, freshSubject, singleRecipient, type OutgoingMail } from "./mailer";
 
 /**
  * The emails sign-in needs (confirm an address, set a new password), sent
@@ -161,7 +161,7 @@ function frame(to: string, subject: string, bodyHtml: string, bodyText: string, 
     reason: own?.reason ?? "You are getting this because someone used this address to sign in to WonderHome.",
     links: [{ label: own?.privacy ?? "Privacy", href: "/legal" }],
   });
-  return { to, subject, text, html };
+  return { to, subject: freshSubject(subject), text, html };
 }
 
 /** What "Send test email" sends: proof the mailbox works, and nothing else. */
