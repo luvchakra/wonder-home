@@ -3,23 +3,23 @@ import { test as base, type Route } from "@playwright/test";
 import { TEST_HOST, testSiteHeaders } from "../scripts/release-way-in.mjs";
 
 /**
- * Sends a page's request with the token. A browser repeats an added header after
- * a redirect, so a page that answers with one is followed here first: only when
- * every step stays on the same site does the browser go with the token. A
- * redirect that leaves the site is handed back bare. Anything but a read is sent once.
+ * Sends a page's request with the token, once, and never lets the browser carry
+ * the token itself: a browser repeats an added header after a redirect, even to
+ * another site. A page that redirects within the site is answered with a small
+ * page (status 409, so it can't pass for the real one) that opens the new
+ * address as a request of its own. Any other redirect goes back without the token.
  */
 export async function sendWithToken(route: Route, headersFor: (address: string) => Promise<Record<string, string>>): Promise<void> {
   const request = route.request();
-  const { origin } = new URL(request.url());
   const headers = { ...(await request.allHeaders()), ...(await headersFor(request.url())) };
-  let url = request.url();
-  for (let hops = 0; ; hops += 1) {
-    const response = await route.fetch({ url, headers, maxRedirects: 0 });
-    const to = response.status() >= 300 && response.status() < 400 ? response.headers().location : undefined;
-    if (!to || request.method() !== "GET") return hops ? route.continue({ headers }) : route.fulfill({ response });
-    url = new URL(to, url).href;
-    if (new URL(url).origin !== origin || hops >= 5) return route.fulfill({ status: 302, headers: { location: url } });
+  const response = await route.fetch({ headers, maxRedirects: 0 });
+  const location = response.status() >= 300 && response.status() < 400 ? response.headers().location : undefined;
+  const to = location ? new URL(location, request.url()) : null;
+  if (to && request.isNavigationRequest() && to.origin === new URL(request.url()).origin) {
+    const address = JSON.stringify(to.href).replaceAll("<", "\\u003c");
+    return route.fulfill({ status: 409, contentType: "text/html", body: `<script>location.replace(${address})</script>` });
   }
+  return route.fulfill({ response });
 }
 
 /** Playwright's `test`, let through Vercel's sign-in on the test site (scripts/release-way-in.mjs says how). */
