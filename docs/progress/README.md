@@ -12,6 +12,7 @@ decision that shapes later work each earns a note, written before moving on.
 | Date | Note |
 |---|---|
 | 2026-12-26 | [The household menu as submenus (00-017)](2026-12-26-menu-submenus.md) |
+| 2026-12-26 | [Voice typing in Firefox, read on the device (04-045)](2026-12-26-device-speech.md) |
 | 2026-12-26 | [Voice typing in Firefox, and a browser that gives no words (04-044)](2026-12-26-dictation-firefox.md) |
 | 2026-12-26 | [The microphone shows words as they are said (04-043)](2026-12-26-dictation-live-words.md) |
 | 2026-12-26 | [The nightly ran into the sign-in limit](2026-12-26-nightly-sign-in-limit.md) |

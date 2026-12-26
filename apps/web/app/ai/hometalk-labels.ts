@@ -83,6 +83,7 @@ const COMPOSER_KEYS: (keyof TalkComposerLabels)[] = [
   "resumeConversation", "pauseConversation", "resume", "pause", "tapToResume", "tapToPause", "stepListening", "stepTranscribing", "stepReady", "openHomeTalk",
   "floatLive", "unfloat", "floatFailed", "you", "getReady", "getReadyHint", "speakNow",
   "voiceDenied", "voiceUnsupported", "voiceSetup", "voiceFailed", "voiceNoWords", "voiceNoService",
+  "deviceVoiceOffer", "deviceVoiceDownload", "deviceVoiceNotNow", "deviceVoiceLoading", "deviceVoiceReady", "deviceVoiceFailed", "deviceVoiceRetry",
 ];
 
 const PREVIEW_STATES = ["prepared", "needs_approval", "approved", "rejected", "executed", "unchanged", "refused"] as const;
