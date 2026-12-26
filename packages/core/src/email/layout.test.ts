@@ -9,7 +9,7 @@ const origin = "https://home.wonderapps.biz";
 describe("every WonderHome email is a complete, signed-off message", () => {
   it("is a whole document with a language, a charset, the sender and why it came", () => {
     const { html, text } = renderEmailLayout({ origin, lang: "hi", bodyHtml: "<p>Body</p>", bodyText: "Body", reason: "Because email is on.", links: [{ label: "Privacy", href: "/legal" }] });
-    expect(html).toMatch(/^<!doctype html>\n<html lang="hi"><head><meta charset="utf-8">/);
+    expect(html).toMatch(/^<!doctype html>\n<html lang="hi" dir="ltr"><head><meta charset="utf-8">/);
     expect(html).toContain("<title>WonderHome</title>");
     expect(html).toContain('src="cid:mark@wonderhome"');
     expect(html).toContain("WonderHome · home.wonderapps.biz");

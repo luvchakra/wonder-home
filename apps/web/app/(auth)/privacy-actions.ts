@@ -14,10 +14,14 @@ import { loadBillingTerms } from "@wonderhome/core/billing/account";
 import { ownerCandidates, transferOwnership } from "@wonderhome/core/household/ownership";
 import { isHouseholdOwner } from "@wonderhome/core/household/reset-policy";
 import { requireHouseholdAdmin, requireMembership } from "@wonderhome/core/identity/households";
+import { formatterFor } from "@wonderhome/core/i18n/format";
+import { preferencesOf } from "@wonderhome/core/i18n/preferences";
 import { cancelDeletion, deletionStanding, requestDeletion } from "@wonderhome/core/privacy/repository";
 import { STEP_UP_PURPOSES } from "@wonderhome/core/security/step-up";
 import { recordFreshSignIn, verifyStepUp } from "@wonderhome/core/security/step-up-repository";
 
+import { tellAccount } from "../_lib/account-mail";
+import { memberLocale } from "../_lib/entry-locale";
 import type { OwnershipState } from "../_lib/ownership-state";
 import { confirmStaffPassword, staffStepUp } from "../_lib/platform-step-up";
 import { safeReturnTo } from "../_lib/return-to";
@@ -175,6 +179,12 @@ export async function requestDeletionAction(
       standing,
     });
 
+    const [user, { t, language }] = await Promise.all([verifyUser(supabase), memberLocale(membership)]);
+    if (user?.email) {
+      const date = formatterFor(preferencesOf(membership.locale, membership.household.timezone)).date(actsAt, "full");
+      tellAccount(user.email, { kind: "deletion_scheduled", date, household: membership.household.name, closesHome: standing === "closes_home" }, { t, lang: language });
+    }
+
     revalidatePath("/settings/privacy");
     return {
       notice: `Understood. Nothing happens yet — your data is scheduled to be deleted on ${actsAt.toDateString()}, and you can call it off until then.`,
@@ -202,6 +212,9 @@ export async function cancelDeletionAction(
       memberId: membership.memberId,
       requestId: parsed.data.requestId,
     });
+
+    const [user, { t, language }] = await Promise.all([verifyUser(supabase), memberLocale(membership)]);
+    if (user?.email) tellAccount(user.email, { kind: "deletion_called_off" }, { t, lang: language });
 
     revalidatePath("/settings/privacy");
     return { notice: "Called off. Nothing will be deleted." };

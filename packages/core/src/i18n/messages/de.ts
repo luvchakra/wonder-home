@@ -13,6 +13,7 @@ import { landingDe } from "./areas/landing/de";
 import { installDe } from "./areas/install/de";
 import { eventsDe } from "./areas/events/de";
 import { calendarDe } from "./areas/calendar/de";
+import { accountDe } from "./areas/account/de";
 import { memberInviteDe } from "./areas/memberinvite/de";
 import { whatsNewDe } from "./areas/whatsnew/de";
 import { feedbackDe } from "./areas/feedback/de";
@@ -1210,6 +1211,7 @@ export const de: Catalog = {
   ...todayDe,
   ...chatDe,
   ...amafDe,
+  ...accountDe,
   ...memberInviteDe,
   ...groceryDe,
   ...loadingDe,

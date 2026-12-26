@@ -1,0 +1,24 @@
+# Every sign-in step tested, and an email for what happens to an account (HUB-15, HUB-19, HOME-78, HOME-79)
+
+**Date:** 2026-12-26 · **Kind:** test, fixes
+
+## Why
+The owner asked for sign-up, sign-in, sign-out, forgot and reset password and account deletion to be tested on both sites with the email each should send, and for what is broken to be fixed.
+
+## Found, and fixed
+- **Signing in before confirming the address** said "That email and password did not match". With the right password it now says to confirm first and sends a new link. A wrong password still gets the one answer.
+- **Deleting an account sent no email.** Asking, calling it off and the deletion being carried out each do now. The last is sent by the nightly job, which reads the address before the account goes.
+- **Changing or resetting a password sent no email.** It does now.
+- **Sign-in answers and account emails were in English only** (HOME-79). They follow the browser's language before sign-in and the member's own after it, in all eight. Arabic emails read right to left.
+- **Failures creating a household or an invitation alerted nobody** (HOME-78). They go through `toErrorBody`, which reports anything but a refusal. The same for adding a child or a helper.
+- The confirmation email's subject now names WonderHome.
+
+## Verified
+Unit tests for each. On a local Supabase with confirmations and the email hook on, a production build and a stand-in mail server: sign-up in Hindi, sign-in before confirming, the link, a new home, Change password, asking for deletion, calling it off, asking again, the reset email in Arabic, and the deletion itself through `scripts/jobs.mjs daily`. Eight emails arrived, one for each. Every email drawn at 360 px and 1000 px: nothing overflows and both pictures show.
+
+## Open
+- An account with no home has no screen to delete itself from.
+- "Invite someone" on Family makes a link and emails nobody; Invite on a member's own card does email.
+- The test site has no mailbox, so its sign-in emails are Supabase's plain ones, two an hour, and WonderHome's own aren't sent there.
+
+Code: `email/auth-email.ts`, `email/auth-email-hook.ts`, `privacy/fulfill-deletion.ts`, `i18n/messages/areas/account/`, `apps/web/app/_lib/account-mail.ts`. How it works: `docs/auth-email.md`.

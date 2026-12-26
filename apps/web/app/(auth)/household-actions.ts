@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { toErrorBody } from "@wonderhome/core/api/errors";
 import { createClient } from "@wonderhome/core/db/server";
 import { listMembers, requireHouseholdAdmin, requireMembership } from "@wonderhome/core/identity/households";
 import {
@@ -14,6 +15,7 @@ import {
 import { GENDER_MAX_LENGTH, MEMBER_NOTES_MAX_LENGTH } from "@wonderhome/core/identity/member-details";
 import { log } from "@wonderhome/core/observability/logger";
 
+import { visitorLocale } from "../_lib/entry-locale";
 import { helperRolesFrom } from "../_lib/helper-roles";
 import type { ActionState } from "./actions";
 
@@ -21,8 +23,8 @@ import type { ActionState } from "./actions";
 
 const inviteSchema = z.object({
   householdId: z.uuid(),
-  email: z.email({ error: "Enter a valid email address." }),
-  displayName: z.string().trim().min(1, { error: "Give them a name." }).max(80),
+  email: z.email({ error: "account.msg.emailInvalid" }),
+  displayName: z.string().trim().min(1, { error: "account.msg.theirNameMissing" }).max(80),
   role: z.enum(["administrator", "adult", "helper"]).default("adult"),
 });
 
@@ -42,7 +44,9 @@ export async function inviteMemberAction(
     role: formData.get("role") || undefined,
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Please check the details above." };
+    const { t } = await visitorLocale();
+    const wrong = parsed.error.issues[0]?.message;
+    return { error: t(wrong === "account.msg.emailInvalid" || wrong === "account.msg.theirNameMissing" ? wrong : "account.msg.checkDetails") };
   }
 
   const supabase = await createClient();
@@ -79,8 +83,9 @@ export async function inviteMemberAction(
     // integration, so the link is handed back for the inviter to pass on.
     return { inviteUrl: `/invite/${invitation.token}` };
   } catch (error) {
-    log.warn("invitation failed", { reason: error instanceof Error ? error.name : "unknown" });
-    return { error: "We could not create that invitation. Please try again." };
+    // Reports anything but a refusal, so a fault here alerts (HOME-78); the person gets our own words.
+    toErrorBody(error, "invitation");
+    return { error: (await visitorLocale()).t("account.msg.inviteFailed") };
   }
 }
 
@@ -134,7 +139,7 @@ export async function inviteMemberToSignInAction(householdId: string, memberId: 
     if ("error" in created) return { error: created.error };
     return { path: created.path };
   } catch (error) {
-    log.warn("member invitation failed", { reason: error instanceof Error ? error.name : "unknown" });
+    toErrorBody(error, "invitation");
     return { error: "failed" };
   }
 }
@@ -189,7 +194,7 @@ export async function emailMemberInviteAction(householdId: string, memberId: str
     if (!outcome.ok) log.warn("member invitation email failed", { reason: outcome.reason });
     return { path: created.path, sent: outcome.ok };
   } catch (error) {
-    log.warn("member invitation email failed", { reason: error instanceof Error ? error.name : "unknown" });
+    toErrorBody(error, "invitation");
     return { error: "failed" };
   }
 }
@@ -209,7 +214,7 @@ export async function acceptInvitationAction(
 ): Promise<ActionState> {
   const token = formData.get("token");
   if (typeof token !== "string" || token.length < 20) {
-    return { error: "This invitation link is not valid." };
+    return { error: (await visitorLocale()).t("account.msg.inviteInvalid") };
   }
 
   const supabase = await createClient();
@@ -218,7 +223,7 @@ export async function acceptInvitationAction(
   } catch {
     // Every unusable token gives the same answer, so this never becomes a way
     // to discover which invitations exist.
-    return { error: "This invitation is no longer valid. Ask for a new one." };
+    return { error: (await visitorLocale()).t("account.msg.inviteGone") };
   }
 
   redirect("/");
@@ -309,9 +314,7 @@ export async function addChildAction(
       guardianMemberIds: [actor.memberId],
     });
   } catch (error) {
-    log.warn("adding a child failed", {
-      reason: error instanceof Error ? error.name : "unknown",
-    });
+    toErrorBody(error, "add-child");
     return { error: "We could not add that child. Please try again." };
   }
 
@@ -387,7 +390,7 @@ export async function addHelperAction(
       }
     }
   } catch (error) {
-    log.warn("adding a helper failed", { reason: error instanceof Error ? error.name : "unknown" });
+    toErrorBody(error, "add-helper");
     return { error: "We could not add that helper. Please try again." };
   }
 
@@ -420,7 +423,6 @@ export async function removeMemberAction(
     const actor = await requireMembership(supabase, parsed.data.householdId);
     await deactivateMember(supabase, actor, { memberId: parsed.data.memberId });
   } catch (error) {
-    const { toErrorBody } = await import("@wonderhome/core/api/errors");
     return { error: toErrorBody(error, "household").body.error.message };
   }
 
@@ -576,7 +578,6 @@ export async function updateMemberProfileAction(
   } catch (error) {
     const { PlacesUnavailableError } = await import("@wonderhome/core/places/provider");
     if (error instanceof PlacesUnavailableError) return { error: "That place could not be read just now. Try picking it again in a minute." };
-    const { toErrorBody } = await import("@wonderhome/core/api/errors");
     return { error: toErrorBody(error, "household").body.error.message };
   }
 
@@ -642,7 +643,6 @@ export async function updateMemberAvatarAction(
 
     await updateMemberProfile(supabase, actor, { memberId: parsed.data.memberId, avatarPath: path });
   } catch (error) {
-    const { toErrorBody } = await import("@wonderhome/core/api/errors");
     return { error: toErrorBody(error, "household").body.error.message };
   }
 
@@ -671,7 +671,6 @@ export async function removeMemberAvatarAction(
     await supabase.storage.from("avatars").remove([path]);
     await updateMemberProfile(supabase, actor, { memberId: parsed.data.memberId, avatarPath: null });
   } catch (error) {
-    const { toErrorBody } = await import("@wonderhome/core/api/errors");
     return { error: toErrorBody(error, "household").body.error.message };
   }
 

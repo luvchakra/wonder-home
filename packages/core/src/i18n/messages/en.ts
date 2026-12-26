@@ -22,6 +22,7 @@ import { landingEn } from "./areas/landing/en";
 import { installEn } from "./areas/install/en";
 import { eventsEn } from "./areas/events/en";
 import { calendarEn } from "./areas/calendar/en";
+import { accountEn } from "./areas/account/en";
 import { memberInviteEn } from "./areas/memberinvite/en";
 import { whatsNewEn } from "./areas/whatsnew/en";
 import { feedbackEn } from "./areas/feedback/en";
@@ -1220,6 +1221,7 @@ export const en = {
   ...todayEn,
   ...chatEn,
   ...amafEn,
+  ...accountEn,
   ...memberInviteEn,
   ...groceryEn,
   ...loadingEn,

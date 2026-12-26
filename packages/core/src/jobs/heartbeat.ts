@@ -58,7 +58,7 @@ export const JOB_STEPS = {
   "calendar-sync": { staleAfterMinutes: 45 },
   /** Developer webhooks waiting to be delivered or retried. */
   webhooks: { staleAfterMinutes: 180 },
-  /** The nightly retention sweeps that send nothing (purge, cleanup, handoffs, deletions, old events, catalog). */
+  /** The nightly retention sweeps (only a carried-out deletion emails its person; purge, cleanup, handoffs, deletions, old events, catalog). */
   "daily.retention": { staleAfterMinutes: 26 * 60 },
 } as const;
 

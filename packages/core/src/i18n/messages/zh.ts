@@ -13,6 +13,7 @@ import { landingZh } from "./areas/landing/zh";
 import { installZh } from "./areas/install/zh";
 import { eventsZh } from "./areas/events/zh";
 import { calendarZh } from "./areas/calendar/zh";
+import { accountZh } from "./areas/account/zh";
 import { memberInviteZh } from "./areas/memberinvite/zh";
 import { whatsNewZh } from "./areas/whatsnew/zh";
 import { feedbackZh } from "./areas/feedback/zh";
@@ -1210,6 +1211,7 @@ export const zh: Catalog = {
   ...todayZh,
   ...chatZh,
   ...amafZh,
+  ...accountZh,
   ...memberInviteZh,
   ...groceryZh,
   ...loadingZh,
