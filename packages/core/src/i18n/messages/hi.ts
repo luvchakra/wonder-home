@@ -55,6 +55,7 @@ export const hi: Catalog = {
   "nav.logout": "लॉग आउट",
   "nav.group.family": "परिवार और लोग",
   "nav.group.home": "घर और भोजन",
+  "nav.group.money": "पैसा और स्वास्थ्य",
   "nav.group.ai": "स्मार्ट टूल्स",
   "nav.group.manage": "प्रबंधन",
   "nav.item.responsibilities": "ज़िम्मेदारियाँ",

@@ -55,6 +55,7 @@ export const zh: Catalog = {
   "nav.logout": "退出登录",
   "nav.group.family": "家人与亲友",
   "nav.group.home": "家居与饮食",
+  "nav.group.money": "财务与健康",
   "nav.group.ai": "智能工具",
   "nav.group.manage": "管理",
   "nav.item.responsibilities": "职责分工",

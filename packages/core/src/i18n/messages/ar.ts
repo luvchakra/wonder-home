@@ -55,6 +55,7 @@ export const ar: Catalog = {
   "nav.logout": "تسجيل الخروج",
   "nav.group.family": "العائلة والأشخاص",
   "nav.group.home": "المنزل والطعام",
+  "nav.group.money": "المال والصحة",
   "nav.group.ai": "الأدوات الذكية",
   "nav.group.manage": "الإدارة",
   "nav.item.responsibilities": "المسؤوليات",

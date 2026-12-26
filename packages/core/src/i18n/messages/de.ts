@@ -55,6 +55,7 @@ export const de: Catalog = {
   "nav.logout": "Abmelden",
   "nav.group.family": "Familie & Menschen",
   "nav.group.home": "Zuhause & Essen",
+  "nav.group.money": "Geld & Gesundheit",
   "nav.group.ai": "Smarte Werkzeuge",
   "nav.group.manage": "Verwalten",
   "nav.item.responsibilities": "Zuständigkeiten",
