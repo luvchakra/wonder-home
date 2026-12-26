@@ -18,11 +18,14 @@ import { startSoundCheck, type SoundCheck } from "../../voice/sound-check";
  * that is what made the old single-microphone design confusing, because
  * one tap could not tell the two intents apart.
  *
- * Two ways to hear. With a speech provider configured the audio goes through
+ * Three ways to hear. With a speech provider configured the audio goes through
  * our own server once the person has finished (better recognition, every
  * browser, the household's own language and phrase hints), so `words` stays
  * empty until then; without one the browser's `SpeechRecognition` does it for
- * free, a word at a time (`voice/dictation.ts`). Every attempt that ends
+ * free, a word at a time (`voice/dictation.ts`). Firefox's own recogniser
+ * returns no words, so there a free model reads the speech on the device
+ * (`voice/device/`), after a one-time download the person agrees to
+ * (`setup`). Every attempt that ends
  * without words says why: `onError` is never skipped. `available` says
  * whether either is possible, so the caller never offers a microphone that
  * cannot listen.
@@ -32,6 +35,12 @@ export type SpeechToTextState = "idle" | "listening" | "transcribing" | "denied"
 
 /** Why an attempt gave no words, for the caller to put in the viewer's language. */
 export type SpeechProblem = LiveFailureKind | "no_words" | "no_service";
+
+/** Firefox only, so it is fetched on the tap and nobody else's page grows. */
+const onDevice = () => import("../../voice/device");
+
+/** The one-time download Firefox needs before it can listen. */
+export type SpeechSetup = { step: "offer" } | { step: "loading"; percent: number } | { step: "ready" } | { step: "failed" };
 
 export function useSpeechToText(input: {
   lang?: string;
@@ -55,16 +64,23 @@ export function useSpeechToText(input: {
   stop: () => void;
   /** Drop the whole attempt — nothing is transcribed and nothing is sent. */
   cancel: () => void;
+  /** Set while the download is offered, running, just finished or failed. */
+  setup: SpeechSetup | null;
+  acceptSetup: () => void;
+  dismissSetup: () => void;
 } {
   const { lang = "en-IN", server = null, onTranscript, onRevised, onError } = input;
   const [state, setState] = useState<SpeechToTextState>("idle");
   const [available, setAvailable] = useState(true);
   const [words, setWords] = useState("");
   const [ready, setReady] = useState(false);
+  const [setup, setSetup] = useState<SpeechSetup | null>(null);
   const dictationRef = useRef<Dictation | null>(null);
   const soundRef = useRef<SoundCheck | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const cancelledRef = useRef(false);
+  /** Loaded in this page already, which a private window can't tell from its store. */
+  const deviceReadyRef = useRef(false);
   const onTranscriptRef = useRef(onTranscript);
   onTranscriptRef.current = onTranscript;
   const onRevisedRef = useRef(onRevised);
@@ -76,8 +92,8 @@ export function useSpeechToText(input: {
   useEffect(() => {
     // Whether anything here can work at all, decided once on the client so
     // the button is never rendered live on a browser that cannot listen.
-    // Firefox keeps it: its own voice setup makes people expect one, so the
-    // tap says to use Chrome instead of the button quietly missing.
+    // Firefox keeps it in every language: where the device's own model
+    // doesn't speak it, the tap says to use Chrome.
     setAvailable(householdId ? microphoneAvailable() : recognitionConstructor() !== null || listensWithoutWords(window.navigator.userAgent));
   }, [householdId]);
 
@@ -181,10 +197,63 @@ export function useSpeechToText(input: {
     });
   }, [lang, finish]);
 
+  /** The device's own model, once its files are here; otherwise the download is offered. */
+  const startOnDevice = useCallback(async () => {
+    if (setup?.step === "loading") return;
+    cancelledRef.current = false;
+    const device = await onDevice().catch(() => null);
+    if (cancelledRef.current) return;
+    if (!device) {
+      onErrorRef.current?.("failed");
+      return;
+    }
+    if (!device.deviceSpeechSpeaks(lang)) {
+      startInBrowser();
+      return;
+    }
+    const stored = deviceReadyRef.current || (await device.speechModelStored());
+    if (cancelledRef.current) return;
+    if (!stored) {
+      setSetup({ step: "offer" });
+      return;
+    }
+    setSetup(null);
+    dictationRef.current?.cancel();
+    setWords("");
+    setReady(false);
+    setState("listening");
+    dictationRef.current = device.startDeviceDictation({
+      engine: device.speechEngine(),
+      onReady: () => setReady(true),
+      onWords: setWords,
+      onSettling: () => setState("transcribing"),
+      onDone: (heard) => finish(heard.text, heard.confidence),
+      onProblem: (problem) => {
+        setState(problem === "denied" ? "denied" : "idle");
+        onErrorRef.current?.(problem);
+      },
+    });
+  }, [finish, lang, setup?.step, startInBrowser]);
+
+  const acceptSetup = useCallback(() => {
+    setSetup({ step: "loading", percent: 0 });
+    onDevice()
+      .then((device) => device.speechEngine().load((percent) => setSetup({ step: "loading", percent })))
+      .then(
+        () => {
+          deviceReadyRef.current = true;
+          setSetup({ step: "ready" });
+        },
+        () => setSetup({ step: "failed" }),
+      );
+  }, []);
+  const dismissSetup = useCallback(() => setSetup(null), []);
+
   const start = useCallback(() => {
     if (householdId) void startWithProvider();
+    else if (listensWithoutWords(window.navigator.userAgent) && microphoneAvailable()) void startOnDevice();
     else startInBrowser();
-  }, [householdId, startWithProvider, startInBrowser]);
+  }, [householdId, startWithProvider, startOnDevice, startInBrowser]);
 
   const stop = useCallback(() => {
     // Ends the recording; whatever was said still gets transcribed, which
@@ -213,5 +282,5 @@ export function useSpeechToText(input: {
     [],
   );
 
-  return { state, words, ready, available, start, stop, cancel };
+  return { state, words, ready, available, start, stop, cancel, setup, acceptSetup, dismissSetup };
 }

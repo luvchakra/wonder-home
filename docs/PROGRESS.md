@@ -11,11 +11,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**506 of 555 stories done — 91.2%**
+**508 of 557 stories done — 91.2%**
 
 | Status | Stories |
 |---|---:|
-| Done | 506 |
+| Done | 508 |
 | In Progress | 15 |
 | Blocked | 1 |
 | Not Started | 29 |
@@ -25,11 +25,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 | Module | Progress | Done | Total | Left |
 |---|---|---:|---:|---|
-| 00 Project Bootstrap & Architecture | `██████████` | 16 | 16 | — |
+| 00 Project Bootstrap & Architecture | `██████████` | 17 | 17 | — |
 | 01 Identity & Family Accounts | `█████████░` | 14 | 15 | 1 in progress |
 | 02 Household Configuration & Playbook | `██████████` | 13 | 13 | — |
 | 03 Outcome & Routine Engine | `██████████` | 8 | 8 | — |
-| 04 Conversation, Voice & Text | `█████████░` | 42 | 44 | 1 in progress, 1 not started |
+| 04 Conversation, Voice & Text | `█████████░` | 43 | 45 | 1 in progress, 1 not started |
 | 05 Household Certification & Understanding | `██████████` | 12 | 12 | — |
 | 06 Actionable Notification Engine | `██████████` | 8 | 8 | — |
 | 07 Househelper & Home Operations | `██████████` | 10 | 10 | — |
@@ -112,7 +112,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 00 — Project Bootstrap & Architecture
 
-16 of 16 done `██████████`
+17 of 17 done `██████████`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -132,6 +132,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `00-014` UI simplification: Family is the one people page; Today is the Calendar's Day view (M3, M4) | P1 | Done | Invite, add, remove and relationships on Family; Today's plan under today in the Calendar's Day view; events at /calendar/events |
 | `00-015` UI simplification: one Connections page under Settings (M2) | P1 | Done | Settings → Connections: WhatsApp, Voice assistants, Connect school, Websites and services, Shopping, Providers, devices, weather and partner keys; five old pages redirect |
 | `00-016` UI simplification: Settings with You and Household tabs; one setup wizard (M5, M6) | P1 | Done | Manage Household, its address and activity pages and the setup walk-through fold into Settings → Household; playbook and policy add forms and Teach WonderHome moved there; /onboarding is the one guided setup |
+| `00-017` The household menu as submenus that open and close | P1 | Done | Owner, 2026-12-26. Sidebar and phone menu: Family & People, Home & Food, Money & Health, Smart tools; the current page's opens by itself, the rest are remembered |
 
 ### 01 — Identity & Family Accounts
 
@@ -192,7 +193,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 04 — Conversation, Voice & Text
 
-42 of 44 done `█████████░`
+43 of 45 done `█████████░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -240,6 +241,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `04-042` A school notice that moves a meeting already on the calendar moves it; a sent message can be asked about; vaguer follow-ups after an alert; misspelt and mixed Hindi and English requests | P1 | Done | Left open by the AI tester's paid run. `docs/progress/2026-12-26-ai-tester-open-problems.md`. |
 | `04-043` The microphone shows words as they are said, Stop puts them in the box at once, and hearing nothing is said out loud | P0 | Done | Owner, 2026-12-26. `docs/progress/2026-12-26-dictation-live-words.md`. |
 | `04-044` Firefox, whose own speech recognition returns no words, says to use Chrome; a deaf browser is told apart from a silent microphone | P1 | Done | Owner, 2026-12-26. `docs/progress/2026-12-26-dictation-firefox.md`. |
+| `04-045` Voice typing in Firefox, free, read on the device after a one-time download | P1 | Done | Owner, 2026-12-26. English only. `docs/progress/2026-12-26-device-speech.md`. |
 
 ### 05 — Household Certification & Understanding
 
