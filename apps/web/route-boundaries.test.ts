@@ -47,6 +47,7 @@ const named = (route: Route) => `${route.method} ${route.path}`;
 const OPEN: Record<string, string> = {
   "GET /api/v1/health": "Is the service up.",
   "GET /api/v1/health/ready": "Is the service ready.",
+  "GET /api/version": "Which build is answering.",
   "GET /api/v1/openapi": "The API's own description.",
   "POST /api/v1/security/csp-report": "Browsers report here.",
   "GET /e/[token]/card": "An invitation's picture, by its secret link; a plain one for a link that is not.",

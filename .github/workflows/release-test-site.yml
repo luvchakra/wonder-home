@@ -1,0 +1,35 @@
+# Puts a version of main on the test site (branch `test`, which Vercel builds). Started by release.yml or
+# release-tests.yml, and only when the automatic tests are switched on, so it costs no Vercel build otherwise.
+# The one release workflow that may write to the repository; it installs nothing. See docs/releases.md.
+name: Release test site
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit on main to put on the test site (full)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-test-site
+  cancel-in-progress: false
+
+jobs:
+  put:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      RELEASE_SHA: ${{ inputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Only versions of main
+        run: git merge-base --is-ancestor "$RELEASE_SHA" origin/main
+      - run: node scripts/release-test-site.mjs put
