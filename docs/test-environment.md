@@ -22,6 +22,7 @@ On test:
 - **Email** (`email/mailer.ts`, every mail WonderHome sends): only to an address on `WONDERHOME_TEST_RECIPIENTS`; anything else is refused as `rejected` and logged without the address.
 - **WhatsApp** (`notifications/whatsapp.ts`: reminders, replies, choices): only to a number on the list.
 - **Push** (`notifications/deliver.ts`): only to devices of a member whose account email is on the list.
+- **Sign-in emails** (sign-up, password reset) are sent by production for the test site's Supabase, to production's own `WONDERHOME_TEST_RECIPIENTS` only (`docs/auth-email.md`).
 - `WONDERHOME_TEST_RECIPIENTS`: comma-separated emails and E.164 numbers, a Vercel Preview variable for branch `test`. Empty (the default) means nobody.
 - A **TEST** badge sits at the top of every screen (`apps/web/app/_components/test-environment-badge.tsx`); production renders nothing.
 - The installed app's icon carries a **TEST** band and is named "WH Test" ("WonderHome Test" in the manifest): `npm run brand` writes marked copies under `apps/web/public/test/`, and on a test server `next.config.ts` rewrites each icon and the manifest to its copy (`packages/core/src/brand/test-icons.ts`). Production gets no rewrites. Remove and re-add the home-screen app to pick up the new icon.
