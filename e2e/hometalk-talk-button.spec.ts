@@ -32,7 +32,7 @@ const serviceKey = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY;
 const E2E_EMAIL_DOMAIN = "e2e.wonderhome-test.internal";
 const TALK = /Start a voice conversation/;
 
-type Recogniser = "missing" | "refuses" | "listens";
+type Recogniser = "missing" | "refuses" | "listens" | "speaks";
 
 /** Makes the browser's microphone refuse, as a blocked site or a device with none does. */
 async function fakeMicrophone(page: Page, refusal: "NotAllowedError" | "NotFoundError") {
@@ -71,8 +71,13 @@ async function fakeRecogniser(page: Page, mode: Recogniser) {
           if (mode === "refuses") this.onerror?.({ error: "not-allowed" });
           else this.onstart?.();
         }, 50);
+        if (mode !== "speaks") return;
+        const say = (transcript: string) => this.onresult?.({ results: [[{ transcript, confidence: 0 }]] });
+        setTimeout(() => say("what is"), 300);
+        setTimeout(() => say("what is for dinner"), 1500);
       }
       stop() {
+        if (mode === "speaks") return;
         this.onend?.();
       }
       abort() {
@@ -182,6 +187,32 @@ test.describe("HomeTalk's talk button always answers a tap", () => {
     await expect(page.getByRole("button", { name: "End voice conversation" })).toBeVisible();
     // None of the "couldn't start" sentences (Next's route announcer is an alert too, so filter by words).
     await expect(page.getByRole("alert").filter({ hasText: /microphone is blocked|can't listen|Voice can't be used|Voice couldn't start/ })).toHaveCount(0);
+  });
+
+  test("the microphone shows words as they are said, and Stop puts them in the box at once", async ({ page }, info) => {
+    test.skip(info.project.name !== "mobile", "a phone");
+    await chooseEngine("wonderhome");
+    await fakeRecogniser(page, "speaks");
+    await openHomeTalk(page);
+    const composer = page.locator("[data-hometalk-composer]");
+    await composer.getByRole("button", { name: /your words go in the box/ }).click();
+    await expect(composer.getByText("what is")).toBeVisible();
+    await expect(composer.getByText("what is for dinner")).toBeVisible();
+    // This recogniser never settles, as a slow connection doesn't: the words on screen are what counts.
+    await composer.getByRole("button", { name: "Stop listening" }).click();
+    await expect(composer.locator("textarea")).toHaveValue("what is for dinner", { timeout: 1000 });
+    await expect(composer.getByRole("button", { name: "Send message" })).toBeEnabled();
+  });
+
+  test("the microphone says so when no words were heard", async ({ page }, info) => {
+    test.skip(info.project.name !== "mobile", "a phone");
+    await chooseEngine("wonderhome");
+    await fakeRecogniser(page, "listens");
+    await openHomeTalk(page);
+    const composer = page.locator("[data-hometalk-composer]");
+    await composer.getByRole("button", { name: /your words go in the box/ }).click();
+    await composer.getByRole("button", { name: "Stop listening" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "I didn't catch any words." })).toBeVisible();
   });
 
   test("with Gemini Live, the default, a microphone refused for this site says how to allow it", async ({ page }, info) => {

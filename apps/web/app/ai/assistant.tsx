@@ -532,6 +532,9 @@ export function Assistant({
     setError(null);
   }, []);
 
+  /** A new tap on the microphone clears what the last one said. */
+  const onSpeakStart = useCallback(() => setError(null), []);
+
   /** The composer's own submit — routed through whichever message, if any, is being reworded. */
   const handleComposerSend = useCallback(
     (text: string, channel: "text" | "voice", transcriptConfidence?: number) => {
@@ -892,6 +895,7 @@ export function Assistant({
           onLiveEnd={() => void endLiveSession()}
           onError={(message) => setError(message)}
           onLiveStart={onLiveStart}
+          onSpeakStart={onSpeakStart}
           onStateChange={onComposerState}
           onAttach={() => {
             fetchHomeSend();

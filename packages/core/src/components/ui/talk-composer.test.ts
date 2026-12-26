@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { liveFailureWords, TALK_COMPOSER_LABELS, talkComposerState } from "./talk-composer";
+import { liveFailureWords, speechProblemWords, TALK_COMPOSER_LABELS, talkComposerState, withSpoken } from "./talk-composer";
 import type { SpeechToTextState } from "./use-speech-to-text";
 
 const off = { active: false, paused: false };
@@ -84,5 +84,19 @@ describe("a talk button that could not start (2026-11-20)", () => {
   it("shows Gemini Live's own message as it came, and never an empty line", () => {
     expect(liveFailureWords({ message: "This browser cannot hold a live conversation." }, TALK_COMPOSER_LABELS)).toBe("This browser cannot hold a live conversation.");
     expect(liveFailureWords({ message: "" }, TALK_COMPOSER_LABELS)).toBe(TALK_COMPOSER_LABELS.voiceFailed);
+  });
+});
+
+describe("words spoken into the box", () => {
+  it("follow what was already typed", () => {
+    expect(withSpoken("", "add milk")).toBe("add milk");
+    expect(withSpoken("For Sunday:", "add milk")).toBe("For Sunday: add milk");
+  });
+
+  it("are missed out loud, never silently", () => {
+    for (const problem of ["no_words", "denied", "unsupported", "setup", "failed"] as const) {
+      expect(speechProblemWords(problem, TALK_COMPOSER_LABELS)).not.toBe("");
+    }
+    expect(speechProblemWords("no_words", TALK_COMPOSER_LABELS)).toBe(TALK_COMPOSER_LABELS.voiceNoWords);
   });
 });

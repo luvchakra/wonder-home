@@ -84,7 +84,6 @@ export async function NewLanding() {
                 {t("landing.hero.title")}
               </h1>
               <p className="mt-5 max-w-md text-lg leading-relaxed text-[var(--wh-foreground-muted)]">{t("landing.hero.lede")}</p>
-              <FreeNotice t={t} language={language} className="mt-6" />
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <ButtonLink href="/sign-up" className="min-h-12 rounded-[var(--wh-radius-pill)] px-6 text-base shadow-[var(--wh-shadow-primary)]">
                   {t("landing.hero.cta")} <ArrowRight aria-hidden className="size-4 rtl:rotate-180" />
@@ -188,6 +187,7 @@ export async function NewLanding() {
             <Link href="/sign-in" className="inline-flex min-h-11 items-center hover:underline">{t("landing.footer.signIn")}</Link>
           </nav>
         </div>
+        <FreeNotice t={t} language={language} className="mx-auto mt-6 max-w-[var(--wh-content-wide)] px-4 lg:px-8" />
       </footer>
     </div>
   );

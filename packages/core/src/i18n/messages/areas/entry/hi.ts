@@ -10,9 +10,9 @@ export const entryHi: AreaCatalog<typeof entryEn> = {
   "entry.script.together": "घर सुचारु रूप से चलता है। साथ मिलकर।",
   "entry.script.lessLoad": "कम मानसिक बोझ। परिवार के लिए ज़्यादा समय।",
 
-  // Free until a date (`billing/free-period.ts`): landing page, sign-up, Home and Your plan.
-  "entry.free.title": "{date} तक इस्तेमाल मुफ़्त",
-  "entry.free.body": "तब तक कोई शुल्क नहीं लिया जाएगा। भुगतान वाले प्लान उस तारीख के बाद बताए जाएँगे।",
+  // Free until a date (`billing/free-period.ts`): one small line at the foot of the landing page, sign-up, Home and Your plan.
+  "entry.free.title": "{date} तक इस्तेमाल मुफ़्त।",
+  "entry.free.body": "भुगतान वाले प्लान उस तारीख के बाद बताए जाएँगे।",
   "entry.free.invite": "तब तक इसका आनंद लें और हमें अपनी राय बताएँ।",
 
   "entry.field.email": "ईमेल",

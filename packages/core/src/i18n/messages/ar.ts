@@ -931,6 +931,7 @@ export const ar: Catalog = {
   "hometalk.composer.voiceUnsupported": "هذا المتصفح لا يستطيع الاستماع. افتح WonderHome في Chrome، أو اكتب بدلاً من ذلك.",
   "hometalk.composer.voiceSetup": "لا يمكن استخدام الصوت لهذا المنزل الآن. يمكن لأحد المسؤولين مراجعة الإعدادات ← الصوت.",
   "hometalk.composer.voiceFailed": "تعذّر بدء الصوت الآن. انقر مرة أخرى، أو اكتب بدلاً من ذلك.",
+  "hometalk.composer.voiceNoWords": "لم ألتقط أي كلمات. تأكد من أن الميكروفون يعمل وأنه هو الذي يستخدمه متصفحك، ثم انقر مرة أخرى أو اكتب.",
   "hometalk.preview.title": "معاينة الإجراء",
   "hometalk.preview.state.prepared": "مُعدّ، لم يُنفّذ",
   "hometalk.preview.state.needs_approval": "بانتظار موافقتك",

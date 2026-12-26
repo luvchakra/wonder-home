@@ -91,8 +91,6 @@ export default async function PlanSettingsPage({ searchParams }: { searchParams:
         {/* Back from the payment provider without paying (story 20-006). */}
         {checkout === "cancelled" ? <Alert tone="info">{t("settingsPage.plan.checkoutCancelled")}</Alert> : null}
 
-        <FreeNotice t={t} language={session.locale.preferences.language} feedback={session.feedbackOn} />
-
         {/* The plan the household is on, and what it costs — the primary card (rule 19). */}
         <Card id="plan-card" className="flex scroll-mt-20 gap-3.5 p-4">
           <IconTile icon={Sparkles} tone="ai" size="lg" />
@@ -224,6 +222,7 @@ export default async function PlanSettingsPage({ searchParams }: { searchParams:
         ) : null}
 
         <QuoteCard>{t("settingsPage.plan.quote")}</QuoteCard>
+        <FreeNotice t={t} language={session.locale.preferences.language} />
       </div>
     </AppShell>
   );
