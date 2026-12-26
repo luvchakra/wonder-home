@@ -12,10 +12,11 @@ import { escapeHtml } from "./mailer";
  * twin of all of it.
  *
  * It loads nothing from the web and hides nothing (the owner, 2026-12-25: mail
- * apps asked "show images?" first). Both pictures travel inside the message
- * (`inline-art.ts`), the typefaces are the reader's own, and the inbox preview
- * is simply the email's first words. `self-contained.test.ts` holds every
- * email to that.
+ * apps asked "show images?" first). The mark travels inside the message
+ * (`inline-art.ts`), small enough that Gmail shows no paperclip; the house
+ * across the top is emoji, as a picture of it was too large. The typefaces
+ * are the reader's own, and the inbox preview is simply the email's first
+ * words. `self-contained.test.ts` holds every email to that.
  *
  * The same shape as WonderJobs' `server/email/layout.ts`, which sends from the
  * same GoDaddy mailbox and reaches the inbox: WonderHome's bare card (no head,
@@ -31,7 +32,7 @@ import { escapeHtml } from "./mailer";
 /**
  * Bright, soft and family-friendly (the owner, 2026-10-23): a peach page, a
  * white card with deep round corners, pastel accents from the brand's own
- * hues, and the house illustration across the top. Primary stays the one
+ * hues, and a house across the top. Primary stays the one
  * colour of the one button (DESIGN rule 3); pastels only decorate.
  */
 export const EMAIL_COLORS = {
@@ -99,7 +100,7 @@ export function renderEmailLayout(input: EmailLayoutInput): { html: string; text
 <tr><td align="center" dir="ltr" style="padding:0 4px 16px"><a href="${escapeHtml(home)}" style="text-decoration:none;color:${C.ink}"><img src="${inlineArtUrl("mark")}" width="36" height="36" alt="" style="display:inline-block;vertical-align:middle;border:0;border-radius:11px;width:36px;height:36px"><span style="display:inline-block;vertical-align:middle;margin-left:10px;font-size:20px;font-weight:700;letter-spacing:-0.2px;color:${C.ink}">WonderHome</span></a></td></tr>
 <tr><td bgcolor="${C.card}" style="background:${C.card};border:1px solid ${C.line};border-radius:28px;overflow:hidden">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr><td style="padding:10px 10px 0"><img src="${inlineArtUrl("home")}" width="538" alt="" style="display:block;width:100%;max-width:538px;height:auto;border:0;border-radius:22px"></td></tr>
+<tr><td style="padding:10px 10px 0"><div aria-hidden="true" dir="ltr" style="background:${C.butter};border-radius:22px;padding:16px 8px;text-align:center;font-size:34px;line-height:1.3">💗 🌳 🏡 ☀️</div></td></tr>
 <tr><td style="padding:22px 26px 28px;font-size:16px;line-height:1.6;color:${C.ink}">
 ${input.bodyHtml}
 </td></tr>

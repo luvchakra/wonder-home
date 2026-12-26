@@ -48,7 +48,8 @@ export async function drawBrandPictures(saved: SavedBrand, logo: Buffer | null):
     icon(512),
     icon(180, logo ? { white: true, inset: 0.08 } : { radius: 0 }),
     icon(512, logo ? { white: true, inset: 0.16 } : { radius: 0 }),
-    icon(108),
+    // Twice the size it is shown at, no more: a larger one puts a paperclip on every email in Gmail's list.
+    icon(72),
     png(
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background, color: ink, fontFamily: family, padding: 60 }}>
         <img src={picture(VIEW_BOX * 0.2237)} alt="" width={220} height={220} style={{ objectFit: "contain" }} />
