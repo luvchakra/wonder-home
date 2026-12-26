@@ -1,0 +1,40 @@
+import { existsSync } from "node:fs";
+
+import { defineConfig, devices } from "@playwright/test";
+
+/**
+ * The release pipeline's browser checks (docs/releases.md). Unlike `e2e/`,
+ * which starts its own server and database, these open a deployed site:
+ *
+ *   RELEASE_BASE_URL=https://test.home.wonderapps.biz  every check in e2e-release/
+ *   RELEASE_BASE_URL=https://home.wonderapps.biz       only live.spec.ts, which reads and never writes
+ *
+ * On the test site they need VERCEL_AUTOMATION_BYPASS_SECRET, because the
+ * site sits behind Vercel's own sign-in.
+ */
+const baseURL = (process.env.RELEASE_BASE_URL ?? "").replace(/\/+$/, "");
+if (!/^https:\/\//.test(baseURL)) throw new Error("Set RELEASE_BASE_URL to the site to check.");
+const onTest = new URL(baseURL).hostname === "test.home.wonderapps.biz";
+
+const pinned = "/opt/pw-browsers/chromium";
+const channel = process.env.PLAYWRIGHT_CHANNEL || undefined;
+const launch = channel ? { channel } : { launchOptions: { executablePath: existsSync(pinned) ? pinned : undefined } };
+
+export default defineConfig({
+  testDir: "./e2e-release",
+  // Anywhere but the test site, only the checks that change nothing exist.
+  testMatch: onTest ? "*.spec.ts" : "live.spec.ts",
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  // One at a time: the test project's database is the smallest size there is.
+  workers: 1,
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
+  reporter: process.env.CI ? [["github"], ["list"], ["html", { open: "never" }]] : [["list"]],
+  // A trace of the test site would hold the key and a session, and this repository's artifacts are public.
+  use: { baseURL, trace: "off", screenshot: "only-on-failure" },
+  projects: [
+    { name: "mobile", use: { ...devices["Pixel 7"], ...launch } },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], ...launch } },
+  ],
+});
