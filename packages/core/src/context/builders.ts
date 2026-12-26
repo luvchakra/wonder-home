@@ -745,7 +745,7 @@ export function buildContextItems(records: ContextRecords, options: BuildOptions
     for (const bill of open) {
       const paid = (records.billPayments ?? []).filter((payment) => payment.obligationId === bill.id).map((payment) => ({ periodLabel: payment.periodLabel, amountMinor: payment.amountMinor, currency: payment.currency, paidOn: payment.paidOn }));
       const ahead = (records.billAhead ?? []).filter((period) => period.obligationId === bill.id);
-      for (const period of billPeriods({ dueOn: bill.dueOn, recurrence: bill.recurrence ?? null, status: bill.status, amountMinor: bill.amountMinor, currency: bill.currency }, paid, ahead)) {
+      for (const period of billPeriods({ dueOn: bill.dueOn, dueDay: bill.dueDay, recurrence: bill.recurrence ?? null, status: bill.status, amountMinor: bill.amountMinor, currency: bill.currency }, paid, ahead)) {
         if (period.current || period.state === "paid") continue;
         const what =
           period.amountMinor !== null && period.currency

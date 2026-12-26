@@ -27,6 +27,7 @@ import { mayFileForOthers } from "@wonderhome/core/homebrain/intake/health-filer
 import { listDetails, missingRequired } from "@wonderhome/core/homebrain/intake/completeness";
 import { HOME_SEND_REVIEW_PROPOSALS, HOME_SEND_REVIEW_SUBJECTS } from "@wonderhome/core/homesend/items";
 import { getHomeSendItem } from "@wonderhome/core/homesend/repository";
+import { createSentBill } from "@wonderhome/core/homesend/sent-bill";
 import { createChildMember } from "@wonderhome/core/identity/children";
 import { requireHouseholdAdmin, type requireMembership } from "@wonderhome/core/identity/households";
 import { log } from "@wonderhome/core/observability/logger";
@@ -351,7 +352,7 @@ export async function createNew(supabase: Supabase, membership: Membership, inpu
   if (input.kind === "bill") {
     // The type and cadence the Bills screen's picker would give it.
     const shape = billShape({ title: input.title, payee: input.payee, kind: input.billKind ?? null });
-    const created = await createObligation(supabase, {
+    const bill = {
       householdId,
       name: input.title,
       kind: shape.kind,
@@ -361,7 +362,11 @@ export async function createNew(supabase: Supabase, membership: Membership, inpu
       amountMinor: input.amount ? Math.round(Number(input.amount) * 100) : null,
       currency: currencyCode(input.currency),
       dueOn: input.dueDate || null,
-    });
+    };
+    // Someone who saw the one on record and said this is a different one is taken at their word;
+    // otherwise two copies arriving together add one bill (11-017).
+    const created = input.confirmDuplicate === "on" ? await createObligation(supabase, bill) : await createSentBill(supabase, bill, { timezone: membership.household.timezone, now: new Date() });
+    if ("alreadyOn" in created) return { error: `“${input.title}” is already on Bills, so this was not added again.` };
     return { routedTable: "obligations", routedId: created.id };
   }
   if (input.kind === "school_item") {

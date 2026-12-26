@@ -16,3 +16,23 @@ Migration `20261226070000_private_replies_and_guardians.sql`, safe in either ord
 **Verified:** `test-private-replies-and-guardians-rls.mjs`, `payment-apply.test.ts` (new), digest, delivery and appointment tests, all database tests, typecheck, evaluation.
 
 **Not checked:** no signed-in browser run for this part (nothing on screen changed); the household's real model choosing the bill.
+
+Merged as #735 and live 2026-12-26, migration on test and live.
+
+**A second look the same day** found ways round two of these, closed by `20261226090000_guardians_and_files_closed.sql` (on test and live, each route tried on live as a real member and rolled back, before and after):
+
+- HOME-55: an adult could be made a helper and then a child, or have their sign-in removed or swapped. A direct write now does neither; removing a member (its own function) is unchanged. A guardian also stops seeing a child's private health once the child is an adult.
+- HOME-73: an archived report stayed open to people it had been shared with, and a file whose record was gone could be named by whoever kept its path. Shared viewers now see active reports only, and a file with no record of that person's can be named only by whoever uploaded it.
+
+## Part 2: bills
+
+- **HOME-56, "done" is only said when something changed.** The database refuses a non-Admin's change to a bill by changing no row, with no error, and undo, change, cancel, skip and mark paid all read that as done. Each now asks for the changed row and says who may do it. A bill's own handler can still undo what autopay recorded, through the server, after the check on the run. HomeSend's Undo on a bill stays with Admins: a member can write a change row, so the server must not act on one.
+- **HOME-57, a bill due on the 31st comes back to the 31st.** `obligations.due_day`, kept by a trigger, holds the real day while February has it on the 28th.
+- **HOME-58, a repeating bill with no due date stays open once paid**, its amount not in yet. A second payment in the same month is refused rather than replacing the first. "Mark as unpaid" now takes back the payment of a bill with no due date.
+- **HOME-59 (11-017), one bill from two copies.** What was sent (payee, day, amount) is a key two live bills can't share (`homesend/sent-bill.ts`); a refused one is compared properly, so two children's equal fees are both kept. "Add this bill?" looks again before it writes.
+- **HOME-60, long lists.** A yearly budget counts the whole year, not the latest 120 payments, and past 500 bills the oldest settled ones drop off, never the newest.
+- **HOME-74, a month paid only in part** no longer reads as paid in a bill's months.
+
+Migration `20261226080000_bill_due_day_and_sent_once.sql`, additive, applied before the code.
+
+**Verified:** `bill-writes.test.ts`, `sent-bill.test.ts`, `test-bill-due-day-and-sent-once-rls.mjs` (new), the areas' tests, typecheck.

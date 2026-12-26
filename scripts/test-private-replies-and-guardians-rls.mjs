@@ -64,3 +64,38 @@ test("a report can't be opened by naming its file on one's own record", () => {
   asProfile(PARTNER, `update public.health_records set label = 'Blood test' where id = '${id}';`, options);
   assert.equal(psql(`select label from public.health_records where id = '${id}';`, options), "Blood test");
 });
+
+test("an adult can't be made a child in two steps, nor have their sign-in taken or swapped", () => {
+  const partner = member[PARTNER];
+  const row = `select member_type || ' ' || coalesce(profile_id::text, 'none') from public.household_members where id = '${partner}';`;
+  assert.ok(deniedForUpdate(HEAD, `update public.household_members set profile_id = null where id = '${partner}';`, row, `adult ${PARTNER}`, options));
+  asProfile(HEAD, `update public.household_members set member_type = 'helper' where id = '${partner}';`, options);
+  assert.ok(deniedForUpdate(HEAD, `update public.household_members set member_type = 'child' where id = '${partner}';`, row, `helper ${PARTNER}`, options));
+  asProfile(HEAD, `update public.household_members set member_type = 'adult' where id = '${partner}';`, options);
+});
+
+test("a guardian stops seeing private health once the child is an adult", () => {
+  psql(`insert into public.health_records (household_id, member_id, created_by_member_id, label, record_type, privacy_scope) values ('${household}', '${member[KID]}', '${member[KID]}', 'Kid report', 'lab_result', 'private');`, options);
+  const seen = () => asProfile(HEAD, `select count(*) from public.health_records where label = 'Kid report';`, options);
+  assert.equal(seen(), "1");
+  psql(`update public.household_members set member_type = 'adult' where id = '${member[KID]}';`, options);
+  assert.equal(seen(), "0");
+  psql(`update public.household_members set member_type = 'child' where id = '${member[KID]}';`, options);
+});
+
+test("a withdrawn report is closed to whoever kept its path", () => {
+  const path = `${household}/shared.pdf`;
+  const file = (id) => asProfile(id, `select count(*) from storage.objects where bucket_id = 'health-records' and name = '${path}';`, options);
+  psql(`insert into storage.objects (bucket_id, name, owner) values ('health-records', '${path}', '${PARTNER}');`, options);
+  const id = asProfile(PARTNER, `insert into public.health_records (household_id, member_id, created_by_member_id, label, record_type, privacy_scope, file_path) values ('${household}', '${member[PARTNER]}', '${member[PARTNER]}', 'Shared', 'lab_result', 'selected_family', '${path}') returning id;`, options);
+  asProfile(PARTNER, `insert into public.health_consents (household_id, subject_member_id, viewer_member_id, granted_by_member_id) values ('${household}', '${member[PARTNER]}', '${headMember}', '${member[PARTNER]}');`, options);
+  assert.equal(file(HEAD), "1", "a shared report could not be opened");
+  asProfile(PARTNER, `update public.health_records set status = 'archived' where id = '${id}';`, options);
+  assert.equal(file(HEAD), "0", "a report put away stayed open");
+  assert.equal(file(PARTNER), "1", "its owner lost it");
+  const claim = `insert into public.health_records (household_id, member_id, created_by_member_id, label, record_type, privacy_scope, file_path) values ('${household}', '${headMember}', '${headMember}', 'Mine now', 'lab_result', 'private', '${path}');`;
+  assert.ok(deniedForProfile(HEAD, claim, options));
+  asProfile(PARTNER, `delete from public.health_records where id = '${id}';`, options);
+  assert.ok(deniedForProfile(HEAD, claim, options), "a report whose record is gone was claimed");
+  assert.equal(file(HEAD), "0");
+});

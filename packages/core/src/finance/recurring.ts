@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ApiError } from "../api/errors";
 import { invalidatesContext } from "../context/invalidation";
 import { nextOpenDueDate } from "./periods";
+import { dueDayOf, requireChanged } from "./repository";
 
 /**
  * Recurring bills done properly (11-022, the owner 2026-11-21): how a bill
@@ -44,7 +45,7 @@ export type SkippedBill = { periodLabel: string; nextDueOn: string; previous: { 
 async function skipBillPeriodImpl(supabase: SupabaseClient, input: { householdId: string; obligationId: string; memberId: string }): Promise<SkippedBill> {
   const { data, error } = await supabase
     .from("obligations")
-    .select("id, status, due_on, recurrence, amount_minor, currency")
+    .select("id, status, due_on, due_day, recurrence, amount_minor, currency")
     .eq("id", input.obligationId)
     .eq("household_id", input.householdId)
     .maybeSingle();
@@ -65,7 +66,7 @@ async function skipBillPeriodImpl(supabase: SupabaseClient, input: { householdId
   const closed = new Set<string>([periodLabel]);
   for (const row of (paidRows ?? []) as Row[]) if (!(row.due_minor !== null && row.due_minor !== undefined && Number(row.due_minor) > Number(row.amount_minor))) closed.add(row.period_label as string);
   for (const row of (skipRows ?? []) as Row[]) closed.add(row.period_label as string);
-  const nextDueOn = nextOpenDueDate(dueOn, recurrence, closed);
+  const nextDueOn = nextOpenDueDate(dueOn, recurrence, closed, dueDayOf(bill));
   if (!nextDueOn) throw ApiError.badRequest("That bill has no next month to move to.");
 
   const { error: skipError } = await supabase.from("obligation_skips").insert({ household_id: input.householdId, obligation_id: input.obligationId, period_label: periodLabel, skipped_by_member_id: input.memberId });
@@ -77,15 +78,17 @@ async function skipBillPeriodImpl(supabase: SupabaseClient, input: { householdId
   }
   // The next month's amount is what someone gave for it, else not in yet — as when it is marked paid.
   const given = ((givenRows ?? []) as Row[]).find((row) => row.period_label === nextDueOn.slice(0, 7));
-  const { error: updateError } = await supabase
+  const { data: moved, error: updateError } = await supabase
     .from("obligations")
     .update({ due_on: nextDueOn, status: "expected", amount_minor: given ? Number(given.amount_minor) : null, currency: given ? (given.currency as string) : null })
     .eq("id", input.obligationId)
-    .eq("household_id", input.householdId);
+    .eq("household_id", input.householdId)
+    .select("id");
   if (updateError) {
     await supabase.from("obligation_skips").delete().eq("obligation_id", input.obligationId).eq("period_label", periodLabel);
     throw new Error(`skipBillPeriod failed: ${updateError.code ?? "unknown"}`);
   }
+  requireChanged(moved, "Only a household administrator can skip a month.");
   return {
     periodLabel,
     nextDueOn,
@@ -97,12 +100,14 @@ async function skipBillPeriodImpl(supabase: SupabaseClient, input: { householdId
 async function undoSkipImpl(supabase: SupabaseClient, input: { householdId: string; obligationId: string; skipped: SkippedBill }): Promise<void> {
   await supabase.from("obligation_skips").delete().eq("household_id", input.householdId).eq("obligation_id", input.obligationId).eq("period_label", input.skipped.periodLabel);
   const previous = input.skipped.previous;
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("obligations")
     .update({ due_on: previous.dueOn, status: previous.status, amount_minor: previous.amountMinor, currency: previous.currency })
     .eq("id", input.obligationId)
-    .eq("household_id", input.householdId);
+    .eq("household_id", input.householdId)
+    .select("id");
   if (error) throw new Error(`undoSkip failed: ${error.code ?? "unknown"}`);
+  requireChanged(data, "Only a household administrator can change a bill.");
 }
 
 /**
@@ -116,17 +121,19 @@ async function endBillSeriesImpl(supabase: SupabaseClient, input: { householdId:
   if (!data) throw ApiError.notFound("That bill is no longer here.");
   const recurrence = ((data as Row).recurrence as string | null) ?? null;
   if (!recurrence || recurrence === "one_off") throw ApiError.badRequest("That bill doesn't repeat.");
-  const { error: updateError } = await supabase.from("obligations").update({ recurrence: "one_off" }).eq("id", input.obligationId).eq("household_id", input.householdId);
+  const { data: ended, error: updateError } = await supabase.from("obligations").update({ recurrence: "one_off" }).eq("id", input.obligationId).eq("household_id", input.householdId).select("id");
   if (updateError) {
     if (updateError.code === "42501") throw ApiError.forbidden("Only a household administrator can change a bill.");
     throw new Error(`endBillSeries failed: ${updateError.code ?? "unknown"}`);
   }
+  requireChanged(ended, "Only a household administrator can change a bill.");
   return { recurrence };
 }
 
 async function restoreBillSeriesImpl(supabase: SupabaseClient, input: { householdId: string; obligationId: string; recurrence: "monthly" | "quarterly" | "yearly" }): Promise<void> {
-  const { error } = await supabase.from("obligations").update({ recurrence: input.recurrence }).eq("id", input.obligationId).eq("household_id", input.householdId);
+  const { data, error } = await supabase.from("obligations").update({ recurrence: input.recurrence }).eq("id", input.obligationId).eq("household_id", input.householdId).select("id");
   if (error) throw new Error(`restoreBillSeries failed: ${error.code ?? "unknown"}`);
+  requireChanged(data, "Only a household administrator can change a bill.");
 }
 
 export const skipBillPeriod = invalidatesContext(skipBillPeriodImpl, (_supabase, input) => input.householdId);

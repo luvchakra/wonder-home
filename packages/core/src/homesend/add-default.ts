@@ -3,12 +3,13 @@ import { auditChange } from "../api/audit";
 import { CONSUMABLE_CATEGORIES } from "../commerce/consumables";
 import { createConsumable, listConsumables, recordPurchase } from "../commerce/repository";
 import { currencyCode, unitCostMinor } from "../commerce/receipts";
-import { createObligation } from "../finance/repository";
 import { createRecord, RECORD_TYPES, type RecordType } from "../health/records";
 import { recordHomeSendChange } from "./changes";
-import { billRecords, canAdd, healthSubjectFor, listPayeeBills, receiptLines, usualBill, vendorKey, type DocumentRecord } from "../homebrain/intake-api";
+import { billRecords, canAdd, healthSubjectFor, listPayeeBills, matchOnRecord, receiptLines, usualBill, vendorKey, type DocumentRecord } from "../homebrain/intake-api";
 import type { HomeSendChangeDomain, HomeSendExtraction } from "./items";
 import { billShape } from "./record-types";
+import { AT_ONCE_SOURCE, applyMatchedUpdate, setAsideAsRecorded } from "./matched-update";
+import { createSentBill, isSameBill, sentKeyOf } from "./sent-bill";
 import type { HouseholdContextItem } from "../context/types";
 import { keepFilledWhy, readSenderHistory } from "./sender-history";
 import { loadHealthMembers } from "../household/direct-add-repository";
@@ -89,7 +90,7 @@ export async function addWaitingItem(
   const records = Array.isArray(row.records) ? (row.records as unknown[]) : null;
   const sender = (row.created_by_member_id as string | null) ?? null;
   if (!canAdd({ kind, senderMemberId: sender, extracted: read, records })) return "settled";
-  const { data: household } = await client.from("households").select("owner_member_id").eq("id", householdId).maybeSingle();
+  const { data: household } = await client.from("households").select("owner_member_id, timezone").eq("id", householdId).maybeSingle();
   // Whose name the change rows carry: the person who tapped, else the sender, else the owner (always an Admin); the audit says "default".
   const actor = how.memberId ?? sender ?? ((household?.owner_member_id as string | null) ?? null);
   if (!actor) return "settled";
@@ -99,9 +100,21 @@ export async function addWaitingItem(
     if ((await healthSubjectOf(client, householdId, sender, read)) !== "sender") return "settled";
   }
 
+  const timezone = ((household?.timezone as string | null) || "UTC") as string;
+  // Looked up again at the moment of writing (11-017): the bill may have been recorded since the question was asked.
+  if (kind === "bill" && billRecords(records).length <= 1) {
+    const match = await matchOnRecord(client, householdId, { kind, extracted: read, change: null, createdAt: row.created_at as string }, { timezone, now: how.now, judge: null });
+    if (match && isSameBill(match)) return setAsideAsRecorded(client, householdId, { id: itemId, status: row.status, updated_at: row.updated_at }, how);
+    if (match?.proposal.type === "update" && !match.ambiguous) {
+      const updated = await applyMatchedUpdate(client, householdId, itemId, { mode: "update", checking: true, byDefault: how.byDefault, memberId: how.memberId, now: how.now, source: AT_ONCE_SOURCE, judge: null });
+      if (updated === "done") return "done";
+    }
+  }
+
   const claimed = await claim(client, householdId, row, how.now);
   if (!claimed) return "settled";
 
+  let alreadyOn = 0;
   const written: { domain: HomeSendChangeDomain; entityId: string; table: string }[] = [];
   try {
     if (kind === "bill") {
@@ -113,13 +126,15 @@ export async function addWaitingItem(
         bills = [filled.bill];
         if (filled.why.length > 0) await keepFilledWhy(client, householdId, itemId, { why: filled.why, fields: filled.fields });
       }
+      // Two bills in one document with the same payee, day and amount (two children's fees) are two bills.
+      const seen = new Map<string, number>();
       for (const bill of bills.slice(0, 20)) {
         const title = bill.title.trim().slice(0, 160);
         if (!title) continue;
         const shape = billShape({ title, payee: bill.payee ?? null, kind: null });
         const amount = typeof bill.amount === "number" && bill.amount > 0 ? bill.amount : null;
         const currency = amount !== null ? currencyCode(bill.currency) : null;
-        const created = await createObligation(client, {
+        const input = {
           householdId,
           name: title,
           kind: shape.kind,
@@ -130,7 +145,15 @@ export async function addWaitingItem(
           amountMinor: amount !== null && currency ? Math.round(amount * 100) : null,
           currency: amount !== null && currency ? currency : null,
           dueOn: bill.dueOn?.slice(0, 10) || null,
-        });
+        };
+        const key = sentKeyOf(input);
+        const repeat = key ? (seen.get(key) ?? 0) : 0;
+        if (key) seen.set(key, repeat + 1);
+        const created = await createSentBill(client, input, { timezone, now: how.now, repeat });
+        if ("alreadyOn" in created) {
+          alreadyOn += 1;
+          continue;
+        }
         written.push({ domain: "bill", entityId: created.id, table: "obligations" });
       }
     } else if (kind === "receipt") {
@@ -194,6 +217,8 @@ export async function addWaitingItem(
   const first = written.find((entry) => entry.domain !== "grocery_item") ?? written[0];
   if (!first) {
     await release(client, householdId, itemId);
+    // Everything in it arrived in another copy meanwhile: it says nothing new.
+    if (alreadyOn > 0) return setAsideNow(client, householdId, itemId, how);
     return "settled";
   }
 
@@ -245,6 +270,12 @@ async function claim(client: SupabaseClient, householdId: string, row: Row, now:
     .select("id");
   if (error) throw new Error(`add claim failed: ${error.code ?? "unknown"}`);
   return (data ?? []).length > 0;
+}
+
+async function setAsideNow(client: SupabaseClient, householdId: string, itemId: string, how: { byDefault: boolean; memberId: string | null; now: Date }): Promise<AddResult> {
+  const { data, error } = await client.from("home_send_items").select("id, status, updated_at").eq("household_id", householdId).eq("id", itemId).maybeSingle();
+  if (error) throw new Error(`add read failed: ${error.code ?? "unknown"}`);
+  return data ? setAsideAsRecorded(client, householdId, data as Row, how) : "settled";
 }
 
 async function release(client: SupabaseClient, householdId: string, itemId: string): Promise<void> {
