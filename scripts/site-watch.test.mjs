@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { judge, look, overall } from "./site-watch.mjs";
+import { judge, look, overall, PATHS, pathsAt } from "./site-watch.mjs";
 
 const answers = (...list) => {
   const asked = [];
@@ -34,6 +34,13 @@ test("down wins, and up needs every address", () => {
   assert.equal(overall(["up", "down"]), "down");
   assert.equal(overall(["up", "unknown"]), "unknown");
   assert.equal(overall(["up", "up"]), "up");
+});
+
+test("readiness is asked for every time, the sign-in page every quarter hour", () => {
+  const at = (minute) => pathsAt(new Date(Date.UTC(2026, 11, 27, 9, minute)));
+  for (const minute of [0, 17, 31, 49]) assert.deepEqual(at(minute), PATHS);
+  for (const minute of [5, 10, 25, 59]) assert.deepEqual(at(minute), ["/api/v1/health/ready"]);
+  assert.deepEqual(pathsAt(new Date(Date.UTC(2026, 11, 27, 9, 10)), true), PATHS);
 });
 
 test("the watch runs on its own schedule too, not only when the database asks for it", () => {

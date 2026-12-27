@@ -54,9 +54,10 @@ describe("no shared cache ever keeps a page or API answer", () => {
     expect(unguarded).toEqual([]);
   });
 
-  it("lets only cookie-free webhooks and cron calls skip the middleware", () => {
-    const skipped = routes.filter(({ path }) => !runs(path)).map(({ path }) => path);
-    for (const path of skipped) expect(path, path).toMatch(/^\/api\/v1\/(whatsapp\/webhook|billing\/webhook|homesend\/email\/webhook|auth\/email-hook|platform\/webhook-delivery)(\/|$)/);
+  it("lets only cookie-free webhooks, cron calls and machine checks skip the middleware, and the checks say no-store themselves", () => {
+    const skipped = routes.filter(({ path }) => !runs(path));
+    for (const { path, file } of skipped) if (/dispatch|sync|retention|ready|csp-report|version/.test(path)) expect(readFileSync(file, "utf8"), path).toMatch(/"cache-control"\s*:\s*"no-store"/);
+    for (const { path } of skipped) expect(path, path).toMatch(/^\/api\/v1\/(whatsapp\/webhook|billing\/webhook|homesend\/email\/webhook|auth\/email-hook|platform\/webhook-delivery|platform\/retention|notifications\/dispatch|calendar\/subscriptions\/sync|health\/ready|security\/csp-report)(\/|$)|^\/api\/version$/);
   });
 
   it("holds each exception to the header its reason promises", () => {

@@ -11,12 +11,21 @@
  *   up       every address answered well
  *   down     an address failed three times in a row, about 40 seconds
  *   unknown  Vercel's bot check stood in the way, so the app was never asked
+ *   quiet    the readiness check answered well and the sign-in page wasn't due
  *
- * Needs nothing installed and no secret. The exit code is 0 for all three.
+ * Every page asked for uses the free plan's server time (docs/vercel-usage.md), so the readiness check is asked for
+ * every time and the sign-in page every quarter of an hour. A quiet run closes nothing: only a full look says "up".
+ *
+ * Needs nothing installed and no secret. The exit code is 0 for all four.
  */
 import { appendFileSync } from "node:fs";
 
 export const PATHS = ["/api/v1/health/ready", "/sign-in"];
+
+/** What this run asks for: everything in the first five minutes of each quarter hour, or when not started by the five-minute clock. */
+export function pathsAt(now, everything = false) {
+  return everything || now.getUTCMinutes() % 15 < 5 ? PATHS : PATHS.slice(0, 1);
+}
 const TRIES = 3;
 const WAIT_MS = 20_000;
 const TIMEOUT_MS = 15_000;
@@ -50,9 +59,11 @@ export function overall(states) {
 
 async function main() {
   const origin = (process.argv[2] ?? "https://home.wonderapps.biz").replace(/\/+$/, "");
-  const seen = await Promise.all(PATHS.map(async (path) => ({ path, ...(await look(`${origin}${path}`)) })));
+  const paths = pathsAt(new Date(), process.env.WATCH_EVERYTHING === "true");
+  const seen = await Promise.all(paths.map(async (path) => ({ path, ...(await look(`${origin}${path}`)) })));
   const detail = seen.map(({ path, detail }) => `${path} ${detail}`).join("; ");
-  const state = overall(seen.map((one) => one.state));
+  const found = overall(seen.map((one) => one.state));
+  const state = found === "up" && paths.length < PATHS.length ? "quiet" : found;
   console.log(`${state}: ${detail}`);
   if (state === "unknown") console.log("::warning::Vercel's bot check answered instead of the app, so this run can't say whether the site is up.");
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `state=${state}\ndetail=${detail}\n`);

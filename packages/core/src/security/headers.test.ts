@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildContentSecurityPolicy, builtFileHeaders, contentSecurityPolicyHeaders, cspModeFromEnv, securityHeaders } from "./headers";
+import { buildContentSecurityPolicy, builtFileHeaders, contentSecurityPolicyHeaders, cspModeFromEnv, cspReportSampled, securityHeaders } from "./headers";
 
 function asMap(options?: Parameters<typeof securityHeaders>[0]) {
   return Object.fromEntries(securityHeaders(options).map((h) => [h.key, h.value]));
@@ -71,7 +71,20 @@ describe("security headers", () => {
     // No enforcing header from the middleware: Next would copy it over the request's and lose the nonce.
     expect(ro.response.map((h) => h.key)).toEqual(["Content-Security-Policy-Report-Only"]);
     expect(ro.response[0]!.value).toContain("'nonce-n1'");
-    expect(ro.request.key).toBe("Content-Security-Policy-Report-Only");
+    // The name Next reads first, so a nonce-free header added by the host can't hide the nonce.
+    expect(ro.request.key).toBe("Content-Security-Policy");
+    expect(ro.request.value).toContain("'nonce-n1'");
+  });
+
+  it("only a sampled page view may report, so a fault can't flood the server", () => {
+    const quiet = contentSecurityPolicyHeaders("n1", "report-only", { development: false, sampled: false });
+    expect(quiet.response).toEqual([]);
+    expect(quiet.request.value).toContain("'nonce-n1'");
+    expect(contentSecurityPolicyHeaders("n1", "enforce", { development: false, sampled: false }).response[0]!.value).not.toContain("report-uri");
+    // The static header is on every response, so it never reports.
+    expect(asMap({ development: false, cspMode: "report-only" })["Content-Security-Policy"]).not.toContain("report-uri");
+    expect(cspReportSampled(() => 0.005)).toBe(true);
+    expect(cspReportSampled(() => 0.5)).toBe(false);
   });
 
   it("enforce mode: the middleware enforces the strict policy and the static header steps aside", () => {

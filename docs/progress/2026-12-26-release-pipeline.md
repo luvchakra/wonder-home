@@ -31,4 +31,4 @@ The pull request showed a fault of the third set: a test that loads every langua
 
 **Open**
 - The first run with tests on.
-- One-click rollback needs a hosting key, which is not approved.
+- The Roll back button has its hosting key since 2026-12-27 (HOME-87); it has never been pressed.
