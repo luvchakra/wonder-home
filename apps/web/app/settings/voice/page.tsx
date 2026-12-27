@@ -12,7 +12,7 @@ import { loadHouseholdVoice, loadMemberLiveEngine, voiceCredentialStatus } from 
 import { platformVoiceDefaults } from "@wonderhome/core/voice/defaults";
 import { effectiveLiveEngine } from "@wonderhome/core/voice/live-engine";
 import { AudioLines, ChevronRight, Lightbulb, MicVocal, Sparkles } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { removeVoiceKeyAction, saveVoice, saveVoiceKeyAction } from "../../(auth)/voice-actions";
 import { VoiceSettingsForm } from "../../_components/voice-forms";

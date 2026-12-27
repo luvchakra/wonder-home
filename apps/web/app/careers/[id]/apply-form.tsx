@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import { CheckCircle2 } from "lucide-react";
 import { startTransition, useActionState, useRef } from "react";
 

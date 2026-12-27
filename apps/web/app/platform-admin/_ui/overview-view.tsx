@@ -18,7 +18,7 @@ import {
   Users,
   Workflow,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import type { ComponentType } from "react";
 
 import {

@@ -119,8 +119,9 @@ export function generateNonce(): string {
  * `content-security-policy`, else `-report-only`. So in report-only mode the middleware must set
  * only the report-only header (the enforced old policy comes from `securityHeaders()`, static);
  * a nonce-free enforced header set here would hide the nonce and no script would get one.
- * The request always carries the strict policy under the first name, `content-security-policy`:
- * under the second, no script on the live site got its nonce (seen 2026-12-27; a local server was fine).
+ * The request always carries the strict policy under the first name, `content-security-policy`.
+ * On Vercel no script gets its nonce under either name (seen 2026-12-27; a local server stamps them all), so
+ * `enforce` would break every live page until that is understood: docs/security/csp.md, "Open".
  *
  * `sampled` false leaves the reporting header off the response, so that page view reports nothing.
  */

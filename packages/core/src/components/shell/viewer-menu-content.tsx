@@ -1,7 +1,7 @@
 "use client";
 
 import { Download, Info, LifeBuoy, LogOut, MessageSquareHeart, ShieldCheck, UserRound } from "lucide-react";
-import Link from "next/link";
+import Link from "../ui/quiet-link";
 import { DropdownMenu } from "radix-ui";
 import { Suspense, useRef, useState, useTransition } from "react";
 

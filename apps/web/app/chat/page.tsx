@@ -1,5 +1,5 @@
 import { MessageCircle, Users } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import { notFound } from "next/navigation";
 
 import { chatInbox, householdThreadId, type ChatInboxRow } from "@wonderhome/core/chat/repository";

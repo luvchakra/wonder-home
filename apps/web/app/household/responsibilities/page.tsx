@@ -1,5 +1,5 @@
 import { ListChecks, Scale } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { listConfigurationConflicts, listPlaybookOutcomes } from "@wonderhome/core/household/configuration-repository";
 import { findImbalances, memberLoads, suggestRebalance } from "@wonderhome/core/household/workload";

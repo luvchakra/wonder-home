@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import { notFound } from "next/navigation";
 
 import { phoneAuthEnabled } from "@wonderhome/core/config/auth-providers";

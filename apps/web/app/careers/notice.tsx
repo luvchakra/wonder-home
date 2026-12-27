@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { Card } from "@wonderhome/core/ui/card";
 

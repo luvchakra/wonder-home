@@ -1,5 +1,5 @@
 import { CalendarDays, ChevronLeft, ChevronRight, ListChecks } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import type { ReactNode } from "react";
 
 import {

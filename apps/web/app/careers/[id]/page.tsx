@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import type { CareerJob, CareerSite } from "@wonderhome/core/careers/wonderjobs";
 import { consentText, descriptionBlocks, jobFacts, jobPostingJsonLd } from "@wonderhome/core/careers/format";

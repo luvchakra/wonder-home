@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { authEmailHookSecret } from "@wonderhome/core/email/auth-email";
 import { settledSettingsEnv } from "@wonderhome/core/platform/settings/runtime-env";

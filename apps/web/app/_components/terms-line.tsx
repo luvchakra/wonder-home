@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import type { visitorLocale } from "../_lib/entry-locale";
 import { aroundLink } from "../_lib/entry-locale";

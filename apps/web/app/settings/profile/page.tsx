@@ -1,5 +1,5 @@
 import { Bell, ChevronRight, KeyRound, Languages, LogOut, MapPin, ShieldCheck, UserRound } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import type { ComponentType } from "react";
 
 import { getVerifiedUser } from "@wonderhome/core/db/server";

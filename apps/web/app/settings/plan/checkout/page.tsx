@@ -1,5 +1,5 @@
 import { CircleCheck, Globe, Lock, ShieldCheck, Sparkles } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { checkoutOption, formatPrice, priceLines, PROVIDER_METHODS } from "@wonderhome/core/billing/account";
 import { describe } from "@wonderhome/core/billing/entitlements";

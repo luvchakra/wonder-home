@@ -1,6 +1,6 @@
 import { rebrand } from "@wonderhome/core/brand/identity";
 import { ChevronRight, FileText, LifeBuoy, ScrollText, Sparkles } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { RELEASE_NOTES } from "@wonderhome/core/help/release-notes";
 import { AppShell } from "@wonderhome/core/shell/app-shell";

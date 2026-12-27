@@ -14,7 +14,7 @@ const EVERY_MS = 5 * 60_000;
  * open). Never in the background, never a history: each report overwrites the
  * last. The browser asks the person's permission the first time, and a
  * refusal is simply respected. A visitor who isn't signed in is never asked
- * about: only a member's shell carries `data-audience`, and until one is on
+ * about: only a member's shell carries `data-signed-in`, and until one is on
  * screen no question goes to the server.
  */
 export function LocationReporter() {
@@ -24,7 +24,7 @@ export function LocationReporter() {
     if (member) return;
     // A screen may still be streaming in, so look again shortly after it opens.
     const looks = [500, 3_000, 10_000].map((after) => window.setTimeout(() => {
-      if (document.querySelector("[data-audience]")) setMember(true);
+      if (document.querySelector("[data-signed-in]")) setMember(true);
     }, after));
     return () => looks.forEach((timer) => window.clearTimeout(timer));
   }, [pathname, member]);

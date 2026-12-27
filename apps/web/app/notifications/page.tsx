@@ -1,6 +1,6 @@
 import { reportError } from "@wonderhome/core/observability/error-reporter";
 import { BellOff, ChevronDown, HandHeart, Settings2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import { after } from "next/server";
 import type { ReactNode } from "react";
 

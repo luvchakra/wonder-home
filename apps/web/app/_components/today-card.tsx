@@ -1,5 +1,5 @@
 import { ChevronRight, Clapperboard, CloudRain, CloudSun, Sun, Tv } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { pickFew, screenLists, type ScreenPick } from "@wonderhome/core/home/screen-picks";
 import { todayWeather, type TodayWeather } from "@wonderhome/core/home/today-weather";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import { notFound } from "next/navigation";
 
 import { adminClientFor, adminGrant } from "@wonderhome/core/db/admin-context";

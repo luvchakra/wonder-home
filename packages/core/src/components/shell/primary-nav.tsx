@@ -8,7 +8,7 @@ import {
   Mic,
   User,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "../ui/quiet-link";
 import type { ComponentType } from "react";
 
 import { cn } from "../../lib/cn";

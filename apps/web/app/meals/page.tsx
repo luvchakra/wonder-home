@@ -26,7 +26,7 @@ import { listCatalogRecipes, RECIPE_COURSES, type RecipeCourse } from "@wonderho
 import { publicEnv } from "@wonderhome/core/config/env";
 import type { TranslationKey } from "@wonderhome/core/i18n/translate";
 import { AppShell } from "@wonderhome/core/shell/app-shell";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { ActionRow } from "@wonderhome/core/ui/action-row";
 import { IconTile } from "@wonderhome/core/ui/icon-tile";

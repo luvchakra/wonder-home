@@ -1,5 +1,5 @@
 import { Hash } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { trendingTags } from "@wonderhome/core/chat/composer";
 import { recentTaggedMessages } from "@wonderhome/core/chat/repository";

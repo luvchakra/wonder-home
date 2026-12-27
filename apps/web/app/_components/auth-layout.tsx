@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import type { ReactNode } from "react";
 
 import { Wordmark } from "@wonderhome/core/ui/brand";

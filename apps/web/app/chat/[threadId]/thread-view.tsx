@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Info, LogOut, Paperclip, Pencil, SendHorizontal, SmilePlus, Undo2, UserPlus, Users, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useOptimistic, useRef, useState, useTransition, type MouseEvent, type ReactNode } from "react";
 

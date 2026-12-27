@@ -1,5 +1,5 @@
 import { CalendarHeart, ExternalLink, Eye, Link2, MapPin, MessageCircle, NotebookPen, Trash2, Users } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import { notFound } from "next/navigation";
 
 import { atLocal, isDateKey, localMoment } from "@wonderhome/core/calendar/dates";

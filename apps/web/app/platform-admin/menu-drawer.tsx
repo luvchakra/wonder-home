@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import { Dialog } from "radix-ui";
 
 import { Wordmark } from "@wonderhome/core/ui/brand";

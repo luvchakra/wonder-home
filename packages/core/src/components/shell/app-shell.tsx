@@ -73,7 +73,7 @@ export function AppShell({
   const activeItem = PRIMARY_NAVIGATION.find((item) => item.key === active);
 
   return (
-    <div data-audience={viewer?.audience} className={cn("min-h-dvh text-[var(--wh-foreground)]", fill && "lg:flex lg:h-dvh lg:flex-col", className)}>
+    <div data-audience={viewer?.audience} data-signed-in={viewer ? "" : undefined} className={cn("min-h-dvh text-[var(--wh-foreground)]", fill && "lg:flex lg:h-dvh lg:flex-col", className)}>
       <a
         href="#wh-main"
         className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-[var(--wh-radius-sm)] focus:bg-[var(--wh-surface)] focus:px-4 focus:py-2 focus:shadow-[var(--wh-shadow-card)]"

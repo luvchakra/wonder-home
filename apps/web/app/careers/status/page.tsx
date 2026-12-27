@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import type { ApplicationStatus } from "@wonderhome/core/careers/wonderjobs";
 import { Card } from "@wonderhome/core/ui/card";

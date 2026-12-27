@@ -1,5 +1,5 @@
 import { Bot, ChevronRight, CreditCard, FileClock, House, Link2, MapPin, MicVocal, RotateCcw, TriangleAlert } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import type { ComponentType } from "react";
 
 import { credentialStatus } from "@wonderhome/core/ai/credentials";

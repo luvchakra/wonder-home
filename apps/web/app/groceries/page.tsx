@@ -4,7 +4,7 @@ import {
   Store,
   TriangleAlert,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { may } from "@wonderhome/core/billing/repository";
 import { cardNutrition, stepperOf } from "@wonderhome/core/commerce/catalog";

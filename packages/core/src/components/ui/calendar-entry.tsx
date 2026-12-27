@@ -10,7 +10,7 @@ import {
   Utensils,
   type LucideIcon,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "./quiet-link";
 import type { ReactNode } from "react";
 
 import type { CalendarCategory } from "../../calendar/projection";
