@@ -328,6 +328,10 @@ December reported 0 rows hidden and 0 to delete on the live project.
   Centre's list shows the times in force. What a message added is another row
   and stays. No choice keeps them forever: a year and two years are the
   longest. `privacy/platform-retention.ts`, `privacy/cleanup-platform.ts`.
+- **Copies of replies kept for a retry** (HOME-82; the owner, 2026-12-27) go
+  on the first night after their 24 hours: `idempotency_keys` past
+  `expires_at`, `pruneExpiredReplies` (`api/idempotency.ts`). Conversations
+  are other rows and stay.
 - The fixed schedules in `privacy/retention.ts` (conversations 90 days, audit
   two years, …) are unchanged by this setting.
 

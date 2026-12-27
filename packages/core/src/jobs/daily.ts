@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { pruneExpiredReplies } from "../api/idempotency";
 import { importOpenFoodFacts, todaysQueries, type ImportReport } from "../commerce/catalog-import";
 import { runAutopay } from "../finance/autopay";
 import { pruneExpiredShareHandoffs } from "../homesend/share-handoff";
@@ -17,7 +18,7 @@ import { purgeExpired, summarise } from "../privacy/purge";
  * window (hiding passed entries, deleting them for good 30 days later, and
  * deleting settled notifications and set-aside HomeSend items), WhatsApp
  * messages and feedback past the times set in Platform admin, old event
- * rows, a few grocery catalog staples from Open Food Facts, and bills paid by
+ * rows, copies of replies kept for a retry once their day is over, a few grocery catalog staples from Open Food Facts, and bills paid by
  * autopay recorded on their due date (11-024; it writes the record only, and
  * the notice sweep tells the bill's owner).
  *
@@ -96,6 +97,7 @@ export async function runRetentionSweeps(admin: SupabaseClient, now: Date = new 
   const dayAgo = new Date(now.getTime() - 86_400_000).toISOString();
   const ninetyDaysAgo = new Date(now.getTime() - 90 * 86_400_000).toISOString();
   const counters = await admin.from("rate_limit_counters").delete({ count: "exact" }).lt("window_start", dayAgo);
+  const keptReplies = await pruneExpiredReplies(admin, now);
   const emailEvents = await admin.from("homesend_email_events").delete({ count: "exact" }).lt("created_at", ninetyDaysAgo);
   const channelEvents = await admin.from("hometalk_channel_events").delete({ count: "exact" }).lt("created_at", ninetyDaysAgo);
   const whatsappEvents = await admin.from("whatsapp_events").delete({ count: "exact" }).lt("created_at", ninetyDaysAgo);
@@ -106,6 +108,7 @@ export async function runRetentionSweeps(admin: SupabaseClient, now: Date = new 
     ...outcomes.map(({ table, deleted, error }) => ({ table, deleted, error })),
     { table: "homesend_share_handoffs", deleted: handoffsDeleted, error: handoffsError },
     { table: "rate_limit_counters", deleted: counters.count ?? 0, error: counters.error?.code },
+    { table: "idempotency_keys", ...keptReplies },
     { table: "homesend_email_events", deleted: emailEvents.count ?? 0, error: emailEvents.error?.code },
     { table: "hometalk_channel_events", deleted: channelEvents.count ?? 0, error: channelEvents.error?.code },
     { table: "whatsapp_events", deleted: whatsappEvents.count ?? 0, error: whatsappEvents.error?.code },

@@ -11,11 +11,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**513 of 560 stories done — 91.6%**
+**514 of 561 stories done — 91.6%**
 
 | Status | Stories |
 |---|---:|
-| Done | 513 |
+| Done | 514 |
 | In Progress | 15 |
 | Blocked | 1 |
 | Not Started | 27 |
@@ -40,7 +40,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 12 Family Time & Social Activities | `██████████` | 9 | 9 | — |
 | 13 Maintenance, Laundry & Pet Care | `█████████░` | 10 | 11 | 1 in progress |
 | 14 AI Orchestration & Learning | `████████░░` | 75 | 84 | 2 in progress, 4 not started, 3 deferred |
-| 15 Privacy, Security & Governance | `█████████░` | 16 | 17 | 1 not started |
+| 15 Privacy, Security & Governance | `█████████░` | 17 | 18 | 1 not started |
 | 16 Platform Admin & Operations | `███████░░░` | 15 | 19 | 4 not started |
 | 17 External Integrations | `█████████░` | 10 | 11 | 1 not started |
 | 18 API & Developer Platform | `██████████` | 8 | 8 | — |
@@ -534,7 +534,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 15 — Privacy, Security & Governance
 
-16 of 17 done `█████████░`
+17 of 18 done `█████████░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -555,6 +555,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `15-015` Privacy wording in Settings and Help says only what is true | P1 | Done | HOME-31 (2026-12-25). Names, provider retention, AI training, saved keys and voice are described as the app works; the "provider may keep what is sent" tick box, which did nothing, is gone. `docs/progress/2026-12-25-privacy-wording.md` |
 | `15-016` Legal name and address set in Platform admin | P1 | Done | The owner, 2026-12-25 (HOME-03): "Give the option to set these values in platform admin console … For now, keep the legal name as Wonder Apps." Configuration → Legal pages; the address shows only once saved. `docs/progress/2026-12-25-legal-name-and-address.md` |
 | `15-017` WhatsApp messages and feedback are deleted, on times staff set | P1 | Done | HOME-33. The owner, 2026-12-25, to 2 months for messages and 1 year for feedback: "agreed. also make these values configurable in platform admin page". Platform admin → Configuration → Old data (`WONDERHOME_WHATSAPP_RETENTION_DAYS` 60, `WONDERHOME_FEEDBACK_RETENTION_DAYS` 365), the same for every household; what a message added stays; the Privacy Centre shows the times in force. No migration. `docs/data-retention.md` §11; `docs/progress/2026-12-25-whatsapp-and-feedback-retention.md`. |
+| `15-018` WhatsApp messages are their sender's alone, and expired copies of replies are deleted | P1 | Done | HOME-81, HOME-82. The owner, 2026-12-27, on two cards: "No, only the sender" and "Delete them, now and daily". Migration `20261227090000`: an Admin no longer reads others' messages, in the table or the full download. The nightly sweep deletes `idempotency_keys` past their 24 hours (`pruneExpiredReplies`). |
 
 ### 16 — Platform Admin & Operations
 
@@ -864,4 +865,4 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `27-025` Household notifications for Admins | P0 | Done | The owner, 2026-10-22: "notification related admin settings that can control the notification experience of all users". Manage Household → Household notifications (`/household/notifications`, Admins only): each kind on or off for everyone and its starting timing; which channels beyond the app may reach anyone; whether an unanswered reminder takes the second-channel step and the backup step; the household's quiet hours. Kept as two versioned, audited `policies` rows (`notifications/household-settings.ts`; Quiet hours keeps HomeTalk's row), written only when something changed and only real choices. Enforced on the server: `reconcile.ts` (kinds off, starting timing, both steps, quiet hours) and `deliverNotification` (a channel off holds everything but a critical alert). A person narrows these and never widens them. Help ¶15 in eight languages |
 | `27-026` Notices wait for quiet hours too | P1 | Done | A notice about something that just happened went out on push, email and WhatsApp in the person's quiet hours. It now stays in the app and the rest goes out when their own, their age's or the household's quiet hours end; anything urgent still goes at once. `docs/progress/2026-12-24-policies-and-small-gaps.md` |
 
-_Generated 2026-12-26 from 28 backlog files._
+_Generated 2026-12-27 from 28 backlog files._
