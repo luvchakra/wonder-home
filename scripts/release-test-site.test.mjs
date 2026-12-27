@@ -34,4 +34,8 @@ test("only a production build of main, from the live project, starts a release",
   const triggers = read("release.yml").match(/^on:\n([\s\S]*?)^permissions:/m)[1];
   assert.match(triggers, /push:\n {4}branches: \[main\]/);
   assert.doesNotMatch(triggers, /repository_dispatch|pull_request/);
+  // Its helpers are started by the release, once each: not by the merge, nor by Vercel's signal that it is live.
+  const starts = (name) => read(name).match(/^on:\n([\s\S]*?)^permissions:/m)[1];
+  assert.doesNotMatch(starts("release-start.yml"), /push:/);
+  assert.doesNotMatch(starts("release-tests.yml"), /push:|repository_dispatch/);
 });

@@ -23,6 +23,8 @@
 - Because the release starts at the merge, a migration now runs on live before it (`docs/releases.md`, "Database changes").
 - Self-merging, which the shared files offer, is not used.
 
+**Fourth set, same day.** "Stored data" also asks about a migration that adds rows and overwrites the ones already there. `release-start.yml` no longer runs at every merge, and `release-tests.yml` no longer listens to Vercel, so each release starts each helper once. The regular look of `release-approved.yml` starts a release, or the tests beside one, that nothing else started.
+
 **Open**
 - The first run with tests on.
 - One-click rollback needs a hosting key, which is not approved.

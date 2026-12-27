@@ -20,7 +20,7 @@ Whatever the switches say, a build that fails stays off the site, and a migratio
 
 `release.yml` starts at the merge, beside Vercel's build, so the gate is usually open before the build is done and only the build is waited for. Vercel never puts a failed build live, whatever the gate says. When tests can stop a release it starts once the version is built, because they need its address.
 
-`release-start.yml` is the second way: Vercel's "ready" signal starts the release if nothing has within 3 minutes. If tests come first and that signal is missing, it starts one 12 minutes after the merge. After 25 minutes without a release the owner is told.
+`release-start.yml` is the second way: Vercel's "ready" signal starts the release if nothing has within 3 minutes. If tests come first, `release.yml` also starts it at the merge, and it starts the release after 12 minutes if that signal is missing. The regular look of `release-approved.yml` starts whatever nothing else did: a release 10 minutes after its merge, or the tests beside a live version. After 25 minutes without a release the owner is told.
 
 ## What a pull request says
 
@@ -30,13 +30,12 @@ Whatever the switches say, a build that fails stays off the site, and a migratio
 
 ## Database changes
 
-**A migration that can lose stored data asks the owner first.** That is any drop, truncate, delete, rename, change of type, `set not null`, or an `update` that overwrites values already stored (filling a column the same file adds doesn't count). Live has no backups, and migrations go to live by hand, so nothing but this rule stands in the way:
+**A migration that can lose stored data asks the owner first.** That is any drop, truncate, delete, rename, change of type, `set not null`, an `update` that overwrites values already stored, or an upsert or `merge` that does (`on conflict … do update`). A column or table the same file adds doesn't count, but `create table if not exists` does, because the table may be there already. Live has no backups, and migrations go to live by hand, so nothing but this rule stands in the way:
 
 1. Open the pull request first. Its check "Stored data" (`stored-data` in `ci.yml`, part of the required `ci` check) stays red until the owner says yes in the portal.
 2. Until it is green, don't merge, and **don't run its SQL on the live database, by hand either**. SQL that would lose stored data without being a migration goes into one first. Removing the test rows a session made itself isn't covered (CLAUDE.md, "Cleaning up test data").
 3. The yes covers the file as it stands: edit it and it is asked again.
-4. An upsert that overwrites rows (`on conflict … do update`) isn't detected by the check: look for one yourself, say so in the pull request, and get the owner's yes before merging it or running it on live.
-5. After a yes the check runs again by itself (`release-approved.yml`), which GitHub can start hours late. To do it at once, re-run the failed check.
+4. After a yes the check runs again by itself (`release-approved.yml`), which GitHub can start hours late. To do it at once, re-run the failed check.
 
 Migrations that only add things need no answer. Never open a pull request with a risky migration as a trial: it sends the owner a real question.
 
