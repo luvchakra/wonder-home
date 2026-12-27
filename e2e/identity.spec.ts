@@ -16,8 +16,8 @@ test("a signed-out visitor is offered both ways in", async ({ page }) => {
   await page.goto("/?landing=classic");
 
   await expect(page.getByRole("heading", { level: 1 })).toContainText("WonderHome takes care");
-  await expect(page.getByRole("link", { name: /Get Started Free/ }).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Sign In" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /Get started free/ }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
 });
 
 test("the sign-in form is labelled and reachable by keyboard", async ({ page }) => {

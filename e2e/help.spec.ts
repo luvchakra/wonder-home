@@ -87,15 +87,6 @@ test("no client chunk a signed-out visitor downloads carries the guide's words",
   }
 });
 
-test("the landing page points a visitor at contact, and at the guide only through sign-in", async ({ page, isMobile }) => {
-  await page.goto("/?landing=classic");
-  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
-
-  const nav = page.getByRole("navigation", { name: "Landing" }).first();
-  await expect(nav.getByRole("link", { name: "Contact" })).toHaveAttribute("href", "#contact");
-  await expect(page.getByRole("link", { name: "User guide (sign in)" })).toHaveAttribute("href", "/sign-in?next=%2Fhelp");
-});
-
 // --- The guide's own links -------------------------------------------------------
 
 test("every FAQ entry links to a section the guide actually has", () => {

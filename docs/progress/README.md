@@ -11,6 +11,7 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-27 | [The landing page, shorter and in plain words](2026-12-27-landing-page-refresh.md) |
 | 2026-12-27 | [Where new members come from](2026-12-27-member-sources.md) |
 | 2026-12-26 | [Releases test themselves before going live](2026-12-26-release-pipeline.md) |
 | 2026-12-26 | [Every sign-in step tested, and an email for what happens to an account](2026-12-26-account-emails.md) |

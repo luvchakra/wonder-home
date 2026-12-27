@@ -389,50 +389,27 @@ rules:
 
 ## The landing page
 
-Apple-style storytelling in WonderHome's own design (v3 §25–§45). It shares the
-product's tokens, mark, buttons, cards and icons, and its product visuals are
-the real components in device frames — never screenshots, never stretched.
+One short page in the visitor's language (`_screens/landing/body.tsx`), rewritten
+on the owner's word (2026-12-27): up to date, compact, not technical, not a
+pitch, about what WonderHome does for the family. Eight things it does, three
+steps, what stays in your hands, four questions, one way in.
 
-It closes with a contact section and a real footer — three columns where
-every link resolves, because a footer full of dead ends is the fastest way to
-teach somebody the product is a mock-up. There is no video call to action:
-the approved sheets show "Watch Video", there is no video, and an E2E test
-keeps one from appearing.
+The portal chooses between two **openings** (Platform admin → Landing page):
+the big headline with the house and the day's cards, or the plain one. The rest
+is shared, so neither can go stale on its own.
 
 What it deliberately does **not** do:
 
-- Show prices. None are configured anywhere; the plan cards come from the live
-  catalogue and show features, not amounts.
-- Quote families. The story cards are labelled *Illustrative* on the card.
-- Offer social sign-in it cannot honour. The rule stands — a "Continue with
-  Google" button that goes nowhere is worse than none — but it is now
-  enforced at runtime: the button renders only where
-  `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED` is set and Supabase has the provider.
-- Claim certifications. The security section states what the code does.
+- List what is coming, or name anything that waits on an account nobody opened.
+- Show prices, plan cards or certifications. While switching plans is free it
+  says which features need Pro, because a new home starts on Free.
+- Quote families. There are no stories until there are real ones.
+- Say no AI company ever trains on what it is sent. It says what Help says:
+  WonderHome doesn't.
+- Offer a video, or a contact link with no address behind it.
 
-Motion is one small client script (`reveal.tsx`): IntersectionObserver for
-scroll reveal, one rAF-throttled listener for parallax, and nothing at all when
-`prefers-reduced-motion` is set. No information depends on animation — the
-Playwright suite checks that headings are readable before they scroll in.
-
-The page also carries three small CSS motions in `ui-theme.css`, all removed
-under `prefers-reduced-motion`:
-- **`wh-marquee`** scrolls the language strip. It is a row duplicated once and
-  moved by exactly half its width, pauses on hover, and hides the copy from
-  assistive tech.
-- **`wh-arrive`** plays once when its revealed parent becomes visible, as
-  HomeSend's inbox rows arriving.
-- **`wh-twinkle`** is a slow breath on decorative sparks.
-
-Parallax depth comes from layered, `aria-hidden` colour fields, sparks and
-tiles, each with its own `data-parallax` factor. They sit behind the content
-and never over it. The "What's new" chapter is honest the way pricing is. What
-works today is listed as ready. What is built but waits on an account a person
-has to open says "Coming soon" in words: WhatsApp, forwarded email, Alexa and
-Gemini voice, and paying for a plan. The greetings strip reads the product's
-own `LANGUAGES` list rather than a marketing one. The header shows its inline
-links only from `xl`, where every label fits on one line; below that it uses
-the menu, never wrapped labels (rule 15).
+It has no script of its own. The cards' slow float stops under
+`prefers-reduced-motion`.
 
 ### The document change plan (rules 4, 12, 14, 17, 21)
 

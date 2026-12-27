@@ -29,14 +29,14 @@ export default async function LandingSettingPage() {
         <header className="space-y-2">
           <h1 className="text-[length:var(--wh-text-title)] font-bold tracking-tight">Landing page</h1>
           <p className="text-sm text-[var(--wh-foreground-muted)]">
-            Signed-out visitors at the home address see the page chosen here. Signed-in members go straight to the app either way.
+            Signed-out visitors at the home address see the opening chosen here. Signed-in members go straight to the app either way.
           </p>
         </header>
         <Card className="p-5"><LandingVariantForm current={current} /></Card>
         <Card className="space-y-3 p-5">
           <h2 className="text-base font-semibold tracking-tight">Changes</h2>
           {(events.data ?? []).length === 0 ? (
-            <p className="text-sm text-[var(--wh-foreground-muted)]">No change yet; the new landing page is the default.</p>
+            <p className="text-sm text-[var(--wh-foreground-muted)]">No change yet; “New” is the default.</p>
           ) : (
             <ul className="space-y-1 text-sm">
               {(events.data ?? []).map((event) => (
