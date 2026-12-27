@@ -2,7 +2,6 @@ import { ArrowRight, CalendarDays, Camera, CircleSlash, Download, GraduationCap,
 import Link from "next/link";
 import type { ComponentType, ReactNode } from "react";
 
-import { freePeriodOpen } from "@wonderhome/core/billing/free-period";
 import { brand } from "@wonderhome/core/brand/identity";
 import { contactEmail } from "@wonderhome/core/config/contact";
 import { installBannerLabels } from "@wonderhome/core/pwa/install-labels";
@@ -95,8 +94,6 @@ export function LandingBody({ locale: { t, language, dir }, children }: { locale
                 </li>
               ))}
             </ul>
-            {/* A new home starts on the Free plan, which doesn't hold these; true only while switching costs nothing. */}
-            {freePeriodOpen() ? <p className="mt-4 text-xs leading-relaxed text-[var(--wh-foreground-muted)]">{t("landing.features.plan")}</p> : null}
           </div>
         </section>
 

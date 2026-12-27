@@ -50,17 +50,8 @@ describe.each([
     }
   });
 
-  it("says which features need the Pro plan while switching is free, and that nothing is paid or ordered for anyone", async () => {
-    vi.useFakeTimers({ now: new Date("2026-12-27T12:00:00+05:30") });
-    try {
-      const html = renderToStaticMarkup(await Landing());
-      expect(html).toContain("are in the Pro plan");
-      expect(html).toContain("never pays or orders anything for you");
-      vi.setSystemTime(new Date("2027-04-01T00:00:00+05:30"));
-      expect(renderToStaticMarkup(await Landing())).not.toContain("Nothing is charged");
-    } finally {
-      vi.useRealTimers();
-    }
+  it("says nothing is paid or ordered for anyone", async () => {
+    expect(renderToStaticMarkup(await Landing())).toContain("never pays or orders anything for you");
   });
 
   it("carries no invented families, prices or plans to come", async () => {

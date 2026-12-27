@@ -44,7 +44,6 @@ export const landingEs: AreaCatalog<typeof landingEn> = {
   "landing.features.health.body": "Citas, revisiones y documentos de cada persona. Lo tuyo es solo tuyo, salvo que lo compartas.",
   "landing.features.home.title": "La casa, la ayuda y las mascotas",
   "landing.features.home.body": "Las revisiones de los aparatos, los días libres de quien os ayuda y los cuidados de tu mascota, todo recordado por ti.",
-  "landing.features.plan": "Comidas, facturas, colegio, salud y conversación por voz están en el plan Pro. Después de registrarte, elige Pro en Ajustes → Tu plan. No se cobra nada.",
   "landing.how.title": "Cómo funciona",
   "landing.how.1.title": "Añade a tu familia",
   "landing.how.1.body": "Cuéntale a WonderHome quién vive en casa. Lleva unos minutos, y puedes parar y terminar después.",

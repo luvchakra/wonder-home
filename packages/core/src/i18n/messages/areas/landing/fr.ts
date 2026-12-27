@@ -44,7 +44,6 @@ export const landingFr: AreaCatalog<typeof landingEn> = {
   "landing.features.health.body": "Rendez-vous, bilans et documents de chacun. Les vôtres restent à vous, sauf si vous les partagez.",
   "landing.features.home.title": "La maison, l'aide et les animaux",
   "landing.features.home.body": "L'entretien des appareils, les congés de votre aide à domicile et les soins de votre animal, gardés en mémoire pour vous.",
-  "landing.features.plan": "Repas, factures, école, santé et conversation vocale font partie de la formule Pro. Après l'inscription, choisissez Pro dans Paramètres → Votre formule. Rien n'est facturé.",
   "landing.how.title": "Comment ça marche",
   "landing.how.1.title": "Ajoutez votre famille",
   "landing.how.1.body": "Dites à WonderHome qui vit à la maison. Cela prend quelques minutes, et vous pouvez vous arrêter et finir plus tard.",

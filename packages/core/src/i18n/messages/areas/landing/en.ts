@@ -48,7 +48,6 @@ export const landingEn = {
   "landing.features.health.body": "Appointments, check-ups and records for each person. Yours stay yours unless you share them.",
   "landing.features.home.title": "The house, help and pets",
   "landing.features.home.body": "Appliance services, your helper's days off and your pet's care, all remembered for you.",
-  "landing.features.plan": "Meals, bills, school, health and voice chat are in the Pro plan. After you sign up, choose Pro under Settings → Your plan. Nothing is charged.",
   "landing.how.title": "How it works",
   "landing.how.1.title": "Add your family",
   "landing.how.1.body": "Tell WonderHome who lives at home. It takes a few minutes, and you can stop and finish later.",

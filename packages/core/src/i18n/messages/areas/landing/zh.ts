@@ -44,7 +44,6 @@ export const landingZh: AreaCatalog<typeof landingEn> = {
   "landing.features.health.body": "每个人的预约、体检和记录。除非您分享，否则您的信息只属于您。",
   "landing.features.home.title": "房子、帮手和宠物",
   "landing.features.home.body": "电器保养、家政人员的休息日和宠物的照顾，都替您记着。",
-  "landing.features.plan": "饮食、账单、学校、健康和语音对话属于 Pro 套餐。注册后在“设置 → 你的套餐”中选择 Pro 即可，不收取任何费用。",
   "landing.how.title": "如何运作",
   "landing.how.1.title": "添加您的家人",
   "landing.how.1.body": "告诉 WonderHome 家里有谁。只需几分钟，也可以先停下，以后再完成。",

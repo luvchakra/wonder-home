@@ -195,7 +195,7 @@ const SECTIONS: readonly SectionShape[] = [
   {
     id: "plan",
     group: "Your household",
-    updated: "2026-12-26",
+    updated: "2026-12-27",
     keywords: ["plan", "subscription", "pro", "max", "free", "price", "upgrade", "downgrade", "billing", "invoice", "trial", "razorpay", "upi", "receipt", "renewal", "cancel", "payment failed"],
   },
   {

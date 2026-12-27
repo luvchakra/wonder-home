@@ -44,7 +44,6 @@ export const landingAr: AreaCatalog<typeof landingEn> = {
   "landing.features.health.body": "مواعيد كل شخص وفحوصه ووثائقه. تبقى معلوماتك لك وحدك ما لم تشاركها.",
   "landing.features.home.title": "البيت والمساعدة والحيوانات الأليفة",
   "landing.features.home.body": "صيانة الأجهزة وأيام إجازة العامل المنزلي ورعاية حيوانك الأليف، كلها محفوظة لك.",
-  "landing.features.plan": "الوجبات والفواتير والمدرسة والصحة والمحادثة الصوتية ضمن خطة Pro. بعد التسجيل اختر Pro من الإعدادات ← خطتك. لا يُحتسب أي مبلغ.",
   "landing.how.title": "كيف يعمل",
   "landing.how.1.title": "أضف عائلتك",
   "landing.how.1.body": "أخبر WonderHome من يعيش في البيت. يستغرق ذلك دقائق، ويمكنك التوقف والإكمال لاحقًا.",

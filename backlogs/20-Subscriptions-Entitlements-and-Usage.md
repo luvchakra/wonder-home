@@ -16,6 +16,7 @@
 | 10 | P1 | 20-010 | Plan, checkout and billing screens | Done | Prices decided and seeded (Pro ₹299/month, Max ₹599/month, a year at 20% off: ₹2,870 and ₹5,750); `/settings/plan` shows the current plan with its real terms (renewal date, ends-with-period, payment due), a Monthly/Yearly toggle, every plan's catalogue price with the yearly arithmetic, and "Free during early access" while no plan requires payment — switching stays free until a person marks the plans paid once a provider is live; a checkout summary (`/settings/plan/checkout`: plan, price, includes, region and currency, the provider the router chose and how it takes payment) that says honestly when payments aren't open; a confirmation page that waits for the provider's webhook instead of assuming; billing history with the last payment method (closed word, last four at most) and invoice detail linking to the provider's own copy; cancel at the end of the period, provider first; the landing page shows the same catalogue prices |
 | 11 | P2 | 20-011 | Payment operations | Done | A payment that succeeds or fails, and a refund that completes, reaches one Admin (who started the checkout, else the head) as a notification whose source is the ledger row (`billing/notices.ts`, sent from `recordBillingEvent`; stored English only). Staff: `GET /platform-admin/payments` (counts by status, provider and currency, failures, refunds, reconciliation) and `POST /platform-admin/payments/{id}/refund` with a reason code (pending until the provider confirms; the refund row id is the idempotency key; audited `payment.refund_requested`), behind `payments.read`/`payments.refund` (operator, owner). Reconciliation (`billing/reconcile.ts`, nightly in the retention sweep and `POST /platform-admin/payments/reconcile`) reads recent payments back through each provider's `fetchPayment` and records differences in closed words in service-only `billing_reconciliation_runs`/`_findings`; it never corrects the ledger. Inert until a provider is live |
 | 12 | P1 | 20-012 | Say it is free until 31 March 2027 | Done | One small line at the foot of the page (`_components/free-notice.tsx`; owner, 2026-12-26: "subtle not in middle of pages"), date in `billing/free-period.ts`, on both landing pages, sign-up, Home and Your plan, plus Help, in eight languages; it invites feedback and stops showing by itself after that day. A plan's price is hidden from members and visitors until the plan charges (`publishedPrices`, owner 2026-12-26); saved prices and `requires_payment` unchanged |
+| 13 | P1 | 20-013 | New homes start on Pro while it is free | Done | `billing/starting-plan.ts`, called when a home is created; stops after 31 March 2027 or once Pro must be paid for; homes that exist are unchanged. `docs/progress/2026-12-27-landing-page-refresh.md`. |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 
@@ -26,7 +27,7 @@ Implement Subscriptions, Entitlements & Usage as a first-class WonderHome domain
 
 - **Epic 20-E01 — Plans, Entitlements & Metering:** stories 20-001 through 20-004.
 - **Epic 20-E05 — Billing, Quotas & Experiments:** stories 20-005 through 20-008.
-- **Epic 20-E06 — Payments (Razorpay + Stripe):** stories 20-009 through 20-012.
+- **Epic 20-E06 — Payments (Razorpay + Stripe):** stories 20-009 through 20-013.
 
 ## Dependencies
 - `CLAUDE.md`
@@ -282,6 +283,17 @@ Implement Subscriptions, Entitlements & Usage as a first-class WonderHome domain
 - A visitor sees it on the landing page and at sign-up; a member sees it on Home and on Your plan, in their language.
 - It is subtle: one small line at the foot of the page, never in the middle (owner, 2026-12-26).
 - It stops showing after 31 March 2027, India time, with no release.
+
+### Story 20-013 — New homes start on Pro while it is free
+**Epic:** Payments (Razorpay + Stripe)
+**Priority:** P1
+**Goal:** A new home has meals, bills, school, health and voice from the first minute while nothing is charged (owner, 2026-12-27).
+
+**Acceptance criteria**
+- A home created until 31 March 2027 is on Pro at once; one created after is on Free.
+- Once Pro has to be paid for, no home gets it without a payment.
+- A failure here never stops a home being created.
+- Homes that already exist keep the plan they have.
 
 ## Module Completion Rule
 Complete dependency-ready P0 stories before P1/P2, but do not block unrelated work on unavailable external providers.
