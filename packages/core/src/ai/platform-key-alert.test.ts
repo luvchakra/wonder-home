@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { keyFingerprint } from "./key-alerts";
 import { openPlatformKeyAlert, platformKeyMail, tellPlatformAdmins } from "./platform-key-alert";
@@ -57,6 +57,20 @@ describe("an alert on WonderHome's own AI key (14-048)", () => {
     expect(mail.sent[0]!.subject).toBe("WonderHome's own Anthropic key is out of credits");
     expect(mail.sent[0]!.text).not.toContain(ENV.WONDERHOME_AI_KEY);
     expect(db.updates).toEqual([{ platform_notified_at: NOW.toISOString() }]);
+  });
+
+  it("goes where the owner chose in the portal; switched off there, the day counts as done", async () => {
+    const env = { ...ENV, PORTAL_EMAIL_KEY: "k".repeat(43) };
+    const portal = vi.spyOn(globalThis, "fetch");
+    const mail = mailer();
+    portal.mockResolvedValueOnce(Response.json({ ok: true, to: ["chosen@example.com"] }));
+    expect(await tellPlatformAdmins(admin(row()).client, mail, NOW, env)).toBe(1);
+    const off = admin(row());
+    portal.mockResolvedValueOnce(Response.json({ ok: true, to: [] }));
+    expect(await tellPlatformAdmins(off.client, mail, NOW, env)).toBe(0);
+    portal.mockRestore();
+    expect(mail.sent.map((sent) => sent.to)).toEqual(["chosen@example.com"]);
+    expect(off.updates).toEqual([{ platform_notified_at: NOW.toISOString() }]);
   });
 
   it("tells again only after a day, and waits for a quota refusal to last", async () => {

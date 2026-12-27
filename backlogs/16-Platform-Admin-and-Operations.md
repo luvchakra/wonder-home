@@ -23,6 +23,7 @@
 | 17 | P1 | 16-017 | Crash alerts for the live app | Done | Owner, 2026-12-24. An unhandled failure on the live site (a screen, a save, an API request, a signed-in person's browser) emails the platform's owners and operators: at once for a new kind, then at most daily, a few a day in all, with nothing of a household in it. `site-watch.yml` asks from outside every 5 minutes whether the site is up and opens an issue that mentions the owner when it isn't. `docs/crash-alerts.md` |
 | 18 | P1 | 16-018 | Branding | Done | Owner, 2026-12-25. Platform admin → Branding sets the name, the name under the icon, tagline, description, logo and four colours in one place; every screen, email, notification, WhatsApp, Alexa and spoken reply, icon and share card follows within a minute. Code keeps writing "WonderHome"; it becomes the saved name where words reach a person. What it cannot reach is listed on the page and in the note |
 | 19 | P1 | 16-019 | Where new members come from | Done | Owner, 2026-12-27 (HOME-99). A new adult member's source is saved once at sign-up; the WonderApps portal reads totals only, through `wonderapps_dashboard.new_members_by_source`. |
+| 20 | P1 | 16-020 | The owner's emails go where the portal says | In Progress | Owner, 2026-12-27. Crash, helper-jobs and AI-key alerts ask the WonderApps portal for their addresses just before sending; an empty list switches one off, and no answer means every platform owner and operator, as before. Open: try it against the portal once its side answers |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 
@@ -302,6 +303,19 @@ alerts .
 - The portal's role reads the totals and none of the tables behind them.
 
 **Evidence:** `packages/core/src/marketing/member-source.test.ts`, `scripts/test-member-sources-rls.mjs`, `e2e/member-source.spec.ts`, `docs/progress/2026-12-27-member-sources.md`
+
+### Story 16-020 — The owner's emails go where the portal says
+**Epic:** Platform operations
+**Priority:** P1
+**Goal:** The owner changes, in one page of the WonderApps portal, where the emails WonderHome sends them go (owner, 2026-12-27).
+
+**Acceptance criteria**
+- Just before an alert to the platform's staff is sent, the portal is asked, and it goes to exactly the addresses answered. An empty list sends nothing.
+- No key, an error or no answer in four seconds: every active platform owner and operator, as before.
+- Members' emails never ask, and an address from the portal never decides who is an admin.
+- The portal is told once a day which emails WonderHome sends.
+
+**Evidence:** `packages/core/src/platform/owner-emails.test.ts`, `docs/progress/2026-12-27-owner-emails-from-portal.md`
 
 ## Module Completion Rule
 Complete dependency-ready P0 stories before P1/P2, but do not block unrelated work on unavailable external providers.

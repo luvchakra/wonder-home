@@ -6,6 +6,7 @@ import { siteOrigin } from "../notifications/email";
 import { QUOTA_ALERT_AFTER_MS } from "../notifications/notices";
 import { keyFingerprint, type KeyAlertKind, type KeyOrigin } from "./key-alerts";
 import { platformKey } from "./model-key";
+import { portalRecipients } from "../platform/owner-emails";
 import { platformStaffEmails } from "../platform/staff-emails";
 import { runtimeEnv, savedSettingsLoaded } from "../platform/settings/runtime-env";
 
@@ -168,12 +169,14 @@ export async function tellPlatformAdmins(admin: SupabaseClient, mailer: Mailer |
     if (!alert || !mailer) return 0;
     if (alert.notifiedAt && now.getTime() - new Date(alert.notifiedAt).getTime() < RETELL_EVERY_MS) return 0;
     if (alert.kind === "quota_exhausted" && now.getTime() - new Date(alert.firstSeenAt).getTime() < QUOTA_ALERT_AFTER_MS) return 0;
-    const emails = await platformStaffEmails(admin);
-    if (emails.length === 0) return 0;
     // Claimed first, so two servers on the same tick never both send the day's email.
     const claim = admin.from("ai_key_alerts").update({ platform_notified_at: now.toISOString() }).eq("id", alert.id);
     const { data: claimed } = await (alert.notifiedAt ? claim.eq("platform_notified_at", alert.notifiedAt) : claim.is("platform_notified_at", null)).select("id");
     if ((claimed ?? []).length === 0) return 0;
+    const chosen = await portalRecipients("ai-key-refused", env);
+    // Switched off in the portal: the day's email is dealt with, not owed.
+    if (chosen?.length === 0) return 0;
+    const emails = chosen ?? (await platformStaffEmails(admin));
     const mail = platformKeyMail(alert, siteOrigin(env), now, await itemsReadWithoutModelSince(admin, alert.firstSeenAt));
     let sent = 0;
     for (const to of emails) if ((await mailer.send({ to, ...mail })).ok) sent += 1;

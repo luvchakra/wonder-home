@@ -496,6 +496,17 @@ const entries = [
     editableBy: "owner",
   },
   {
+    key: "PORTAL_EMAIL_KEY",
+    label: "WonderApps portal email key",
+    group: "email",
+    kind: "secret",
+    input: { type: "text" },
+    schema: secret(32, 200),
+    defaultValue: null,
+    description: "Lets WonderHome ask the WonderApps portal where alerts to you should go. The portal keeps a fingerprint of this key, so change both together. Empty: alerts go to every platform owner and operator.",
+    editableBy: "owner",
+  },
+  {
     key: "WONDERHOME_LINK_SECRET",
     label: "Unsubscribe link secret",
     group: "email",
