@@ -39,6 +39,9 @@ jobs:
           sparse-checkout-cone-mode: false
       - name: Look
         id: look
+        env:
+          # On its own (GitHub's rare schedule, or by hand) it looks at everything; the five-minute clock's runs take turns.
+          WATCH_EVERYTHING: ${{ github.workflow == 'Site watch' }}
         run: node scripts/site-watch.mjs
       - name: Tell the owner
         if: steps.look.outputs.state == 'up' || steps.look.outputs.state == 'down'

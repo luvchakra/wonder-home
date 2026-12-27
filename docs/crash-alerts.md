@@ -29,7 +29,7 @@ The owner changes it in the WonderApps portal's email page (owner, 2026-12-27). 
 
 ## Outside the app: a GitHub issue
 
-`.github/workflows/site-watch.yml` runs `scripts/site-watch.mjs`: the readiness check (app and database) and the sign-in page. Three failures in a row, about 40 seconds, open one issue, "WonderHome is down", that mentions the owner, so GitHub emails them. It closes with a comment when the site is back.
+`.github/workflows/site-watch.yml` runs `scripts/site-watch.mjs`: the readiness check (app and database) every time, and the sign-in page every quarter of an hour (each page asked for uses the free plan's server time, `docs/vercel-usage.md`). Three failures in a row, about 40 seconds, open one issue, "WonderHome is down", that mentions the owner, so GitHub emails them. It closes with a comment when the site is back.
 
 - `delivery-clock.yml` calls it every 5 minutes. Its own 15-minute schedule covers the database (which starts the delivery clock) being down; GitHub runs that schedule late, sometimes by hours.
 - Vercel's bot check sometimes answers instead of the app. That run says "unknown" and changes nothing.

@@ -182,6 +182,9 @@ The user guide is for signed-in members only.
 - Vercel project `wonder-home` (`prj_kQ8Yy1VUSvw8NncR9O0zMW72wHkz`) in team WonderHomeTeam (`wonder-home-team`, `team_t1QQKW2ZVb3jt7R1FcSkyelC`, Hobby): serves `home.wonderapps.biz`, production from `main` (checked 2026-12-05). The older `kunals-projects` ids are history: `docs/hosting.md`.
 - Call the Vercel connector with that `teamId`; without it the connector may answer for another account and report the project as not found.
 
+## Server time (Vercel's 4 free hours of CPU in 30 days)
+`docs/vercel-usage.md`, read before adding a browser timer, a beacon, a scheduled call to the site, a middleware path or a header. Over the allowance the site is paused. Check with `scripts/hosting-usage.mjs`. Never test against live in a loop.
+
 ## Build-slot budget (Vercel's daily deployment cap)
 Vercel allows 100 deployments a day, and every deployment it creates counts, including one `scripts/vercel-should-build.sh` cancels. At the cap, production is refused too.
 1. Create no deployment you don't need. `vercel.json` `git.deploymentEnabled` deploys only `main` and `test` (pushed by the release pipeline, never per PR); keep it that way. Previews stay off unless someone will open one. Only one Vercel project may link to this repo.

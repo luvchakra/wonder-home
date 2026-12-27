@@ -17,7 +17,9 @@ Code: `packages/core/src/security/headers.ts` (policy), `apps/web/middleware.ts`
 | unset / `report-only` (default) | previous policy (`script-src 'self' 'unsafe-inline'`) | strict policy |
 | `enforce` | strict policy | — |
 
-Both carry `report-uri /api/v1/security/csp-report`. Violations appear in the logs as `csp violation`
+One page view in 100 is asked to report (`CSP_REPORT_SAMPLE`): only that response carries the report-only header, with
+`report-uri /api/v1/security/csp-report`. The enforced policy never reports. Until 2026-12-27 every response did, and on Vercel no
+script got its nonce, so each page view sent up to 87 posts (`docs/vercel-usage.md`). Violations appear in the logs as `csp violation`
 (directive, blocked origin, page path; never query strings, samples or cookies; at most 20 a minute per
 server instance, then one `csp reports over budget` line). When a week of production logs shows none for real pages, set
 `CSP_MODE=enforce` in Vercel and redeploy. Roll back by unsetting it. Signed-in screens could not be driven in

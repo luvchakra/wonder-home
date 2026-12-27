@@ -31,7 +31,7 @@ export const RAZORPAY_CHECKOUT_ORIGIN = "https://checkout.razorpay.com";
 export const RAZORPAY_API_ORIGIN = "https://api.razorpay.com";
 export const RAZORPAY_LOG_ORIGIN = "https://lumberjack.razorpay.com";
 
-/** Where browsers post what the policy blocked (a redacted, sampled log line; see api/v1/security/csp-report). */
+/** Where browsers post what the policy blocked (a redacted, sampled log line; see api/v1/security/csp-report). A browser sends one post per blocked script, and each uses server time. */
 export const CSP_REPORT_PATH = "/api/v1/security/csp-report";
 
 // (CspMode is declared below; SecurityHeaderOptions only names it.)
@@ -41,6 +41,17 @@ export const CSP_REPORT_PATH = "/api/v1/security/csp-report";
  * policy is enforced. Flip with CSP_MODE=enforce once the reports are quiet (docs/security/csp.md).
  */
 export type CspMode = "report-only" | "enforce";
+
+/**
+ * How many page views ask the browser to report against the strict policy: 1 in 100. Every page asking cost
+ * up to 87 posts a view once the nonce went missing on Vercel, most of a month's free server time
+ * (docs/vercel-usage.md). In a hundred views a real fault still shows.
+ */
+export const CSP_REPORT_SAMPLE = 0.01;
+
+export function cspReportSampled(random: () => number = Math.random): boolean {
+  return random() < CSP_REPORT_SAMPLE;
+}
 
 export function cspModeFromEnv(value: string | undefined = process.env.CSP_MODE): CspMode {
   return value === "enforce" ? "enforce" : "report-only";
@@ -52,7 +63,7 @@ export function cspModeFromEnv(value: string | undefined = process.env.CSP_MODE)
  * ('strict-dynamic', which makes browsers ignore 'self' and 'unsafe-inline' for scripts). Without
  * one it is the pre-SEC-05 policy, whose 'unsafe-inline' scripts are the weakness being retired.
  */
-export function buildContentSecurityPolicy({ supabaseOrigin, development, nonce }: SecurityHeaderOptions & { nonce?: string }): string {
+export function buildContentSecurityPolicy({ supabaseOrigin, development, nonce, report = true }: SecurityHeaderOptions & { nonce?: string; report?: boolean }): string {
   // Gemini Voice (voice phase 3): the page talks to Google's Live API over
   // one websocket, with a short-lived single-use token our server minted —
   // never a key. Only that endpoint's origin, never Google at large.
@@ -85,7 +96,7 @@ export function buildContentSecurityPolicy({ supabaseOrigin, development, nonce 
     "object-src": "'none'",
     "base-uri": "'self'",
     "form-action": "'self'",
-    "report-uri": CSP_REPORT_PATH,
+    ...(report ? { "report-uri": CSP_REPORT_PATH } : {}),
   };
 
   const policy = Object.entries(directives)
@@ -108,22 +119,27 @@ export function generateNonce(): string {
  * `content-security-policy`, else `-report-only`. So in report-only mode the middleware must set
  * only the report-only header (the enforced old policy comes from `securityHeaders()`, static);
  * a nonce-free enforced header set here would hide the nonce and no script would get one.
+ * The request always carries the strict policy under the first name, `content-security-policy`:
+ * under the second, no script on the live site got its nonce (seen 2026-12-27; a local server was fine).
+ *
+ * `sampled` false leaves the reporting header off the response, so that page view reports nothing.
  */
 export function contentSecurityPolicyHeaders(
   nonce: string,
   mode: CspMode = cspModeFromEnv(),
-  options: SecurityHeaderOptions = {},
+  options: SecurityHeaderOptions & { sampled?: boolean } = {},
 ): { response: HeaderTuple[]; request: HeaderTuple } {
   const development = options.development ?? process.env.NODE_ENV !== "production";
   const supabaseOrigin = options.supabaseOrigin ?? originOf(process.env.NEXT_PUBLIC_SUPABASE_URL);
-  const strict = buildContentSecurityPolicy({ supabaseOrigin, development, nonce });
+  const sampled = options.sampled ?? true;
+  const strict = buildContentSecurityPolicy({ supabaseOrigin, development, nonce, report: sampled });
   // The dev server's inline runtime can't carry a nonce reliably: dev stays on the static, relaxed policy.
   if (development) return { response: [], request: { key: "Content-Security-Policy", value: strict } };
   if (mode === "enforce") return { response: [{ key: "Content-Security-Policy", value: strict }], request: { key: "Content-Security-Policy", value: strict } };
   return {
     // Browsers ignore upgrade-insecure-requests in a report-only policy and say so in the console.
-    response: [{ key: "Content-Security-Policy-Report-Only", value: strict.replace("; upgrade-insecure-requests", "") }],
-    request: { key: "Content-Security-Policy-Report-Only", value: strict },
+    response: sampled ? [{ key: "Content-Security-Policy-Report-Only", value: strict.replace("; upgrade-insecure-requests", "") }] : [],
+    request: { key: "Content-Security-Policy", value: strict },
   };
 }
 
@@ -167,7 +183,7 @@ export function securityHeaders(options: SecurityHeaderOptions = {}): HeaderTupl
   // The enforced policy while the strict one is only being reported (or in dev). In enforce mode the
   // middleware sends the strict policy instead, so this is left out and the two never stack.
   if (development || (options.cspMode ?? cspModeFromEnv()) === "report-only") {
-    headers.unshift({ key: "Content-Security-Policy", value: buildContentSecurityPolicy({ supabaseOrigin, development }) });
+    headers.unshift({ key: "Content-Security-Policy", value: buildContentSecurityPolicy({ supabaseOrigin, development, report: false }) });
   }
 
   if (!development) {

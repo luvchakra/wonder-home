@@ -39,6 +39,8 @@ The owner: "i thought this process is resource intensive, can we move these jobs
 
 The worst case on a GitHub failure is reminders up to about 20 minutes late (15 minutes stale, plus a tick), once, before Vercel takes over.
 
+**The database looks first (2026-12-27, HUB-65).** Steps 4 and 5 above used to call Vercel 384 times a day only to hear "nothing to do". pg_cron still ticks at the same times, but `wh.hosting_tick_needed` (migration `20261227180000`) reads the same heartbeats and retry queue in the database and calls the site only when a step is stale or a retry is due. The minutes are the same, so the fallback starts at the same tick as before. A new step goes in both places; `jobs/hosting-tick.test.ts` fails if they differ.
+
 ## How the hand-over works (no switch to flip)
 
 - **Heartbeats.** Each step the runner finishes writes a heartbeat to `platform_job_heartbeats`: one row per step, counts only, service role only.

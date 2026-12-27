@@ -13,6 +13,7 @@ import { Card } from "@wonderhome/core/ui/card";
 import { Popover } from "@wonderhome/core/ui/popover";
 import { ConfirmationSheet, Sheet } from "@wonderhome/core/ui/sheet";
 
+import { BUSY_REFRESH_MS, refreshEveryMs } from "./refresh-pace";
 import { addChatPeopleAction, editChatMessageAction, leaveChatAction, reactToChatMessageAction, sendChatMessageAction, takeBackChatMessageAction } from "../actions";
 
 export type ThreadReaction = ReactionTally & { names: string[] };
@@ -64,8 +65,6 @@ function bodyPieces(text: string, names: readonly string[]) {
   );
 }
 
-/** How often an open chat looks for what others have said, while it is on screen. */
-const REFRESH_MS = 10_000;
 /** How long a finger rests on a message before its options open (iOS fires no contextmenu). */
 const LONG_PRESS_MS = 450;
 /** The composer grows with what is typed up to about six lines, then scrolls. */
@@ -196,12 +195,37 @@ export function ThreadView({
   }, []);
 
   // Others' new messages, while the chat is on screen.
+  // A quiet chat is looked at less often (refresh-pace.ts); a new message, a touch or coming back makes it quick again.
   useEffect(() => {
+    let since = Date.now();
+    let looked = Date.now();
+    const look = () => {
+      looked = Date.now();
+      router.refresh();
+    };
     const tick = window.setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
-    }, REFRESH_MS);
-    return () => window.clearInterval(tick);
-  }, [router]);
+      const every = refreshEveryMs(Date.now() - since);
+      if (document.visibilityState === "visible" && every !== null && Date.now() - looked >= every - 1_000) look(); // a second's grace: timers drift
+    }, BUSY_REFRESH_MS);
+    const active = () => {
+      // After a quiet spell, what was missed shows at the first touch rather than at the next look.
+      const wasQuiet = refreshEveryMs(Date.now() - since) !== BUSY_REFRESH_MS;
+      since = Date.now();
+      if (wasQuiet && Date.now() - looked >= BUSY_REFRESH_MS) look();
+    };
+    const back = () => {
+      if (document.visibilityState === "visible") active();
+    };
+    window.addEventListener("pointerdown", active);
+    window.addEventListener("keydown", active);
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      window.clearInterval(tick);
+      window.removeEventListener("pointerdown", active);
+      window.removeEventListener("keydown", active);
+      document.removeEventListener("visibilitychange", back);
+    };
+  }, [router, lastId]);
 
   // One row that grows with what is typed (WhatsApp style), up to a few lines.
   useLayoutEffect(() => {

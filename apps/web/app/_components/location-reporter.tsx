@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import { mySharingOnAction, reportMyLocationAction } from "../(auth)/location-actions";
 
@@ -12,10 +13,23 @@ const EVERY_MS = 5 * 60_000;
  * a person whose location sharing is on (asked of the server once per app
  * open). Never in the background, never a history: each report overwrites the
  * last. The browser asks the person's permission the first time, and a
- * refusal is simply respected.
+ * refusal is simply respected. A visitor who isn't signed in is never asked
+ * about: only a member's shell carries `data-audience`, and until one is on
+ * screen no question goes to the server.
  */
 export function LocationReporter() {
+  const pathname = usePathname();
+  const [member, setMember] = useState(false);
   useEffect(() => {
+    if (member) return;
+    // A screen may still be streaming in, so look again shortly after it opens.
+    const looks = [500, 3_000, 10_000].map((after) => window.setTimeout(() => {
+      if (document.querySelector("[data-audience]")) setMember(true);
+    }, after));
+    return () => looks.forEach((timer) => window.clearTimeout(timer));
+  }, [pathname, member]);
+  useEffect(() => {
+    if (!member) return;
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) return;
     let stopped = false;
     let timer: number | undefined;
@@ -46,6 +60,6 @@ export function LocationReporter() {
       if (timer) window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, []);
+  }, [member]);
   return null;
 }
