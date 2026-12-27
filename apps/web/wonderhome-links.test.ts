@@ -15,10 +15,11 @@ import { describe, expect, it } from "vitest";
 const ROOT = join(__dirname, "../..");
 const SCANNED = ["apps/web/app", "apps/web/public", "packages/core/src"];
 const OWN_HOST = "home.wonderapps.biz";
-/** The WonderJobs API the careers pages call from the server, which nobody follows; and WonderHome's own test site, whose emails link back to it. */
+/** The WonderJobs API the careers pages call from the server, which nobody follows; the portal's list of where the owner's emails go, read by the server too (16-020); and WonderHome's own test site, whose emails link back to it. */
 const ALLOWED: Record<string, string[]> = {
   "packages/core/src/email/auth-email-hook.ts": ["test.home.wonderapps.biz"],
   "packages/core/src/careers/wonderjobs.ts": ["jobs.wonderapps.biz"],
+  "packages/core/src/platform/owner-emails.ts": ["wonderapps.biz"],
 };
 const ADDRESS = /(?:https?:\/\/|\bwww\.)((?:[a-z0-9-]+\.)*wonderapps\.biz)/gi;
 
