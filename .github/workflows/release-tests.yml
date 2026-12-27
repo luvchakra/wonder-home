@@ -47,7 +47,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - if: env.RUN_TESTS == 'true' || env.RUN_LIVE == 'true'
-        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+        run: npm ci --no-audit --no-fund
 
       - name: Live check
         id: live
@@ -55,6 +55,7 @@ jobs:
         continue-on-error: true
         env:
           RELEASE_BASE_URL: ${{ env.LIVE_URL }}
+          PLAYWRIGHT_CHANNEL: chrome # already on GitHub's machines, so nothing is downloaded
           RELEASE_REPORT: test-results/live.json
         run: npx playwright test -c playwright.release.config.ts
       - name: Report the live check
@@ -63,6 +64,8 @@ jobs:
           OUTCOME: ${{ steps.live.outcome }}
         run: node scripts/release.mjs stage live "$OUTCOME" --site "$LIVE_URL" --suite "Checks of the live site=test-results/live.json"
 
+      - if: always() && env.RUN_TESTS == 'true'
+        run: npx playwright install --with-deps chromium
       # Vercel builds the test site while the suites run.
       - name: Put it on the test site
         if: always() && env.RUN_TESTS == 'true'

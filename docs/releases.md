@@ -30,12 +30,13 @@ Whatever the switches say, a build that fails stays off the site, and a migratio
 
 ## Database changes
 
-**A migration that can lose stored data asks the owner first.** That is any drop, truncate, delete, rename, change of type, `set not null`, an `update` that overwrites values already stored, or an upsert or `merge` that does (`on conflict … do update`). A column or table the same file adds doesn't count, but `create table if not exists` does, because the table may be there already. Live has no backups, and migrations go to live by hand, so nothing but this rule stands in the way:
+**A migration that can lose stored data asks the owner first.** That is any drop, truncate, delete, rename, change of type, `set not null`, an `update` that overwrites values already stored, or an upsert or `merge` that does (`on conflict … do update`). A column or table the same file adds doesn't count, but `create table if not exists` does, because the table may be there already. SQL in a `do` block, or in a function the same file creates and runs, counts. Live has no backups, and migrations go to live by hand, so nothing but this rule stands in the way:
 
 1. Open the pull request first. Its check "Stored data" (`stored-data` in `ci.yml`, part of the required `ci` check) stays red until the owner says yes in the portal.
 2. Until it is green, don't merge, and **don't run its SQL on the live database, by hand either**. SQL that would lose stored data without being a migration goes into one first. Removing the test rows a session made itself isn't covered (CLAUDE.md, "Cleaning up test data").
 3. The yes covers the file as it stands: edit it and it is asked again.
-4. After a yes the check runs again by itself (`release-approved.yml`), which GitHub can start hours late. To do it at once, re-run the failed check.
+4. The check can't see what a function already in the database does. If a migration calls one that could change or remove stored rows, say so in the pull request and wait for the owner's yes before anyone merges it or runs it, whatever the check says. No portal question is sent for it, so ask the owner directly.
+5. After a yes the check runs again by itself (`release-approved.yml`), which GitHub can start hours late. To do it at once, re-run the failed check.
 
 Migrations that only add things need no answer. Never open a pull request with a risky migration as a trial: it sends the owner a real question.
 

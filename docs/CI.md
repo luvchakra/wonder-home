@@ -18,7 +18,7 @@ A red nightly is fixed before other work merges.
 `scripts/ci-scope.mjs` reads the diff and decides what runs. It has its own tests in `scripts/ci-and-e2e.test.mjs`.
 Each job works that out for itself (`.github/actions/setup`).
 
-**Few machines.** All the WonderApps repositories share twenty, and waiting for one took longer than most checks (`docs/progress/2026-12-26-release-pipeline.md`). So a machine runs several checks side by side (`scripts/ci-run.sh`, one function per check, each with its own group in the log). Don't add a job for a short check: add it to one of these. Unit tests share theirs with the production build, so a test may take 30 seconds (`vitest.config.ts`) before it counts as hung; Vitest's own 5 stopped a healthy one on #749.
+**Few machines.** All the WonderApps repositories share twenty, and waiting for one took longer than most checks (`docs/progress/2026-12-26-release-pipeline.md`). So a machine runs several checks side by side (`scripts/ci-run.sh`, one function per check, each with its own group in the log). Don't add a job for a short check: add it to one of these. Unit tests share theirs with the production build, so a test may take 30 seconds (`vitest.config.mts`) before it counts as hung; Vitest's own 5 stopped a healthy one on #749.
 
 - **checks**:
   - `typecheck`, with tsc's incremental cache restored from `main`;

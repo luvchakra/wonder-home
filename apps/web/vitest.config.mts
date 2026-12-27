@@ -1,4 +1,8 @@
 import { defineConfig } from "vitest/config";
 
-/** The app's own `@/…` imports (tsconfig `paths`), so a test can load any file of it. */
-export default defineConfig({ resolve: { alias: [{ find: /^@\//, replacement: `${import.meta.dirname}/` }] } });
+export default defineConfig({
+  /** The app's own `@/…` imports (tsconfig `paths`), so a test can load any file of it. */
+  resolve: { alias: [{ find: /^@\//, replacement: `${import.meta.dirname}/` }] },
+  /** CI builds the app on the same machine meanwhile (scripts/ci-run.sh), so a slow test isn't a hung one. */
+  test: { testTimeout: 30_000, hookTimeout: 30_000 },
+});
