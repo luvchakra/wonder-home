@@ -1,7 +1,7 @@
 "use client";
 
 import { BookOpen, CornerDownLeft, MessageCircle, Search, Sparkles } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 

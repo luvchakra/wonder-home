@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight, MessageCircle, Search, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import { Fragment, useCallback, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 import { highlight, searchSettings, type SearchItem } from "@wonderhome/core/settings-search/match";

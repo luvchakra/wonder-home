@@ -17,7 +17,7 @@ import {
   UserPlus,
   type LucideIcon,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import { useEffect, useState } from "react";
 
 import { unseenEntries, type WhatsNewIcon } from "@wonderhome/core/help/whats-new";

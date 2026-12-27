@@ -1,6 +1,6 @@
 import { ChevronRight, Info, LifeBuoy, LogOut, MessageSquareHeart } from "lucide-react";
 
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { AppShell } from "@wonderhome/core/shell/app-shell";
 import { groupSecondaryNavigation } from "@wonderhome/core/navigation/secondary-navigation";

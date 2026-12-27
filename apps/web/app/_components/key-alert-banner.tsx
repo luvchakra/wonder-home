@@ -1,5 +1,5 @@
 import { KeyRound } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { KEY_PROVIDER_NAME } from "@wonderhome/core/ai/key-alert-status";
 import type { Translate } from "@wonderhome/core/i18n/translate";

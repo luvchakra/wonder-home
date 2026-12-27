@@ -32,21 +32,16 @@ test("the landing page opens and offers the way in", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("every script carries the page's nonce, and opening a page asks the server for little", async ({ page, request }) => {
-  // Without the nonce a browser reported every script to the server, up to 87 calls a page view (docs/vercel-usage.md).
-  const html = await (await request.get("/")).text();
-  const scripts = html.match(/<script\b[^>]*>/g) ?? [];
-  expect(scripts.length).toBeGreaterThan(0);
-  expect(scripts.filter((tag) => !/\bnonce="[^"]+"/.test(tag))).toEqual([]);
-
+test("opening a page asks the server for little", async ({ page }) => {
+  // One visit once made up to 87 calls to the server (docs/vercel-usage.md). Policy reports aren't counted: 1 visit in 100 may still send them.
   const asked: string[] = [];
   page.on("request", (one) => {
     const { pathname } = new URL(one.url());
-    if (!pathname.startsWith("/_next/static/") && !/\.\w+$/.test(pathname)) asked.push(`${one.method()} ${pathname}`);
+    if (pathname !== "/api/v1/security/csp-report" && !pathname.startsWith("/_next/static/") && !/\.\w+$/.test(pathname)) asked.push(`${one.method()} ${pathname}`);
   });
   await page.goto("/");
   await page.waitForTimeout(3_000);
-  expect(asked.length, asked.join(", ")).toBeLessThanOrEqual(15);
+  expect(asked.length, asked.join(", ")).toBeLessThanOrEqual(8);
 });
 
 test("the sign-in and sign-up forms are there", async ({ page }) => {

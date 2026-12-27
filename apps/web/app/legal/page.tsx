@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { contactEmail } from "@wonderhome/core/config/contact";
 import { legalIdentity } from "@wonderhome/core/config/legal-identity";

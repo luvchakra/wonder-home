@@ -2,7 +2,7 @@
 
 import { brand } from "@wonderhome/core/brand/identity";
 import { Check, Contact, Copy, Mail, MessageCircle, Send } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import { useActionState, useState } from "react";
 
 import type { HomeSendAddress } from "@wonderhome/core/homesend/items";

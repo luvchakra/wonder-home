@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import { notFound } from "next/navigation";
 
 import { BRAND_KEYS, PRODUCT_NAME, savedBrandFrom } from "@wonderhome/core/brand/identity";

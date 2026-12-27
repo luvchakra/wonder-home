@@ -1,5 +1,5 @@
 import { CalendarClock, ChevronRight, Coins, Globe2, Languages, Ruler, Users } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import type { ComponentType } from "react";
 
 import { describeTimezone, languageInfo } from "@wonderhome/core/i18n/locales";

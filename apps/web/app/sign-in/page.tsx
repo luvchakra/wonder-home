@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { googleAuthEnabled, phoneAuthEnabled } from "@wonderhome/core/config/auth-providers";
 import { Alert } from "@wonderhome/core/ui/alert";

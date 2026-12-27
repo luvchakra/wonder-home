@@ -16,7 +16,7 @@ import {
   Square,
   Users,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import { useLoadedLater } from "@wonderhome/core/shell/when-idle";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";

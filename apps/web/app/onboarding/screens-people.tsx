@@ -1,5 +1,5 @@
 import { Baby, ChevronRight, ExternalLink, HandHelping, MapPin, PawPrint, Plus, Settings2, Sparkles, UserRound, Users, Zap } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import type { OnboardingSnapshot } from "@wonderhome/core/household/onboarding-repository";
 import type { OnboardingStep } from "@wonderhome/core/household/onboarding";

@@ -7,7 +7,7 @@ import { loadSetupFacts } from "@wonderhome/core/household/setup-repository";
 import { reachesBackup } from "@wonderhome/core/notifications/backup-wait";
 import { listIntegrations } from "@wonderhome/core/integrations/repository";
 import { asAutonomyMode, type AutonomyMode } from "@wonderhome/core/household/autonomy";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import { UNDERSTOOD_SHAPES } from "@wonderhome/core/household/configuration-intent";
 
 import { Card } from "@wonderhome/core/ui/card";

@@ -1,5 +1,5 @@
 import { ChevronRight, CreditCard, Lock, Receipt } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { formatPrice, listBillingHistory, PROVIDER_METHODS } from "@wonderhome/core/billing/account";
 import { listPlans } from "@wonderhome/core/billing/repository";

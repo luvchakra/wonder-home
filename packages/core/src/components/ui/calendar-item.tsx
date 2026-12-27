@@ -1,5 +1,5 @@
 import { CalendarClock, CalendarDays, Cake, ChevronRight, Gift, GraduationCap, Heart, PartyPopper, Plane, Users } from "lucide-react";
-import Link from "next/link";
+import Link from "./quiet-link";
 import type { ComponentType, ReactNode } from "react";
 
 import { cn } from "../../lib/cn";

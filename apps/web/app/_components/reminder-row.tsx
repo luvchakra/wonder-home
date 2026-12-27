@@ -1,7 +1,7 @@
 "use client";
 
 import { Bell, BellOff, ChevronDown, Clock, GraduationCap, HeartHandshake, HeartPulse, MoreHorizontal, PawPrint, ShoppingBasket, Utensils, Wallet, Wrench, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import { useActionState, useId } from "react";
 import { useFormStatus } from "react-dom";
 

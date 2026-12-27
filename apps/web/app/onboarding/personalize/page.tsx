@@ -1,6 +1,6 @@
 import { rebrand } from "@wonderhome/core/brand/identity";
 import { CalendarClock, ChevronRight, Languages, MapPin, Settings2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { formatterFor } from "@wonderhome/core/i18n/format";
 import { describeTimezone, languageInfo } from "@wonderhome/core/i18n/locales";

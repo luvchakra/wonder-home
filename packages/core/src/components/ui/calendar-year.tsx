@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./quiet-link";
 
 import { cn } from "../../lib/cn";
 

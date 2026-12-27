@@ -1,5 +1,5 @@
 import { Briefcase, ExternalLink, House, MapPin, Pencil, School, Trees, UtensilsCrossed } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { ourPlaces, type OurPlace } from "@wonderhome/core/homeplaces/our-places";
 import { listHouseholdPlaces, type HouseholdPlace } from "@wonderhome/core/homeplaces/repository";

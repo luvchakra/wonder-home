@@ -1,5 +1,5 @@
 import { BookOpen, LifeBuoy, MessageCircleQuestion, Sparkles } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { guideByGroup, localizedFaq } from "@wonderhome/core/help/guide";
 import { localizedReleaseNotes } from "@wonderhome/core/help/release-notes";

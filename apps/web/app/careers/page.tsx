@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import { BriefcaseBusiness, ChevronRight } from "lucide-react";
 
 import { jobFacts } from "@wonderhome/core/careers/format";

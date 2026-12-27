@@ -1,7 +1,7 @@
 "use client";
 
 import { BookmarkPlus, CalendarPlus } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import { useActionState, useState } from "react";
 
 import { Alert } from "@wonderhome/core/ui/alert";

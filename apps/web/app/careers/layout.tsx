@@ -1,6 +1,6 @@
 import { rebrandDeep } from "@wonderhome/core/brand/words";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import type { ReactNode } from "react";
 
 import { LeafDecor } from "@wonderhome/core/ui/leaf-decor";

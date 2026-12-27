@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import { Clock, Crown, Download, ShieldCheck, Trash2 } from "lucide-react";
 
 import { loadDataUse } from "@wonderhome/core/ai/privacy-repository";

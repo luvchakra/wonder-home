@@ -2,7 +2,7 @@
 
 import { ArrowLeft, Bot, CreditCard, Gauge, KeyRound, LayoutDashboard, LayoutTemplate, Link2, Menu, MessageSquareHeart, Palette, Plug, ShieldCheck, SlidersHorizontal, Users, type LucideIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 

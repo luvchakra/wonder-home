@@ -1,5 +1,5 @@
 import { CalendarDays, CalendarHeart, GraduationCap, HandHeart, Heart, MapPin, MessageCircle, MessagesSquare, PawPrint, Sun, UserPlus, Users } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { may } from "@wonderhome/core/billing/repository";
 import { describeCalendarHealth } from "@wonderhome/core/family/calendar-connector";

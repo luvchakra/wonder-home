@@ -25,6 +25,9 @@ server instance, then one `csp reports over budget` line). When a week of produc
 `CSP_MODE=enforce` in Vercel and redeploy. Roll back by unsetting it. Signed-in screens could not be driven in
 the build container (no test project), which is why the default is report-only.
 
+## Open: no nonce on Vercel (2026-12-27)
+On the live site no script tag carries the nonce, so the strict policy flags every script. **Don't set `CSP_MODE=enforce`: every live page would stop working.** A local production build stamps every script. Putting the policy on the request under `content-security-policy` (PR 754) didn't change it. Not proven: Vercel may show Next the nonce-free policy that `next.config.ts` adds, in place of the middleware's. The enforced policy works as before.
+
 ## The strict policy
 | Directive | Value | Why |
 |---|---|---|

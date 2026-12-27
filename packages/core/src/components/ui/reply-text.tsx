@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./quiet-link";
 import type { ReactNode } from "react";
 
 import { parseReply, type Inline } from "../../conversation/reply-format";

@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import Link from "next/link";
+import Link from "./quiet-link";
 import type { ComponentType } from "react";
 
 import { cn } from "../../lib/cn";

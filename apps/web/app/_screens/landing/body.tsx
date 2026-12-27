@@ -1,5 +1,5 @@
 import { ArrowRight, CalendarDays, Camera, CircleSlash, Download, GraduationCap, HeartPulse, House, MessageCircleHeart, Undo2, Utensils, Wallet } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import type { ComponentType, ReactNode } from "react";
 
 import { brand } from "@wonderhome/core/brand/identity";

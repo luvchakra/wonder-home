@@ -1,7 +1,7 @@
 "use client";
 
 import { MessageSquareHeart, X } from "lucide-react";
-import Link from "next/link";
+import Link from "../ui/quiet-link";
 import { Dialog } from "radix-ui";
 
 import { cn } from "../../lib/cn";

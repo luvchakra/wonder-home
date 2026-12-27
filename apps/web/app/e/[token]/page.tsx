@@ -1,7 +1,7 @@
 import { brand } from "@wonderhome/core/brand/identity";
 import type { Metadata } from "next";
 import { ExternalLink, MapPin } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 import { cache } from "react";
 
 import { createAdminClient } from "@wonderhome/core/db/admin";

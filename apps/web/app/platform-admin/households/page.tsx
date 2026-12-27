@@ -1,5 +1,5 @@
 import { ChevronRight, House, ShieldCheck, Users } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { adminClientFor, adminGrant } from "@wonderhome/core/db/admin-context";
 import { operationsSummary } from "@wonderhome/core/platform/admin";

@@ -1,5 +1,5 @@
 import { ChevronRight, MessageSquareHeart } from "lucide-react";
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { IconTile } from "@wonderhome/core/ui/icon-tile";
 

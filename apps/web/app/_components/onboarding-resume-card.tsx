@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import type { OnboardingSummary } from "@wonderhome/core/household/onboarding";
 import { ProgressRing } from "@wonderhome/core/ui/progress-ring";

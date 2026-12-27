@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronRight } from "lucide-react";
-import Link from "next/link";
+import Link from "./quiet-link";
 import { useId, useState, type ReactNode } from "react";
 
 import { cn } from "../../lib/cn";

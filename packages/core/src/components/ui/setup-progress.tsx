@@ -16,7 +16,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "./quiet-link";
 
 import { groupSetupSteps, type SetupAssessment, type SetupGroupKey, type SetupStep, type SetupStepKey } from "../../household/setup";
 import { cn } from "../../lib/cn";

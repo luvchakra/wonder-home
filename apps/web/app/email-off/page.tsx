@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@wonderhome/core/ui/quiet-link";
 
 import { createAdminClient } from "@wonderhome/core/db/admin";
 import { translatorForRecipient } from "@wonderhome/core/notifications/deliver";
