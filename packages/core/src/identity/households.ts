@@ -3,6 +3,7 @@ import { cache } from "react";
 
 import { auditChange } from "../api/audit";
 import { ApiError } from "../api/errors";
+import { startOnFreePeriodPlan } from "../billing/starting-plan";
 import { offerSubscriptionRow, type SubscriptionRow } from "../billing/subscription-row";
 import { parseHouseholdSettings, parseLocaleSetup, parseMemberChoices } from "../i18n/preferences";
 import { hoursFromRow, type DayHours } from "../household/day-hours";
@@ -71,6 +72,8 @@ type MembershipRow = {
  * Delegates to wh.create_household() so the household, its first member, that
  * member's head role and the audit record are one transaction — a half-created
  * tenant cannot exist, and no direct INSERT policy on households is needed.
+ *
+ * The plan it starts on is written after, on its own: a home is never lost for it.
  */
 export async function createHousehold(
   supabase: SupabaseClient,
@@ -92,6 +95,7 @@ export async function createHousehold(
   }
 
   const row = data as { household_id: string; member_id: string };
+  await startOnFreePeriodPlan(supabase, row.household_id);
   return { householdId: row.household_id, memberId: row.member_id };
 }
 

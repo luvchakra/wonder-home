@@ -22,8 +22,19 @@ using it.
   mock-ups, "What's new", and the CSS only they used.
 
 ## Open
-- **A new home starts on Free, which holds no meals, bills, school, health or
-  voice chat.** The page says so in one small line. Starting new homes on Pro
-  while it costs nothing is the owner's choice.
 - `/legal` and the line under sign-up still make the older AI training claim;
   they go with the Terms and Privacy work (HOME-03).
+
+## New homes start on Pro (20-013, the same day)
+A new home started on Free, which holds no meals, bills, school, health or voice
+chat, so the page promised what a visitor then couldn't find. The owner chose on
+a card: start every new home on Pro while WonderHome is free.
+
+- `billing/starting-plan.ts`, called by `createHousehold`, writes the row as the
+  person creating the home. If it fails the home is still made, on Free.
+- It stops by itself after 31 March 2027, and the database refuses it as soon as
+  Pro has to be paid for. Homes that already exist are not changed.
+- The small line about Pro is off the landing page; Help says it.
+- **For whoever publishes the payment plans:** homes that started this way stay
+  on Pro when Pro becomes paid, as those that switched by hand do. Decide then
+  what they move to.

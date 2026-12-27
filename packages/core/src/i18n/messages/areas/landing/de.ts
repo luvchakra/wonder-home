@@ -44,7 +44,6 @@ export const landingDe: AreaCatalog<typeof landingEn> = {
   "landing.features.health.body": "Termine, Vorsorge und Unterlagen für jede Person. Deine bleiben deine, außer du teilst sie.",
   "landing.features.home.title": "Haus, Hilfe und Haustiere",
   "landing.features.home.body": "Wartung der Geräte, freie Tage der Haushaltshilfe und die Pflege deines Haustiers, alles für dich gemerkt.",
-  "landing.features.plan": "Essen, Rechnungen, Schule, Gesundheit und Sprachgespräche gehören zum Tarif Pro. Wähle ihn nach der Anmeldung unter Einstellungen → Ihr Tarif. Es wird nichts berechnet.",
   "landing.how.title": "So funktioniert es",
   "landing.how.1.title": "Füge deine Familie hinzu",
   "landing.how.1.body": "Sag WonderHome, wer bei euch wohnt. Das dauert ein paar Minuten, und du kannst später weitermachen.",

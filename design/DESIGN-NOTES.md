@@ -401,8 +401,7 @@ is shared, so neither can go stale on its own.
 What it deliberately does **not** do:
 
 - List what is coming, or name anything that waits on an account nobody opened.
-- Show prices, plan cards or certifications. While switching plans is free it
-  says which features need Pro, because a new home starts on Free.
+- Show prices, plan cards or certifications.
 - Quote families. There are no stories until there are real ones.
 - Say no AI company ever trains on what it is sent. It says what Help says:
   WonderHome doesn't.

@@ -11,11 +11,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**514 of 561 stories done — 91.6%**
+**515 of 562 stories done — 91.6%**
 
 | Status | Stories |
 |---|---:|
-| Done | 514 |
+| Done | 515 |
 | In Progress | 15 |
 | Blocked | 1 |
 | Not Started | 27 |
@@ -45,7 +45,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 17 External Integrations | `█████████░` | 10 | 11 | 1 not started |
 | 18 API & Developer Platform | `██████████` | 8 | 8 | — |
 | 19 Testing, Observability & Production | `██████████` | 9 | 9 | — |
-| 20 Subscriptions, Entitlements & Usage | `██████████` | 12 | 12 | — |
+| 20 Subscriptions, Entitlements & Usage | `██████████` | 13 | 13 | — |
 | 21 Health and Fitness | `██████████` | 13 | 13 | — |
 | 22 Internationalization and Localization | `████████░░` | 7 | 8 | 1 deferred |
 | 23 Smart Notifications | `██████████` | 20 | 20 | — |
@@ -634,7 +634,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 20 — Subscriptions, Entitlements & Usage
 
-12 of 12 done `██████████`
+13 of 13 done `██████████`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -650,6 +650,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `20-010` Plan, checkout and billing screens | P1 | Done | Prices decided and seeded (Pro ₹299/month, Max ₹599/month, a year at 20% off: ₹2,870 and ₹5,750); `/settings/plan` shows the current plan with its real terms (renewal date, ends-with-period, payment due), a Monthly/Yearly toggle, every plan's catalogue price with the yearly arithmetic, and "Free during early access" while no plan requires payment — switching stays free until a person marks the plans paid once a provider is live; a checkout summary (`/settings/plan/checkout`: plan, price, includes, region and currency, the provider the router chose and how it takes payment) that says honestly when payments aren't open; a confirmation page that waits for the provider's webhook instead of assuming; billing history with the last payment method (closed word, last four at most) and invoice detail linking to the provider's own copy; cancel at the end of the period, provider first; the landing page shows the same catalogue prices |
 | `20-011` Payment operations | P2 | Done | A payment that succeeds or fails, and a refund that completes, reaches one Admin (who started the checkout, else the head) as a notification whose source is the ledger row (`billing/notices.ts`, sent from `recordBillingEvent`; stored English only). Staff: `GET /platform-admin/payments` (counts by status, provider and currency, failures, refunds, reconciliation) and `POST /platform-admin/payments/{id}/refund` with a reason code (pending until the provider confirms; the refund row id is the idempotency key; audited `payment.refund_requested`), behind `payments.read`/`payments.refund` (operator, owner). Reconciliation (`billing/reconcile.ts`, nightly in the retention sweep and `POST /platform-admin/payments/reconcile`) reads recent payments back through each provider's `fetchPayment` and records differences in closed words in service-only `billing_reconciliation_runs`/`_findings`; it never corrects the ledger. Inert until a provider is live |
 | `20-012` Say it is free until 31 March 2027 | P1 | Done | One small line at the foot of the page (`_components/free-notice.tsx`; owner, 2026-12-26: "subtle not in middle of pages"), date in `billing/free-period.ts`, on both landing pages, sign-up, Home and Your plan, plus Help, in eight languages; it invites feedback and stops showing by itself after that day. A plan's price is hidden from members and visitors until the plan charges (`publishedPrices`, owner 2026-12-26); saved prices and `requires_payment` unchanged |
+| `20-013` New homes start on Pro while it is free | P1 | Done | `billing/starting-plan.ts`, called when a home is created; stops after 31 March 2027 or once Pro must be paid for; homes that exist are unchanged. `docs/progress/2026-12-27-landing-page-refresh.md`. |
 
 ### 21 — Health and Fitness
 
