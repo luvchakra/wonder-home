@@ -252,3 +252,14 @@ export function supabaseIdempotencyStore(
     },
   };
 }
+
+/**
+ * Deletes recorded answers whose time is over (HOME-82; the owner, 2026-12-27:
+ * "Delete them, now and daily"). An answer to HomeTalk is a copy of what it
+ * said, kept only so a retry gets the same one; the conversation itself is
+ * elsewhere and stays. Run by the nightly sweep (`jobs/daily.ts`).
+ */
+export async function pruneExpiredReplies(admin: SupabaseClient, now: Date = new Date()): Promise<{ deleted: number; error?: string }> {
+  const { count, error } = await admin.from("idempotency_keys").delete({ count: "exact" }).lte("expires_at", now.toISOString());
+  return error ? { deleted: 0, error: error.code || "unknown" } : { deleted: count ?? 0 };
+}

@@ -126,9 +126,12 @@ test("an inbound message belongs to its linked identity's household and member, 
   assert.throws(() => insert("wamid.A1", household, priya), /duplicate key/);
   assert.throws(() => insert("wamid.A2", otherHousehold, priya), /linked identity/);
   assert.throws(() => insert("wamid.A3", household, kunal), /linked identity/);
-  // The sender and an admin see its record; nobody else does, and nobody writes it.
+  // Only the sender sees it (HOME-81): not an admin, in the table or in the full download. Nobody writes it.
+  const downloaded = (profile) => asProfile(profile, `select jsonb_array_length(public.household_export_rows('${household}', 'whatsapp_messages', 0, 100));`, options);
   assert.equal(asProfile(PRIYA, `select count(*) from public.whatsapp_messages;`, options), "1");
-  assert.equal(asProfile(KUNAL, `select count(*) from public.whatsapp_messages;`, options), "1");
+  assert.equal(downloaded(PRIYA), "1");
+  assert.equal(asProfile(KUNAL, `select count(*) from public.whatsapp_messages;`, options), "0");
+  assert.equal(downloaded(KUNAL), "0");
   assert.equal(asProfile(ARJUN, `select count(*) from public.whatsapp_messages;`, options), "0");
   assert.ok(deniedForProfile(PRIYA, `insert into public.whatsapp_messages (provider_message_id, identity_id, household_id, member_id, message_type, text_content, received_at) values ('wamid.A4', '${identity}', '${household}', '${priya}', 'text', 'x', now());`, options));
 });

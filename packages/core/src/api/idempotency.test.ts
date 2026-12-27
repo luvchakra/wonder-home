@@ -4,6 +4,7 @@ import { ApiError } from "./errors";
 import {
   fingerprint,
   idempotencyKeyFrom,
+  pruneExpiredReplies,
   stableStringify,
   withIdempotency,
   type IdempotencyStore,
@@ -203,5 +204,25 @@ describe("in-flight reservation (Wave 5 §17)", () => {
       status: 201,
       body: { made: true },
     });
+  });
+});
+
+describe("pruneExpiredReplies", () => {
+  const db = (answer: { count: number | null; error: { code?: string } | null }) => {
+    const lte = vi.fn(async () => answer);
+    const remove = vi.fn(() => ({ lte }));
+    const from = vi.fn(() => ({ delete: remove }));
+    return { admin: { from } as never, from, lte };
+  };
+
+  it("deletes only the replies whose time is over", async () => {
+    const { admin, from, lte } = db({ count: 288, error: null });
+    expect(await pruneExpiredReplies(admin, new Date("2026-12-27T08:00:00.000Z"))).toEqual({ deleted: 288 });
+    expect(from).toHaveBeenCalledWith("idempotency_keys");
+    expect(lte).toHaveBeenCalledExactlyOnceWith("expires_at", "2026-12-27T08:00:00.000Z");
+  });
+
+  it("says when it failed, so the nightly run is not read as clean", async () => {
+    expect(await pruneExpiredReplies(db({ count: null, error: { code: "57014" } }).admin)).toEqual({ deleted: 0, error: "57014" });
   });
 });

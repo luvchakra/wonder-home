@@ -57,3 +57,12 @@ Migration `20261226100000_connection_secret_stays_with_its_address.sql`, safe in
 **Verified:** `e2e/change-and-remove.spec.ts` (new), signed in on a local database at phone and desktop size; it also covers HOME-57 and 58. Unit and database tests, typecheck, evaluation.
 
 **Not checked:** HOME-69, 75 and 76 failures were not forced in a browser. **Left:** `gather-assessments` still reads the health agenda on the server's day.
+
+Merged as #739 and live 2026-12-26, migration on test and live.
+
+## The two the owner decided (2026-12-27, story 15-018)
+
+- **HOME-81, a WhatsApp message is its sender's alone** ("No, only the sender"). One read rule on `whatsapp_messages` let every Admin read every adult's messages; the full download runs as the person asking, so it followed. What a message added (a HomeSend item, a bill) is its own record and is shared as before. Admins still see which numbers are linked. Migration `20261227090000_whatsapp_messages_only_their_sender.sql`, safe in either order.
+- **HOME-82, expired copies of HomeTalk replies are deleted** ("Delete them, now and daily"). They were kept for a retry within 24 hours, and nothing ever deleted them. The nightly sweep does now. Conversations are other rows and stay.
+
+**Verified:** `test-whatsapp-rls.mjs` (the table and the download, sender and Admin), `idempotency.test.ts`.
