@@ -9,8 +9,8 @@ import { saveLandingVariantAction, type LandingActionState } from "./actions";
 
 const IDLE: LandingActionState = { tone: null, message: null };
 const CHOICES = [
-  { value: "new", label: "New", hint: "The one-page landing: a human opening line, how it works, what it does, questions, one clear start." },
-  { value: "classic", label: "Classic", hint: "The earlier, longer landing page." },
+  { value: "new", label: "New", hint: "Opens with “Home runs better when someone is keeping track.”" },
+  { value: "classic", label: "Classic", hint: "Opens with “WonderHome takes care, so you can live more.” and the house with the day's cards around it. The rest of the page is the same." },
 ] as const;
 
 export function LandingVariantForm({ current }: { current: "new" | "classic" }) {
