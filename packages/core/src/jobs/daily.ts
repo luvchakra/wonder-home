@@ -5,6 +5,8 @@ import { importOpenFoodFacts, todaysQueries, type ImportReport } from "../commer
 import { runAutopay } from "../finance/autopay";
 import { pruneExpiredShareHandoffs } from "../homesend/share-handoff";
 import { log } from "../observability/logger";
+import { listEmailsInPortal } from "../platform/owner-emails";
+import { settledSettingsEnv } from "../platform/settings/runtime-env";
 import { purgeSoftDeleted, runRetentionCleanup, type CleanupSummary } from "../privacy/cleanup";
 import { cleanSetAsideHomeSend, cleanSettledNotifications } from "../privacy/cleanup-direct";
 import { cleanPlatformRetention } from "../privacy/cleanup-platform";
@@ -123,6 +125,9 @@ export async function runRetentionSweeps(admin: SupabaseClient, now: Date = new 
   } catch (thrown) {
     log.warn("grocery catalog refresh failed", { reason: thrown instanceof Error ? thrown.name : "unknown", allow: ["reason"] });
   }
+
+  // Which emails WonderHome sends its owner, for the portal's email page. It never fails the sweep.
+  await listEmailsInPortal(admin, await settledSettingsEnv(), deps.fetch ?? fetch);
 
   // Bills on autopay whose day has come, recorded as paid, Checking (11-024). WonderHome never pays.
   let autopay: RetentionSweepResult["autopay"];

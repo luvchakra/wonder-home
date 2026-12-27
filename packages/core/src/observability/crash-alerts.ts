@@ -9,6 +9,7 @@ import { siteOrigin } from "../notifications/email";
 import { isHostedProduction } from "../platform/environment";
 import { settledSettingsEnv } from "../platform/settings/runtime-env";
 import { VERCEL_LOGS_URL } from "../platform/overview";
+import { portalRecipients } from "../platform/owner-emails";
 import { platformStaffEmails, staffEmailsFromVariable } from "../platform/staff-emails";
 import { setErrorReporter } from "./error-reporter";
 import { log } from "./logger";
@@ -157,11 +158,19 @@ export function forgetCrashes(): void {
   knownStaff = [];
 }
 
-async function send(crash: Crash, seen: { count: number; since: Date }, deps: CrashDeps): Promise<boolean> {
-  if (!deps.mailer) return false;
+/** WonderHome's own list of who hears: the platform's staff, or the last known of them with the database down. */
+async function ownStaff(deps: CrashDeps): Promise<string[]> {
   const asked = await platformStaffEmails(deps.admin).catch(() => []);
   if (asked.length > 0) knownStaff = asked;
-  const to = asked.length > 0 ? asked : knownStaff.length > 0 ? knownStaff : staffEmailsFromVariable(deps.env);
+  return asked.length > 0 ? asked : knownStaff.length > 0 ? knownStaff : staffEmailsFromVariable(deps.env);
+}
+
+async function send(crash: Crash, seen: { count: number; since: Date }, deps: CrashDeps): Promise<boolean> {
+  if (!deps.mailer) return false;
+  const chosen = await portalRecipients(crash.kind === "watch" ? "helper-jobs-stopped" : "app-broke", deps.env);
+  // Switched off in the portal: dealt with, so it isn't tried again on the next request.
+  if (chosen?.length === 0) return true;
+  const to = chosen ?? (await ownStaff(deps));
   const mail = crashMail(crash, seen, siteOrigin(deps.env), deps.now);
   const sent = await Promise.all(to.map(async (email) => (await deps.mailer!.send({ to: email, ...mail })).ok));
   return sent.includes(true);

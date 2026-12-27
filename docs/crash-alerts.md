@@ -19,6 +19,14 @@ All of them reach `packages/core/src/observability/crash-alerts.ts`, which email
 - **What an alert never carries.** An address with its ids, a household, who it was, or an error's own message, unless the JavaScript engine wrote it (quoted parts removed) or it is our "createBill failed: 23514" form.
 - **Not a crash:** redirects, missing pages, refusals, a closed page, a tab left open across a deployment.
 
+## Which address
+
+The owner changes it in the WonderApps portal's email page (owner, 2026-12-27). Just before sending a crash, helper-jobs or AI-key alert, WonderHome asks the portal (`platform/owner-emails.ts`) and sends to exactly what it answers; an empty list means switched off. With no key, an error, or no answer in four seconds, it goes to every active platform owner and operator, as before.
+
+- The key is `PORTAL_EMAIL_KEY`, "WonderApps portal email key" in Platform admin → Integrations → Email, so the site and the GitHub jobs both have it. The portal keeps its SHA-256: change both together.
+- The nightly sweep lists WonderHome's emails for that page. Its addresses are a starting value only, so a platform admin added later gets these alerts only once the owner adds them in the portal.
+- Members' emails never ask, and an address from the portal never decides who is an admin.
+
 ## Outside the app: a GitHub issue
 
 `.github/workflows/site-watch.yml` runs `scripts/site-watch.mjs`: the readiness check (app and database) and the sign-in page. Three failures in a row, about 40 seconds, open one issue, "WonderHome is down", that mentions the owner, so GitHub emails them. It closes with a comment when the site is back.

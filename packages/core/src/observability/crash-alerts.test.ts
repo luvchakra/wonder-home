@@ -129,6 +129,20 @@ describe("telling the owner when the app breaks", () => {
     expect(mail.sent.map((one) => one.to)).toEqual(["spare@example.com"]);
   });
 
+  it("goes where the owner chose in the portal, and is not owed again once switched off there", async () => {
+    const env = { ...ENV, PORTAL_EMAIL_KEY: "k".repeat(43) };
+    const portal = vi.spyOn(globalThis, "fetch");
+    const mail = mailer();
+    const db = database();
+    portal.mockResolvedValueOnce(Response.json({ ok: true, to: ["chosen@example.com"] }));
+    expect(await raiseCrash(crash(), { admin: db.client, mailer: mail, env, now: NOW })).toBe("told");
+    portal.mockResolvedValueOnce(Response.json({ ok: true, to: [] }));
+    expect(await raiseCrash(crash({ where: "/meals" }), { admin: db.client, mailer: mail, env, now: NOW })).toBe("told");
+    portal.mockRejectedValueOnce(new TypeError("down"));
+    expect(await raiseCrash(crash({ where: "/school" }), { admin: db.client, mailer: mail, env, now: NOW })).toBe("told");
+    expect(mail.sent.map((one) => one.to)).toEqual(["chosen@example.com", "p-owner@example.com"]);
+  });
+
   it("forgets a kind not seen for two months", async () => {
     const db = database();
     await raiseCrash(crash(), { admin: db.client, mailer: mailer(), env: ENV, now: NOW });
