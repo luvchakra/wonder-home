@@ -26,6 +26,10 @@
  * hourly, and the GitHub delivery clock is removed (GitHub's delivery-clock
  * and background-jobs workflows serve production only; the test server's
  * stale heartbeat makes it deliver for itself, docs/background-jobs.md).
+ *
+ * Each call carries the Vault secret `vercel_bypass`, which lets it through
+ * Vercel's login in front of the test site (HOME-97), and a nightly job runs the
+ * retention route, which vercel.json schedules on production only.
  */
 import { readdirSync, readFileSync } from "node:fs";
 
@@ -41,6 +45,32 @@ create table if not exists supabase_migrations.schema_migrations (version text p
 
 /** pg_cron jobs the test project must not run at all. */
 export const TEST_UNSCHEDULED_JOBS = ["wonderhome-delivery-clock-github"];
+
+/** The nightly retention run (matured deletions, old data), 02:50 IST. */
+export const TEST_RETENTION_JOB = "wonderhome-test-retention";
+
+/**
+ * Jobs kept switched off: each call is a server run that counts toward the
+ * Vercel team's free hours, which live shares (docs/vercel-usage.md). Take a
+ * name out and run `--retarget` to switch it on.
+ */
+export const TEST_PAUSED_JOBS = ["wonderhome-notification-dispatch", "wonderhome-calendar-subscription-sync", TEST_RETENTION_JOB];
+
+const CONTENT_TYPE = "'Content-Type', 'application/json',";
+const BYPASS = "'x-vercel-protection-bypass', coalesce((select decrypted_secret from vault.decrypted_secrets where name = 'vercel_bypass' limit 1), ''),";
+
+const RETENTION_COMMAND = `
+        select net.http_post(
+          url := '${TEST_HOST}/api/v1/platform/retention',
+          headers := jsonb_build_object(
+            ${CONTENT_TYPE}
+            'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret' limit 1)
+          ),
+          body := '{}'::jsonb,
+          timeout_milliseconds := 60000
+        )
+        where exists (select 1 from vault.decrypted_secrets where name = 'cron_secret');
+      `;
 
 /**
  * SQL that points every pg_cron job at the test server, at most hourly.
@@ -59,6 +89,7 @@ begin
     return;
   end if;
   ${drop}
+  perform cron.schedule(${literal(TEST_RETENTION_JOB)}, '20 21 * * *', ${literal(RETENTION_COMMAND)});
   for j in select jobid, jobname, schedule, command from cron.job loop
     minute := abs(hashtext(coalesce(j.jobname, j.jobid::text))) % 60;
     perform cron.alter_job(
@@ -67,7 +98,10 @@ begin
       schedule := case when split_part(j.schedule, ' ', 2) = '*'
         then minute || ' * ' || array_to_string((string_to_array(j.schedule, ' '))[3:5], ' ')
         else j.schedule end,
-      command := replace(j.command, ${literal(PRODUCTION_HOST)}, ${literal(TEST_HOST)})
+      command := case when j.command like '%vercel_bypass%'
+        then replace(j.command, ${literal(PRODUCTION_HOST)}, ${literal(TEST_HOST)})
+        else replace(replace(j.command, ${literal(PRODUCTION_HOST)}, ${literal(TEST_HOST)}), ${literal(CONTENT_TYPE)}, ${literal(`${CONTENT_TYPE} ${BYPASS}`)}) end,
+      active := j.jobname is null or j.jobname <> all (array[${TEST_PAUSED_JOBS.map(literal).join(", ")}]::text[])
     );
   end loop;
 end
@@ -76,7 +110,7 @@ $retarget$;
 }
 
 /** Every pg_cron job and whether it still calls production (only where pg_cron is installed). */
-export const JOBS_SQL = `select jobname, schedule, (command like ${literal(`%${PRODUCTION_HOST}/%`)}) as still_production from cron.job order by jobname`;
+export const JOBS_SQL = `select jobname, schedule, active, (command like ${literal(`%${PRODUCTION_HOST}/%`)}) as still_production from cron.job order by jobname`;
 
 export function migrationFiles() {
   return readdirSync(DIR).filter((f) => f.endsWith(".sql")).sort();
@@ -123,7 +157,7 @@ async function main() {
   const hasCron = rows(url, "select to_regclass('cron.job') is not null as present")[0]?.present === true;
   const jobs = hasCron ? rows(url, JOBS_SQL) : [];
   const bad = jobs.filter((j) => j.still_production);
-  console.log(`Schedules on test: ${jobs.map((j) => `${j.jobname} (${j.schedule})`).join(", ") || "none"}.`);
+  console.log(`Schedules on test: ${jobs.map((j) => `${j.jobname} (${j.schedule}${j.active ? "" : ", off"})`).join(", ") || "none"}.`);
   if (bad.length > 0) {
     console.error(`Still calling production: ${bad.map((j) => j.jobname).join(", ")}`);
     process.exit(1);
