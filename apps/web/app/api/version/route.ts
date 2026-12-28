@@ -8,7 +8,7 @@
  * Made once with each build and served as a file: a release asks for it every
  * few seconds, and that must cost no server time (docs/vercel-usage.md).
  */
-export function GET() {
+export async function GET() {
   const commit = process.env.WONDERHOME_COMMIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA;
   return Response.json({ version: commit?.slice(0, 12) || null });
 }
