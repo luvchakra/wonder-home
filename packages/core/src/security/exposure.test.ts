@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { AI_CRAWLERS, apiDocsNeedSession, LINK_PREVIEW_FETCHERS, robotsRules } from "./exposure";
+import { redirectFor } from "./route-policy";
+import { AI_CRAWLERS, apiDocsNeedSession, LINK_PREVIEW_FETCHERS, robotsRules, sitemapUrls } from "./exposure";
 
 describe("what crawlers and anonymous callers may read", () => {
   const rules = robotsRules();
@@ -27,6 +28,20 @@ describe("what crawlers and anonymous callers may read", () => {
       expect(rule.allow).toEqual(expect.arrayContaining(["/careers$", "/careers/"]));
       // The longer rule wins in robots.txt, so the status page stays out.
       expect(rule.disallow).toContain("/careers/status");
+    }
+  });
+
+  it("lets search engines fetch the sitemap and what a page is drawn with", () => {
+    expect(ruleFor("*")!.allow).toEqual(expect.arrayContaining(["/sitemap.xml", "/_next/static/", "/brand/"]));
+  });
+
+  it("offers search engines only pages a signed-out visitor can open and robots.txt allows", () => {
+    const urls = sitemapUrls("https://home.example");
+    expect(urls).toEqual(["https://home.example/", "https://home.example/legal", "https://home.example/careers"]);
+    for (const url of urls) {
+      const { pathname } = new URL(url);
+      expect(redirectFor(pathname, false), pathname).toBeNull();
+      expect(ruleFor("*")!.allow, pathname).toContain(`${pathname}$`);
     }
   });
 

@@ -1,17 +1,17 @@
 "use client";
 
-import { ArrowUp, AudioLines, ChevronDown, ChevronRight, LoaderCircle, Maximize2, Mic, PictureInPicture2, Plus, Square, X } from "lucide-react";
+import { ArrowUp, AudioLines, ChevronDown, ChevronRight, Maximize2, Mic, PictureInPicture2, Plus, Square, X } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, createContext, useContext } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, createContext, lazy, Suspense, useContext } from "react";
 
 import { cn } from "../../lib/cn";
 import { resolveInitialEngine } from "../../voice/live-engine";
 import type { LiveFailureKind } from "../../voice/live-failure";
 import { setTalkActivity } from "../shell/talk-activity";
 import { BrandMark } from "./brand";
-import { Button } from "./button";
 import { useLiveTalk } from "./live-talk";
-import { useSpeechToText, type SpeechProblem, type SpeechSetup, type SpeechToTextState } from "./use-speech-to-text";
+import { NotReadyYet } from "./not-ready-yet";
+import { useSpeechToText, type SpeechProblem, type SpeechToTextState } from "./use-speech-to-text";
 
 /**
  * HomeTalk — where a household talks to WonderHome — one control, four states.
@@ -40,6 +40,9 @@ import { useSpeechToText, type SpeechProblem, type SpeechSetup, type SpeechToTex
  * `conversation.voice` entitlement and the rollout flag, both checked
  * server-side on every request this makes.
  */
+
+/** Seen only in Firefox, once, so nobody else loads it. */
+const VoiceSetup = lazy(() => import("./voice-setup"));
 
 export type TalkComposerState =
   | "idle"
@@ -133,15 +136,19 @@ export type TalkComposerLabels = {
   voiceNoWords: string;
   /** Sound came in, or the browser's speech service could not be reached, and no words came back. */
   voiceNoService: string;
-  /** Firefox: the one-time download before it can listen, asked first, then its progress and how it ended. */
-  deviceVoiceOffer: string;
-  deviceVoiceDownload: string;
-  deviceVoiceNotNow: string;
+  /** Firefox: the one-time download before it can listen, asked first, then its progress and how it ended. English for these is in `voice-setup.tsx`. */
+  deviceVoiceOffer?: string;
+  deviceVoiceDownload?: string;
+  deviceVoiceNotNow?: string;
   /** `{percent}` is a whole number. */
-  deviceVoiceLoading: string;
-  deviceVoiceReady: string;
-  deviceVoiceFailed: string;
-  deviceVoiceRetry: string;
+  deviceVoiceLoading?: string;
+  deviceVoiceReady?: string;
+  deviceVoiceFailed?: string;
+  deviceVoiceRetry?: string;
+  /** Under the download's progress. */
+  deviceVoiceWait?: string;
+  /** Under `getReady` while the microphone for dictation opens. */
+  voiceStartingHint: string;
 };
 
 export const TALK_COMPOSER_LABELS: TalkComposerLabels = {
@@ -186,13 +193,7 @@ export const TALK_COMPOSER_LABELS: TalkComposerLabels = {
   voiceFailed: "Voice couldn't start just now. Tap again, or type instead.",
   voiceNoWords: "I didn't catch any words. Check that your microphone is on and is the one your browser uses, then tap again or type.",
   voiceNoService: "Your browser couldn't turn your speech into words. Try another browser, such as Chrome, or type instead.",
-  deviceVoiceOffer: "Voice typing in this browser needs a one-time download of about 80 MB. After that, your voice is turned into words on this device and isn't sent anywhere.",
-  deviceVoiceDownload: "Download",
-  deviceVoiceNotNow: "Not now",
-  deviceVoiceLoading: "Getting voice typing ready… {percent}%",
-  deviceVoiceReady: "Voice typing is ready. Tap the microphone and speak.",
-  deviceVoiceFailed: "The download didn't finish. Check your internet connection, then try again.",
-  deviceVoiceRetry: "Try again",
+  voiceStartingHint: "Voice typing is starting. Start speaking when it says it's listening.",
 };
 
 const LabelsContext = createContext<TalkComposerLabels>(TALK_COMPOSER_LABELS);
@@ -220,6 +221,7 @@ export function TalkComposer({
   liveConversationAvailable = false,
   serverVoice = false,
   voiceLanguage = "en-IN",
+  familyNames,
   liveEngine = "wonderhome",
   liveEngineExplicit = false,
   onEngineChange,
@@ -266,6 +268,8 @@ export function TalkComposer({
   /** A speech provider is configured, so the server listens and speaks. */
   serverVoice?: boolean;
   voiceLanguage?: string;
+  /** The household's names, which dictation read on the device favours (04-046). They stay on the device. */
+  familyNames?: readonly string[];
   /**
    * Who runs a live conversation (voice phase 3): WonderHome's own listen/
    * speak loop, or Gemini Live calling HomeTalk's tools. The page decides,
@@ -320,6 +324,7 @@ export function TalkComposer({
 
   const speech = useSpeechToText({
     lang: voiceLanguage,
+    names: familyNames,
     server,
     onTranscript: (transcript, confidence) => {
       // Into the field for review, never straight out. Send is still what
@@ -488,7 +493,11 @@ export function TalkComposer({
   return (
     <LabelsContext.Provider value={labels}>
     <form onSubmit={onSubmit} className={cn("w-full", className)}>
-      {speech.setup && composing ? <VoiceSetup setup={speech.setup} onAccept={speech.acceptSetup} onDismiss={speech.dismissSetup} /> : null}
+      {speech.setup && composing ? (
+        <Suspense>
+          <VoiceSetup setup={speech.setup} labels={labels} onAccept={speech.acceptSetup} onDismiss={speech.dismissSetup} />
+        </Suspense>
+      ) : null}
       <div
         className={cn(
           "rounded-[1.75rem] border border-[var(--wh-border)] bg-[var(--wh-surface)] p-1.5 shadow-[var(--wh-shadow-raised)] transition-colors",
@@ -631,7 +640,7 @@ export function TalkComposer({
         </div>
       </div>
 
-      {voiceBusy ? <Steps transcribing={state === "transcribing"} /> : null}
+      {voiceBusy ? <Steps transcribing={state === "transcribing"} ready={speech.ready} /> : null}
     </form>
     </LabelsContext.Provider>
   );
@@ -856,39 +865,6 @@ function LiveEnginePicker({
   );
 }
 
-/** Firefox's one-time download: asked first, then how far it is, then what to do. */
-function VoiceSetup({ setup, onAccept, onDismiss }: { setup: SpeechSetup; onAccept: () => void; onDismiss: () => void }) {
-  const labels = useContext(LabelsContext);
-  const words = {
-    offer: labels.deviceVoiceOffer,
-    loading: labels.deviceVoiceLoading,
-    ready: labels.deviceVoiceReady,
-    failed: labels.deviceVoiceFailed,
-  }[setup.step];
-  return (
-    <div className="mb-2 rounded-[1.375rem] bg-[var(--wh-primary-soft)] px-4 py-3 text-sm leading-relaxed text-[var(--wh-foreground)]">
-      {setup.step === "loading" ? (
-        <>
-          <p>{fill(words, { percent: String(setup.percent) })}</p>
-          <progress aria-label={fill(words, { percent: String(setup.percent) })} max={100} value={setup.percent} className="mt-2 h-1.5 w-full accent-[var(--wh-primary)]" />
-        </>
-      ) : (
-        <p role="status">{words}</p>
-      )}
-      {setup.step === "offer" || setup.step === "failed" ? (
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Button type="button" onClick={onAccept}>
-            {setup.step === "offer" ? labels.deviceVoiceDownload : labels.deviceVoiceRetry}
-          </Button>
-          <Button type="button" variant="quiet" onClick={onDismiss}>
-            {labels.deviceVoiceNotNow}
-          </Button>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 /**
  * The field while the microphone is open: what is happening, and the words as
  * they are heard. The newest words stay in view when there are many.
@@ -899,10 +875,11 @@ function ListeningField({ transcribing, ready, words }: { transcribing: boolean;
   useEffect(() => {
     if (wordsRef.current) wordsRef.current.scrollTop = wordsRef.current.scrollHeight;
   }, [words]);
+  if (!ready && !transcribing) return <NotReadyYet title={labels.getReady} hint={labels.voiceStartingHint} />;
   return (
     <div className="flex min-h-11 min-w-0 flex-1 items-start gap-3 self-center rounded-[1.375rem] bg-[var(--wh-primary-soft)] px-3.5 py-2">
       <span className="flex h-7 items-center">
-        <Bars active={ready && !transcribing} tone="primary" />
+        <Bars active={!transcribing} tone="primary" />
       </span>
       <div className="min-w-0 flex-1">
         {/* Only the state is announced: words read aloud while they are being said would talk over the person. */}
@@ -911,7 +888,7 @@ function ListeningField({ transcribing, ready, words }: { transcribing: boolean;
           aria-live="polite"
           className={cn("font-medium text-[var(--wh-primary)]", words ? "sr-only" : "block text-[0.9375rem] leading-7")}
         >
-          {transcribing ? labels.transcribing : ready ? labels.listening : labels.getReady}
+          {transcribing ? labels.transcribing : labels.listening}
         </span>
         {words ? (
           <p ref={wordsRef} className="max-h-36 overflow-y-auto text-[0.9375rem] leading-7 break-words text-[var(--wh-foreground)]">
@@ -965,19 +942,7 @@ function LiveField({
   }, [connecting, paused]);
 
   if (connecting) {
-    return (
-      <div
-        role="status"
-        aria-live="assertive"
-        className="flex min-h-11 min-w-0 flex-1 items-center gap-3 self-center rounded-[1.25rem] bg-[var(--wh-attention-soft)] px-3.5 py-2"
-      >
-        <LoaderCircle aria-hidden className="size-6 shrink-0 text-[var(--wh-attention)] motion-safe:animate-spin" />
-        <span className="min-w-0">
-          <span className="block text-[0.9375rem] font-semibold text-[var(--wh-foreground)]">{labels.getReady}</span>
-          <span className="block text-xs text-[var(--wh-foreground-muted)]">{fill(labels.getReadyHint, { who })}</span>
-        </span>
-      </div>
-    );
+    return <NotReadyYet title={labels.getReady} hint={fill(labels.getReadyHint, { who })} />;
   }
 
   const status = paused ? labels.paused : thinking ? labels.thinking : speaking ? labels.speaking : justReady ? labels.speakNow : fill(labels.whoListening, { who });
@@ -1008,10 +973,10 @@ function LiveField({
  * and somebody who says something and sees nothing cannot tell a slow
  * transcription from a microphone that never opened.
  */
-function Steps({ transcribing }: { transcribing: boolean }) {
+function Steps({ transcribing, ready }: { transcribing: boolean; ready: boolean }) {
   const labels = useContext(LabelsContext);
   const steps = [
-    { label: labels.stepListening, done: true },
+    { label: labels.stepListening, done: ready || transcribing },
     { label: labels.stepTranscribing, done: transcribing },
     { label: labels.stepReady, done: false },
   ];

@@ -56,8 +56,14 @@ describe("no shared cache ever keeps a page or API answer", () => {
 
   it("lets only cookie-free webhooks, cron calls and machine checks skip the middleware, and the checks say no-store themselves", () => {
     const skipped = routes.filter(({ path }) => !runs(path));
-    for (const { path, file } of skipped) if (/dispatch|sync|retention|ready|csp-report|version/.test(path)) expect(readFileSync(file, "utf8"), path).toMatch(/"cache-control"\s*:\s*"no-store"/);
+    for (const { path, file } of skipped) if (/dispatch|sync|retention|ready|csp-report/.test(path)) expect(readFileSync(file, "utf8"), path).toMatch(/"cache-control"\s*:\s*"no-store"/);
     for (const { path } of skipped) expect(path, path).toMatch(/^\/api\/v1\/(whatsapp\/webhook|billing\/webhook|homesend\/email\/webhook|auth\/email-hook|platform\/webhook-delivery|platform\/retention|notifications\/dispatch|calendar\/subscriptions\/sync|health\/ready|security\/csp-report)(\/|$)|^\/api\/version$/);
+  });
+
+  it("serves the build's version as a file, which costs no server time", () => {
+    const source = readFileSync(join(APP, "api", "version", "route.ts"), "utf8");
+    expect(source).toContain('dynamic = "force-static"');
+    expect(source).not.toMatch(/cache-control|cookies\(|headers\(|request/i);
   });
 
   it("holds each exception to the header its reason promises", () => {

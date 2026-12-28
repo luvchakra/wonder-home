@@ -2,35 +2,17 @@
 #
 # Vercel ignore command. Exit 0 to SKIP the build, exit 1 to BUILD.
 #
-# A large share of this repository's commits touch only the backlog, the
-# trackers, the threat model or a README — none of which can change what the
-# deployed app does. Skipping them saves build minutes and avoids an identical
-# release. It does NOT save a slot of the plan's daily deployment allowance:
-# Vercel counts the deployment once it creates it, before this script runs.
-# Branch deployments are kept off in vercel.json's `git.deploymentEnabled`.
-#
-# The rule is deliberately conservative: anything it cannot confidently classify
-# as documentation-only causes a build. Skipping a build that was needed is a
-# much worse failure than running one that was not.
+# A merge that changes nothing on the site is not built, gets no release and no
+# live check, and goes out with the next one that does (docs/releases.md). The
+# rule is scripts/site-changed.mjs, shared with the other apps: it compares with
+# the version Vercel built last, and any doubt builds. It does NOT save a slot of
+# the plan's daily deployment allowance: Vercel counts the deployment once it
+# creates it, before this script runs. Branch deployments are kept off in
+# vercel.json's `git.deploymentEnabled`.
 
 set -uo pipefail
 
-# Paths that cannot affect the built application.
-DOCS_ONLY_PATHS=(
-  "backlogs/"
-  "tracking/"
-  "design/"
-  "security/"
-  "architecture/"
-  "database/"
-  "README.md"
-  "CLAUDE.md"
-  "BACKLOG-INDEX.md"
-  "TECH-STACK-AND-NFR.md"
-)
-
-build() { echo "Building: $1"; exit 1; }
-skip()  { echo "Skipping build: $1"; exit 0; }
+cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 
 # Only main (production) and test (the test environment, a Preview deployment
 # of the same project; docs/test-environment.md) ever build. The owner stays on
@@ -39,33 +21,19 @@ skip()  { echo "Skipping build: $1"; exit 0; }
 # deploying; this is the second lock, in case a deployment is created anyway.
 ref="${VERCEL_GIT_COMMIT_REF:-}"
 if [ -n "$ref" ] && [ "$ref" != "main" ] && [ "$ref" != "test" ]; then
-  skip "branch $ref is neither main nor test"
+  echo "Skipping build: branch $ref is neither main nor test"
+  exit 0
 fi
 
-# No parent commit to compare against (first commit, or a clone too shallow to
-# have one): build, because we cannot tell what changed.
-if ! git rev-parse --verify --quiet HEAD^ >/dev/null 2>&1; then
-  build "no parent commit to compare against"
+# The test site is only pushed to when somebody waits for that exact version there.
+if [ "$ref" = "test" ]; then
+  echo "Building: the test site was asked for this version"
+  exit 1
 fi
 
-changed="$(git diff --name-only HEAD^ HEAD 2>/dev/null)"
-if [ -z "$changed" ]; then
-  build "could not determine what changed"
-fi
-
-while IFS= read -r file; do
-  [ -z "$file" ] && continue
-
-  is_docs=false
-  for prefix in "${DOCS_ONLY_PATHS[@]}"; do
-    case "$file" in
-      "$prefix"*) is_docs=true; break ;;
-    esac
-  done
-
-  if [ "$is_docs" = false ]; then
-    build "$file changed"
-  fi
-done <<< "$changed"
-
-skip "only documentation and tracking files changed"
+# WonderHome's own folders that no page, build step or seed reads; site-changed.mjs has the shared list.
+# Any ending but a clean "skip" builds.
+node scripts/site-changed.mjs \
+  backlogs/ tracking/ design/ security/ architecture/ database/ \
+  e2e-release/ playwright.release.config.ts || exit 1
+exit 0

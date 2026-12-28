@@ -78,6 +78,19 @@ export type RobotsRule = { userAgent: string | string[]; allow?: string[]; disal
 const PUBLIC_ASSETS = ["/og.png", "/icon", "/apple-touch-icon.png", "/manifest.webmanifest"];
 
 /**
+ * What a search engine needs besides the pages: the sitemap itself, and the
+ * styles, scripts, fonts and saved brand pictures it draws a page with.
+ * Refused these, Google judges a page without its styles. They are the same
+ * public files every visitor's browser fetches.
+ */
+const SEARCH_ENGINE_ASSETS = ["/sitemap.xml", "/_next/static/", "/brand/", "/favicon.ico"];
+
+/** The pages the sitemap offers search engines: the public ones, and no others. */
+export function sitemapUrls(origin: string): string[] {
+  return PUBLIC_MARKETING_PATHS.map((path) => new URL(path, origin).toString());
+}
+
+/**
  * The robots.txt rules: AI crawlers refused everything; link-preview fetchers
  * the public pages and invite links; everyone else the public pages and
  * nothing more (the app behind sign-in, the API and every protocol endpoint).
@@ -87,7 +100,7 @@ export function robotsRules(): RobotsRule[] {
   return [
     { userAgent: [...AI_CRAWLERS], disallow: ["/"] },
     { userAgent: [...LINK_PREVIEW_FETCHERS], allow: [...publicPages, CAREERS_PAGES.allow, "/e/", ...PUBLIC_ASSETS], disallow: ["/", CAREERS_PAGES.disallow] },
-    { userAgent: "*", allow: [...publicPages, CAREERS_PAGES.allow, ...PUBLIC_ASSETS], disallow: ["/", CAREERS_PAGES.disallow] },
+    { userAgent: "*", allow: [...publicPages, CAREERS_PAGES.allow, ...PUBLIC_ASSETS, ...SEARCH_ENGINE_ASSETS], disallow: ["/", CAREERS_PAGES.disallow] },
   ];
 }
 

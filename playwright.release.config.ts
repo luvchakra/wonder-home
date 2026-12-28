@@ -18,6 +18,7 @@ const baseURL = (process.env.RELEASE_BASE_URL ?? "").replace(/\/+$/, "");
 if (!/^https:\/\//.test(baseURL)) throw new Error("Set RELEASE_BASE_URL to the site to check.");
 const { hostname } = new URL(baseURL);
 const onTest = hostname === "test.home.wonderapps.biz";
+const onLive = !BEHIND_SIGN_IN.test(hostname);
 
 const pinned = "/opt/pw-browsers/chromium";
 const channel = process.env.PLAYWRIGHT_CHANNEL || undefined;
@@ -26,7 +27,7 @@ const launch = channel ? { channel } : { launchOptions: { executablePath: exists
 export default defineConfig({
   testDir: "./e2e-release",
   // Anywhere but the test site, only the checks that change nothing exist.
-  testMatch: onTest ? "*.spec.ts" : BEHIND_SIGN_IN.test(hostname) ? ["live.spec.ts", "locked.spec.ts"] : "live.spec.ts",
+  testMatch: onTest ? "*.spec.ts" : !onLive ? ["live.spec.ts", "locked.spec.ts"] : "live.spec.ts",
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   // One at a time: the test project's database is the smallest size there is.
@@ -39,6 +40,7 @@ export default defineConfig({
   use: { baseURL, trace: "off", serviceWorkers: "block", screenshot: "off" },
   projects: [
     { name: "mobile", use: { ...devices["Pixel 7"], ...launch } },
-    { name: "desktop", use: { ...devices["Desktop Chrome"], ...launch } },
+    // The live site opens each page once, on a phone, as most people do: its free server time is counted (docs/vercel-usage.md).
+    ...(onLive ? [] : [{ name: "desktop", use: { ...devices["Desktop Chrome"], ...launch } }]),
   ],
 });

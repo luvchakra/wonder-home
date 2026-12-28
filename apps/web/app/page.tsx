@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 /** The landing page is the one screen a search engine is welcome to read. */
 export async function generateMetadata() {
   const { t } = await visitorLocale();
-  return { title: t("landing.meta.title"), description: t("landing.meta.description"), robots: { index: true, follow: true } };
+  return { title: t("landing.meta.title"), description: t("landing.meta.description"), alternates: { canonical: "/" }, robots: { index: true, follow: true } };
 }
 
 /**

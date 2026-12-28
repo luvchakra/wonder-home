@@ -13,7 +13,7 @@ describe("which requests the session middleware sees (audit B9)", () => {
   });
 
   it("skips built assets, public files by extension and the routes other services, schedulers and monitors call", () => {
-    for (const path of ["/_next/static/chunks/a.js", "/_next/image", "/favicon.ico", "/sw.js", "/manifest.webmanifest", "/robots.txt", "/icon-192.png", "/brand/mark.svg", "/fonts/sora.woff2", "/api/v1/whatsapp/webhook", "/api/v1/billing/webhook", "/api/v1/billing/webhook/stripe", "/api/v1/homesend/email/webhook", "/api/v1/auth/email-hook", "/api/v1/platform/webhook-delivery", "/api/v1/platform/retention", "/api/v1/notifications/dispatch", "/api/v1/calendar/subscriptions/sync", "/api/v1/health/ready", "/api/v1/security/csp-report", "/api/version"]) {
+    for (const path of ["/_next/static/chunks/a.js", "/_next/image", "/favicon.ico", "/sw.js", "/manifest.webmanifest", "/robots.txt", "/sitemap.xml", "/icon-192.png", "/brand/mark.svg", "/fonts/sora.woff2", "/api/v1/whatsapp/webhook", "/api/v1/billing/webhook", "/api/v1/billing/webhook/stripe", "/api/v1/homesend/email/webhook", "/api/v1/auth/email-hook", "/api/v1/platform/webhook-delivery", "/api/v1/platform/retention", "/api/v1/notifications/dispatch", "/api/v1/calendar/subscriptions/sync", "/api/v1/health/ready", "/api/v1/security/csp-report", "/api/version"]) {
       expect(runs(path), path).toBe(false);
     }
   });

@@ -120,12 +120,12 @@ migration landed and the privileged path works.
 A deployment platform builds every push, and a large share of this repository's
 commits touch only the backlog, the trackers or a README — none of which can
 change a byte of the built application. `vercel.json` therefore points
-`ignoreCommand` at `scripts/vercel-should-build.sh`, which builds unless every
-changed path is documentation.
+`ignoreCommand` at `scripts/vercel-should-build.sh`, which skips the build when
+nothing that reaches the site has changed since the version built last
+(`scripts/site-changed.mjs`).
 
 The rule is deliberately one-sided: anything the script cannot confidently
-classify as documentation — including a shallow clone with no parent commit to
-compare against — builds. Skipping a build that was needed is a far worse
+classify — including a shallow clone without the version built last — builds. Skipping a build that was needed is a far worse
 failure than running one that was not.
 
 The command locates the script through `git rev-parse --show-toplevel` rather

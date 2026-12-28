@@ -52,6 +52,8 @@ const NON_TENANT_TABLES = new Set([
   "member_sources",
   // Account ids the WonderApps portal's totals leave out (HOME-99): platform-level, no app role reads it.
   "excluded_accounts",
+  // Address patterns of our own accounts, left out of every total (16-021): platform-level, no role reads it.
+  "own_addresses",
   "rate_limit_counters",
   // Keyed by an API key's fingerprint: one key can serve the platform or several households; households are matched at read time.
   "ai_key_alerts",

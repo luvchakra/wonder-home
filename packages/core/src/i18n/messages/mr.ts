@@ -906,6 +906,8 @@ export const mr: Catalog = {
   "hometalk.composer.deviceVoiceReady": "बोलून लिहिणे तयार आहे. मायक्रोफोनवर टॅप करा आणि बोला.",
   "hometalk.composer.deviceVoiceFailed": "डाउनलोड पूर्ण झाले नाही. तुमचे इंटरनेट कनेक्शन तपासा, मग पुन्हा प्रयत्न करा.",
   "hometalk.composer.deviceVoiceRetry": "पुन्हा प्रयत्न करा",
+  "hometalk.composer.voiceStartingHint": "बोलून लिहिणे सुरू होत आहे. ऐकत आहे असे दिसल्यावर बोलायला सुरुवात करा.",
+  "hometalk.composer.deviceVoiceWait": "अजून बोलू नका. तयार झाल्यावर इथे संदेश दिसेल.",
   "hometalk.preview.title": "कृतीचे पूर्वावलोकन",
   "hometalk.preview.state.prepared": "तयार, पण केले नाही",
   "hometalk.preview.state.needs_approval": "तुमच्या होकाराची वाट",

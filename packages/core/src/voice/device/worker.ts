@@ -5,7 +5,8 @@
 import * as ort from "onnxruntime-web/wasm";
 
 import { SPEECH_MODEL, SPEECH_MODEL_BYTES, SPEECH_MODEL_CACHE, type ModelFile } from "./model";
-import { readTokens, tokenReader, withoutLoops, type Runtime, type Tensor, type TokenizerFile } from "./moonshine";
+import { favouredWords } from "./home-words";
+import { pieceSplitter, readTokens, tokenReader, withoutLoops, wordEnder, wordTree, type Favour, type Runtime, type Tensor, type TokenizerFile } from "./moonshine";
 import type { FromWorker, ToWorker } from "./engine";
 
 const post = (message: FromWorker) => self.postMessage(message);
@@ -47,7 +48,9 @@ async function fileBytes(file: ModelFile, onBytes: (count: number) => void): Pro
   return bytes.buffer;
 }
 
-async function load(): Promise<(samples: Float32Array) => Promise<string>> {
+type Read = (samples: Float32Array, names: readonly string[] | null) => Promise<string>;
+
+async function load(): Promise<Read> {
   let received = 0;
   let told = -1;
   const onBytes = (count: number) => {
@@ -68,7 +71,16 @@ async function load(): Promise<(samples: Float32Array) => Promise<string>> {
   ort.env.wasm.wasmPaths = { wasm: new URL("onnxruntime-web/ort-wasm-simd-threaded.wasm", import.meta.url).href };
   const encoder = await ort.InferenceSession.create(encoderBytes, { executionProviders: ["wasm"] });
   const decoder = await ort.InferenceSession.create(decoderBytes, { executionProviders: ["wasm"] });
-  const text = tokenReader(JSON.parse(new TextDecoder().decode(tokenizerBytes)) as TokenizerFile);
+  const tokenizer = JSON.parse(new TextDecoder().decode(tokenizerBytes)) as TokenizerFile;
+  const text = tokenReader(tokenizer);
+  const piecesOf = pieceSplitter(tokenizer);
+  const endsWord = wordEnder(tokenizer);
+  let favour: { names: string; words: Favour } | null = null;
+  const favourFor = (names: readonly string[]): Favour => {
+    const key = names.join("\n");
+    if (favour?.names !== key) favour = { names: key, words: { words: wordTree(favouredWords(names), piecesOf), endsWord } };
+    return favour.words;
+  };
 
   const runtime: Runtime = {
     float: (data, dims) => new ort.Tensor("float32", data, dims) as Tensor,
@@ -77,7 +89,7 @@ async function load(): Promise<(samples: Float32Array) => Promise<string>> {
     encode: (feeds) => encoder.run(feeds as Record<string, ort.Tensor>),
     decode: (feeds) => decoder.run(feeds as Record<string, ort.Tensor>),
   };
-  return async (samples) => withoutLoops(text(await readTokens(runtime, samples)));
+  return async (samples, names) => withoutLoops(text(await readTokens(runtime, samples, names ? favourFor(names) : undefined)));
 }
 
 let reading: ReturnType<typeof load> | null = null;
@@ -96,7 +108,7 @@ self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
   }
   try {
     if (!reading) throw new Error("The speech files are not loaded.");
-    post({ type: "heard", id: data.id, text: await (await reading)(data.samples) });
+    post({ type: "heard", id: data.id, text: await (await reading)(data.samples, data.names) });
   } catch {
     post({ type: "heard", id: data.id, text: null });
   }

@@ -20,7 +20,9 @@ Whatever the switches say, a build that fails stays off the site, and a migratio
 
 `release.yml` starts at the merge, beside Vercel's build, so the gate is usually open before the build is done and only the build is waited for. Vercel never puts a failed build live, whatever the gate says. When tests can stop a release it starts once the version is built, because they need its address.
 
-`release-start.yml` is the second way: Vercel's "ready" signal starts the release if nothing has within 3 minutes. If tests come first, `release.yml` also starts it at the merge, and it starts the release after 12 minutes if that signal is missing. The regular look of `release-approved.yml` starts whatever nothing else did: a release 10 minutes after its merge, or the tests beside a live version. After 25 minutes without a release the owner is told.
+`release-start.yml` is the second way: Vercel's "ready" signal starts the release if nothing has within 3 minutes. If tests come first, `release.yml` also starts it at the merge, and it starts the release after 12 minutes if that signal is missing. The hourly look of `release-approved.yml` starts whatever nothing else did: a release whose merge is 10 minutes old, or the tests beside a live version. After 25 minutes without a release the owner is told.
+
+**A merge that changes nothing on the site** isn't built, gets no release and no live check, and goes out with the next one (`scripts/vercel-should-build.sh`, which asks `scripts/site-changed.mjs`; the release asks the same rule). It names the folders no page, build step or seed reads: docs, trackers, backlogs, design, tests, `.github/`. Before a page or a build step starts reading one of them, take it off that list. Anything else is built, a migration always. It compares with the version Vercel built last, so a site change is never left behind.
 
 ## What a pull request says
 
@@ -56,7 +58,7 @@ What checks this keeps working as before. The merge runs `test-env.yml` again, w
 ## The test site
 
 - `release-test-site.yml` adds one commit to branch `test` whose files are exactly the version's (`scripts/release-test-site.mjs put`). Nothing is merged or rewritten, and a version older than what is there is not put back. It is one more Vercel deployment, and happens only when tests run. With tests off, start it by hand (Actions → Release test site) to bring the test site up to date.
-- The checks are in `e2e-release/` (`playwright.release.config.ts`). `signed-in.spec.ts` makes its own account and household and deletes them; the sample family and the shared sign-ins are never touched, and the seed is never run. `live.spec.ts` only reads, and is the one file that runs on the live site.
+- The checks are in `e2e-release/` (`playwright.release.config.ts`). `signed-in.spec.ts` makes its own account and household and deletes them; the sample family and the shared sign-ins are never touched, and the seed is never run. `live.spec.ts` only reads, and is the one file that runs on the live site, where it opens each page once, on a phone, without pictures or fonts.
 - **Getting past Vercel's sign-in.** It stays on for everyone. Vercel → project → Settings → Deployment Protection → Trusted Sources has a rule for GitHub Actions: the token must be for `luvchakra/wonder-home`, branch `main`, workflow `release.yml` or `release-tests.yml`. It opens the test site and the builds about to go live (environments `preview` and `production`). GitHub signs the token for a few minutes, so no key is stored (`scripts/release-way-in.mjs`), and it never follows a redirect (`e2e-release/site.ts`). Renaming either workflow means changing the rule. `locked.spec.ts` checks that a request without the token still meets the sign-in.
 
 ## Settings in Vercel

@@ -14,7 +14,7 @@ export const GET = defineRoute({}, async () => {
   const supabase = await createClient();
   const actor = await requirePlatformAdmin(supabase);
 
-  return { summary: await operationsSummary(adminClientFor(adminGrant.platformAdmin(actor, "read the operations summary"))) };
+  return { summary: await operationsSummary(adminClientFor(adminGrant.platformAdmin(actor, "read the operations summary")), actor) };
 });
 
 export const dynamic = "force-dynamic";

@@ -26,7 +26,7 @@ before(() => {
   buildTestDatabase(DB);
   psql(
     `insert into auth.users (id, email) values
-       ('${HEAD}', 'kunal@overview.test'), ('${OTHER}', 'asha@overview.test'),
+       ('${HEAD}', 'kunal@overview.family.in'), ('${OTHER}', 'asha@overview.family.in'),
        ('${STAFF}', 'staff@overview.test'), ('${SUSPENDED}', 'suspended@overview.test');
      insert into public.profiles (id, display_name) values ('${STAFF}', 'Staff'), ('${SUSPENDED}', 'Gone');
      insert into public.platform_admins (profile_id, role, status) values ('${STAFF}', 'support', 'active'), ('${SUSPENDED}', 'operator', 'suspended');`,
@@ -77,7 +77,7 @@ test("the figures add up: plans cover every household, 60 days of series, today'
 
 test("it names no household, person or email", () => {
   const out = asServiceRole(`select public.platform_overview('${STAFF}')::text;`);
-  for (const word of ["Chakraborty", "Sen Home", "Kunal", "Asha", "overview.test", HEAD, OTHER]) {
+  for (const word of ["Chakraborty", "Sen Home", "Kunal", "Asha", "overview.family.in", HEAD, OTHER]) {
     assert.ok(!out.includes(word), `${word} reached the overview`);
   }
 });
