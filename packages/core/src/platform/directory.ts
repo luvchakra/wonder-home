@@ -11,10 +11,12 @@ import type { PlatformAdmin } from "./admin";
 export const PAGE_SIZE = 25;
 
 export type PlanCount = { key: string; name: string; count: number; noRecord: number };
-export type HouseholdRow = { id: string; name: string; status: string; created_at: string; plan_key: string; plan_name: string; members: number; last_active: string | null };
+export type HouseholdRow = { id: string; name: string; status: string; created_at: string; plan_key: string; plan_name: string; members: number; last_active: string | null; /** False for our own and test accounts, which no total counts. Missing until the database says. */ counted?: boolean };
 export type PersonRow = {
   id: string; name: string; type: "adult" | "child" | "helper"; created_at: string; email: string | null;
   last_sign_in: string | null; has_signed_in: boolean; admin: boolean; household_id: string; household_name: string;
+  /** As on `HouseholdRow`. */
+  counted?: boolean;
 };
 export type GrantRow = { id: string; household_id: string; household_name: string; scope: string; reason_code: string; granted_at: string; expires_at: string; granted_by: string };
 export type HouseholdDetail = {

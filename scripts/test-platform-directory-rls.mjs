@@ -20,7 +20,7 @@ const asServiceRole = (sql) => psql(`\\o /dev/null\nset role service_role;\n\\o\
 before(() => {
   buildTestDatabase(DB);
   psql(
-    `insert into auth.users (id, email) values ('${OWNER}', 'owner@wonderhome.test'), ('${STAFF}', 'staff@wonderhome.test'), ('${HEAD}', 'head@wonderhome.test');
+    `insert into auth.users (id, email) values ('${OWNER}', 'owner@wonderhome.test'), ('${STAFF}', 'staff@wonderhome.test'), ('${HEAD}', 'head@family.in');
      insert into public.profiles (id, display_name) values ('${OWNER}', 'Owner'), ('${STAFF}', 'Staff'), ('${HEAD}', 'Head');
      insert into public.platform_admins (profile_id, role, status) values ('${OWNER}', 'owner', 'active'), ('${STAFF}', 'operator', 'active');`,
     options,
@@ -56,16 +56,18 @@ test("the service role is refused for anyone but an active platform owner", () =
 test("households carry account fields only, and plans add up to the total", () => {
   const list = JSON.parse(asServiceRole(FNS[1][1](OWNER)));
   assert.equal(list.total, 2);
-  assert.deepEqual(Object.keys(list.rows[0]).sort(), ["created_at", "id", "last_active", "members", "name", "plan_key", "plan_name", "status"]);
+  assert.deepEqual(Object.keys(list.rows[0]).sort(), ["counted", "created_at", "id", "last_active", "members", "name", "plan_key", "plan_name", "status"]);
   const plans = JSON.parse(asServiceRole(FNS[0][1](OWNER)));
-  assert.equal(plans.reduce((n, p) => n + p.count, 0), list.total);
+  // A home nobody signs in to is listed, and no total counts it (16-021).
+  assert.deepEqual(Object.fromEntries(list.rows.map((r) => [r.name, r.counted])), { "Alpha Home": true, "No Plan Home": false });
+  assert.equal(plans.reduce((n, p) => n + p.count, 0), 1);
   assert.ok(list.rows.every((r) => r.plan_key === "free" || r.plan_key));
 });
 
 test("people carry account fields only", () => {
   const people = JSON.parse(asServiceRole(FNS[2][1](OWNER)));
   assert.ok(people.total >= 1);
-  assert.deepEqual(Object.keys(people.rows[0]).sort(), ["admin", "created_at", "email", "has_signed_in", "household_id", "household_name", "id", "last_sign_in", "name", "type"]);
+  assert.deepEqual(Object.keys(people.rows[0]).sort(), ["admin", "counted", "created_at", "email", "has_signed_in", "household_id", "household_name", "id", "last_sign_in", "name", "type"]);
 });
 
 test("each list view writes one audit row without the rows", () => {
@@ -75,5 +77,5 @@ test("each list view writes one audit row without the rows", () => {
   const after = Number(psql(`select count(*) from public.audit_events where event_type in ('platform.households_viewed','platform.people_viewed');`, options));
   assert.equal(after - before, 2);
   const meta = psql(`select string_agg(metadata::text, '') from public.audit_events where event_type like 'platform.%_viewed';`, options);
-  assert.ok(!meta.includes("Alpha Home") && !meta.includes("head@wonderhome.test"));
+  assert.ok(!meta.includes("Alpha Home") && !meta.includes("head@family.in"));
 });

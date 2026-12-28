@@ -36,7 +36,7 @@ export default async function PeopleListPage({ searchParams }: { searchParams: P
               tone="people"
               name={p.name}
               line={`${KIND[p.type]}${p.admin ? " · Admin" : ""} · ${p.household_name} · ${p.email ?? "no email"} · ${p.has_signed_in ? `signed in ${when(p.last_sign_in)}` : "never signed in"}`}
-              aside={<Badge tone={p.has_signed_in ? "handled" : "neutral"}>{p.has_signed_in ? "Has signed in" : "No sign-in"}</Badge>}
+              aside={p.counted === false ? <Badge tone="neutral">Not counted</Badge> : <Badge tone={p.has_signed_in ? "handled" : "neutral"}>{p.has_signed_in ? "Has signed in" : "No sign-in"}</Badge>}
             />
           </li>
         ))}

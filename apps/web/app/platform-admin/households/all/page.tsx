@@ -35,7 +35,7 @@ export default async function HouseholdListPage({ searchParams }: { searchParams
               tone="home"
               name={h.name}
               line={`${h.plan_name} · ${h.members} ${h.members === 1 ? "person" : "people"} · created ${day(h.created_at)} · last active ${when(h.last_active)}`}
-              aside={<Badge tone={h.status === "active" ? "handled" : "attention"}>{h.status}</Badge>}
+              aside={h.counted === false ? <Badge tone="neutral">Not counted</Badge> : <Badge tone={h.status === "active" ? "handled" : "attention"}>{h.status}</Badge>}
             />
           </li>
         ))}

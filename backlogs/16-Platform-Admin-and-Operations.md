@@ -24,6 +24,7 @@
 | 18 | P1 | 16-018 | Branding | Done | Owner, 2026-12-25. Platform admin → Branding sets the name, the name under the icon, tagline, description, logo and four colours in one place; every screen, email, notification, WhatsApp, Alexa and spoken reply, icon and share card follows within a minute. Code keeps writing "WonderHome"; it becomes the saved name where words reach a person. What it cannot reach is listed on the page and in the note |
 | 19 | P1 | 16-019 | Where new members come from | Done | Owner, 2026-12-27 (HOME-99). A new adult member's source is saved once at sign-up; the WonderApps portal reads totals only, through `wonderapps_dashboard.new_members_by_source`. |
 | 20 | P1 | 16-020 | The owner's emails go where the portal says | In Progress | Owner, 2026-12-27. Crash, helper-jobs and AI-key alerts ask the WonderApps portal for their addresses just before sending; an empty list switches one off, and no answer means every platform owner and operator, as before. Open: try it against the portal once its side answers |
+| 21 | P1 | 16-021 | Our own and test accounts are in no figure | In Progress | Owner, 2026-12-28. One rule in the database (`wonderapps_dashboard.left_out`) keeps staff, test and development accounts and their households out of the Overview, the totals, the plans and the new-member counts; the lists mark them "Not counted". Open: run on live, then the portal's own filter |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 
@@ -316,6 +317,20 @@ alerts .
 - The portal is told once a day which emails WonderHome sends.
 
 **Evidence:** `packages/core/src/platform/owner-emails.test.ts`, `docs/progress/2026-12-27-owner-emails-from-portal.md`
+
+### Story 16-021 — Our own and test accounts are in no figure
+**Epic:** Platform operations
+**Priority:** P1
+**Goal:** No number or chart, here or in the WonderApps portal, includes a test account or one used for development (owner, 2026-12-28).
+
+**Acceptance criteria**
+- One rule (`wonderapps_dashboard.left_out`): platform staff, addresses reserved for testing, our own addresses, and accounts listed by id; their households, and any household with no real account left; their member rows.
+- A household with one real member still counts, without our people's actions in it.
+- The platform-admin Overview, the household and people totals, the plans and the new-member totals follow it. The account lists still show everyone, marked "Not counted".
+- Our own addresses are kept in the live database only, never in this repository.
+- Support grants, billing differences, AI key alerts and background jobs still show for every household: they are things to act on.
+
+**Evidence:** `scripts/test-left-out-rls.mjs`, `docs/progress/2026-12-28-test-accounts-left-out.md`
 
 ## Module Completion Rule
 Complete dependency-ready P0 stories before P1/P2, but do not block unrelated work on unavailable external providers.

@@ -196,20 +196,21 @@ export type OperationsSummary = {
  * Aggregates only. An operations dashboard has no business showing what a
  * particular family is doing, and a count cannot become a window into one.
  */
-export async function operationsSummary(adminClient: SupabaseClient): Promise<OperationsSummary> {
-  const [households, members, grants] = await Promise.all([
-    adminClient.from("households").select("id", { count: "exact", head: true }),
-    adminClient.from("household_members").select("id", { count: "exact", head: true }),
+export async function operationsSummary(adminClient: SupabaseClient, staff: PlatformAdmin): Promise<OperationsSummary> {
+  const [totals, grants] = await Promise.all([
+    adminClient.rpc("platform_counted_totals", { p_staff_profile_id: staff.profileId }),
     adminClient
       .from("support_access_grants")
       .select("id", { count: "exact", head: true })
       .is("revoked_at", null)
       .gt("expires_at", new Date().toISOString()),
   ]);
+  if (totals.error) throw new Error(`platform_counted_totals failed: ${totals.error.code ?? "unknown"}`);
+  const counted = (totals.data ?? {}) as { households?: number; people?: number };
 
   return {
-    households: households.count ?? 0,
-    members: members.count ?? 0,
+    households: counted.households ?? 0,
+    members: counted.people ?? 0,
     activeSupportGrants: grants.count ?? 0,
   };
 }

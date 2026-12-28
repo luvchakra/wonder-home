@@ -24,7 +24,7 @@ export default async function PlatformHouseholdsPage() {
   const owner = await platformOwner();
   const admin = adminClientFor(adminGrant.platformAdmin(staff, "count households and people"));
 
-  const [summary, plans] = await Promise.all([operationsSummary(admin), owner ? planBreakdown(admin, owner) : Promise.resolve<PlanCount[] | null>(null)]);
+  const [summary, plans] = await Promise.all([operationsSummary(admin, staff), owner ? planBreakdown(admin, owner) : Promise.resolve<PlanCount[] | null>(null)]);
   const link = (href: string) => (owner ? href : undefined);
 
   return (
@@ -34,7 +34,7 @@ export default async function PlatformHouseholdsPage() {
         subtitle={
           owner
             ? "How many families use WonderHome and on which plan. Tap a number to see who is behind it: account details only (plan, size, dates, sign-in email). A family's own content is never shown."
-            : "How many families use WonderHome, and on which plan. Totals only: nothing here opens a household."
+            : "How many families use WonderHome, and on which plan, without our own and test accounts. Totals only: nothing here opens a household."
         }
       />
       <MetricGrid
@@ -45,7 +45,7 @@ export default async function PlatformHouseholdsPage() {
         ]}
       />
       {plans ? (
-        <Panel title="By plan" description={`Households on each plan today; together they make the ${summary.households}.`}>
+        <Panel title="By plan" description={`Households on each plan today; together they make the ${summary.households}. Our own and test accounts are not counted; the lists still show them, marked "Not counted".`}>
           <ul className="space-y-1">
             {plans.map((plan) => (
               <li key={plan.key}>
