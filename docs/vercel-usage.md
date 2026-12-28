@@ -23,7 +23,8 @@ So the number of requests matters more than how heavy a page is. A browser timer
 3. A route called by machines with its own key skips the middleware (`apps/web/middleware.ts`).
 4. Links are `@wonderhome/core/ui/quiet-link`, never `next/link`: a page loads in advance only when someone points at, touches or tabs to its link. Before, a signed-in screen loaded 10 to 59 pages nobody had asked for.
 5. Scheduled work runs on GitHub. The database calls the site only when `wh.hosting_tick_needed` says GitHub has gone quiet or a retry is due.
-6. Don't test against the live site in a loop: use a local build. Group merges, because each release opens pages on live.
+6. An answer that only changes with a new version is made at build time (`/api/version`): serving it costs no server time.
+7. Don't test against the live site in a loop: use a local build. Group merges, because each release opens pages on live.
 
 ## The firewall (Vercel → project → Firewall; free)
 - AI crawlers: Vercel's managed list, denied, as `robots.txt` already asks (`security/exposure.ts`). Search engines and link previews get through.

@@ -31,7 +31,10 @@ export const test = base.extend<{ letIn: void }>({
     await context.dispose();
   },
   letIn: [
-    async ({ context }, use) => {
+    async ({ context, baseURL }, use) => {
+      // Pictures, video and fonts only use up the live site's free hosting (docs/vercel-usage.md).
+      if (!BEHIND_SIGN_IN.test(new URL(baseURL ?? "").hostname))
+        await context.route("**/*", (route) => (["image", "media", "font"].includes(route.request().resourceType()) ? route.abort() : route.continue()));
       await context.route(
         (url) => BEHIND_SIGN_IN.test(url.hostname),
         (route) => sendWithToken(route, wayIn),

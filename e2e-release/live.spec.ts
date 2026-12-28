@@ -21,26 +21,22 @@ test("the app and its database are ready", async ({ request }) => {
   expect(response.status()).toBe(200);
 });
 
-test("the landing page opens and offers the way in", async ({ page }) => {
+test("the landing page opens, offers the way in and asks the server for little", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-
-  const response = await page.goto("/");
-  expect(response?.status()).toBe(200);
-  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
-  await expect(page.locator('a[href^="/sign-in"]').filter({ visible: true }).first()).toBeVisible();
-  expect(errors).toEqual([]);
-});
-
-test("opening a page asks the server for little", async ({ page }) => {
   // One visit once made up to 87 calls to the server (docs/vercel-usage.md). Policy reports aren't counted: 1 visit in 100 may still send them.
   const asked: string[] = [];
   page.on("request", (one) => {
     const { pathname } = new URL(one.url());
     if (pathname !== "/api/v1/security/csp-report" && !pathname.startsWith("/_next/static/") && !/\.\w+$/.test(pathname)) asked.push(`${one.method()} ${pathname}`);
   });
-  await page.goto("/");
+
+  const response = await page.goto("/");
+  expect(response?.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await expect(page.locator('a[href^="/sign-in"]').filter({ visible: true }).first()).toBeVisible();
   await page.waitForTimeout(3_000);
+  expect(errors).toEqual([]);
   expect(asked.length, asked.join(", ")).toBeLessThanOrEqual(8);
 });
 
@@ -52,9 +48,11 @@ test("the sign-in and sign-up forms are there", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
 });
 
-test("a stranger is asked to sign in, and told nothing", async ({ page, request }) => {
-  await page.goto("/today");
-  await expect(page).toHaveURL(/\/sign-in\?next=%2Ftoday/);
+test("a stranger is asked to sign in, and told nothing", async ({ request }) => {
+  // The redirect itself is read, not followed: the sign-in page was opened above.
+  const today = await request.get("/today");
+  expect(today.status()).toBe(307);
+  expect(today.headers().location).toMatch(/\/sign-in\?next=%2Ftoday/);
   expect((await request.get("/api/v1/me")).status()).toBe(401);
   expect((await request.get("/api/v1/households")).status()).toBe(401);
 });

@@ -39,7 +39,17 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
-        timeout-minutes: 3
+        id: code
+        continue-on-error: true
+        timeout-minutes: 1 # GitHub's download sometimes hangs for minutes: give up and ask again
+        with:
+          sparse-checkout: scripts
+          ref: ${{ env.RELEASE_SHA }}
+          fetch-depth: 50 # the app's own "skip this build" rule compares with the commit before
+          persist-credentials: false
+      - if: steps.code.outcome != 'success'
+        uses: actions/checkout@v7
+        timeout-minutes: 5
         with:
           sparse-checkout: scripts
           ref: ${{ env.RELEASE_SHA }}

@@ -25,4 +25,6 @@ Signed in, a second cause: Next loaded every link on screen in advance. On a loc
 
 **Verified.** Tests of the headers, the matcher, the watch, the chat pace and the database function (every way GitHub can go quiet). On a local production build a landing page view sends no reports and no location question.
 
+**Next day, one grouped release** (#756 to #759 and WonderApps' eighth set of release files). `/api/version` is made at build time, so the release's repeated asking costs nothing. A merge that changes nothing on the site is not built or released. The live check opens each page once instead of on two devices, without pictures. The release asks the live address only once the build is done, and the backstop look runs hourly. A day without a release used about 0.06 hours; about 0.09 would pass the limit before the heavy days drop out (23 to 25 January), so releases go out grouped, at most about one a day until then.
+
 **Where.** `security/headers.ts`, `apps/web/middleware.ts`, migration `20261227180000_hosting_tick_only_when_needed.sql`, `scripts/site-watch.mjs`, `docs/vercel-usage.md`.
