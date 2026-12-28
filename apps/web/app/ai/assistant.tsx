@@ -119,6 +119,7 @@ export function Assistant({
   liveEngineExplicit = false,
   geminiLive = { available: false },
   kids = [],
+  familyNames,
   needsAdult = false,
   canAddChild = false,
   timeZone = "Asia/Kolkata",
@@ -146,6 +147,8 @@ export function Assistant({
   geminiLive?: { available: boolean; reason?: string; fix?: { href: string; label: string } };
   /** For HomeSend's school-item confirm step ("who is this for"). */
   kids?: { id: string; displayName: string }[];
+  /** Everyone at home, so voice typing in Firefox gets their names right. */
+  familyNames?: readonly string[];
   /** A child or helper: their "go ahead" sends the request to a grown-up for the final OK. */
   needsAdult?: boolean;
   /** Whether the viewer may add a child from a school notice (story 08-009). */
@@ -907,6 +910,7 @@ export function Assistant({
           liveConversationAvailable={liveConversationAvailable}
           serverVoice={serverVoice}
           voiceLanguage={voiceLanguage}
+          familyNames={familyNames}
           liveEngine={liveEngine}
           liveEngineExplicit={liveEngineExplicit}
           onEngineChange={persistEngine}

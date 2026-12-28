@@ -906,6 +906,8 @@ export const de: Catalog = {
   "hometalk.composer.deviceVoiceReady": "Das Diktieren ist bereit. Tippen Sie auf das Mikrofon und sprechen Sie.",
   "hometalk.composer.deviceVoiceFailed": "Der Download wurde nicht abgeschlossen. Prüfen Sie Ihre Internetverbindung und versuchen Sie es noch einmal.",
   "hometalk.composer.deviceVoiceRetry": "Erneut versuchen",
+  "hometalk.composer.voiceStartingHint": "Das Diktieren startet. Sprechen Sie, sobald angezeigt wird, dass zugehört wird.",
+  "hometalk.composer.deviceVoiceWait": "Noch nicht sprechen. Hier erscheint eine Meldung, sobald es bereit ist.",
   "hometalk.preview.title": "Vorschau der Aktion",
   "hometalk.preview.state.prepared": "Vorbereitet, nicht erledigt",
   "hometalk.preview.state.needs_approval": "Wartet auf dein OK",

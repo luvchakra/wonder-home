@@ -44,6 +44,8 @@ export type SpeechSetup = { step: "offer" } | { step: "loading"; percent: number
 
 export function useSpeechToText(input: {
   lang?: string;
+  /** Names worth getting right, used only by the reading on the device. */
+  names?: readonly string[];
   /** The household whose configured provider should transcribe, if it has one. */
   server?: { householdId: string } | null;
   /** What was heard, once. The caller decides what to do with it — here, fills the field. */
@@ -85,6 +87,8 @@ export function useSpeechToText(input: {
   onTranscriptRef.current = onTranscript;
   const onRevisedRef = useRef(onRevised);
   onRevisedRef.current = onRevised;
+  const namesRef = useRef(input.names);
+  namesRef.current = input.names;
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
   const householdId = server?.householdId ?? null;
@@ -201,9 +205,17 @@ export function useSpeechToText(input: {
   const startOnDevice = useCallback(async () => {
     if (setup?.step === "loading") return;
     cancelledRef.current = false;
+    // From the tap on, "getting ready" shows until the microphone is open.
+    dictationRef.current?.cancel();
+    dictationRef.current = null;
+    setSetup(null);
+    setWords("");
+    setReady(false);
+    setState("listening");
     const device = await onDevice().catch(() => null);
     if (cancelledRef.current) return;
     if (!device) {
+      setState("idle");
       onErrorRef.current?.("failed");
       return;
     }
@@ -214,16 +226,13 @@ export function useSpeechToText(input: {
     const stored = deviceReadyRef.current || (await device.speechModelStored());
     if (cancelledRef.current) return;
     if (!stored) {
+      setState("idle");
       setSetup({ step: "offer" });
       return;
     }
-    setSetup(null);
-    dictationRef.current?.cancel();
-    setWords("");
-    setReady(false);
-    setState("listening");
     dictationRef.current = device.startDeviceDictation({
       engine: device.speechEngine(),
+      names: namesRef.current,
       onReady: () => setReady(true),
       onWords: setWords,
       onSettling: () => setState("transcribing"),
@@ -260,6 +269,11 @@ export function useSpeechToText(input: {
     // is the difference between this and `cancel`.
     abortRef.current?.abort();
     dictationRef.current?.stop();
+    if (!abortRef.current && !dictationRef.current) {
+      // Tapped before anything had opened: there is nothing to finish, so don't open it.
+      cancelledRef.current = true;
+      setState("idle");
+    }
   }, []);
 
   const cancel = useCallback(() => {

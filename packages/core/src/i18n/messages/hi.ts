@@ -906,6 +906,8 @@ export const hi: Catalog = {
   "hometalk.composer.deviceVoiceReady": "बोलकर लिखना तैयार है। माइक्रोफ़ोन पर टैप करें और बोलें।",
   "hometalk.composer.deviceVoiceFailed": "डाउनलोड पूरा नहीं हुआ। अपना इंटरनेट कनेक्शन जाँचें, फिर दोबारा कोशिश करें।",
   "hometalk.composer.deviceVoiceRetry": "दोबारा कोशिश करें",
+  "hometalk.composer.voiceStartingHint": "बोलकर लिखना शुरू हो रहा है। जब दिखे कि सुन रहा है, तब बोलना शुरू करें।",
+  "hometalk.composer.deviceVoiceWait": "अभी न बोलें। तैयार होने पर यहाँ संदेश दिखेगा।",
   "hometalk.preview.title": "कार्य का पूर्वावलोकन",
   "hometalk.preview.state.prepared": "तैयार है, हुआ नहीं",
   "hometalk.preview.state.needs_approval": "आपकी मंज़ूरी का इंतज़ार",

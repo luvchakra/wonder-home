@@ -916,6 +916,8 @@ export const en = {
   "hometalk.composer.deviceVoiceReady": "Voice typing is ready. Tap the microphone and speak.",
   "hometalk.composer.deviceVoiceFailed": "The download didn't finish. Check your internet connection, then try again.",
   "hometalk.composer.deviceVoiceRetry": "Try again",
+  "hometalk.composer.voiceStartingHint": "Voice typing is starting. Start speaking when it says it's listening.",
+  "hometalk.composer.deviceVoiceWait": "Don't speak yet. You'll see a message here when it's ready.",
   "hometalk.preview.title": "Action preview",
   "hometalk.preview.state.prepared": "Prepared, not done",
   "hometalk.preview.state.needs_approval": "Waiting for your OK",

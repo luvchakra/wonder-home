@@ -11,11 +11,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**515 of 564 stories done — 91.3%**
+**516 of 565 stories done — 91.3%**
 
 | Status | Stories |
 |---|---:|
-| Done | 515 |
+| Done | 516 |
 | In Progress | 17 |
 | Blocked | 1 |
 | Not Started | 27 |
@@ -29,7 +29,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 01 Identity & Family Accounts | `█████████░` | 14 | 15 | 1 in progress |
 | 02 Household Configuration & Playbook | `██████████` | 13 | 13 | — |
 | 03 Outcome & Routine Engine | `██████████` | 8 | 8 | — |
-| 04 Conversation, Voice & Text | `█████████░` | 43 | 45 | 1 in progress, 1 not started |
+| 04 Conversation, Voice & Text | `█████████░` | 44 | 46 | 1 in progress, 1 not started |
 | 05 Household Certification & Understanding | `██████████` | 12 | 12 | — |
 | 06 Actionable Notification Engine | `██████████` | 8 | 8 | — |
 | 07 Househelper & Home Operations | `██████████` | 10 | 10 | — |
@@ -193,7 +193,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 04 — Conversation, Voice & Text
 
-43 of 45 done `█████████░`
+44 of 46 done `█████████░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -242,6 +242,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `04-043` The microphone shows words as they are said, Stop puts them in the box at once, and hearing nothing is said out loud | P0 | Done | Owner, 2026-12-26. `docs/progress/2026-12-26-dictation-live-words.md`. |
 | `04-044` Firefox, whose own speech recognition returns no words, says to use Chrome; a deaf browser is told apart from a silent microphone | P1 | Done | Owner, 2026-12-26. `docs/progress/2026-12-26-dictation-firefox.md`. |
 | `04-045` Voice typing in Firefox, free, read on the device after a one-time download | P1 | Done | Owner, 2026-12-26. English only. `docs/progress/2026-12-26-device-speech.md`. |
+| `04-046` Voice typing in Firefox hears names and home words better, and says when not to speak yet | P1 | Done | Owner, 2026-12-28. `docs/progress/2026-12-28-device-speech-accuracy.md`. |
 
 ### 05 — Household Certification & Understanding
 

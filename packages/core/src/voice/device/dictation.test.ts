@@ -7,13 +7,15 @@ const RATE = 16_000;
 const CHUNK = 1_600; // a tenth of a second
 const loud = () => new Float32Array(CHUNK).fill(0.2);
 const quiet = () => new Float32Array(CHUNK);
+/** Past the moment Stop waits for the last sound. */
+const stopped = () => new Promise((resolve) => setTimeout(resolve, 330));
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function dictate(options: { hear?: (samples: Float32Array) => Promise<string>; load?: () => Promise<void>; microphone?: Promise<never> } = {}) {
   let push: (samples: Float32Array) => void = () => {};
   const close = vi.fn();
   const said = { ready: vi.fn(), words: vi.fn(), settling: vi.fn(), done: vi.fn(), problem: vi.fn() };
-  const hear = vi.fn(options.hear ?? (async (samples: Float32Array) => `${(samples.length / RATE).toFixed(1)}s`));
+  const hear = vi.fn<SpeechEngine["hear"]>(options.hear ?? (async (samples: Float32Array) => `${(samples.length / RATE).toFixed(1)}s`));
   const engine: SpeechEngine = { load: options.load ?? (async () => {}), hear };
   const dictation = startDeviceDictation({
     engine,
@@ -22,6 +24,7 @@ function dictate(options: { hear?: (samples: Float32Array) => Promise<string>; l
       push = onSamples;
       return { close };
     },
+    names: ["Asha"],
     onReady: said.ready,
     onWords: said.words,
     onSettling: said.settling,
@@ -48,10 +51,13 @@ describe("dictation read on the device", () => {
     expect(said.done).not.toHaveBeenCalled();
     await speak(0.3);
     dictation.stop();
-    expect(close).toHaveBeenCalled();
     expect(said.settling).toHaveBeenCalled();
-    await settled();
-    expect(said.done).toHaveBeenCalledExactlyOnceWith({ text: "2.3s", confidence: 0.5 });
+    // The end of the last word is still on its way from the microphone.
+    await speak(0.2);
+    await stopped();
+    expect(close).toHaveBeenCalled();
+    expect(said.settling).toHaveBeenCalledOnce();
+    expect(said.done).toHaveBeenCalledExactlyOnceWith({ text: "2.5s", confidence: 0.5 });
   });
 
   it("doesn't read again after stop when nothing was added", async () => {
@@ -64,6 +70,20 @@ describe("dictation read on the device", () => {
     await settled();
     expect(said.done).toHaveBeenCalledOnce();
     expect(hear.mock.calls.length - reads).toBeLessThanOrEqual(1);
+  });
+
+  it("reads quickly while words are coming, and carefully with the family's names once there is a pause", async () => {
+    const { dictation, hear, said, speak } = dictate();
+    await settled();
+    await speak(2);
+    expect(hear.mock.calls.every(([, names]) => names === undefined)).toBe(true);
+    await speak(0.5, quiet);
+    expect(hear.mock.calls.at(-1)![1]).toEqual(["Asha"]);
+    // The careful reading is already in hand, so Stop has nothing left to wait for.
+    const reads = hear.mock.calls.length;
+    dictation.stop();
+    expect(said.done).toHaveBeenCalledOnce();
+    expect(hear.mock.calls).toHaveLength(reads);
   });
 
   it("stops by itself after a few quiet seconds", async () => {
@@ -90,7 +110,7 @@ describe("dictation read on the device", () => {
     await speak(1, quiet);
     await speak(2);
     dictation.stop();
-    await settled();
+    await stopped();
     expect(said.done.mock.calls[0]![0].text).toBe("first second");
     expect(Math.max(...hear.mock.calls.map(([samples]) => samples.length))).toBeLessThan(RATE * 10);
   });
@@ -102,7 +122,7 @@ describe("dictation read on the device", () => {
     await settled();
     await speak(2);
     dictation.stop();
-    await settled();
+    await stopped();
     expect(said.done).not.toHaveBeenCalled();
     ready();
     await settled();

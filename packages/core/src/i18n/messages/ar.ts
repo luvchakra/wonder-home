@@ -944,6 +944,8 @@ export const ar: Catalog = {
   "hometalk.composer.deviceVoiceReady": "الكتابة بالصوت جاهزة. اضغط على الميكروفون وتحدث.",
   "hometalk.composer.deviceVoiceFailed": "لم يكتمل التنزيل. تحقق من اتصالك بالإنترنت ثم أعد المحاولة.",
   "hometalk.composer.deviceVoiceRetry": "إعادة المحاولة",
+  "hometalk.composer.voiceStartingHint": "الكتابة بالصوت تبدأ الآن. ابدأ بالكلام عندما يظهر أنه يستمع.",
+  "hometalk.composer.deviceVoiceWait": "لا تتحدث بعد. ستظهر رسالة هنا عندما تصبح جاهزة.",
   "hometalk.preview.title": "معاينة الإجراء",
   "hometalk.preview.state.prepared": "مُعدّ، لم يُنفّذ",
   "hometalk.preview.state.needs_approval": "بانتظار موافقتك",

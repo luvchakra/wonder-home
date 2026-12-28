@@ -31,6 +31,8 @@ const SPEECH_SAMPLES = LIVE_INPUT_RATE * 0.2;
 const QUIET_AFTER_WORDS_SAMPLES = LIVE_INPUT_RATE * 4;
 const NOTHING_HEARD_SAMPLES = LIVE_INPUT_RATE * 12;
 const LONGEST_SAMPLES = LIVE_INPUT_RATE * 120;
+/** Stop tapped on the last word: sound still on its way from the microphone is waited for, or its end is lost. */
+const LAST_SOUND_MS = 300;
 /** The model gives no score of its own; the same middling one a provider without one gets. */
 const CONFIDENCE = 0.5;
 
@@ -38,9 +40,9 @@ export type Microphone = { close: () => void };
 /** Opens the microphone and hands over 16 kHz samples as they come. */
 export type OpenMicrophone = (onSamples: (samples: Float32Array) => void) => Promise<Microphone>;
 
-type Stretch = { chunks: Float32Array[]; length: number; loud: number; lastLoudAt: number; closed: boolean; readTo: number; text: string };
+type Stretch = { chunks: Float32Array[]; length: number; loud: number; lastLoudAt: number; closed: boolean; readTo: number; careful: boolean; text: string };
 
-const emptyStretch = (): Stretch => ({ chunks: [], length: 0, loud: 0, lastLoudAt: 0, closed: false, readTo: 0, text: "" });
+const emptyStretch = (): Stretch => ({ chunks: [], length: 0, loud: 0, lastLoudAt: 0, closed: false, readTo: 0, careful: false, text: "" });
 
 function joined(chunks: Float32Array[], upTo: number): Float32Array {
   const all = new Float32Array(upTo);
@@ -55,6 +57,8 @@ function joined(chunks: Float32Array[], upTo: number): Float32Array {
 
 export function startDeviceDictation(input: {
   engine: SpeechEngine;
+  /** Names worth getting right: the family's. */
+  names?: readonly string[];
   openMicrophone?: OpenMicrophone;
   onReady: () => void;
   onWords: (soFar: string) => void;
@@ -63,12 +67,14 @@ export function startDeviceDictation(input: {
   onDone: (heard: { text: string; confidence: number }) => void;
   onProblem: (problem: DictationProblem) => void;
 }): Dictation {
-  const { engine, openMicrophone = openDeviceMicrophone } = input;
+  const { engine, names = [], openMicrophone = openDeviceMicrophone } = input;
   const stretches: Stretch[] = [emptyStretch()];
   let microphone: Microphone | null = null;
   let listening = true;
   let over = false;
   let reading = false;
+  /** Stop was tapped and the last sound is still arriving. */
+  let stopping = false;
   let total = 0;
   let lastLoudAt = 0;
 
@@ -85,12 +91,15 @@ export function startDeviceDictation(input: {
     input.onProblem(problem);
   };
 
+  /** Nothing more is coming just now: time for the careful reading, often done before Stop is even tapped. */
+  const settled = (stretch: Stretch) => stretch.closed || !listening || stretch.length - stretch.lastLoudAt >= TAIL_SAMPLES;
+
   const readNext = () => {
     if (over || reading) return;
     const due = stretches.find((stretch) => {
       if (!spoke(stretch)) return false;
       const unread = wanted(stretch) - stretch.readTo;
-      return stretch.closed || !listening ? unread > 0 : unread >= (stretch.readTo === 0 ? FIRST_READ_SAMPLES : STEP_SAMPLES);
+      return settled(stretch) ? unread > 0 || !stretch.careful : !stopping && unread >= (stretch.readTo === 0 ? FIRST_READ_SAMPLES : STEP_SAMPLES);
     });
     if (!due) {
       if (listening) return;
@@ -102,13 +111,15 @@ export function startDeviceDictation(input: {
     }
     reading = true;
     const upTo = wanted(due);
-    engine.hear(joined(due.chunks, upTo)).then(
+    const careful = settled(due);
+    engine.hear(joined(due.chunks, upTo), careful ? names : undefined).then(
       (text) => {
         reading = false;
         if (over) return;
         due.readTo = upTo;
+        due.careful = careful;
         due.text = text;
-        if (due.closed) due.chunks = [];
+        if (due.closed && careful) due.chunks = [];
         if (listening) input.onWords(soFar());
         readNext();
       },
@@ -120,7 +131,7 @@ export function startDeviceDictation(input: {
     if (!listening) return;
     listening = false;
     microphone?.close();
-    input.onSettling();
+    if (!stopping) input.onSettling();
     readNext();
   };
 
@@ -166,8 +177,14 @@ export function startDeviceDictation(input: {
   return {
     stop: () => {
       // Stopped before the microphone opened: nothing could have been heard.
+      const current = stretches[stretches.length - 1]!;
       if (!microphone) fail("failed");
-      else settle();
+      else if (settled(current) || current.loud === 0) settle();
+      else if (!stopping) {
+        stopping = true;
+        input.onSettling();
+        setTimeout(settle, LAST_SOUND_MS);
+      }
     },
     cancel: () => {
       over = true;
