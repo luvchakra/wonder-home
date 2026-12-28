@@ -192,6 +192,7 @@ export default async function AiPage({ searchParams }: { searchParams: Promise<{
           liveEngineExplicit={liveEngineExplicit}
           geminiLive={geminiLive}
           kids={kids}
+          familyNames={members.map((member) => member.displayName)}
           needsAdult={membership.memberType !== "adult"}
           canAddChild={isHouseholdAdmin(membership)}
           timeZone={membership.household.timezone}

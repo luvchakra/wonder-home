@@ -906,6 +906,8 @@ export const zh: Catalog = {
   "hometalk.composer.deviceVoiceReady": "语音输入已就绪。点一下麦克风，然后说话。",
   "hometalk.composer.deviceVoiceFailed": "下载没有完成。请检查网络连接，然后重试。",
   "hometalk.composer.deviceVoiceRetry": "重试",
+  "hometalk.composer.voiceStartingHint": "语音输入正在启动。等显示正在聆听时再开始说话。",
+  "hometalk.composer.deviceVoiceWait": "请先别说话。准备好后，这里会显示提示。",
   "hometalk.preview.title": "操作预览",
   "hometalk.preview.state.prepared": "已准备，尚未执行",
   "hometalk.preview.state.needs_approval": "等你同意",

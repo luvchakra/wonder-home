@@ -2,7 +2,7 @@
  * The page's side of the device's own speech reading (04-045): one worker for
  * the whole app, started only when somebody asks for it.
  */
-export type ToWorker = { type: "load" } | { type: "hear"; id: number; samples: Float32Array };
+export type ToWorker = { type: "load" } | { type: "hear"; id: number; samples: Float32Array; names: readonly string[] | null };
 export type FromWorker =
   | { type: "progress"; percent: number }
   | { type: "ready" }
@@ -13,8 +13,11 @@ export type FromWorker =
 export type SpeechEngine = {
   /** Fetches the files if they aren't here yet, and gets ready. Safe to call again, also after a failure. */
   load: (onProgress?: (percent: number) => void) => Promise<void>;
-  /** 16 kHz mono samples in, words out. */
-  hear: (samples: Float32Array) => Promise<string>;
+  /**
+   * 16 kHz mono samples in, words out. With `names`, a careful reading that favours them and common home
+   * words: better, and about three times the work. Without, a quick one for words still being said.
+   */
+  hear: (samples: Float32Array, names?: readonly string[]) => Promise<string>;
 };
 
 export function createSpeechEngine(startWorker: () => Worker): SpeechEngine {
@@ -71,12 +74,12 @@ export function createSpeechEngine(startWorker: () => Worker): SpeechEngine {
 
   return {
     load,
-    hear: async (samples) => {
+    hear: async (samples, names) => {
       await load();
       return new Promise<string>((resolve, reject) => {
         nextId += 1;
         waiting.set(nextId, { resolve, reject });
-        worker!.postMessage({ type: "hear", id: nextId, samples } satisfies ToWorker);
+        worker!.postMessage({ type: "hear", id: nextId, samples, names: names ?? null } satisfies ToWorker);
       });
     },
   };

@@ -11,6 +11,7 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-28 | [Voice typing in Firefox hears better, and says when to wait (04-046)](2026-12-28-device-speech-accuracy.md) |
 | 2026-12-27 | [Vercel server time: why it jumped, and what now keeps it down (HUB-65)](2026-12-27-vercel-usage.md) |
 | 2026-12-27 | [The owner's emails go where the portal says (16-020)](2026-12-27-owner-emails-from-portal.md) |
 | 2026-12-27 | [The landing page, shorter and in plain words](2026-12-27-landing-page-refresh.md) |

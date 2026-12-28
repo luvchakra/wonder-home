@@ -11,11 +11,11 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**515 of 563 stories done — 91.5%**
+**516 of 564 stories done — 91.5%**
 
 | Status | Stories |
 |---|---:|
-| Done | 515 |
+| Done | 516 |
 | In Progress | 16 |
 | Blocked | 1 |
 | Not Started | 27 |
@@ -29,7 +29,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 01 Identity & Family Accounts | `█████████░` | 14 | 15 | 1 in progress |
 | 02 Household Configuration & Playbook | `██████████` | 13 | 13 | — |
 | 03 Outcome & Routine Engine | `██████████` | 8 | 8 | — |
-| 04 Conversation, Voice & Text | `█████████░` | 43 | 45 | 1 in progress, 1 not started |
+| 04 Conversation, Voice & Text | `█████████░` | 44 | 46 | 1 in progress, 1 not started |
 | 05 Household Certification & Understanding | `██████████` | 12 | 12 | — |
 | 06 Actionable Notification Engine | `██████████` | 8 | 8 | — |
 | 07 Househelper & Home Operations | `██████████` | 10 | 10 | — |
@@ -192,7 +192,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 04 — Conversation, Voice & Text
 
-43 of 45 done `█████████░`
+44 of 46 done `█████████░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -241,6 +241,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `04-043` The microphone shows words as they are said, Stop puts them in the box at once, and hearing nothing is said out loud | P0 | Done | Owner, 2026-12-26. `docs/progress/2026-12-26-dictation-live-words.md`. |
 | `04-044` Firefox, whose own speech recognition returns no words, says to use Chrome; a deaf browser is told apart from a silent microphone | P1 | Done | Owner, 2026-12-26. `docs/progress/2026-12-26-dictation-firefox.md`. |
 | `04-045` Voice typing in Firefox, free, read on the device after a one-time download | P1 | Done | Owner, 2026-12-26. English only. `docs/progress/2026-12-26-device-speech.md`. |
+| `04-046` Voice typing in Firefox hears names and home words better, and says when not to speak yet | P1 | Done | Owner, 2026-12-28. `docs/progress/2026-12-28-device-speech-accuracy.md`. |
 
 ### 05 — Household Certification & Understanding
 
@@ -868,4 +869,4 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `27-025` Household notifications for Admins | P0 | Done | The owner, 2026-10-22: "notification related admin settings that can control the notification experience of all users". Manage Household → Household notifications (`/household/notifications`, Admins only): each kind on or off for everyone and its starting timing; which channels beyond the app may reach anyone; whether an unanswered reminder takes the second-channel step and the backup step; the household's quiet hours. Kept as two versioned, audited `policies` rows (`notifications/household-settings.ts`; Quiet hours keeps HomeTalk's row), written only when something changed and only real choices. Enforced on the server: `reconcile.ts` (kinds off, starting timing, both steps, quiet hours) and `deliverNotification` (a channel off holds everything but a critical alert). A person narrows these and never widens them. Help ¶15 in eight languages |
 | `27-026` Notices wait for quiet hours too | P1 | Done | A notice about something that just happened went out on push, email and WhatsApp in the person's quiet hours. It now stays in the app and the rest goes out when their own, their age's or the household's quiet hours end; anything urgent still goes at once. `docs/progress/2026-12-24-policies-and-small-gaps.md` |
 
-_Generated 2026-12-27 from 28 backlog files._
+_Generated 2026-12-28 from 28 backlog files._

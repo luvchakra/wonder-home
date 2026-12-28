@@ -49,6 +49,7 @@
 | 43 | P0 | 04-043 | The microphone shows words as they are said, Stop puts them in the box at once, and hearing nothing is said out loud | Done | Owner, 2026-12-26. `docs/progress/2026-12-26-dictation-live-words.md`. |
 | 44 | P1 | 04-044 | Firefox, whose own speech recognition returns no words, says to use Chrome; a deaf browser is told apart from a silent microphone | Done | Owner, 2026-12-26. `docs/progress/2026-12-26-dictation-firefox.md`. |
 | 45 | P1 | 04-045 | Voice typing in Firefox, free, read on the device after a one-time download | Done | Owner, 2026-12-26. English only. `docs/progress/2026-12-26-device-speech.md`. |
+| 46 | P1 | 04-046 | Voice typing in Firefox hears names and home words better, and says when not to speak yet | Done | Owner, 2026-12-28. `docs/progress/2026-12-28-device-speech-accuracy.md`. |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 
@@ -451,6 +452,17 @@ responsibilities .
 **Definition of Done**
 - Relevant unit tests pass (`components/ui/live-float.test.ts`, `shouldArmFloat`).
 - Browser-checked at 360px and desktop.
+
+### Story 04-046 — Voice typing in Firefox hears better, and says when to wait
+**Epic:** Text Conversation
+**Priority:** P1
+**Goal:** Fewer wrong words in Firefox at no cost and no bigger download, and nobody speaks before it can hear.
+
+**Acceptance criteria**
+- The family's names and common home words are favoured when they are a close call. They stay on the device.
+- The end of the last word is kept when Stop is tapped straight away.
+- "Getting ready… don't speak yet" shows from the tap until the microphone is open, in every browser, and during Firefox's download.
+- Help updated in all eight languages.
 
 ### Story 04-045 — Voice typing in Firefox, read on the device
 **Epic:** Text Conversation
