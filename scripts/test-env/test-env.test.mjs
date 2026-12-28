@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 
 import { TEST_PROJECT_REF, requireDatabaseUrl, requireTestRef, testProjectRef } from "./lib.mjs";
-import { migrationFiles, pending, retargetSql } from "./migrate.mjs";
+import { TEST_PAUSED_JOBS, TEST_RETENTION_JOB, migrationFiles, pending, retargetSql } from "./migrate.mjs";
 
 test("the test project ref comes from the ref or the URL", () => {
   assert.equal(testProjectRef({ TEST_SUPABASE_PROJECT_REF: "abc" }), "abc");
@@ -27,6 +27,16 @@ test("retargeting points schedules at the test host, hourly, without the GitHub 
   assert.match(sql, /replace\(j\.command, 'https:\/\/home\.wonderapps\.biz', 'https:\/\/test\.home\.wonderapps\.biz'\)/);
   assert.match(sql, /cron\.unschedule\('wonderhome-delivery-clock-github'\)/);
   assert.match(sql, /split_part\(j\.schedule, ' ', 2\) = '\*'/);
+});
+
+test("scheduled calls carry the pass key from Vault, retention runs nightly, and the calling jobs stay off", () => {
+  const sql = retargetSql();
+  assert.match(sql, /x-vercel-protection-bypass/);
+  assert.match(sql, /name = ''vercel_bypass''/);
+  assert.match(sql, /cron\.schedule\('wonderhome-test-retention', '20 21 \* \* \*'/);
+  assert.match(sql, /test\.home\.wonderapps\.biz\/api\/v1\/platform\/retention/);
+  assert.ok(TEST_PAUSED_JOBS.includes(TEST_RETENTION_JOB));
+  for (const name of TEST_PAUSED_JOBS) assert.ok(sql.includes(`'${name}'`));
 });
 
 // Built from parts so the secret lint (rightly) never sees a credential-shaped literal.

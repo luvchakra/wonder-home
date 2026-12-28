@@ -9,7 +9,7 @@ A full WonderHome, completely separate from production (owner, 2026-11-25: "not 
 | Database | Supabase `wonderhome` (`kqxndableyysxqhxiorz`, ap-south-1) | Supabase `wonderhome-test` (ap-south-1) |
 | Platform admin settings | in the production database | in the test database: its own, separate |
 | Data | real households | synthetic only (`scripts/test-env/seed.mjs`); production data is never copied |
-| pg_cron | calls `home.wonderapps.biz` every 5 min; dispatches the GitHub delivery clock | calls `test.home.wonderapps.biz`, at most hourly; no GitHub clock |
+| pg_cron | calls `home.wonderapps.biz` every 5 min; dispatches the GitHub delivery clock | calls `test.home.wonderapps.biz`, at most hourly, and the retention route nightly; switched off for now (below); no GitHub clock |
 | GitHub background jobs | `background-jobs.yml`, `delivery-clock.yml` | none: production only. The test server's own heartbeats go stale, so it runs its own steps (`docs/background-jobs.md`) |
 | E2E | never | never since 2026-12-24: the nightly starts its own database on the runner (`docs/CI.md`) |
 | Outbound messages | everyone | only recipients on `WONDERHOME_TEST_RECIPIENTS` |
@@ -26,6 +26,15 @@ On test:
 - `WONDERHOME_TEST_RECIPIENTS`: comma-separated emails and E.164 numbers, a Vercel Preview variable for branch `test`. Empty (the default) means nobody.
 - A **TEST** badge sits at the top of every screen (`apps/web/app/_components/test-environment-badge.tsx`); production renders nothing.
 - The installed app's icon carries a **TEST** band and is named "WH Test" ("WonderHome Test" in the manifest): `npm run brand` writes marked copies under `apps/web/public/test/`, and on a test server `next.config.ts` rewrites each icon and the manifest to its copy (`packages/core/src/brand/test-icons.ts`). Production gets no rewrites. Remove and re-add the home-screen app to pick up the new icon.
+
+## Scheduled calls and Vercel's login (HOME-97)
+
+The test site sits behind Vercel's login, which refused every scheduled call until 2026-12-28. Each call now carries a pass key in the `x-vercel-protection-bypass` header, read from the test project's Vault secret `vercel_bypass` (owner's yes, 2026-12-28; free on Hobby).
+
+- `scripts/test-env/migrate.mjs --retarget` puts the header in every job and adds `wonderhome-test-retention`, the nightly retention run that carries out matured deletions.
+- **The three jobs that call the site are off** (`TEST_PAUSED_JOBS`): each call counts toward the free hours live shares (`docs/vercel-usage.md`). To switch one on, take it out of that list and run the **Test environment database** workflow.
+- The key opens every protected deployment of the Vercel project, not only the test site, and Vercel gives it to later builds as `VERCEL_AUTOMATION_BYPASS_SECRET`. Never print it. To replace it: Vercel → Settings → Deployment Protection → Protection Bypass for Automation, delete it, add one, and save the new value in that Vault secret.
+- To run a job once while it is off, in the test project's SQL editor: `do $$ declare c text; begin select command into c from cron.job where jobname = '…'; execute c; end $$;` and read `net._http_response`.
 
 ## Settings for test (Platform admin on test.home.wonderapps.biz)
 
