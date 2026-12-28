@@ -36,8 +36,8 @@
  * - `/email-off` — the page behind the unsubscribe link in a notification
  *   email. A signed token for one member is the only credential, and the
  *   only thing it can do is switch that person's email channel off.
- * - the files a browser or crawler fetches on its own: `robots.txt`, the
- *   web manifest, the service worker and the share card.
+ * - the files a browser or crawler fetches on its own: `robots.txt`,
+ *   the sitemap, the web manifest, the service worker and the share card.
  *
  * The careers pages (`/careers`, a job, an applicant's status) are public:
  * WonderJobs holds the jobs and applications, and the status page is found
@@ -51,6 +51,7 @@ const PUBLIC_PATHS = new Set([
   "/reset-password",
   "/email-off",
   "/robots.txt",
+  "/sitemap.xml",
   "/manifest.webmanifest",
   "/sw.js",
   "/og.png",

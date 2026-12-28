@@ -86,7 +86,7 @@ describe("route policy", () => {
   });
 
   it("leaves API handlers, protocol pages and the files a browser fetches on its own to their own gates", () => {
-    for (const path of ["/api/v1/me", "/api/v1/billing/webhook/stripe", "/oauth/voice/authorize", "/email-off", "/robots.txt", "/manifest.webmanifest", "/sw.js"]) {
+    for (const path of ["/api/v1/me", "/api/v1/billing/webhook/stripe", "/oauth/voice/authorize", "/email-off", "/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/sw.js"]) {
       expect(redirectFor(path, false), path).toBeNull();
     }
   });
