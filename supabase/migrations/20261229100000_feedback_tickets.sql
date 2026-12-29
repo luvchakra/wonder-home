@@ -31,6 +31,9 @@ comment on table public.feedback_tickets is
 create index if not exists feedback_tickets_due_idx on public.feedback_tickets (next_try_at) where state = 'waiting' or forget;
 
 alter table public.feedback_tickets enable row level security;
+-- Says in words what row-level security already does: no session reads or writes here.
+drop policy if exists feedback_tickets_no_client_read on public.feedback_tickets;
+create policy feedback_tickets_no_client_read on public.feedback_tickets for select to authenticated using (false);
 revoke all on public.feedback_tickets from anon, authenticated;
 grant select, insert, update, delete on public.feedback_tickets to service_role;
 

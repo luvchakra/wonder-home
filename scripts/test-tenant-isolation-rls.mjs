@@ -52,6 +52,7 @@ const NON_TENANT_TABLES = new Set([
   "platform_config", // settings staff saved instead of Vercel (16-010); platform-level, secrets only in Vault, service role only
   "platform_brand_files", // the logo and icons saved in Platform admin → Branding (16-018); platform-level, service role only (test-brand-files-rls.mjs)
   "ai_key_alerts", // keyed by an API key's fingerprint (one key may serve the platform or several households); matched to households at read time; service role only
+  "feedback_tickets", // which messages became customer tickets (16-023): an id, a state and a ticket number, no words, person or home; service role only (test-feedback-tickets-rls.mjs)
   "trivia_pool", // Kids Trivia generated cards (08-035): made from a topic word and an age band only; every member reads, the server writes
   "platform_job_heartbeats", // when each background step last ran on the GitHub runner (2026-11-07); platform-level, counts only, service role only
   "member_sources", // where an account came from (HOME-99), saved at sign-up; each person reads only their own (test-member-sources-rls.mjs)
