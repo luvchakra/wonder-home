@@ -61,7 +61,9 @@ export default async function LegalPage() {
                 Not by default, and no setting currently changes that.
               </li>
               <li>
-                <strong className="font-semibold text-[var(--wh-foreground)]">Only your household can see it.</strong>{" "}
+                <strong className="font-semibold text-[var(--wh-foreground)]">Only your household can see what you keep in it.</strong>{" "}
+                To run WonderHome, we can see account details, such as names, emails and household names, and how
+                much it is used.
                 Who may see what is decided by the server and enforced again by the database. A screen
                 hiding something is presentation, never the thing keeping it private.
               </li>
@@ -94,7 +96,7 @@ export default async function LegalPage() {
             <ul className="space-y-3 text-sm leading-relaxed text-[var(--wh-foreground-muted)]">
               <li>
                 <strong className="font-semibold text-[var(--wh-foreground)]">It stays inside your home.</strong>{" "}
-                Only the people in your household can see your family&apos;s details, and only what their role allows.
+                Apart from your account details, which we can see, only the people in your household can see your family&apos;s details, and only what their role allows.
                 Your home address is seen by the adults, never by helpers or children.
               </li>
               <li>

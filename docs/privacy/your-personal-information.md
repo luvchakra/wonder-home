@@ -4,7 +4,7 @@
 
 You are trusting us with things that matter: where your family lives, when your children were born, their faces. We know that, and we look after them the way we would want our own family's looked after.
 
-- **It stays inside your home.** Only the people in your household can see your family's details, and only what their role allows. Your home address is seen by the adults, never by helpers or children.
+- **It stays inside your home.** Apart from your account details, which we can see, only the people in your household can see your family's details, and only what their role allows. Your home address is seen by the adults, never by helpers or children.
 - **It is locked up.** Everything travels over an encrypted connection and is stored encrypted. Photos are kept in private storage and shown through links that stop working within the hour.
 - **We only ask for what helps.** Almost every detail is optional. Leave out anything you would rather not share.
 - **We never sell it.** Your information is never sold, never used for advertising, and never used to train AI models. When you look up an address or a school, what you type goes to Google Maps, along with your home's location when it is finding schools near you. Nothing else about your family goes with it.

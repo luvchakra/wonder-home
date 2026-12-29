@@ -31,4 +31,4 @@ The pull request showed a fault of the third set: a test that loads every langua
 
 **Open**
 - The first run with tests on.
-- The Roll back button has its hosting key since 2026-12-27 (HOME-87); it has never been pressed.
+- The Roll back button has its hosting key since 2026-12-27 (HOME-87). The owner tried it on 2026-12-28: the version before went live, then the current one was put back, with no new build.
