@@ -10,11 +10,12 @@ import { FEEDBACK_AREAS, FEEDBACK_KINDS, FEEDBACK_MAX, FEEDBACK_STATUSES, feedba
 import { answerFeedback, countNewFeedback, FEEDBACK_VIEWS, listFeedbackForStaff, listOwnFeedback, sendFeedback } from "./repository";
 
 const migration = readFileSync(new URL("../../../../supabase/migrations/20261223110000_app_feedback.sql", import.meta.url), "utf8");
+const kinds = readFileSync(new URL("../../../../supabase/migrations/20261229090000_feedback_complaints.sql", import.meta.url), "utf8");
 const listed = (values: readonly string[]) => `(${values.map((value) => `'${value}'`).join(", ")})`;
 
 describe("what feedback can be", () => {
   it("has the same kinds and statuses as the database", () => {
-    expect(migration).toContain(`kind in ${listed(FEEDBACK_KINDS)}`);
+    expect(kinds).toContain(`kind in ${listed(FEEDBACK_KINDS)}`);
     expect(migration).toContain(`status in ${listed(FEEDBACK_STATUSES)}`);
   });
 
@@ -105,7 +106,7 @@ describe("the team's side", () => {
     expect(await countNewFeedback(client({ count: 2, error: null }).client, support)).toBe(2);
     expect(feedbackNeed(0)).toBeNull();
     expect(feedbackNeed(null)).toBeNull();
-    expect(feedbackNeed(1)?.title).toBe("1 piece of feedback is waiting to be read");
+    expect(feedbackNeed(1)?.title).toBe("1 message from people is waiting to be read");
     expect(feedbackNeed(2)?.severity).toBe("tidy");
   });
 });

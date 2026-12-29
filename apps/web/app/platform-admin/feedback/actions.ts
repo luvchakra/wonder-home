@@ -33,7 +33,7 @@ export async function answerFeedbackAction(_previous: AnswerState, formData: For
   }
   revalidatePath("/platform-admin/feedback");
   revalidatePath("/platform-admin");
-  return { tone: "info", message: "Saved. They see this under Send feedback." };
+  return { tone: "info", message: "Saved. They see this under Feedback / complaints." };
 }
 
 /** Turns Send feedback on or off for everyone (owner, 2026-12-25). The change is audited in the database. */
@@ -44,5 +44,5 @@ export async function setFeedbackOpenAction(open: boolean): Promise<AnswerState>
   const saved = await saveFeedbackOpen(adminClientFor(adminGrant.platformAdmin(staff, "turn Send feedback on or off")), staff.profileId, open);
   if (!saved) return { tone: "risk", message: "That couldn't be saved. Try again." };
   revalidatePath("/platform-admin/feedback");
-  return { tone: "info", message: open ? "On. People see Send feedback again within a minute." : "Off. Send feedback disappears for everyone within a minute." };
+  return { tone: "info", message: open ? "On. People see Feedback / complaints again within a minute." : "Off. Feedback / complaints disappears for everyone within a minute." };
 }
