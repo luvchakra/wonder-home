@@ -46,7 +46,7 @@ export default async function PlatformIntegrationsPage() {
         title="Integrations"
         subtitle={
           <>
-            WhatsApp, email, maps, weather, payments and the rest, each off until its settings are in. The WonderJobs key is on{" "}
+            WhatsApp, email, maps, weather, payments and the rest, each off until its settings are in. The WonderWorks key is on{" "}
             <Link href="/platform-admin/careers" className="font-medium text-[var(--wh-primary)] hover:underline">
               Careers connection
             </Link>

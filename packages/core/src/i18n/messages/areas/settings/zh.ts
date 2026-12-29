@@ -341,7 +341,7 @@ export const settingsZh: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.retention.whatsapp": "你发给 WonderHome 的 WhatsApp 消息",
   "settingsPage.privacy.retention.whatsapp.because":
     "消息为你家添加的内容会保留。消息本身只在你还可能回复它时才有用。",
-  "settingsPage.privacy.retention.feedback": "你发给 WonderHome 团队的反馈",
+  "settingsPage.privacy.retention.feedback": "你发给 WonderHome 团队的反馈和投诉",
   "settingsPage.privacy.retention.feedback.because": "足够团队处理并回复。你也可以提前删除自己的反馈。",
   "settingsPage.privacy.retention.usage": "你的套餐用量统计",
   "settingsPage.privacy.retention.usage.because": "一整年再加一个计费周期的尾声，确保年度套餐随时都能对账。",

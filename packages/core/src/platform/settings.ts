@@ -15,6 +15,7 @@ import { keptPerServer, forgetPlatformData } from "../lib/platform-cache";
 export const PLATFORM_SETTINGS = {
   "landing.variant": { values: ["new", "classic"], fallback: "new" },
   "feedback.enabled": { values: ["on", "off"], fallback: "on" },
+  "feedback.tickets": { values: ["on", "off"], fallback: "off" },
 } as const;
 
 export type PlatformSettingKey = keyof typeof PLATFORM_SETTINGS;
@@ -62,6 +63,19 @@ export async function feedbackOpen(supabase: SupabaseClient): Promise<boolean> {
 /** Turns Send feedback on or off everywhere (service-role client, after a platform-staff check). Returns false on failure. */
 export async function saveFeedbackOpen(admin: SupabaseClient, actorProfileId: string, open: boolean): Promise<boolean> {
   return saveSetting(admin, actorProfileId, "feedback.enabled", open ? "on" : "off");
+}
+
+/** Whether each message also becomes a customer ticket in the WonderApps portal (owner, 2026-12-29). Off until staff turn it on; unreadable means off. */
+export async function feedbackTicketsOn(supabase: SupabaseClient): Promise<boolean> {
+  try {
+    return (await allSettings(supabase))["feedback.tickets"] === "on";
+  } catch {
+    return false;
+  }
+}
+
+export async function saveFeedbackTickets(admin: SupabaseClient, actorProfileId: string, on: boolean): Promise<boolean> {
+  return saveSetting(admin, actorProfileId, "feedback.tickets", on ? "on" : "off");
 }
 
 async function saveSetting(admin: SupabaseClient, actorProfileId: string, key: PlatformSettingKey, value: string): Promise<boolean> {

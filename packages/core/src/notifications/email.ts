@@ -31,7 +31,7 @@ export function siteOrigin(env: Record<string, string | undefined> = process.env
  * The notification in the shared email frame (`email/layout.ts`): a greeting
  * by name when one is known, the title, the body, one button, and a footer
  * that names WonderHome, says why it came and links to the settings that
- * control it — the shape of WonderJobs' emails, which the same mailbox gets
+ * control it — the shape of WonderWorks' emails, which the same mailbox gets
  * into the inbox.
  */
 export function notificationMail(notification: ChannelNotification, to: string, origin: string): OutgoingMail {

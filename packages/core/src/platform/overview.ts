@@ -195,9 +195,21 @@ export function feedbackNeed(unread: number | null): NeedItem | null {
     kind: "feedback",
     // Something to read, not something broken: the opening sentence still says all is healthy.
     severity: "tidy",
-    title: `${unread} ${unread === 1 ? "piece of feedback is" : "pieces of feedback are"} waiting to be read`,
+    title: `${unread} ${unread === 1 ? "message from people is" : "messages from people are"} waiting to be read`,
     why: "Someone using WonderHome wrote in with an idea, a problem or a comment. They see your reply and where it stands.",
-    action: { label: "Open Feedback", href: "/platform-admin/feedback" },
+    action: { label: "Open Feedback / complaints", href: "/platform-admin/feedback" },
+  };
+}
+
+/** Messages that never became a customer ticket in the WonderApps portal (story 16-023). */
+export function ticketsNeed(stuck: number | null): NeedItem | null {
+  if (!stuck) return null;
+  return {
+    kind: "customer-tickets",
+    severity: "attention",
+    title: `${stuck} ${stuck === 1 ? "message has" : "messages have"} no customer ticket`,
+    why: "The WonderApps portal turned down the key or the message, or didn't answer for a week. The messages themselves are safe here.",
+    action: { label: "Open Feedback / complaints", href: "/platform-admin/feedback" },
   };
 }
 
@@ -218,7 +230,8 @@ export type NeedKind =
   | "settings-from-vercel"
   | "vercel-variables"
   | "quiet-setups"
-  | "feedback";
+  | "feedback"
+  | "customer-tickets";
 
 export type NeedItem = {
   kind: NeedKind;

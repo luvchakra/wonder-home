@@ -349,7 +349,7 @@ export const settingsHi: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.retention.whatsapp": "WonderHome को भेजे गए आपके WhatsApp संदेश",
   "settingsPage.privacy.retention.whatsapp.because":
     "संदेश से आपके घर में जो जुड़ा, वह रहता है। संदेश खुद तभी तक काम का है जब तक आप उस पर जवाब दे सकते हैं।",
-  "settingsPage.privacy.retention.feedback": "WonderHome टीम को भेजा गया आपका फ़ीडबैक",
+  "settingsPage.privacy.retention.feedback": "WonderHome टीम को भेजे गए आपके फ़ीडबैक और शिकायतें",
   "settingsPage.privacy.retention.feedback.because": "इतना समय कि टीम उस पर काम करके जवाब दे सके। आप अपना फ़ीडबैक पहले भी हटा सकते हैं।",
   "settingsPage.privacy.retention.usage": "आपके प्लान ने कितना इस्तेमाल किया, उसकी गिनती",
   "settingsPage.privacy.retention.usage.because": "पूरा एक साल और बिलिंग चक्र का बचा हिस्सा, ताकि सालाना प्लान का हिसाब हमेशा मिलाया जा सके।",

@@ -370,11 +370,11 @@ export const helpDe: AreaCatalog<typeof helpEn> = {
   "help.guide.home-upkeep.body.6":
     "Jeder Erwachsene kann eine Serviceanfrage stellen, sie weiterbringen – gebucht, in Arbeit, wartet auf Teile, erledigt –, ändern, wer sie wann übernimmt, oder sie absagen. Eine erledigte oder abgesagte Anfrage bleibt erhalten und wird nie wieder geöffnet.",
 
-  "help.guide.feedback.title": "Feedback senden",
+  "help.guide.feedback.title": "Feedback und Beschwerden",
   "help.guide.feedback.summary": "Sag dem WonderHome-Team, was gut läuft, was nicht und was noch fehlt.",
-  "help.guide.feedback.body.1": "Öffne Feedback senden: auf dem Handy auf der Startseite und unten im Menü Mehr, am Computer im Seitenmenü. Wähle, ob es um eine Funktion, eine Idee, ein Problem oder einen Kommentar geht, wähle den Teil von WonderHome und schreib es in deinen eigenen Worten. Alle im Haushalt können Feedback senden, bis zu 20 am Tag.",
+  "help.guide.feedback.body.1": "Öffne Feedback / Beschwerden: auf dem Handy auf der Startseite und unten im Menü Mehr, am Computer im Seitenmenü. Wähle, ob es um eine Funktion, eine Idee, ein Problem, eine Beschwerde oder einen Kommentar geht, wähle den Teil von WonderHome und schreib es in deinen eigenen Worten. Alle im Haushalt können etwas senden, bis zu 20 am Tag.",
   "help.guide.feedback.body.2": "Es geht mit deinem Namen an das WonderHome-Team. Niemand sonst in deinem Haushalt kann es sehen, auch kein Admin. Lass Passwörter, Kartennummern und Gesundheitsangaben weg.",
-  "help.guide.feedback.body.3": "„Was du gesendet hast“ auf derselben Seite zeigt den Stand – Gesendet, Wird angesehen, Geplant, Erledigt oder Nicht geplant – und jede Antwort. Solange „Gesendet“ dort steht, kannst du es bearbeiten, und entfernen kannst du jedes jederzeit endgültig. Feedback wird ein Jahr nach dem Senden endgültig gelöscht, sofern das WonderHome-Team keine andere Zeit festlegt.",
+  "help.guide.feedback.body.3": "„Was du gesendet hast“ auf derselben Seite zeigt den Stand – Gesendet, Wird angesehen, Geplant, Erledigt oder Nicht geplant – und jede Antwort. Solange „Gesendet“ dort steht, kannst du es bearbeiten, und entfernen kannst du jedes jederzeit endgültig. Jede Nachricht wird ein Jahr nach dem Senden endgültig gelöscht, sofern das WonderHome-Team keine andere Zeit festlegt.",
 
   "help.guide.household-and-roles.title": "Mitglieder, Rollen und was jede Person sieht",
   "help.guide.household-and-roles.summary": "Ein Haushalt, mehrere Identitäten und für jede eine eigene Ansicht.",
@@ -430,7 +430,7 @@ export const helpDe: AreaCatalog<typeof helpEn> = {
   "help.guide.plan.body.1":
     "Einstellungen → Ihr Tarif zeigt die Tarife, was jeder enthält und seine monatlichen Grenzen, und die Nutzung deines Haushalts in diesem Zeitraum. Free deckt die Grundlagen des Haushalts ab: Ergebnisse, Erinnerungen, Instandhaltung, Einkäufe und schriftliche Unterhaltung. Pro ergänzt Schule, Mahlzeiten, Rechnungen, Familienzeit, Gesundheit und Fitness, Sprache und Wetter. Max ergänzt Handeln ohne vorherige Rückfrage, tiefere Verbindungen und keine monatlichen Grenzen.",
   "help.guide.plan.body.2":
-    "Bis zum 31. März 2027 ist alles kostenlos, und es wird nichts berechnet. Die Bezahltarife werden nach diesem Datum veröffentlicht. Bis dahin: viel Freude damit, und sag uns über „Feedback senden“, was du denkst. Während des Early Access ist ein Tarifwechsel kostenlos, und es wird nichts berechnet. Ein neuer Haushalt startet mit Pro.",
+    "Bis zum 31. März 2027 ist alles kostenlos, und es wird nichts berechnet. Die Bezahltarife werden nach diesem Datum veröffentlicht. Bis dahin: viel Freude damit, und sag uns über „Feedback / Beschwerden“, was du denkst. Während des Early Access ist ein Tarifwechsel kostenlos, und es wird nichts berechnet. Ein neuer Haushalt startet mit Pro.",
   "help.guide.plan.body.3":
     "Was nicht zu deinem Tarif gehört, sagt das dort, wo es erscheinen würde, statt eine Schaltfläche anzubieten, die nichts tut. Wenn eine Funktion Teil eines Tests ist, sagen dir das die Einstellungen.",
   "help.guide.plan.body.4": "Wird ein Tarif kostenpflichtig, öffnet seine Wahl das Zahlungsfenster von Razorpay direkt in WonderHome — UPI, Karte, Netbanking oder Wallet — monatlich oder jährlich, mit automatischer Verlängerung. WonderHome sieht nie deine Karte oder UPI-PIN, und der Tarif wechselt erst, wenn Razorpay die Zahlung bestätigt. Klappt eine Verlängerung nicht, behältst du den Tarif, während Razorpay es erneut versucht und dir einen Zahlungslink mailt. Unter Settings → Your plan → Billing stehen jede Zahlung und jeder Beleg, und “Zum Ende des Zeitraums kündigen” stoppt die nächste Abbuchung: Der Tarif bleibt bis zum Ende des bezahlten Zeitraums. Für einen anderen kostenpflichtigen Tarif kündige zuerst den aktuellen zum Periodenende.",
@@ -567,8 +567,8 @@ export const helpDe: AreaCatalog<typeof helpEn> = {
   "help.faq.other-apps.a": "Wo es für dein WonderHome eingeschaltet ist, kann ein Admin unter Einstellungen → Verbindungen einen Schlüssel erstellen, mit dem eine vertrauenswürdige App die Einkaufsliste sehen oder etwas hinzufügen kann – nur das, was du angehakt hast – und er lässt sich jederzeit widerrufen.",
   "help.faq.activity-trail.q": "Kann ich sehen, wer eine Einstellung geändert hat?",
   "help.faq.activity-trail.a": "Als Admin ja. Unter Einstellungen → Haushalt → Aktivität steht, wer wann was geändert hat: Rollen, Einladungen, das Playbook, deine Regeln und verbundene Konten. Was jemand gesagt oder gefragt hat, wird nie festgehalten.",
-  "help.faq.send-feedback.q": "Wie melde ich ein Problem oder schlage eine Idee vor?",
-  "help.faq.send-feedback.a": "Mehr → Feedback senden. Wähle die Art und den Teil von WonderHome und schreib es in deinen eigenen Worten. Eine Antwort des Teams erscheint auf derselben Seite, und nur du siehst sie.",
+  "help.faq.send-feedback.q": "Wie melde ich ein Problem, beschwere mich oder schlage eine Idee vor?",
+  "help.faq.send-feedback.a": "Mehr → Feedback / Beschwerden. Wähle die Art und den Teil von WonderHome und schreib es in deinen eigenen Worten. Eine Antwort des Teams erscheint auf derselben Seite, und nur du siehst sie.",
 
   // Release notes (help/release-notes.ts).
   "help.release.title": "Versionshinweise",

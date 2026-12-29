@@ -54,7 +54,8 @@ async function askPortal(env: Env, body: unknown, doFetch: typeof fetch): Promis
   return response.json();
 }
 
-const portalReady = (env: Env) => Boolean(env.PORTAL_EMAIL_KEY?.trim()) && !isTestEnvironment(env);
+/** Whether this server may call the portal: it has the key, and is not the test site. */
+export const portalReady = (env: Env) => Boolean(env.PORTAL_EMAIL_KEY?.trim()) && !isTestEnvironment(env);
 const answerSchema = z.object({ ok: z.literal(true), to: z.array(z.string()).max(20) });
 
 /**

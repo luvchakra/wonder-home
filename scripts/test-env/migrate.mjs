@@ -54,7 +54,7 @@ export const TEST_RETENTION_JOB = "wonderhome-test-retention";
  * Vercel team's free hours, which live shares (docs/vercel-usage.md). Take a
  * name out and run `--retarget` to switch it on.
  */
-export const TEST_PAUSED_JOBS = ["wonderhome-notification-dispatch", "wonderhome-calendar-subscription-sync", TEST_RETENTION_JOB];
+export const TEST_PAUSED_JOBS = ["wonderhome-notification-dispatch", "wonderhome-calendar-subscription-sync"];
 
 const CONTENT_TYPE = "'Content-Type', 'application/json',";
 const BYPASS = "'x-vercel-protection-bypass', coalesce((select decrypted_secret from vault.decrypted_secrets where name = 'vercel_bypass' limit 1), ''),";

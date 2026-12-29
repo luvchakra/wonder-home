@@ -1,13 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 
+import { adminClientFor, adminGrant } from "@wonderhome/core/db/admin-context";
 import { createClient, getVerifiedUser } from "@wonderhome/core/db/server";
 import { FEEDBACK_AREAS, FEEDBACK_KINDS, feedbackMessage, type FeedbackArea } from "@wonderhome/core/feedback/feedback";
 import { editFeedback, removeFeedback, sendFeedback, type FeedbackRefusal } from "@wonderhome/core/feedback/repository";
+import { handOverTickets } from "@wonderhome/core/feedback/tickets";
 import { requireMembership } from "@wonderhome/core/identity/households";
-import { feedbackOpen } from "@wonderhome/core/platform/settings";
+import { feedbackOpen, feedbackTicketsOn } from "@wonderhome/core/platform/settings";
+import { settledSettingsEnv } from "@wonderhome/core/platform/settings/runtime-env";
 
 /**
  * Send feedback (story 16-015): a member's own words to the WonderHome team.
@@ -35,6 +39,11 @@ function readWords(input: FeedbackInput): { ok: true; words: z.infer<typeof word
   return message ? { ok: true, words: { ...parsed.data, message } } : { ok: false, reason: "message" };
 }
 
+/** The customer ticket, once the person has been thanked; the hourly job does what this can't (story 16-023). */
+async function handOver(): Promise<void> {
+  await handOverTickets(adminClientFor(adminGrant.worker("feedback-tickets", "hand new messages to the WonderApps portal")), await settledSettingsEnv());
+}
+
 export async function sendFeedbackAction(householdId: string, input: FeedbackInput): Promise<FeedbackResult> {
   const household = z.uuid().safeParse(householdId);
   if (!household.success) return { ok: false, reason: "failed" };
@@ -48,6 +57,7 @@ export async function sendFeedbackAction(householdId: string, input: FeedbackInp
     if (!open) return { ok: false, reason: "closed" };
     const sent = await sendFeedback(supabase, { ...read.words, householdId: household.data, profileId: user.id });
     if (!sent.ok) return sent;
+    if (await feedbackTicketsOn(supabase)) after(handOver);
   } catch {
     return { ok: false, reason: "failed" };
   }

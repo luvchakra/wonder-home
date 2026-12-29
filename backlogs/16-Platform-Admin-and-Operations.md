@@ -18,13 +18,14 @@
 | 12 | P1 | 16-012 | Editors in Plans & billing | Not Started | Follow-up of 16-010: plan feature policies and experiments are editable only through the API today; move the editors onto the page |
 | 13 | P2 | 16-013 | Claude model choice without a deploy | Not Started | Follow-up of 16-010: `ai/model-client.ts` model constants become per-call reads so `WONDERHOME_AI_*_MODEL` can move into the registry |
 | 14 | P1 | 16-014 | Actionable Overview | Done | Owner, 2026-11-07. `/platform-admin` opens with the state in a sentence, then Needs you (one action each, raised only from real signals: failing or stale background jobs, AI key alerts, HomeTalk/HomeSend/delivery failure spikes, billing differences, failed plan payments, advisor findings beyond baseline, open support grants, settings still from Vercel, Vercel variables to delete, quiet setups), Growth & use (7/30 days with deltas and sparklines, plans adding up to the total, HomeSend confirmed vs checking) and Health (jobs, HomeTalk p95, failures, advisor, migrations). One staff-only RPC `platform_overview`, kept per server for 60 s; `packages/core/src/platform/overview.ts`. Not watched yet: nightly E2E, deploy state (no GitHub/Vercel token in the portal), CSP reports (not stored) |
-| 15 | P1 | 16-015 | Send feedback | Done | Owner, 2026-12-23. More → Send feedback (and the account menu, and Get help): every member picks a kind (a feature, an idea, a problem, a comment) and a part of the app, writes it, and sees where it stands with any reply; private to them, editable while Sent, removable any time, 20 a day. Staff read and answer in Platform admin → Feedback (`feedback.manage`), and unread ones raise a Needs you on Overview Since 2026-12-25 it also stands on Home and at the foot of the More menu on a phone, and in the side menu on a computer; Platform admin → Feedback has one switch that turns it off everywhere |
+| 15 | P1 | 16-015 | Send feedback | Done | Owner, 2026-12-23. More → Send feedback (and the account menu, and Get help): every member picks a kind (a feature, an idea, a problem, a comment) and a part of the app, writes it, and sees where it stands with any reply; private to them, editable while Sent, removable any time, 20 a day. Staff read and answer in Platform admin → Feedback (`feedback.manage`), and unread ones raise a Needs you on Overview Since 2026-12-25 it also stands on Home and at the foot of the More menu on a phone, and in the side menu on a computer; Platform admin → Feedback has one switch that turns it off everywhere Since 2026-12-29 it reads "Feedback / complaints" everywhere and takes a complaint too |
 | 16 | P2 | 16-016 | Tell the sender their feedback was answered | Not Started | Follow-up of 16-015: a reply shows on Send feedback only; a notification kind (module 23 source, policy entry and words in every language) would tell them |
 | 17 | P1 | 16-017 | Crash alerts for the live app | Done | Owner, 2026-12-24. An unhandled failure on the live site (a screen, a save, an API request, a signed-in person's browser) emails the platform's owners and operators: at once for a new kind, then at most daily, a few a day in all, with nothing of a household in it. `site-watch.yml` asks from outside every 5 minutes whether the site is up and opens an issue that mentions the owner when it isn't. `docs/crash-alerts.md` |
 | 18 | P1 | 16-018 | Branding | Done | Owner, 2026-12-25. Platform admin → Branding sets the name, the name under the icon, tagline, description, logo and four colours in one place; every screen, email, notification, WhatsApp, Alexa and spoken reply, icon and share card follows within a minute. Code keeps writing "WonderHome"; it becomes the saved name where words reach a person. What it cannot reach is listed on the page and in the note |
 | 19 | P1 | 16-019 | Where new members come from | Done | Owner, 2026-12-27 (HOME-99). A new adult member's source is saved once at sign-up; the WonderApps portal reads totals only, through `wonderapps_dashboard.new_members_by_source`. |
 | 20 | P1 | 16-020 | The owner's emails go where the portal says | In Progress | Owner, 2026-12-27. Crash, helper-jobs and AI-key alerts ask the WonderApps portal for their addresses just before sending; an empty list switches one off, and no answer means every platform owner and operator, as before. Open: try it against the portal once its side answers |
 | 21 | P1 | 16-021 | Our own and test accounts are in no figure | In Progress | Owner, 2026-12-28. One rule in the database (`wonderapps_dashboard.left_out`) keeps staff, test and development accounts and their households out of the Overview, the totals, the plans and the new-member counts; the lists mark them "Not counted". Open: run on live, then the portal's own filter |
+| 22 | P1 | 16-023 | Customer tickets from Feedback / complaints | In Progress | Owner, 2026-12-29. Each message also becomes a ticket in the WonderApps portal: its id, kind, words, time and a link into Platform admin, never a name or a home. Built and off; turned on in Platform admin after the release that puts the agreed privacy wording on `/legal` |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 
@@ -259,10 +260,11 @@ alerts .
 - Row-level security: the writer alone reads it; status and reply have no session grant; edits only while it is new; twenty a day per person, enforced in the database.
 - Staff with `feedback.manage` list, set the status and reply; everyone else gets the platform boundary's 404.
 - Words in all eight languages, with a Get help section and FAQ.
+- Named "Feedback / complaints", with Complaint among the kinds (owner, 2026-12-29).
 - Easy to notice (owner, 2026-12-25): on Home and pinned under the More menu on a phone, in the side menu on every screen on a computer.
 - An owner or operator can turn it off in Platform admin → Feedback (on by default): every way in and its help disappear, new and reworded feedback is refused on the server, and what has arrived stays readable and answerable.
 
-**Evidence:** `packages/core/src/feedback/feedback.test.ts`, `scripts/test-app-feedback-rls.mjs`, `apps/web/app/feedback/actions.test.ts`, `apps/web/app/platform-admin/feedback/actions.test.ts`, `docs/progress/2026-12-23-send-feedback.md`, `docs/progress/2026-12-25-feedback-prominent-and-switch.md`
+**Evidence:** `packages/core/src/feedback/feedback.test.ts`, `scripts/test-app-feedback-rls.mjs`, `apps/web/app/feedback/actions.test.ts`, `apps/web/app/platform-admin/feedback/actions.test.ts`, `docs/progress/2026-12-23-send-feedback.md`, `docs/progress/2026-12-25-feedback-prominent-and-switch.md`, `docs/progress/2026-12-29-feedback-complaints.md`
 
 ### Story 16-017 — Crash alerts for the live app
 **Epic:** Platform operations
@@ -331,6 +333,20 @@ alerts .
 - Support grants, billing differences, AI key alerts and background jobs still show for every household: they are things to act on.
 
 **Evidence:** `scripts/test-left-out-rls.mjs`, `docs/progress/2026-12-28-test-accounts-left-out.md`
+
+### Story 16-023 — Customer tickets from Feedback / complaints
+**Epic:** Platform operations
+**Priority:** P1
+**Goal:** What people write becomes a ticket the owner can follow in the WonderApps portal, marked as from a customer (owner, 2026-12-29).
+
+**Acceptance criteria**
+- The message is saved and thanked for first; nobody waits for the portal or sees its errors. What it didn't take is tried again hourly, for a week, always under the same id.
+- Only the id, kind, words, time and staff link go over. The test site sends nothing.
+- Off until an owner or operator turns it on; only messages sent after that go over.
+- A message removed by any path (its writer, a deleted account or home, the clean-up) is also forgotten by the portal.
+- Staff see each message's ticket number, and are told of any that got none.
+
+**Evidence:** `packages/core/src/feedback/tickets.test.ts`, `scripts/test-feedback-tickets-rls.mjs`, `docs/progress/2026-12-29-customer-tickets.md`
 
 ## Module Completion Rule
 Complete dependency-ready P0 stories before P1/P2, but do not block unrelated work on unavailable external providers.

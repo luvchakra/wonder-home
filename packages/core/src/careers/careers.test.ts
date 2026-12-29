@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { checkApplication } from "./application";
 import { consentText, descriptionBlocks, jobFacts, jobPostingJsonLd, salaryRange } from "./format";
 import { careersKeyStatus, clearCareersKey, readCareersKey, saveCareersKey } from "./key-store";
-import type { CareerJob } from "./wonderjobs";
+import type { CareerJob } from "./wonderworks";
 
 const job: CareerJob = {
   id: "job_1",
@@ -21,7 +21,7 @@ const job: CareerJob = {
 };
 
 describe("the consent line", () => {
-  it("names the retention period WonderJobs gives, and none when it gives none", () => {
+  it("names the retention period WonderWorks gives, and none when it gives none", () => {
     expect(consentText("WonderHome", 12)).toBe("I agree that WonderHome stores my application to consider me for this and similar roles, and deletes it 12 months after its last update.");
     expect(consentText("WonderHome", 1)).toContain("deletes it 1 month after");
     expect(consentText("WonderHome", null)).toBe("I agree that WonderHome stores my application to consider me for this and similar roles.");
@@ -85,8 +85,8 @@ const KEY = "wjcs_live_0123456789abcdefWXYZ";
 
 describe("the key setting", () => {
   it("reads the saved key first, and the environment only when none is saved", async () => {
-    expect(await readCareersKey(adminWith(async () => ({ data: KEY, error: null })), { WONDERJOBS_CAREERS_KEY: "wjcs_env_0123456789abcdefENVV" })).toEqual({ key: KEY, source: "database" });
-    expect(await readCareersKey(adminWith(async () => ({ data: null, error: null })), { WONDERJOBS_CAREERS_KEY: "wjcs_env_0123456789abcdefENVV" })).toEqual({ key: "wjcs_env_0123456789abcdefENVV", source: "environment" });
+    expect(await readCareersKey(adminWith(async () => ({ data: KEY, error: null })), { WONDERWORKS_CAREERS_KEY: "wjcs_env_0123456789abcdefENVV" })).toEqual({ key: KEY, source: "database" });
+    expect(await readCareersKey(adminWith(async () => ({ data: null, error: null })), { WONDERWORKS_CAREERS_KEY: "wjcs_env_0123456789abcdefENVV" })).toEqual({ key: "wjcs_env_0123456789abcdefENVV", source: "environment" });
     expect(await readCareersKey(adminWith(async () => ({ data: null, error: { code: "42883" } })), {})).toBeNull();
   });
 
@@ -94,7 +94,7 @@ describe("the key setting", () => {
     const status = await careersKeyStatus(adminWith(async () => ({ data: [{ key_last4: "WXYZ", updated_at: "2026-10-21T10:00:00Z" }], error: null })), {});
     expect(status).toEqual({ configured: true, source: "database", masked: "wjcs_••••••••WXYZ", updatedAt: "2026-10-21T10:00:00Z" });
     expect(JSON.stringify(status)).not.toContain("0123456789");
-    const fromEnv = await careersKeyStatus(adminWith(async () => ({ data: [], error: null })), { WONDERJOBS_CAREERS_KEY: "wjcs_env_0123456789abcdefENVV" });
+    const fromEnv = await careersKeyStatus(adminWith(async () => ({ data: [], error: null })), { WONDERWORKS_CAREERS_KEY: "wjcs_env_0123456789abcdefENVV" });
     expect(fromEnv).toEqual({ configured: true, source: "environment", masked: "wjcs_••••••••ENVV", updatedAt: null });
   });
 

@@ -15,7 +15,7 @@ revised brief drops it, so it was removed before merging.
 - Terms (`apps/web/app/legal/page.tsx`): that section names WonderApps without linking it.
 - Guard: `apps/web/wonderhome-links.test.ts` fails when `apps/web/app`, `apps/web/public` or
   `packages/core/src` carries an address on wonderapps.biz other than `home.wonderapps.biz`.
-  One allowed exception: the WonderJobs API host in `careers/wonderjobs.ts`, which the server calls
+  One allowed exception: the WonderWorks API host in `careers/wonderworks.ts`, which the server calls
   and nobody follows as a link. Checked against `main`'s Terms page: it fails as expected.
 
 ## The full inventory (grep across app, packages, public, docs)
@@ -38,7 +38,7 @@ revised brief drops it, so it was removed before merging.
 ## Owner to-do
 - Decide on the mail-domain items above. They keep working only while mail for `wonderapps.biz`
   works, which is separate from the website.
-- Careers calls WonderJobs at `jobs.wonderapps.biz` (an API, server side). If WonderJobs is off
+- Careers calls WonderWorks at `jobs.wonderapps.biz` (an API, server side). If WonderWorks is off
   too, `/careers` says it is unavailable; it never links there.
 
 ## Verified

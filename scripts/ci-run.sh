@@ -64,13 +64,15 @@ unit() {
 }
 
 # The production build Vercel will run, then: the user guide stays out of what can be downloaded signed out, and
-# first-load JS is within perf/bundle-budget.json (PERF-16).
+# first-load JS is within perf/bundle-budget.json (PERF-16), and no server function is over 25 MB.
 build() {
   if ! on SCOPE_WEB; then echo "Nothing the build reads."; return 0; fi
   npm run build || return 1
   local bad=0
   npm run check:bundle || bad=1
   npm run budget:bundle || bad=1
+  # Every kept version stores its server functions, against 10 GB for the account (docs/vercel-usage.md).
+  (cd apps/web && node ../../scripts/function-size.mjs) || bad=1
   return $bad
 }
 

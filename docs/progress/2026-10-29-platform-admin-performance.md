@@ -1,6 +1,6 @@
 # Platform admin landing and Performance section (16-009)
 
-Date: 2026-10-29. Owner ask: an admin page for WonderHome with performance analytics and tips, in the manner of WonderJobs' platform admin.
+Date: 2026-10-29. Owner ask: an admin page for WonderHome with performance analytics and tips, in the manner of WonderWorks' platform admin.
 
 ## Done
 - `/platform-admin` landing with a section nav (Overview, Performance, Careers); `layout.tsx` answers 404 to anyone who is not active platform staff, and each page still checks its own capability (`operations.read` for Overview and Performance, `careers.manage` for Careers).
@@ -21,7 +21,7 @@ Date: 2026-10-29. Owner ask: an admin page for WonderHome with performance analy
 
 ## Open / needs a person
 - The signed-in page was not driven in a browser: no platform staff row exists, and the build container has no signed-in test project. Open it once after deploy at 360 px.
-- A wonder-jobs read was not possible in this session (the repository was not attached), so the layout follows wonder-home's own careers admin page rather than a copy of WonderJobs'.
+- A wonder-jobs read was not possible in this session (the repository was not attached), so the layout follows wonder-home's own careers admin page rather than a copy of WonderWorks'.
 - Setting `SUPABASE_ACCESS_TOKEN` on Vercel gives live advisor counts; without it the baseline is shown.
 - No user-guide entry: staff-only.
 

@@ -11,7 +11,7 @@ import { CareersNotice, type CareersProblem } from "./notice";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Open positions", alternates: { canonical: "/careers" } };
 
-/** The open jobs WonderJobs links to this site, as it returns them. */
+/** The open jobs WonderWorks links to this site, as it returns them. */
 export default async function CareersPage() {
   const [connection, staff] = await Promise.all([careersConnection(), careersStaff()]);
   const result = connection.state === "ready" ? await connection.client.listJobs() : null;

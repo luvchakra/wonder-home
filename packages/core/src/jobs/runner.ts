@@ -10,6 +10,8 @@ import { sleepDueHouseholds } from "../homebrain/sleep/run";
 import { archiveStaleHomeSendItems } from "../homesend/repository";
 import { runNeedsYouDeadlines } from "../hometalk/needs-you-run";
 import { queueModelReads } from "../homesend/model-unavailable";
+import { handOverTickets } from "../feedback/tickets";
+import { settledSettingsEnv } from "../platform/settings/runtime-env";
 import { runHomeSendTidy } from "../homesend/tidy-run";
 import { runTriviaRefill } from "../school/trivia-refill";
 import { CLOCK_DRAIN_LIMIT, drainKnowledge } from "../knowledge/facts";
@@ -108,7 +110,9 @@ export const STEP_RUNNERS: Record<JobStep, StepRunner> = {
       for (const outcome of outcomes) totals[outcome.outcome] += 1;
       if (outcomes.length < 50) break;
     }
-    return totals;
+    // Messages the WonderApps portal hasn't taken yet, or must forget (16-023). It never fails the webhooks.
+    const tickets = await handOverTickets(admin, await settledSettingsEnv(), fetch, now);
+    return { ...totals, ticketsSent: tickets.sent, ticketsForgotten: tickets.forgotten, ticketsWaiting: tickets.waiting };
   },
   "daily.retention": async (admin, now) => {
     const result = await runRetentionSweeps(admin, now);

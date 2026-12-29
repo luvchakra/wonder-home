@@ -396,11 +396,11 @@ export const helpEn = {
     "Any adult can raise a service request, move it on — booked, being worked on, waiting for parts, done — change who is doing it and when, or cancel it. A done or cancelled request stays on record and never reopens.",
 
   // Members, roles and what each person sees
-  "help.guide.feedback.title": "Sending feedback",
+  "help.guide.feedback.title": "Feedback and complaints",
   "help.guide.feedback.summary": "Tell the WonderHome team what works, what doesn't and what you wish it did.",
-  "help.guide.feedback.body.1": "Open Send feedback: on a phone it is on Home and at the foot of the More menu, on a computer in the side menu. Pick whether it is about a feature, an idea, a problem or a comment, pick the part of WonderHome it is about, and write it in your own words. Everyone in the household can send it, up to 20 a day.",
+  "help.guide.feedback.body.1": "Open Feedback / complaints: on a phone it is on Home and at the foot of the More menu, on a computer in the side menu. Pick whether it is about a feature, an idea, a problem, a complaint or a comment, pick the part of WonderHome it is about, and write it in your own words. Everyone in the household can send it, up to 20 a day.",
   "help.guide.feedback.body.2": "It goes to the WonderHome team with your name. Nobody else in your household can see it, not even an Admin. Leave out passwords, card numbers and health details.",
-  "help.guide.feedback.body.3": "What you've sent, on the same page, shows where each one stands — Sent, Being looked at, Planned, Done or Not planned — and any reply. You can edit one while it still says Sent, and remove any of them for good whenever you like. Feedback is deleted for good a year after you send it, unless WonderHome's team sets another time.",
+  "help.guide.feedback.body.3": "What you've sent, on the same page, shows where each one stands — Sent, Being looked at, Planned, Done or Not planned — and any reply. You can edit one while it still says Sent, and remove any of them for good whenever you like. Each one is deleted for good a year after you send it, unless WonderHome's team sets another time.",
 
   "help.guide.household-and-roles.title": "Members, roles and what each person sees",
   "help.guide.household-and-roles.summary": "One household, several identities, and a different view for each.",
@@ -462,7 +462,7 @@ export const helpEn = {
   "help.guide.plan.body.1":
     "Settings → Your plan shows the plans, what each includes and its monthly limits, and your household's usage this period. Free covers the household basics: outcomes, reminders, upkeep, groceries and text conversation. Pro adds school, meals, bills, family time, health and fitness, voice and weather. Max adds acting without asking first, deeper connections, and no monthly limits.",
   "help.guide.plan.body.2":
-    "Until 31 March 2027, everything is free to use and nothing is charged. Payment plans will be published after that date. Until then, enjoy it and tell us what you think with Send feedback. During early access, switching plans is free and nothing is charged. A new home starts on Pro.",
+    "Until 31 March 2027, everything is free to use and nothing is charged. Payment plans will be published after that date. Until then, enjoy it and tell us what you think with Feedback / complaints. During early access, switching plans is free and nothing is charged. A new home starts on Pro.",
   "help.guide.plan.body.3":
     "Something that is not part of your plan says so where it would appear, rather than offering a button that does nothing. If a feature is part of a trial, Settings tells you.",
   "help.guide.plan.body.4": "When a plan becomes paid, choosing it opens Razorpay's payment window right inside WonderHome — UPI, cards, netbanking or wallets — monthly or yearly, renewing on its own. WonderHome never sees your card or UPI PIN, and the plan changes only once Razorpay confirms the payment. If a renewal doesn't go through, you keep the plan while Razorpay retries and emails you a link to pay. Settings → Your plan → Billing keeps each payment and receipt, and “Cancel at the end of the period” stops the next charge: the plan stays until the period you paid for ends. To move to another paid plan, cancel the current one at period end first.",
@@ -606,8 +606,8 @@ export const helpEn = {
   "help.faq.other-apps.a": "Where it is switched on for your WonderHome, an Admin can create a key in Settings → Connections that lets an app you trust see or add to the grocery list — only what you ticked, and it can be revoked at any time.",
   "help.faq.activity-trail.q": "Can I see who changed a setting?",
   "help.faq.activity-trail.a": "If you are an Admin, yes. Settings → Household → Activity lists who changed what and when — roles, invitations, the playbook, your rules and connected accounts. It never records what anyone said or asked.",
-  "help.faq.send-feedback.q": "How do I report a problem or suggest an idea?",
-  "help.faq.send-feedback.a": "More → Send feedback. Pick the kind and the part of WonderHome, then write it in your own words. Any reply from the team shows on the same page, and only you see it.",
+  "help.faq.send-feedback.q": "How do I report a problem, complain or suggest an idea?",
+  "help.faq.send-feedback.a": "More → Feedback / complaints. Pick the kind and the part of WonderHome, then write it in your own words. Any reply from the team shows on the same page, and only you see it.",
 
   // Release notes (help/release-notes.ts).
   "help.release.title": "Release notes",

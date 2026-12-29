@@ -347,7 +347,7 @@ export const settingsAr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.retention.whatsapp": "رسائل WhatsApp التي أرسلتها إلى WonderHome",
   "settingsPage.privacy.retention.whatsapp.because":
     "ما أضافته الرسالة إلى منزلك يبقى. أما الرسالة نفسها فلا تفيد إلا ما دام بإمكانك الرد عليها.",
-  "settingsPage.privacy.retention.feedback": "الملاحظات التي أرسلتها إلى فريق WonderHome",
+  "settingsPage.privacy.retention.feedback": "الملاحظات والشكاوى التي أرسلتها إلى فريق WonderHome",
   "settingsPage.privacy.retention.feedback.because": "مدة تكفي ليعمل الفريق عليها ويرد. ويمكنك إزالة ملاحظاتك قبل ذلك.",
   "settingsPage.privacy.retention.usage": "إحصاءات ما استخدمته خطتك",
   "settingsPage.privacy.retention.usage.because": "سنة كاملة وما تبقّى من دورة فوترة، كي تمكن مطابقة الخطة السنوية دائمًا.",

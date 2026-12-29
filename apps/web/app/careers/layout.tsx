@@ -15,7 +15,7 @@ export const generateMetadata = (): Metadata => rebrandDeep({
 
 /**
  * The careers pages' frame: public, signed out, the landing page's warm
- * surface. Everything on them comes from WonderJobs; nothing is sample data.
+ * surface. Everything on them comes from WonderWorks; nothing is sample data.
  */
 export default function CareersLayout({ children }: { children: ReactNode }) {
   return (
@@ -35,7 +35,7 @@ export default function CareersLayout({ children }: { children: ReactNode }) {
           <footer className="space-y-2 border-t border-[var(--wh-border)] pt-6 text-sm text-[var(--wh-foreground-muted)]">
             <ScriptAccent size="sm" tone="muted">Build calmer homes with us.</ScriptAccent>
             <p>
-              Applications are handled by WonderJobs for WonderHome. <Link href="/legal" className="underline">Terms and privacy</Link>
+              Applications are handled by WonderWorks for WonderHome. <Link href="/legal" className="underline">Terms and privacy</Link>
             </p>
           </footer>
         </div>

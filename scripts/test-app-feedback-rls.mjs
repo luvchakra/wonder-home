@@ -76,6 +76,13 @@ test("the writer removes it at any time; nobody else in the home can", () => {
   assert.equal(psql(`select count(*) from public.app_feedback where id = '${mine}';`, options), "0");
 });
 
+test("a complaint is kept like any other kind, and an unknown kind is refused", () => {
+  const insert = (kind) => asProfile(HEAD, `insert into public.app_feedback (household_id, profile_id, kind, message) values ('${household}', '${HEAD}', '${kind}', 'Too slow') returning id;`, options);
+  const id = insert("complaint");
+  assert.equal(psql(`select kind || '|' || status from public.app_feedback where id = '${id}';`, options), "complaint|new");
+  assert.throws(() => insert("rant"), /app_feedback_kind_check/);
+});
+
 test("blank words are refused", () => {
   assert.throws(() => send(CHILD, household, '     '), /check constraint/);
 });
