@@ -1,4 +1,4 @@
-import { CircleAlert, Lightbulb, MessageSquareHeart, MessageSquareText, Sparkles } from "lucide-react";
+import { CircleAlert, Lightbulb, Megaphone, MessageSquareHeart, MessageSquareText, Sparkles } from "lucide-react";
 import type { ComponentType } from "react";
 
 import { getVerifiedUser } from "@wonderhome/core/db/server";
@@ -16,13 +16,14 @@ import { requireSession } from "../_lib/session";
 import { FeedbackForm, type FeedbackFormLabels } from "./feedback-form";
 import { SentFeedback } from "./sent-feedback";
 
-export const metadata = { title: "Send feedback", robots: { index: false, follow: false } };
+export const metadata = { title: "Feedback / complaints", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 const KIND_ICON: Record<FeedbackKind, { icon: ComponentType<{ className?: string }>; tone: IconTone }> = {
   feature: { icon: Sparkles, tone: "ai" },
   idea: { icon: Lightbulb, tone: "home" },
   issue: { icon: CircleAlert, tone: "attention" },
+  complaint: { icon: Megaphone, tone: "people" },
   comment: { icon: MessageSquareText, tone: "primary" },
 };
 const STATUS_TONE: Record<FeedbackStatus, BadgeTone> = { new: "neutral", reviewing: "attention", planned: "attention", done: "handled", declined: "neutral" };

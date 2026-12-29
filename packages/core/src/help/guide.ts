@@ -165,8 +165,8 @@ const SECTIONS: readonly SectionShape[] = [
   {
     id: "feedback",
     group: "Everyday use",
-    updated: "2026-12-25",
-    keywords: ["feedback", "send feedback", "idea", "suggestion", "feature request", "report a problem", "bug", "issue", "complaint", "comment", "contact", "team", "reply", "planned"],
+    updated: "2026-12-29",
+    keywords: ["feedback", "send feedback", "idea", "suggestion", "feature request", "report a problem", "bug", "issue", "complaint", "complain", "comment", "contact", "team", "reply", "planned"],
   },
   {
     id: "household-and-roles",

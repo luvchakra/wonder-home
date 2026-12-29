@@ -15,7 +15,7 @@ export function WithdrawForm({ token }: { token: string }) {
   if (state.status === "done") {
     return (
       <p role="status" className="text-sm font-medium">
-        Your application is withdrawn ({state.application.statusLabel}). WonderJobs will email you a confirmation.
+        Your application is withdrawn ({state.application.statusLabel}). WonderWorks will email you a confirmation.
       </p>
     );
   }

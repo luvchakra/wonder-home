@@ -44,7 +44,7 @@ const NON_TENANT_TABLES = new Set([
   "usda_foods", // USDA FoodData Central reference foods; a member reads one only once a curated item links to it
   "ifct_foods", // IFCT 2017 (ICMR-NIN) Indian reference foods, linked from the catalog; every member reads
   "companion_sayings", // the cat's sayings (08-021): WonderHome's own list every member reads and none writes
-  "careers_settings", // the one WonderJobs career-site key setting (17-010); platform-level, service role only
+  "careers_settings", // the one WonderWorks career-site key setting (17-010); platform-level, service role only
   "platform_settings", // non-secret platform switches (landing variant); public read, service-role write
   "platform_setting_events", // append-only audit of those switches; service role only
   "careers_key_events", // every save and clear of that key; platform-level like the setting, service role only
@@ -52,6 +52,7 @@ const NON_TENANT_TABLES = new Set([
   "platform_config", // settings staff saved instead of Vercel (16-010); platform-level, secrets only in Vault, service role only
   "platform_brand_files", // the logo and icons saved in Platform admin → Branding (16-018); platform-level, service role only (test-brand-files-rls.mjs)
   "ai_key_alerts", // keyed by an API key's fingerprint (one key may serve the platform or several households); matched to households at read time; service role only
+  "feedback_tickets", // which messages became customer tickets (16-023): an id, a state and a ticket number, no words, person or home; service role only (test-feedback-tickets-rls.mjs)
   "trivia_pool", // Kids Trivia generated cards (08-035): made from a topic word and an age band only; every member reads, the server writes
   "platform_job_heartbeats", // when each background step last ran on the GitHub runner (2026-11-07); platform-level, counts only, service role only
   "member_sources", // where an account came from (HOME-99), saved at sign-up; each person reads only their own (test-member-sources-rls.mjs)

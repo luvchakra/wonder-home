@@ -1,8 +1,8 @@
-import type { CareerJob } from "./wonderjobs";
+import type { CareerJob } from "./wonderworks";
 import { numberFormat } from "../lib/intl";
 
 /**
- * How a WonderJobs job reads on WonderHome's careers pages. Everything here is
+ * How a WonderWorks job reads on WonderHome's careers pages. Everything here is
  * plain text in, plain text out: a job's description is untrusted data and is
  * only ever rendered as text nodes, never as HTML.
  */
@@ -76,7 +76,7 @@ function mergeLists(blocks: DescriptionBlock[]): DescriptionBlock[] {
 }
 
 /**
- * The consent line. The period comes from WonderJobs; with none, it is left
+ * The consent line. The period comes from WonderWorks; with none, it is left
  * out rather than invented.
  */
 export function consentText(appName: string, retentionMonths: number | null): string {

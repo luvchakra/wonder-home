@@ -11,12 +11,12 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**516 of 565 stories done — 91.3%**
+**517 of 567 stories done — 91.2%**
 
 | Status | Stories |
 |---|---:|
-| Done | 516 |
-| In Progress | 17 |
+| Done | 517 |
+| In Progress | 18 |
 | Blocked | 1 |
 | Not Started | 27 |
 | Deferred | 4 |
@@ -41,7 +41,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 13 Maintenance, Laundry & Pet Care | `█████████░` | 10 | 11 | 1 in progress |
 | 14 AI Orchestration & Learning | `████████░░` | 75 | 84 | 2 in progress, 4 not started, 3 deferred |
 | 15 Privacy, Security & Governance | `█████████░` | 17 | 18 | 1 not started |
-| 16 Platform Admin & Operations | `███████░░░` | 15 | 21 | 2 in progress, 4 not started |
+| 16 Platform Admin & Operations | `██████░░░░` | 16 | 23 | 3 in progress, 4 not started |
 | 17 External Integrations | `█████████░` | 10 | 11 | 1 not started |
 | 18 API & Developer Platform | `██████████` | 8 | 8 | — |
 | 19 Testing, Observability & Production | `██████████` | 9 | 9 | — |
@@ -87,7 +87,8 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `16-013` Claude model choice without a deploy | 16 Platform Admin & Operations | P2 | Not Started |
 | `16-016` Tell the sender their feedback was answered | 16 Platform Admin & Operations | P2 | Not Started |
 | `16-020` The owner's emails go where the portal says | 16 Platform Admin & Operations | P1 | In Progress |
-| `16-021` Our own and test accounts are in no figure | 16 Platform Admin & Operations | P1 | In Progress |
+| `16-022` The portal's list of people | 16 Platform Admin & Operations | P1 | In Progress |
+| `16-023` Customer tickets from Feedback / complaints | 16 Platform Admin & Operations | P1 | In Progress |
 | `17-017` Read approved senders by signing in (Gmail / Outlook OAuth, read-only) | 17 External Integrations | P2 | Not Started |
 | `22-008` Right-to-left readiness | 22 Internationalization and Localization | P1 | Deferred |
 | `25-004` Send to Cook over WhatsApp | 25 HomeFood | P1 | Not Started |
@@ -562,7 +563,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 16 — Platform Admin & Operations
 
-15 of 21 done `███████░░░`
+16 of 23 done `██████░░░░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -580,13 +581,15 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `16-012` Editors in Plans & billing | P1 | Not Started | Follow-up of 16-010: plan feature policies and experiments are editable only through the API today; move the editors onto the page |
 | `16-013` Claude model choice without a deploy | P2 | Not Started | Follow-up of 16-010: `ai/model-client.ts` model constants become per-call reads so `WONDERHOME_AI_*_MODEL` can move into the registry |
 | `16-014` Actionable Overview | P1 | Done | Owner, 2026-11-07. `/platform-admin` opens with the state in a sentence, then Needs you (one action each, raised only from real signals: failing or stale background jobs, AI key alerts, HomeTalk/HomeSend/delivery failure spikes, billing differences, failed plan payments, advisor findings beyond baseline, open support grants, settings still from Vercel, Vercel variables to delete, quiet setups), Growth & use (7/30 days with deltas and sparklines, plans adding up to the total, HomeSend confirmed vs checking) and Health (jobs, HomeTalk p95, failures, advisor, migrations). One staff-only RPC `platform_overview`, kept per server for 60 s; `packages/core/src/platform/overview.ts`. Not watched yet: nightly E2E, deploy state (no GitHub/Vercel token in the portal), CSP reports (not stored) |
-| `16-015` Send feedback | P1 | Done | Owner, 2026-12-23. More → Send feedback (and the account menu, and Get help): every member picks a kind (a feature, an idea, a problem, a comment) and a part of the app, writes it, and sees where it stands with any reply; private to them, editable while Sent, removable any time, 20 a day. Staff read and answer in Platform admin → Feedback (`feedback.manage`), and unread ones raise a Needs you on Overview Since 2026-12-25 it also stands on Home and at the foot of the More menu on a phone, and in the side menu on a computer; Platform admin → Feedback has one switch that turns it off everywhere |
+| `16-015` Send feedback | P1 | Done | Owner, 2026-12-23. More → Send feedback (and the account menu, and Get help): every member picks a kind (a feature, an idea, a problem, a comment) and a part of the app, writes it, and sees where it stands with any reply; private to them, editable while Sent, removable any time, 20 a day. Staff read and answer in Platform admin → Feedback (`feedback.manage`), and unread ones raise a Needs you on Overview Since 2026-12-25 it also stands on Home and at the foot of the More menu on a phone, and in the side menu on a computer; Platform admin → Feedback has one switch that turns it off everywhere Since 2026-12-29 it reads "Feedback / complaints" everywhere and takes a complaint too |
 | `16-016` Tell the sender their feedback was answered | P2 | Not Started | Follow-up of 16-015: a reply shows on Send feedback only; a notification kind (module 23 source, policy entry and words in every language) would tell them |
 | `16-017` Crash alerts for the live app | P1 | Done | Owner, 2026-12-24. An unhandled failure on the live site (a screen, a save, an API request, a signed-in person's browser) emails the platform's owners and operators: at once for a new kind, then at most daily, a few a day in all, with nothing of a household in it. `site-watch.yml` asks from outside every 5 minutes whether the site is up and opens an issue that mentions the owner when it isn't. `docs/crash-alerts.md` |
 | `16-018` Branding | P1 | Done | Owner, 2026-12-25. Platform admin → Branding sets the name, the name under the icon, tagline, description, logo and four colours in one place; every screen, email, notification, WhatsApp, Alexa and spoken reply, icon and share card follows within a minute. Code keeps writing "WonderHome"; it becomes the saved name where words reach a person. What it cannot reach is listed on the page and in the note |
 | `16-019` Where new members come from | P1 | Done | Owner, 2026-12-27 (HOME-99). A new adult member's source is saved once at sign-up; the WonderApps portal reads totals only, through `wonderapps_dashboard.new_members_by_source`. |
 | `16-020` The owner's emails go where the portal says | P1 | In Progress | Owner, 2026-12-27. Crash, helper-jobs and AI-key alerts ask the WonderApps portal for their addresses just before sending; an empty list switches one off, and no answer means every platform owner and operator, as before. Open: try it against the portal once its side answers |
-| `16-021` Our own and test accounts are in no figure | P1 | In Progress | Owner, 2026-12-28. One rule in the database (`wonderapps_dashboard.left_out`) keeps staff, test and development accounts and their households out of the Overview, the totals, the plans and the new-member counts; the lists mark them "Not counted". Open: run on live, then the portal's own filter |
+| `16-021` Our own and test accounts are in no figure | P1 | Done | Owner, 2026-12-28. One rule in the database (`wonderapps_dashboard.left_out`) keeps staff, test and development accounts and their households out of the Overview, the totals, the plans and the new-member counts; the lists mark them "Not counted". Live 2026-12-28, the portal's own filter with it |
+| `16-022` The portal's list of people | P1 | In Progress | Owner, 2026-12-29. `wonderapps_dashboard.users_list` gives the WonderApps portal's Users page one row per adult account: account facts and counts, never a child, a test account, a secret or anything written in the app. Open: run on live once this pull request's checks are green, then merge with the next release |
+| `16-023` Customer tickets from Feedback / complaints | P1 | In Progress | Owner, 2026-12-29. Each message also becomes a ticket in the WonderApps portal: its id, kind, words, time and a link into Platform admin, never a name or a home. Built and off; turned on in Platform admin after the release that puts the agreed privacy wording on `/legal` |
 
 ### 17 — External Integrations
 
@@ -871,4 +874,4 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `27-025` Household notifications for Admins | P0 | Done | The owner, 2026-10-22: "notification related admin settings that can control the notification experience of all users". Manage Household → Household notifications (`/household/notifications`, Admins only): each kind on or off for everyone and its starting timing; which channels beyond the app may reach anyone; whether an unanswered reminder takes the second-channel step and the backup step; the household's quiet hours. Kept as two versioned, audited `policies` rows (`notifications/household-settings.ts`; Quiet hours keeps HomeTalk's row), written only when something changed and only real choices. Enforced on the server: `reconcile.ts` (kinds off, starting timing, both steps, quiet hours) and `deliverNotification` (a channel off holds everything but a critical alert). A person narrows these and never widens them. Help ¶15 in eight languages |
 | `27-026` Notices wait for quiet hours too | P1 | Done | A notice about something that just happened went out on push, email and WhatsApp in the person's quiet hours. It now stays in the app and the rest goes out when their own, their age's or the household's quiet hours end; anything urgent still goes at once. `docs/progress/2026-12-24-policies-and-small-gaps.md` |
 
-_Generated 2026-12-28 from 28 backlog files._
+_Generated 2026-12-29 from 28 backlog files._

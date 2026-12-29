@@ -14,7 +14,7 @@ This note starts with the inventory (step 1), then the design, then what shipped
 |---|---|---|
 | `/platform-admin` | A landing page with cards for each section | every staff role (`operations.read`) |
 | `/platform-admin/performance` | Database and app health in plain words. Actions: refresh statistics, look at indexes, end idle sessions, reset statement stats (`performance-actions.ts`). Each run is audited (`platform.perf_action`) and rate-limited per target. | Runs: `performance.maintain`. Reset: owner, with a password step-up (`_lib/platform-step-up.ts`). |
-| `/platform-admin/careers` | The WonderJobs career-site key. It lives in Vault (`careers_settings` and the `careers_key_*` RPCs), is write-only, and shows only its last four characters. Test connection; audit in `careers_key_events`. | `careers.manage` (operator, owner) |
+| `/platform-admin/careers` | The WonderWorks career-site key. It lives in Vault (`careers_settings` and the `careers_key_*` RPCs), is write-only, and shows only its last four characters. Test connection; audit in `careers_key_events`. | `careers.manage` (operator, owner) |
 | Avatar menu row "Platform admin" | `isPlatformStaff()` | staff |
 | API `/api/v1/platform-admin/plans/[planKey]/policies` | Plan feature policies (`plan_features`) | `subscription.manage` |
 | API `/api/v1/platform-admin/experiments[/key]` | Entitlement experiments | `feature_flags.manage` |
@@ -72,7 +72,7 @@ doesn't set it.
 | `WONDERHOME_MALWARE_SCAN_KEY` | prod | `homesend/malware-scan.ts` |
 | `GOOGLE_MAPS_API_KEY` | prod | `places/google.ts` |
 | `TMDB_API_KEY`, `OPEN_METEO_API_KEY`, `RESEND_API_KEY`, `WONDERHOME_SPEECH_KEY`, `LOOPLEARNING_USERNAME`, `LOOPLEARNING_PASSWORD`, `RAZORPAY_KEY_SECRET`, `STRIPE_SECRET_KEY` | code only | films, weather, HomeSend email, voice, school, billing |
-| `WONDERJOBS_CAREERS_KEY` | code only | Already in Vault (Careers connection page), so no change |
+| `WONDERWORKS_CAREERS_KEY` | code only | Already in Vault (Careers connection page), so no change |
 
 **CONFIG-MOVABLE: Configuration, every staff role can see it, operators and owner can edit**
 
@@ -89,7 +89,7 @@ doesn't set it.
 | `WONDERHOME_DEVELOPER_API` | prod | `developer/keys.ts` |
 | `WONDERHOME_VAPID_PUBLIC_KEY`, `WONDERHOME_VAPID_SUBJECT` | prod | `notifications/web-push.ts`. Owner only: it is half of a key pair. |
 | `WONDERHOME_SMTP_HOST`, `WONDERHOME_SMTP_PORT`, `WONDERHOME_SMTP_USER` | prod | `email/mailer.ts` |
-| `WONDERHOME_SMTP_FROM`, `WONDERHOME_HOMESEND_EMAIL_DOMAIN`, `WONDERHOME_MALWARE_SCAN_ENDPOINT`, `WONDERHOME_BILLING_PROVIDERS`, `WONDERHOME_BILLING_INDIA_PROVIDER`, `WONDERHOME_BILLING_INTERNATIONAL_PROVIDER`, `RAZORPAY_KEY_ID`, `WONDERHOME_FLAG_WHATSAPP_CHANNEL`, `WONDERHOME_FLAG_PROACTIVE_AGENTS`, `WONDERHOME_SCHOOL_DEMO`, `SWIGGY_MCP_BASE`, `WONDERJOBS_CAREERS_URL`, `WONDERHOME_GEMINI_LIVE_MODEL` | code only | as named |
+| `WONDERHOME_SMTP_FROM`, `WONDERHOME_HOMESEND_EMAIL_DOMAIN`, `WONDERHOME_MALWARE_SCAN_ENDPOINT`, `WONDERHOME_BILLING_PROVIDERS`, `WONDERHOME_BILLING_INDIA_PROVIDER`, `WONDERHOME_BILLING_INTERNATIONAL_PROVIDER`, `RAZORPAY_KEY_ID`, `WONDERHOME_FLAG_WHATSAPP_CHANNEL`, `WONDERHOME_FLAG_PROACTIVE_AGENTS`, `WONDERHOME_SCHOOL_DEMO`, `SWIGGY_MCP_BASE`, `WONDERWORKS_CAREERS_URL`, `WONDERHOME_GEMINI_LIVE_MODEL` | code only | as named |
 | `WONDERHOME_AI_MODEL`, `WONDERHOME_AI_UNDERSTANDING_MODEL`, `WONDERHOME_AI_ANSWER_MODEL`, `WONDERHOME_AI_INTAKE_MODEL`, `WONDERHOME_GEMINI_TRANSCRIBE_MODEL` | code only | Fixed when a module loads (`ai/model-client.ts` constants), so for now they are shown in AI & providers but not editable. Follow-up: turn them into functions. |
 | `WONDERHOME_CONTEXT_STORE` | code only | Read once at server start (`instrumentation.ts`), so it stays an env kill-switch |
 

@@ -776,8 +776,8 @@ const entries = [
   },
   // Careers
   {
-    key: "WONDERJOBS_CAREERS_URL",
-    label: "WonderJobs address",
+    key: "WONDERWORKS_CAREERS_URL",
+    label: "WonderWorks address",
     group: "careers",
     kind: "config",
     input: { type: "text" },
@@ -1025,7 +1025,7 @@ const entries = [
   },
   {
     key: "WONDERHOME_FEEDBACK_RETENTION_DAYS",
-    label: "Delete feedback after",
+    label: "Delete feedback and complaints after",
     group: "retention",
     kind: "config",
     input: {
@@ -1040,7 +1040,7 @@ const entries = [
     schema: choice("90", "180", "365", "730"),
     defaultValue: "365",
     description:
-      "How long what people write in Send feedback is kept, with its reply, counted from when it was sent and whatever its status. After this it is deleted for good overnight. There is no undo.",
+      "How long what people write in Feedback / complaints is kept, with its reply, counted from when it was sent and whatever its status. After this it is deleted for good overnight. There is no undo.",
     editableBy: "operator",
   },
   // Branding

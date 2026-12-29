@@ -351,7 +351,7 @@ export const settingsFr: AreaCatalog<typeof settingsEn> = {
   "settingsPage.privacy.retention.whatsapp": "Les messages WhatsApp que vous avez envoyés à WonderHome",
   "settingsPage.privacy.retention.whatsapp.because":
     "Ce qu'un message a ajouté à votre foyer reste. Le message lui-même ne sert que tant que vous pourriez encore y répondre.",
-  "settingsPage.privacy.retention.feedback": "Les avis que vous avez envoyés à l'équipe WonderHome",
+  "settingsPage.privacy.retention.feedback": "Les avis et réclamations que vous avez envoyés à l'équipe WonderHome",
   "settingsPage.privacy.retention.feedback.because": "Assez longtemps pour que l'équipe agisse et réponde. Vous pouvez supprimer les vôtres plus tôt.",
   "settingsPage.privacy.retention.usage": "Le décompte de ce que votre formule a utilisé",
   "settingsPage.privacy.retention.usage.because": "Une année complète plus la fin d’un cycle de facturation, pour qu’une formule annuelle puisse toujours être rapprochée.",

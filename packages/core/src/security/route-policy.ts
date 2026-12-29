@@ -40,7 +40,7 @@
  *   the sitemap, the web manifest, the service worker and the share card.
  *
  * The careers pages (`/careers`, a job, an applicant's status) are public:
- * WonderJobs holds the jobs and applications, and the status page is found
+ * WonderWorks holds the jobs and applications, and the status page is found
  * by the token in the applicant's own email.
  *
  * The user guide (`/help`) is not on this list: it is for members.

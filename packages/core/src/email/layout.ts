@@ -18,10 +18,10 @@ import { escapeHtml } from "./mailer";
  * are the reader's own, and the inbox preview is simply the email's first
  * words. `self-contained.test.ts` holds every email to that.
  *
- * The same shape as WonderJobs' `server/email/layout.ts`, which sends from the
+ * The same shape as WonderWorks' `server/email/layout.ts`, which sends from the
  * same GoDaddy mailbox and reaches the inbox: WonderHome's bare card (no head,
  * no charset, no footer naming the sender) was filed as spam by Gmail for the
- * owner while WonderJobs' was not (2026-10-23).
+ * owner while WonderWorks' was not (2026-10-23).
  *
  * A mail app reads no CSS variables and drops stylesheets, so everything is
  * inline and the colours are the light theme's tokens in `ui-theme.css`

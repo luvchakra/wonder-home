@@ -121,6 +121,13 @@ export default async function LegalPage() {
                 see which of our posts and pages help people find us. Until you join, it stays in your browser tab. We
                 don&apos;t use a cookie for it, we don&apos;t save your IP address with it, and it is deleted with your account.
               </li>
+              <li id="feedback" className="scroll-mt-6">
+                <strong className="font-semibold text-[var(--wh-foreground)]">Feedback and complaints.</strong>{" "}
+                We read what you send us there. Your words, without your name or contact details added, also go into the
+                ticket system of WonderApps, which runs WonderHome. They are stored in India, seen only by its
+                administrators, and removed after 12 months, or sooner if you remove your message or delete your account.
+                An AI tool may read them to help fix the problem.
+              </li>
               <li>
                 <strong className="font-semibold text-[var(--wh-foreground)]">You stay in charge.</strong>{" "}
                 You can correct anything, download a copy of everything, or ask us to delete it all from

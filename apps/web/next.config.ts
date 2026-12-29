@@ -17,7 +17,12 @@ const nextConfig: NextConfig = {
   // packages/core's files come along.
   ...(process.env.NEXT_OUTPUT === "standalone"
     ? { output: "standalone" as const, outputFileTracingRoot: path.join(process.cwd(), "../..") }
-    : {}),
+    : {
+        // The picture library "sharp" (46 MB) rides along with next/og, which draws the same picture without it, and
+        // Vercel resizes photos itself (the Cloud Run image above doesn't, so it keeps it). Every kept version stores
+        // its functions, against 10 GB for the account (docs/vercel-usage.md, "Storage").
+        outputFileTracingExcludes: { "/*": ["../../node_modules/sharp/**/*", "../../node_modules/@img/**/*"] },
+      }),
   poweredByHeader: false,
   // The invitation postcard and the brand's share card read their fonts from disk at request time.
   outputFileTracingIncludes: { "/e/[token]/opengraph-image": ["./assets/invite/**"], "/e/[token]/card": ["./assets/invite/**"], "/platform-admin/branding": ["./assets/invite/**"], "/brand/[set]/[file]": ["./public/manifest.webmanifest"] },

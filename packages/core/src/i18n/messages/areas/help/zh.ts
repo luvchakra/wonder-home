@@ -349,11 +349,11 @@ export const helpZh: AreaCatalog<typeof helpEn> = {
   "help.guide.home-upkeep.body.6":
     "任何成年人都可以提交维修请求、推进它——已预约、处理中、等待配件、已完成——修改由谁何时处理，或取消它。已完成或已取消的请求会保留记录，不会重新打开。",
 
-  "help.guide.feedback.title": "发送反馈",
+  "help.guide.feedback.title": "反馈与投诉",
   "help.guide.feedback.summary": "告诉 WonderHome 团队哪些好用、哪些不好用，以及您希望它做什么。",
-  "help.guide.feedback.body.1": "打开“发送反馈”：手机上在首页和“更多”菜单底部，电脑上在侧边菜单中。选择它是关于某项功能、一个想法、一个问题还是一条评论，选择相关的 WonderHome 部分，然后用自己的话写下来。家中每个人都可以发送，每天最多 20 条。",
+  "help.guide.feedback.body.1": "打开“反馈 / 投诉”：手机上在首页和“更多”菜单底部，电脑上在侧边菜单中。选择它是关于某项功能、一个想法、一个问题、一条投诉还是一条评论，选择相关的 WonderHome 部分，然后用自己的话写下来。家中每个人都可以发送，每天最多 20 条。",
   "help.guide.feedback.body.2": "它会连同您的名字发给 WonderHome 团队。家里其他人都看不到，Admin 也看不到。请不要写密码、银行卡号或健康信息。",
-  "help.guide.feedback.body.3": "同一页面的“您发送过的反馈”会显示每条的进展（已发送、正在查看、已计划、已完成或暂无计划）以及回复。状态仍为“已发送”时可以修改，任何一条都可以随时永久移除。反馈会在发送一年后永久删除，除非 WonderHome 团队另行设置。",
+  "help.guide.feedback.body.3": "同一页面的“您发送过的反馈”会显示每条的进展（已发送、正在查看、已计划、已完成或暂无计划）以及回复。状态仍为“已发送”时可以修改，任何一条都可以随时永久移除。反馈和投诉会在发送一年后永久删除，除非 WonderHome 团队另行设置。",
 
   "help.guide.household-and-roles.title": "成员、角色以及每个人能看到什么",
   "help.guide.household-and-roles.summary": "一个家，多种身份，每个人一个不同的视图。",
@@ -401,7 +401,7 @@ export const helpZh: AreaCatalog<typeof helpEn> = {
   "help.guide.plan.summary": "Free、Pro 和 Max——抢先体验期间切换免费。",
   "help.guide.plan.body.1":
     "设置 → 你的套餐会显示各个套餐、每个包含什么及其每月限额，以及你家这一周期的使用情况。Free 涵盖家庭的基本功能：目标、提醒、家居维护、买菜和文字对话。Pro 增加学校、餐食、账单、家庭时光、健康与健身、语音和天气。Max 增加无需事先询问即可执行、更深入的连接，并且没有每月限额。",
-  "help.guide.plan.body.2": "2027年3月31日前（含当日）一切免费，不收取任何费用。付费套餐将在该日期之后公布。在此期间，请尽情使用，并通过“发送反馈”告诉我们你的想法。抢先体验期间，切换套餐免费，不收取任何费用。新建的家庭从 Pro 套餐开始。",
+  "help.guide.plan.body.2": "2027年3月31日前（含当日）一切免费，不收取任何费用。付费套餐将在该日期之后公布。在此期间，请尽情使用，并通过“反馈 / 投诉”告诉我们你的想法。抢先体验期间，切换套餐免费，不收取任何费用。新建的家庭从 Pro 套餐开始。",
   "help.guide.plan.body.3": "不在你套餐内的功能，会在它原本出现的地方直接说明，而不是给你一个没有作用的按钮。如果某个功能属于试用，设置里会告诉你。",
   "help.guide.plan.body.4": "套餐改为付费后，选择它会直接在 WonderHome 内打开 Razorpay 的付款窗口——UPI、银行卡、网银或钱包——按月或按年，自动续费。WonderHome 从不会看到你的银行卡或 UPI PIN，只有 Razorpay 确认付款后套餐才会变更。如果续费没有成功，你仍保留该套餐，Razorpay 会重试并通过邮件发给你付款链接。Settings → Your plan → Billing 会保存每笔付款和收据，“在周期结束时取消” 会停止下一次扣款：套餐保留到已付费期间结束。要换成另一个付费套餐，请先把当前套餐设为在期末取消。",
 
@@ -516,8 +516,8 @@ export const helpZh: AreaCatalog<typeof helpEn> = {
   "help.faq.other-apps.a": "如果你的 WonderHome 开启了这项功能，管理员（Admin）可以在“设置 → 连接”中创建一个密钥，让你信任的应用查看购物清单或往里添加东西——只限你勾选的内容，而且随时可以撤销。",
   "help.faq.activity-trail.q": "我能看到是谁改了某项设置吗？",
   "help.faq.activity-trail.a": "如果你是管理员（Admin），可以。“设置 → 家庭 → 活动记录”列出了谁在什么时候改了什么：角色、邀请、家务手册、你的规则和已连接的账户。它从不记录任何人说过或问过的内容。",
-  "help.faq.send-feedback.q": "如何报告问题或提出想法？",
-  "help.faq.send-feedback.a": "“更多”→“发送反馈”。选择类型和相关的 WonderHome 部分，然后用自己的话写下来。团队的回复会显示在同一页面，只有您能看到。",
+  "help.faq.send-feedback.q": "如何报告问题、投诉或提出想法？",
+  "help.faq.send-feedback.a": "“更多”→“反馈 / 投诉”。选择类型和相关的 WonderHome 部分，然后用自己的话写下来。团队的回复会显示在同一页面，只有您能看到。",
 
   // Release notes (help/release-notes.ts).
   "help.release.title": "版本说明",
