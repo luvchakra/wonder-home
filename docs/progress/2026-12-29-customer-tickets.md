@@ -11,8 +11,9 @@ Owner, 2026-12-29: "once that is submitted, whether it's feedback or complaint o
 
 ## Before turning it on
 
-1. WonderApps says the address is live (it answered 404 on 2026-12-29).
-2. The owner agrees the privacy wording, and it is published. The page doesn't mention feedback today.
+1. WonderApps said on 2026-12-29 that the address is live.
+2. The owner agreed the privacy wording on 2026-12-29 (told by WonderApps). It is on `/legal#feedback` in this same change, on top of PR 763's words; `TERMS_VERSION` `notice-2026-12-29` covers both.
+3. After the release: check the page, turn the switch on, send one message with "Test, please close".
 
 ## Limits
 
