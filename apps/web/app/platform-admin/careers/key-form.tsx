@@ -28,7 +28,7 @@ export function CareersKeyForm({ configured }: { configured: boolean }) {
           spellCheck={false}
           autoComplete="off"
           placeholder="wjcs_…"
-          hint="From WonderJobs → Hiring → Jobs → Career sites → Add a career site → On our own website. It is shown there once."
+          hint="From WonderWorks → Hiring → Jobs → Career sites → Add a career site → On our own website. It is shown there once."
         />
         <Button type="submit" disabled={saving}>{saving ? "Saving…" : "Save key"}</Button>
       </form>

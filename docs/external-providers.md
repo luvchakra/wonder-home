@@ -10,7 +10,7 @@ Detail: `docs/external-providers.md`.
 - Never invent credentials or claim a live integration. Build provider-neutral ports and deterministic mocks first. A provider is live only after credentials, authentication, contract behaviour and integration tests are configured.
 - **Weather** (`home/weather-service.ts` `householdWeather`) is off unless `WONDERHOME_WEATHER_PROVIDER=open-meteo`. It speaks only when it changes a decision, and appears only on Home's date card.
 - **Films and shows** on the date card (`home/screen-picks.ts`) come from TMDB, off unless `TMDB_API_KEY` is set. Never show a title no provider sent.
-- **Careers** (`packages/core/src/careers/`) belongs to WonderJobs (jobs.wonderapps.biz). WonderHome shows what it returns, forwards applications, and keeps no applicant data. The key is in Vault, set at `/platform-admin/careers`.
+- **Careers** (`packages/core/src/careers/`) belongs to WonderWorks (works.wonderapps.biz). WonderHome shows what it returns, forwards applications, and keeps no applicant data. The key is in Vault, set at `/platform-admin/careers`.
 - **Billing and payments.** `BillingProvider` port; the provider is never the source of truth; prices are ours (`plan_prices`). Money converts only inside the adapter (`billing/money.ts`). Webhooks are HMAC-verified and applied once. Only `applyBillingEvent` moves a subscription. Cancellation waits for period end. A household never moves to a paid plan without a verified payment; `plans.requires_payment` is refused by RLS and `changePlan`. Every plan is unmarked today ("Free during early access"). Marking plans paid and setting prices are a person's decision, never invented.
 - **WhatsApp** (`packages/core/src/whatsapp/`, `notifications/whatsapp.ts`) is a delivery channel, a HomeSend intake and a HomeTalk surface. It is an input channel, never an authorization channel. The household and member come from the verified link, never from the message. Replies never echo an amount, health detail or number, with one exception (owner, 2026-11-03, decision C): a HomeSend check question about an entry added as Checking may say back what was read (amount, date, health detail), only to that item's sender on their verified link (`hometalk/checking-questions.ts`). An answer only corrects or confirms that one entry; it never pays, approves, changes a permission or reaches another household. The same holds for a plain correction on WhatsApp ("No, it's on the 12th", owner 2026-11-14, `correct_entry`): it fixes the sender's own most recent matching entry in place, with Undo, and may say the corrected value back to that sender only. Inert until its `WHATSAPP_*` variables are set. **Test WhatsApp** (Platform admin → Integrations, 2026-11-22, `whatsapp/self-check.ts`, `platform-admin/whatsapp-test-actions.ts`): staff who may change settings, 6 runs per 10 min, audited (`platform.whatsapp_tested`), never a secret. It reports where each setting comes from, whether Meta accepts the token for the phone number id (and the number it names), whether the reminder template exists, is approved in the saved language and has its two variables (`checkTemplate`, needs `WHATSAPP_BUSINESS_ACCOUNT_ID`), the app's webhook callback and `messages` field (`WHATSAPP_APP_ID`, app access token), whether the business account is subscribed to the app (`WHATSAPP_BUSINESS_ACCOUNT_ID`, `subscribed_apps`), and a signed self-test delivery to the live webhook, which the webhook drops after the signature check (`isWhatsAppSelfTest`).
 - **Email to a HomeSend address** (Resend inbound, `homesend/email-webhook.ts`): mail is read only from a sender on the household's allowlist (`homesend_email_allowlist`). Since 2026-11-14 (decision 5, `homesend/sender-trust.ts`), on "Email from new senders: Ask once" (the default) the first item from any other sender is kept but set aside, unread by any model and with no attachment fetched, and the household's Admins are asked "Trust this sender?" once through the Needs-you list (`homesend_email_senders`). Trust adds it to the allowlist and its held mail is read; "Not ours" blocks it (later mail is dropped before it is stored); no answer sets it aside when the list's default applies, after a day (decision 4). A trusted sender's items flow like a member's, their content still untrusted. "Read only senders an Admin added" restores the 3 Nov behaviour: everything else dropped unread.
@@ -52,24 +52,24 @@ household's region, a different pair each load. The lists are platform data,
 cached per server for six hours, and shown with TMDB's attribution. Never show
 a title no provider sent.
 
-Careers (story 17-010, `packages/core/src/careers/`) is WonderJobs': the jobs,
+Careers (story 17-010, `packages/core/src/careers/`) is WonderWorks': the jobs,
 the applications, every email, reminder and decision, and deletion all live
-at jobs.wonderapps.biz, and WonderHome only shows what it returns and forwards
+at works.wonderapps.biz, and WonderHome only shows what it returns and forwards
 what an applicant submits. It keeps no applicant data and logs only the
 endpoint, a job id, the status code and the time taken.
 - **The key** is a career-site key (`wjcs_…`) a platform admin pastes at
   `/platform-admin/careers`. It is kept in Supabase Vault through the
   service-role-only `public.careers_key_*` functions, and every save and clear
   is audited in `careers_key_events` (last four only). A screen only ever
-  shows its mask. `WONDERJOBS_CAREERS_KEY` is used only when none is saved.
-- **The client** (`careers/wonderjobs.ts`) is reached only through the
+  shows its mask. `WONDERWORKS_CAREERS_KEY` is used only when none is saved.
+- **The client** (`careers/wonderworks.ts`) is reached only through the
   server-only `apps/web/app/_lib/careers.ts`, and `check:bundle` fails if it
   reaches a browser chunk. The host is fixed; an override is honoured only
   for an https host on wonderapps.biz. Calls time out at 8 s, a GET is retried
   once, and a POST never is.
 - **The pages** `/careers`, `/careers/[id]` and `/careers/status` are public.
   An application goes through this app's own server action, and the status
-  token only ever travels in a request body. Never show a job WonderJobs did
+  token only ever travels in a request body. Never show a job WonderWorks did
   not return.
 
 Billing (story 20-006) goes through the `BillingProvider` port
