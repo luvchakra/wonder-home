@@ -87,6 +87,8 @@ const NON_TENANT_TABLES = new Set([
   // Settings saved in the platform admin instead of Vercel (16-010): one per deployment, service role only.
   "platform_config",
   "platform_brand_files",
+  // Which feedback messages became a customer ticket (16-023): an id and a ticket number, no words, person or home; service role only.
+  "feedback_tickets",
 ]);
 
 export function lintMigrationSource(filename, sql) {

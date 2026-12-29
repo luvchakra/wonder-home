@@ -201,6 +201,18 @@ export function feedbackNeed(unread: number | null): NeedItem | null {
   };
 }
 
+/** Messages that never became a customer ticket in the WonderApps portal (story 16-023). */
+export function ticketsNeed(stuck: number | null): NeedItem | null {
+  if (!stuck) return null;
+  return {
+    kind: "customer-tickets",
+    severity: "attention",
+    title: `${stuck} ${stuck === 1 ? "message has" : "messages have"} no customer ticket`,
+    why: "The WonderApps portal turned down the key or the message, or didn't answer for a week. The messages themselves are safe here.",
+    action: { label: "Open Feedback / complaints", href: "/platform-admin/feedback" },
+  };
+}
+
 export type NeedSeverity = "critical" | "attention" | "tidy";
 export type NeedKind =
   | "crashes"
@@ -218,7 +230,8 @@ export type NeedKind =
   | "settings-from-vercel"
   | "vercel-variables"
   | "quiet-setups"
-  | "feedback";
+  | "feedback"
+  | "customer-tickets";
 
 export type NeedItem = {
   kind: NeedKind;

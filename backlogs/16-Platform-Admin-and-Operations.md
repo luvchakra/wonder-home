@@ -25,6 +25,7 @@
 | 19 | P1 | 16-019 | Where new members come from | Done | Owner, 2026-12-27 (HOME-99). A new adult member's source is saved once at sign-up; the WonderApps portal reads totals only, through `wonderapps_dashboard.new_members_by_source`. |
 | 20 | P1 | 16-020 | The owner's emails go where the portal says | In Progress | Owner, 2026-12-27. Crash, helper-jobs and AI-key alerts ask the WonderApps portal for their addresses just before sending; an empty list switches one off, and no answer means every platform owner and operator, as before. Open: try it against the portal once its side answers |
 | 21 | P1 | 16-021 | Our own and test accounts are in no figure | In Progress | Owner, 2026-12-28. One rule in the database (`wonderapps_dashboard.left_out`) keeps staff, test and development accounts and their households out of the Overview, the totals, the plans and the new-member counts; the lists mark them "Not counted". Open: run on live, then the portal's own filter |
+| 22 | P1 | 16-023 | Customer tickets from Feedback / complaints | In Progress | Owner, 2026-12-29. Each message also becomes a ticket in the WonderApps portal: its id, kind, words, time and a link into Platform admin, never a name or a home. Built and off; turned on in Platform admin once the portal answers and the owner has agreed the privacy wording |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 
@@ -332,6 +333,20 @@ alerts .
 - Support grants, billing differences, AI key alerts and background jobs still show for every household: they are things to act on.
 
 **Evidence:** `scripts/test-left-out-rls.mjs`, `docs/progress/2026-12-28-test-accounts-left-out.md`
+
+### Story 16-023 — Customer tickets from Feedback / complaints
+**Epic:** Platform operations
+**Priority:** P1
+**Goal:** What people write becomes a ticket the owner can follow in the WonderApps portal, marked as from a customer (owner, 2026-12-29).
+
+**Acceptance criteria**
+- The message is saved and thanked for first; nobody waits for the portal or sees its errors. What it didn't take is tried again hourly, for a week, always under the same id.
+- Only the id, kind, words, time and staff link go over. The test site sends nothing.
+- Off until an owner or operator turns it on; only messages sent after that go over.
+- A message removed by any path (its writer, a deleted account or home, the clean-up) is also forgotten by the portal.
+- Staff see each message's ticket number, and are told of any that got none.
+
+**Evidence:** `packages/core/src/feedback/tickets.test.ts`, `scripts/test-feedback-tickets-rls.mjs`, `docs/progress/2026-12-29-customer-tickets.md`
 
 ## Module Completion Rule
 Complete dependency-ready P0 stories before P1/P2, but do not block unrelated work on unavailable external providers.

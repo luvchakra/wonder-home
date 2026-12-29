@@ -11,12 +11,12 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ## The whole picture
 
-**516 of 565 stories done — 91.3%**
+**516 of 566 stories done — 91.2%**
 
 | Status | Stories |
 |---|---:|
 | Done | 516 |
-| In Progress | 17 |
+| In Progress | 18 |
 | Blocked | 1 |
 | Not Started | 27 |
 | Deferred | 4 |
@@ -41,7 +41,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | 13 Maintenance, Laundry & Pet Care | `█████████░` | 10 | 11 | 1 in progress |
 | 14 AI Orchestration & Learning | `████████░░` | 75 | 84 | 2 in progress, 4 not started, 3 deferred |
 | 15 Privacy, Security & Governance | `█████████░` | 17 | 18 | 1 not started |
-| 16 Platform Admin & Operations | `███████░░░` | 15 | 21 | 2 in progress, 4 not started |
+| 16 Platform Admin & Operations | `██████░░░░` | 15 | 22 | 3 in progress, 4 not started |
 | 17 External Integrations | `█████████░` | 10 | 11 | 1 not started |
 | 18 API & Developer Platform | `██████████` | 8 | 8 | — |
 | 19 Testing, Observability & Production | `██████████` | 9 | 9 | — |
@@ -88,6 +88,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `16-016` Tell the sender their feedback was answered | 16 Platform Admin & Operations | P2 | Not Started |
 | `16-020` The owner's emails go where the portal says | 16 Platform Admin & Operations | P1 | In Progress |
 | `16-021` Our own and test accounts are in no figure | 16 Platform Admin & Operations | P1 | In Progress |
+| `16-023` Customer tickets from Feedback / complaints | 16 Platform Admin & Operations | P1 | In Progress |
 | `17-017` Read approved senders by signing in (Gmail / Outlook OAuth, read-only) | 17 External Integrations | P2 | Not Started |
 | `22-008` Right-to-left readiness | 22 Internationalization and Localization | P1 | Deferred |
 | `25-004` Send to Cook over WhatsApp | 25 HomeFood | P1 | Not Started |
@@ -562,7 +563,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 
 ### 16 — Platform Admin & Operations
 
-15 of 21 done `███████░░░`
+15 of 22 done `██████░░░░`
 
 | Story | Priority | Status | Notes |
 |---|---|---|---|
@@ -587,6 +588,7 @@ in `docs/progress/`; for the running log of what changed when, `tracking/PROGRES
 | `16-019` Where new members come from | P1 | Done | Owner, 2026-12-27 (HOME-99). A new adult member's source is saved once at sign-up; the WonderApps portal reads totals only, through `wonderapps_dashboard.new_members_by_source`. |
 | `16-020` The owner's emails go where the portal says | P1 | In Progress | Owner, 2026-12-27. Crash, helper-jobs and AI-key alerts ask the WonderApps portal for their addresses just before sending; an empty list switches one off, and no answer means every platform owner and operator, as before. Open: try it against the portal once its side answers |
 | `16-021` Our own and test accounts are in no figure | P1 | In Progress | Owner, 2026-12-28. One rule in the database (`wonderapps_dashboard.left_out`) keeps staff, test and development accounts and their households out of the Overview, the totals, the plans and the new-member counts; the lists mark them "Not counted". Open: run on live, then the portal's own filter |
+| `16-023` Customer tickets from Feedback / complaints | P1 | In Progress | Owner, 2026-12-29. Each message also becomes a ticket in the WonderApps portal: its id, kind, words, time and a link into Platform admin, never a name or a home. Built and off; turned on in Platform admin once the portal answers and the owner has agreed the privacy wording |
 
 ### 17 — External Integrations
 

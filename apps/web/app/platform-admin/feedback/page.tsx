@@ -1,12 +1,14 @@
 import { CircleAlert, Lightbulb, Megaphone, MessageSquareText, Sparkles } from "lucide-react";
 import type { ComponentType } from "react";
+import { z } from "zod";
 
 import { adminClientFor, adminGrant } from "@wonderhome/core/db/admin-context";
 import { FEEDBACK_STATUSES, feedbackAreaKey, type FeedbackKind, type FeedbackStatus } from "@wonderhome/core/feedback/feedback";
 import { FEEDBACK_VIEWS, listFeedbackForStaff, type FeedbackView } from "@wonderhome/core/feedback/repository";
 import { en } from "@wonderhome/core/i18n/messages/en";
 import { translator } from "@wonderhome/core/i18n/translate";
-import { feedbackOpen } from "@wonderhome/core/platform/settings";
+import { ticketNumbers } from "@wonderhome/core/feedback/tickets";
+import { feedbackOpen, feedbackTicketsOn } from "@wonderhome/core/platform/settings";
 import { platformCan } from "@wonderhome/core/platform/admin";
 import { Card } from "@wonderhome/core/ui/card";
 import { IconTile, type IconTone } from "@wonderhome/core/ui/icon-tile";
@@ -36,14 +38,18 @@ const EMPTY: Record<FeedbackView, string> = {
 };
 
 /** What people using WonderHome have written to the team, and the team's answer to each (story 16-015). */
-export default async function PlatformFeedbackPage({ searchParams }: { searchParams: Promise<{ view?: string; page?: string }> }) {
+export default async function PlatformFeedbackPage({ searchParams }: { searchParams: Promise<{ view?: string; page?: string; message?: string }> }) {
   const staff = await platformStaff("feedback.manage");
   if (!staff) return null; // the layout has already answered 404
   const sp = await searchParams;
   const view: FeedbackView = sp.view && Object.hasOwn(FEEDBACK_VIEWS, sp.view) ? (sp.view as FeedbackView) : "new";
   const page = pageNumber(sp.page);
   const admin = adminClientFor(adminGrant.platformAdmin(staff, "read feedback about WonderHome"));
-  const [found, open] = await Promise.all([listFeedbackForStaff(admin, staff, { view, page }), feedbackOpen(admin)]);
+  // The one message a customer ticket links to.
+  const only = z.uuid().safeParse(sp.message).data;
+  const [found, open, tickets] = await Promise.all([listFeedbackForStaff(admin, staff, { view, page: only ? 1 : page, only }), feedbackOpen(admin), feedbackTicketsOn(admin)]);
+  const numbers = await ticketNumbers(admin, found?.rows.map((item) => item.id) ?? []);
+  const canChange = platformCan(staff, "settings.manage");
   const t = translator("en", en);
   const statuses = FEEDBACK_STATUSES.map((value) => ({ value, label: STATUS[value] }));
 
@@ -54,11 +60,17 @@ export default async function PlatformFeedbackPage({ searchParams }: { searchPar
         title="Let people send feedback and complaints"
         description="Off hides Feedback / complaints everywhere in the app and refuses anything new. What has arrived stays here to read and answer."
       >
-        <FeedbackSwitch open={open} canChange={platformCan(staff, "settings.manage")} />
+        <FeedbackSwitch what="open" label="Let people send feedback and complaints" on={open} canChange={canChange} />
+      </Panel>
+      <Panel
+        title="Make a customer ticket of each message"
+        description="On sends the words of each new message to the WonderApps portal as a ticket, with no name or home. Keep it off until the privacy page says so."
+      >
+        <FeedbackSwitch what="tickets" label="Make a customer ticket of each message" on={tickets} canChange={canChange} />
       </Panel>
       <SegmentedControl
         label="Which feedback"
-        active={view}
+        active={only ? "" : view}
         segments={[
           { key: "new", label: "New", href: "/platform-admin/feedback" },
           { key: "open", label: "In hand", href: "/platform-admin/feedback?view=open" },
@@ -68,7 +80,7 @@ export default async function PlatformFeedbackPage({ searchParams }: { searchPar
       {found === null ? (
         <p className="text-sm text-[var(--wh-foreground-muted)]">Feedback is not on this database yet: apply migration 20261223110000_app_feedback.</p>
       ) : found.rows.length === 0 ? (
-        <p className="text-sm text-[var(--wh-foreground-muted)]">{EMPTY[view]}</p>
+        <p className="text-sm text-[var(--wh-foreground-muted)]">{only ? "This message is no longer here: it was removed, or its time was up." : EMPTY[view]}</p>
       ) : (
         <>
           <ul className="space-y-3">
@@ -86,6 +98,7 @@ export default async function PlatformFeedbackPage({ searchParams }: { searchPar
                         <p className="text-sm break-words text-[var(--wh-foreground-muted)]">
                           {item.from ?? "Someone"} · {when(item.createdAt)}
                           {item.handledAt ? ` · last answered ${when(item.handledAt)}` : ""}
+                          {numbers.has(item.id) ? ` · ticket ${numbers.get(item.id)}` : ""}
                         </p>
                       </div>
                     </div>

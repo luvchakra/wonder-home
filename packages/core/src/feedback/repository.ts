@@ -108,14 +108,13 @@ function requireFeedbackAccess(actor: PlatformAdmin): void {
 export async function listFeedbackForStaff(
   admin: SupabaseClient,
   actor: PlatformAdmin,
-  input: { view: FeedbackView; page: number },
+  input: { view: FeedbackView; page: number; only?: string },
 ): Promise<{ total: number; rows: StaffFeedback[] } | null> {
   requireFeedbackAccess(actor);
   const from = (input.page - 1) * PAGE_SIZE;
-  const { data, error, count } = await admin
-    .from("app_feedback")
-    .select(`${COLUMNS}, handled_at, sender:profiles!app_feedback_profile_id_fkey(display_name)`, { count: "exact" })
-    .in("status", [...FEEDBACK_VIEWS[input.view]])
+  const all = admin.from("app_feedback").select(`${COLUMNS}, handled_at, sender:profiles!app_feedback_profile_id_fkey(display_name)`, { count: "exact" });
+  // `only`: the one message a ticket's link opens, wherever it stands.
+  const { data, error, count } = await (input.only ? all.eq("id", input.only) : all.in("status", [...FEEDBACK_VIEWS[input.view]]))
     .order("created_at", { ascending: false })
     .range(from, from + PAGE_SIZE - 1);
   // A page past the end (its last row was just moved on) is an empty page, not a failure.

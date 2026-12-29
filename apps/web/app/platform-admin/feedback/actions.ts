@@ -6,7 +6,7 @@ import { z } from "zod";
 import { adminClientFor, adminGrant } from "@wonderhome/core/db/admin-context";
 import { FEEDBACK_MAX, FEEDBACK_STATUSES } from "@wonderhome/core/feedback/feedback";
 import { answerFeedback } from "@wonderhome/core/feedback/repository";
-import { saveFeedbackOpen } from "@wonderhome/core/platform/settings";
+import { saveFeedbackOpen, saveFeedbackTickets } from "@wonderhome/core/platform/settings";
 
 import { formText, formUuid } from "../../_lib/form-input";
 import { platformStaff } from "../../_lib/platform-staff";
@@ -45,4 +45,15 @@ export async function setFeedbackOpenAction(open: boolean): Promise<AnswerState>
   if (!saved) return { tone: "risk", message: "That couldn't be saved. Try again." };
   revalidatePath("/platform-admin/feedback");
   return { tone: "info", message: open ? "On. People see Feedback / complaints again within a minute." : "Off. Feedback / complaints disappears for everyone within a minute." };
+}
+
+/** Turns customer tickets in the WonderApps portal on or off (owner, 2026-12-29). Audited like the switch above. */
+export async function setFeedbackTicketsAction(on: boolean): Promise<AnswerState> {
+  const staff = await platformStaff("settings.manage");
+  if (!staff) return { tone: "risk", message: "Only an owner or operator can change this." };
+  if (!z.boolean().safeParse(on).success) return { tone: "risk", message: "That couldn't be saved. Reload the page and try again." };
+  const saved = await saveFeedbackTickets(adminClientFor(adminGrant.platformAdmin(staff, "turn customer tickets on or off")), staff.profileId, on);
+  if (!saved) return { tone: "risk", message: "That couldn't be saved. Try again." };
+  revalidatePath("/platform-admin/feedback");
+  return { tone: "info", message: on ? "On. Each new message also becomes a ticket." : "Off. New messages stay here only." };
 }
