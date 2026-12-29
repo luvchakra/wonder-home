@@ -29,13 +29,14 @@ test("retargeting points schedules at the test host, hourly, without the GitHub 
   assert.match(sql, /split_part\(j\.schedule, ' ', 2\) = '\*'/);
 });
 
-test("scheduled calls carry the pass key from Vault, retention runs nightly, and the calling jobs stay off", () => {
+test("scheduled calls carry the pass key from Vault, retention runs nightly, and the hourly jobs stay off", () => {
   const sql = retargetSql();
   assert.match(sql, /x-vercel-protection-bypass/);
   assert.match(sql, /name = ''vercel_bypass''/);
   assert.match(sql, /cron\.schedule\('wonderhome-test-retention', '20 21 \* \* \*'/);
   assert.match(sql, /test\.home\.wonderapps\.biz\/api\/v1\/platform\/retention/);
-  assert.ok(TEST_PAUSED_JOBS.includes(TEST_RETENTION_JOB));
+  assert.ok(!TEST_PAUSED_JOBS.includes(TEST_RETENTION_JOB));
+  assert.deepEqual(TEST_PAUSED_JOBS, ["wonderhome-notification-dispatch", "wonderhome-calendar-subscription-sync"]);
   for (const name of TEST_PAUSED_JOBS) assert.ok(sql.includes(`'${name}'`));
 });
 
