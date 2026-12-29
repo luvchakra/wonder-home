@@ -96,7 +96,7 @@ export default async function LegalPage() {
             <ul className="space-y-3 text-sm leading-relaxed text-[var(--wh-foreground-muted)]">
               <li>
                 <strong className="font-semibold text-[var(--wh-foreground)]">It stays inside your home.</strong>{" "}
-                Only the people in your household can see your family&apos;s details, and only what their role allows.
+                Apart from your account details, which we can see, only the people in your household can see your family&apos;s details, and only what their role allows.
                 Your home address is seen by the adults, never by helpers or children.
               </li>
               <li>
