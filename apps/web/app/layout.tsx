@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Caveat, Sora } from "next/font/google";
 import { connection } from "next/server";
+import { Analytics } from "@vercel/analytics/next";
 
 import { brand } from "@wonderhome/core/brand/identity";
 import { brandDescription, brandForBrowser } from "@wonderhome/core/brand/words";
@@ -172,6 +173,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <VisitSource />
         {/* A live HomeTalk conversation lives here, so it carries on from screen to screen. */}
         <LiveTalkProvider>{children}</LiveTalkProvider>
+        <Analytics />
       </body>
     </html>
   );
