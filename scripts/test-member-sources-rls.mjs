@@ -5,7 +5,6 @@
  * totals and nothing behind them; it goes with the account.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 
 import { asProfile, psql } from "./lib/db.mjs";
@@ -36,21 +35,10 @@ before(() => {
   psql(`insert into auth.users (id, email, email_confirmed_at) values ${people.map(([who, email]) => `('${who}', '${email}', now())`).join(", ")};
     insert into auth.users (id, email) values ('${UNCONFIRMED}', 'later@family.in');
     update auth.users set created_at = now() - interval '25 hours' where id = '${OLD}';`, options);
-  // The role is made outside the migrations; give it here what the migration gives it on live.
-  psql(`do $$ begin if not exists (select 1 from pg_roles where rolname = 'wonderapps_dashboard') then create role wonderapps_dashboard; end if; end $$;`, options);
-  const migration = readFileSync(new URL("../supabase/migrations/20261227030000_member_sources.sql", import.meta.url), "utf8");
-  psql(migration.slice(migration.lastIndexOf("do $$")), options);
   household = home(ONE);
 });
 
-after(() => {
-  psql(`drop owned by wonderapps_dashboard;`, options);
-  psql(`drop database if exists ${DB}`, { database: "postgres" });
-  // Another database on this server may still use the role; then it stays.
-  try {
-    psql(`drop role wonderapps_dashboard`, { database: "postgres" });
-  } catch {}
-});
+after(() => psql(`drop database if exists ${DB}`, { database: "postgres" }));
 
 test("it is saved once, and a second visit changes nothing", () => {
   assert.equal(record(ONE, "youtube", "'video', 'wh-p1', '/'"), "t");

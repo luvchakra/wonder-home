@@ -24,8 +24,9 @@
 | 18 | P1 | 16-018 | Branding | Done | Owner, 2026-12-25. Platform admin → Branding sets the name, the name under the icon, tagline, description, logo and four colours in one place; every screen, email, notification, WhatsApp, Alexa and spoken reply, icon and share card follows within a minute. Code keeps writing "WonderHome"; it becomes the saved name where words reach a person. What it cannot reach is listed on the page and in the note |
 | 19 | P1 | 16-019 | Where new members come from | Done | Owner, 2026-12-27 (HOME-99). A new adult member's source is saved once at sign-up; the WonderApps portal reads totals only, through `wonderapps_dashboard.new_members_by_source`. |
 | 20 | P1 | 16-020 | The owner's emails go where the portal says | In Progress | Owner, 2026-12-27. Crash, helper-jobs and AI-key alerts ask the WonderApps portal for their addresses just before sending; an empty list switches one off, and no answer means every platform owner and operator, as before. Open: try it against the portal once its side answers |
-| 21 | P1 | 16-021 | Our own and test accounts are in no figure | In Progress | Owner, 2026-12-28. One rule in the database (`wonderapps_dashboard.left_out`) keeps staff, test and development accounts and their households out of the Overview, the totals, the plans and the new-member counts; the lists mark them "Not counted". Open: run on live, then the portal's own filter |
-| 22 | P1 | 16-023 | Customer tickets from Feedback / complaints | In Progress | Owner, 2026-12-29. Each message also becomes a ticket in the WonderApps portal: its id, kind, words, time and a link into Platform admin, never a name or a home. Built and off; turned on in Platform admin after the release that puts the agreed privacy wording on `/legal` |
+| 21 | P1 | 16-021 | Our own and test accounts are in no figure | Done | Owner, 2026-12-28. One rule in the database (`wonderapps_dashboard.left_out`) keeps staff, test and development accounts and their households out of the Overview, the totals, the plans and the new-member counts; the lists mark them "Not counted". Live 2026-12-28, the portal's own filter with it |
+| 22 | P1 | 16-022 | The portal's list of people | In Progress | Owner, 2026-12-29. `wonderapps_dashboard.users_list` gives the WonderApps portal's Users page one row per adult account: account facts and counts, never a child, a test account, a secret or anything written in the app. Open: run on live once this pull request's checks are green, then merge with the next release |
+| 23 | P1 | 16-023 | Customer tickets from Feedback / complaints | In Progress | Owner, 2026-12-29. Each message also becomes a ticket in the WonderApps portal: its id, kind, words, time and a link into Platform admin, never a name or a home. Built and off; turned on in Platform admin after the release that puts the agreed privacy wording on `/legal` |
 
 **Status flow:** `Not Started` → `In Progress` → `Blocked` → `Done`
 
@@ -333,6 +334,19 @@ alerts .
 - Support grants, billing differences, AI key alerts and background jobs still show for every household: they are things to act on.
 
 **Evidence:** `scripts/test-left-out-rls.mjs`, `docs/progress/2026-12-28-test-accounts-left-out.md`
+
+### Story 16-022 — The portal's list of people
+**Epic:** Platform operations
+**Priority:** P1
+**Goal:** The owner sees WonderHome's users, with what is known about each account, on the WonderApps portal's Users page (owner, 2026-12-29).
+
+**Acceptance criteria**
+- One view, `wonderapps_dashboard.users_list`, one row per account; what isn't stored is empty.
+- Never in it: a password, token, code or IP address; anything written or kept in the app; a health entry, even as a count; our own and test accounts; an account that is or may be a child's.
+- Only the portal's read-only role reads it, and it can't read the tables behind it.
+- `/legal` says what the people who run WonderHome can see.
+
+**Evidence:** `scripts/test-users-list-rls.mjs`, `docs/progress/2026-12-29-users-list-for-portal.md`
 
 ### Story 16-023 — Customer tickets from Feedback / complaints
 **Epic:** Platform operations
