@@ -11,6 +11,7 @@ decision that shapes later work each earns a note, written before moving on.
 
 | Date | Note |
 |---|---|
+| 2026-12-29 | [Send feedback is now Feedback / complaints (16-015)](2026-12-29-feedback-complaints.md) |
 | 2026-12-28 | [Our own and test accounts are in no figure (16-021)](2026-12-28-test-accounts-left-out.md) |
 | 2026-12-28 | [The test site's scheduled jobs get through Vercel's login (HOME-97)](2026-12-28-test-site-scheduled-calls.md) |
 | 2026-12-28 | [Voice typing in Firefox hears better, and says when to wait (04-046)](2026-12-28-device-speech-accuracy.md) |

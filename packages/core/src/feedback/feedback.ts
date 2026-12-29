@@ -5,9 +5,9 @@ import type { SecondaryNavKey } from "../navigation/secondary-navigation";
  * Feedback about WonderHome itself (story 16-015, the owner 2026-12-23): what
  * a member can say, which part of the app it is about, and where the team has
  * got to with it. The same lists are the database's own checks
- * (`20261223110000_app_feedback.sql`).
+ * (`20261223110000_app_feedback.sql`, kinds since `20261229090000_feedback_complaints.sql`).
  */
-export const FEEDBACK_KINDS = ["feature", "idea", "issue", "comment"] as const;
+export const FEEDBACK_KINDS = ["feature", "idea", "issue", "complaint", "comment"] as const;
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
 
 /** `new` is untouched, and the only one its writer may still edit. */

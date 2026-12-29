@@ -1,4 +1,4 @@
-import { CircleAlert, Lightbulb, MessageSquareText, Sparkles } from "lucide-react";
+import { CircleAlert, Lightbulb, Megaphone, MessageSquareText, Sparkles } from "lucide-react";
 import type { ComponentType } from "react";
 
 import { adminClientFor, adminGrant } from "@wonderhome/core/db/admin-context";
@@ -19,17 +19,18 @@ import { AnswerForm } from "./answer-form";
 import { FeedbackSwitch } from "./feedback-switch";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Feedback · Platform admin", robots: { index: false, follow: false } };
+export const metadata = { title: "Feedback / complaints · Platform admin", robots: { index: false, follow: false } };
 
 const KIND: Record<FeedbackKind, { label: string; icon: ComponentType<{ className?: string }>; tone: IconTone }> = {
   feature: { label: "About a feature", icon: Sparkles, tone: "ai" },
   idea: { label: "An idea", icon: Lightbulb, tone: "home" },
   issue: { label: "A problem", icon: CircleAlert, tone: "attention" },
+  complaint: { label: "A complaint", icon: Megaphone, tone: "people" },
   comment: { label: "A comment", icon: MessageSquareText, tone: "primary" },
 };
 const STATUS: Record<FeedbackStatus, string> = { new: "Not looked at yet", reviewing: "Being looked at", planned: "Planned", done: "Done", declined: "Not planned" };
 const EMPTY: Record<FeedbackView, string> = {
-  new: "Nothing new to read. What people send with Send feedback arrives here.",
+  new: "Nothing new to read. What people send from Feedback / complaints arrives here.",
   open: "Nothing is in hand. Mark something as Being looked at or Planned and it moves here.",
   closed: "Nothing is finished yet. Done and Not planned end up here.",
 };
@@ -48,10 +49,10 @@ export default async function PlatformFeedbackPage({ searchParams }: { searchPar
 
   return (
     <PageBody>
-      <PageTitle title="Feedback" subtitle="Ideas, problems and comments people sent about WonderHome. They see where theirs stands and your reply on their own Send feedback page." />
+      <PageTitle title="Feedback / complaints" subtitle="Ideas, problems, complaints and comments people sent about WonderHome. They see where theirs stands and your reply on their own Feedback / complaints page." />
       <Panel
-        title="Let people send feedback"
-        description="Off hides Send feedback everywhere in the app and refuses anything new. What has arrived stays here to read and answer."
+        title="Let people send feedback and complaints"
+        description="Off hides Feedback / complaints everywhere in the app and refuses anything new. What has arrived stays here to read and answer."
       >
         <FeedbackSwitch open={open} canChange={platformCan(staff, "settings.manage")} />
       </Panel>

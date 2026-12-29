@@ -370,11 +370,11 @@ export const helpEs: AreaCatalog<typeof helpEn> = {
   "help.guide.home-upkeep.body.6":
     "Cualquier adulto puede pedir un servicio, avanzarlo —reservado, en curso, esperando piezas, hecho—, cambiar quién lo hace y cuándo, o cancelarlo. Una solicitud hecha o cancelada se conserva y nunca se reabre.",
 
-  "help.guide.feedback.title": "Enviar comentarios",
+  "help.guide.feedback.title": "Comentarios y quejas",
   "help.guide.feedback.summary": "Cuéntale al equipo de WonderHome qué funciona, qué no y qué te gustaría que hiciera.",
-  "help.guide.feedback.body.1": "Abre Enviar comentarios: en el móvil está en Inicio y al final del menú Más; en el ordenador, en el menú lateral. Elige si trata de una función, una idea, un problema o un comentario, elige la parte de WonderHome y escríbelo con tus palabras. Todos en el hogar pueden enviarlos, hasta 20 al día.",
+  "help.guide.feedback.body.1": "Abre Comentarios / quejas: en el móvil está en Inicio y al final del menú Más; en el ordenador, en el menú lateral. Elige si trata de una función, una idea, un problema, una queja o un comentario, elige la parte de WonderHome y escríbelo con tus palabras. Todos en el hogar pueden enviarlos, hasta 20 al día.",
   "help.guide.feedback.body.2": "Llega al equipo de WonderHome con tu nombre. Nadie más de tu hogar puede verlo, ni siquiera un Admin. No incluyas contraseñas, números de tarjeta ni datos de salud.",
-  "help.guide.feedback.body.3": "«Lo que has enviado», en la misma página, muestra el estado de cada uno (Enviado, En revisión, Previsto, Hecho o No previsto) y cualquier respuesta. Puedes editarlo mientras ponga Enviado, y eliminar cualquiera para siempre cuando quieras. Los comentarios se eliminan definitivamente un año después de enviarlos, salvo que el equipo de WonderHome fije otro plazo.",
+  "help.guide.feedback.body.3": "«Lo que has enviado», en la misma página, muestra el estado de cada uno (Enviado, En revisión, Previsto, Hecho o No previsto) y cualquier respuesta. Puedes editarlo mientras ponga Enviado, y eliminar cualquiera para siempre cuando quieras. Los comentarios y las quejas se eliminan definitivamente un año después de enviarlos, salvo que el equipo de WonderHome fije otro plazo.",
 
   "help.guide.household-and-roles.title": "Miembros, roles y lo que ve cada persona",
   "help.guide.household-and-roles.summary": "Un hogar, varias identidades y una vista distinta para cada una.",
@@ -430,7 +430,7 @@ export const helpEs: AreaCatalog<typeof helpEn> = {
   "help.guide.plan.body.1":
     "Ajustes → Tu plan muestra los planes, qué incluye cada uno y sus límites mensuales, y el uso de tu hogar en este periodo. Free cubre lo básico del hogar: resultados, recordatorios, mantenimiento, compras del súper y conversación por texto. Pro añade colegio, comidas, facturas, tiempo en familia, salud y forma física, voz y el tiempo. Max añade actuar sin preguntar antes, conexiones más profundas y sin límites mensuales.",
   "help.guide.plan.body.2":
-    "Hasta el 31 de marzo de 2027 todo es gratis y no se cobra nada. Los planes de pago se publicarán después de esa fecha. Hasta entonces, disfrútalo y cuéntanos qué te parece con Enviar comentarios. Durante el acceso anticipado, cambiar de plan es gratis y no se cobra nada. Un hogar nuevo empieza en Pro.",
+    "Hasta el 31 de marzo de 2027 todo es gratis y no se cobra nada. Los planes de pago se publicarán después de esa fecha. Hasta entonces, disfrútalo y cuéntanos qué te parece con Comentarios / quejas. Durante el acceso anticipado, cambiar de plan es gratis y no se cobra nada. Un hogar nuevo empieza en Pro.",
   "help.guide.plan.body.3":
     "Algo que no forma parte de tu plan lo dice allí donde aparecería, en lugar de ofrecer un botón que no hace nada. Si una función forma parte de una prueba, Ajustes te lo indica.",
   "help.guide.plan.body.4": "Cuando un plan pase a ser de pago, elegirlo abrirá la ventana de pago de Razorpay dentro de WonderHome — UPI, tarjetas, banca en línea o monederos —, mensual o anual, con renovación automática. WonderHome nunca ve tu tarjeta ni tu PIN de UPI, y el plan cambia solo cuando Razorpay confirma el pago. Si una renovación no se completa, conservas el plan mientras Razorpay lo reintenta y te envía un enlace de pago por correo. En Settings → Your plan → Billing quedan cada pago y cada recibo, y “Cancelar al final del periodo” detiene el próximo cargo: el plan sigue hasta que termine el periodo pagado. Para pasar a otro plan de pago, cancela antes el actual al final del periodo.",
@@ -567,8 +567,8 @@ export const helpEs: AreaCatalog<typeof helpEn> = {
   "help.faq.other-apps.a": "Donde esté activado para tu WonderHome, un Admin puede crear una clave en Ajustes → Conexiones que permite a una app de confianza ver la lista de la compra o añadir cosas —solo lo que marcaste— y se puede revocar en cualquier momento.",
   "help.faq.activity-trail.q": "¿Puedo ver quién cambió un ajuste?",
   "help.faq.activity-trail.a": "Si eres Admin, sí. Ajustes → Hogar → Actividad enumera quién cambió qué y cuándo: roles, invitaciones, el manual, tus normas y las cuentas conectadas. Nunca registra lo que alguien dijo o preguntó.",
-  "help.faq.send-feedback.q": "¿Cómo informo de un problema o propongo una idea?",
-  "help.faq.send-feedback.a": "Más → Enviar comentarios. Elige el tipo y la parte de WonderHome, y escríbelo con tus palabras. La respuesta del equipo aparece en la misma página, y solo la ves tú.",
+  "help.faq.send-feedback.q": "¿Cómo informo de un problema, presento una queja o propongo una idea?",
+  "help.faq.send-feedback.a": "Más → Comentarios / quejas. Elige el tipo y la parte de WonderHome, y escríbelo con tus palabras. La respuesta del equipo aparece en la misma página, y solo la ves tú.",
 
   // Release notes (help/release-notes.ts).
   "help.release.title": "Notas de la versión",

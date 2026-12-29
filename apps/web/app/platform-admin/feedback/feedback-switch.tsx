@@ -22,7 +22,7 @@ export function FeedbackSwitch({ open, canChange }: { open: boolean; canChange: 
   return (
     <div className="space-y-3">
       <div className="flex min-h-11 items-center gap-3">
-        <Switch checked={shown} onCheckedChange={change} disabled={!canChange || saving} label="Let people send feedback" />
+        <Switch checked={shown} onCheckedChange={change} disabled={!canChange || saving} label="Let people send feedback and complaints" />
         <span className="text-sm font-medium">{shown ? "On" : "Off"}</span>
       </div>
       {canChange ? null : <p className="text-sm text-[var(--wh-foreground-muted)]">An owner or operator can change this.</p>}

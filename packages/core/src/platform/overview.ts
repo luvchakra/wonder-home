@@ -195,9 +195,9 @@ export function feedbackNeed(unread: number | null): NeedItem | null {
     kind: "feedback",
     // Something to read, not something broken: the opening sentence still says all is healthy.
     severity: "tidy",
-    title: `${unread} ${unread === 1 ? "piece of feedback is" : "pieces of feedback are"} waiting to be read`,
+    title: `${unread} ${unread === 1 ? "message from people is" : "messages from people are"} waiting to be read`,
     why: "Someone using WonderHome wrote in with an idea, a problem or a comment. They see your reply and where it stands.",
-    action: { label: "Open Feedback", href: "/platform-admin/feedback" },
+    action: { label: "Open Feedback / complaints", href: "/platform-admin/feedback" },
   };
 }
 
