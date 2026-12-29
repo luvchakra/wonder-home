@@ -59,8 +59,8 @@ export function syllabusReading(over: { grade?: string; rows?: readonly { subjec
 /** An exam on record as a case gives it: each paper with its current study words and marks. */
 export type RecordedExam = Omit<ExamCandidate, "papers"> & { papers: { id: string; subject: string; onDate: string; syllabus: string | null; maxMarks: number | null }[] };
 
-/** Asmi's Mid-Term Unit Test 2 as the Std. V column of the timetable made it (the eight papers on record). */
-export function asmiMtut2(syllabusOf: Partial<Record<string, string>> = {}): RecordedExam {
+/** Avni's Mid-Term Unit Test 2 as the Std. V column of the timetable made it (the eight papers on record). */
+export function avniMtut2(syllabusOf: Partial<Record<string, string>> = {}): RecordedExam {
   const days: [string, string][] = [
     ["Science", "2026-12-03"],
     ["Humanities", "2026-12-04"],
@@ -72,8 +72,8 @@ export function asmiMtut2(syllabusOf: Partial<Record<string, string>> = {}): Rec
     ["Marathi", "2026-12-14"],
   ];
   return {
-    id: "e-asmi-mtut2",
-    childMemberId: "m-asmi",
+    id: "e-avni-mtut2",
+    childMemberId: "m-avni",
     examType: "Mid-term",
     title: "Mid-Term Unit Test 2",
     papers: days.map(([subject, onDate], index) => ({ id: `p${index}`, subject, onDate, syllabus: syllabusOf[subject] ?? null, maxMarks: null })),

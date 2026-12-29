@@ -5,11 +5,11 @@ import { invalidatesContext } from "../context/invalidation";
 
 /**
  * How the family is related (the owner, 2026-10-19): rows an Admin writes on
- * Members & roles, each "Kunal is father of Asmi" — a person, a relation, a
+ * Members & roles, each "Rajat is father of Avni" — a person, a relation, a
  * person, all picked from lists.
  *
- * - **One row per pair.** Kunal and Asmi are related one way; the other way
- *   round ("Asmi is daughter of Kunal") is said for them, never stored twice
+ * - **One row per pair.** Rajat and Avni are related one way; the other way
+ *   round ("Avni is daughter of Rajat") is said for them, never stored twice
  *   (`inverseOf`, worded from the other person's gender where it is known).
  * - **A relation is picked, or the household's own** (rule 20): the kinds
  *   below are translated; anything else is kept as typed and shown as typed.
@@ -67,11 +67,11 @@ export function isRelationshipKind(value: string): value is RelationshipKind {
 
 export type Relationship = {
   id: string;
-  /** The person the sentence starts with: "**Kunal** is father of Asmi". */
+  /** The person the sentence starts with: "**Rajat** is father of Avni". */
   memberId: string;
   /** A kind from the list, or the household's own words. */
   relation: string;
-  /** The person it ends with: "Kunal is father of **Asmi**". */
+  /** The person it ends with: "Rajat is father of **Avni**". */
   relatedMemberId: string;
 };
 
@@ -181,8 +181,8 @@ function wordFor(group: Group, sex: Sex): RelationshipKind | null {
 }
 
 /**
- * The same row the other way round: "Kunal is father of Asmi" → Asmi is
- * Kunal's daughter (or child, when Asmi's gender is not on record). Null for
+ * The same row the other way round: "Rajat is father of Avni" → Avni is
+ * Rajat's daughter (or child, when Avni's gender is not on record). Null for
  * the household's own words, which WonderHome does not try to reverse.
  */
 export function inverseOf(relation: string, related: { gender: string | null }): RelationshipKind | null {
@@ -237,7 +237,7 @@ export function checkRelationship(
     const whom = people.find((entry) => entry.id === row.relatedMemberId)!;
     if (who.dateOfBirth && whom.dateOfBirth && who.dateOfBirth !== whom.dateOfBirth) {
       const whoIsOlder = who.dateOfBirth < whom.dateOfBirth;
-      // The refusal names who is really the elder: "Asmi is mother of Upasana" is refused because Asmi is younger than Upasana.
+      // The refusal names who is really the elder: "Avni is mother of Vandana" is refused because Avni is younger than Vandana.
       if (ELDER.has(group) && !whoIsOlder) return { code: "age", elder: whom.id, younger: who.id };
       if (YOUNGER.has(group) && whoIsOlder) return { code: "age", elder: who.id, younger: whom.id };
     }
@@ -290,8 +290,8 @@ export type RelationWords = (relation: string) => string;
 
 /**
  * What one person is to the rest of the family, from every row they are in:
- * "Father of Asmi", and from "Upasana is wife of Kunal", "Husband of
- * Upasana". The Family details' line; nothing is said that no row says.
+ * "Father of Avni", and from "Vandana is wife of Rajat", "Husband of
+ * Vandana". The Family details' line; nothing is said that no row says.
  */
 export function relationsOf(
   memberId: string,
@@ -310,7 +310,7 @@ export function relationsOf(
   return out;
 }
 
-/** English sentences for HomeBrain's facts and the roster: "Kunal is Asmi's father." plus the other way round when it can be said. */
+/** English sentences for HomeBrain's facts and the roster: "Rajat is Avni's father." plus the other way round when it can be said. */
 export function relationshipSentences(rows: readonly Relationship[], people: readonly RelationshipPerson[]): { row: Relationship; text: string }[] {
   const name = (id: string) => people.find((person) => person.id === id)?.displayName ?? null;
   const english = (relation: string) => (isRelationshipKind(relation) ? relation.replaceAll("_", "-") : relation.trim());

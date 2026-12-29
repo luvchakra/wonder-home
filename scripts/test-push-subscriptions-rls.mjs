@@ -28,8 +28,8 @@ let adultMember = "";
 
 before(() => {
   buildTestDatabase(DB);
-  psql(`insert into auth.users (id, email) values ('${HEAD}', 'kunal@example.test'), ('${ADULT}', 'priya@example.test'), ('${OUTSIDER}', 'olu@example.test');`, options);
-  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Chakraborty Home', 'Kunal');`, options).split(" ");
+  psql(`insert into auth.users (id, email) values ('${HEAD}', 'rajat@example.test'), ('${ADULT}', 'priya@example.test'), ('${OUTSIDER}', 'olu@example.test');`, options);
+  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Sengupta Home', 'Rajat');`, options).split(" ");
   psql(`insert into public.profiles (id, display_name) values ('${ADULT}', 'Priya');`, options);
   adultMember = psql(`insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${ADULT}', 'adult', 'Priya') returning id;`, options);
   psql(`insert into public.household_roles (household_id, member_id, role) values ('${household}', '${adultMember}', 'adult');`, options);
@@ -66,7 +66,7 @@ test("send results are the server's: a session cannot edit a device", () => {
 });
 
 test("a member removes their own device; another's stays", () => {
-  psql(`insert into public.push_subscriptions (household_id, member_id, endpoint, p256dh, auth) values ('${household}', '${headMember}', 'https://push.example/kunal', '${KEY}', '${AUTH}');`, options);
+  psql(`insert into public.push_subscriptions (household_id, member_id, endpoint, p256dh, auth) values ('${household}', '${headMember}', 'https://push.example/rajat', '${KEY}', '${AUTH}');`, options);
   asProfile(ADULT, `delete from public.push_subscriptions;`, options);
-  assert.equal(psql(`select string_agg(endpoint, ',' order by endpoint) from public.push_subscriptions;`, options), "https://push.example/kunal");
+  assert.equal(psql(`select string_agg(endpoint, ',' order by endpoint) from public.push_subscriptions;`, options), "https://push.example/rajat");
 });

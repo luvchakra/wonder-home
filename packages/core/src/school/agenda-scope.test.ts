@@ -5,8 +5,8 @@ import type { SchoolCommunication } from "./communications";
 import type { SchoolItem } from "./items";
 import { scopeSchoolAgendaToChild } from "./repository";
 
-const ASMI = "asmi-member-id";
-const MANAN = "manan-member-id";
+const AVNI = "avni-member-id";
+const MIHIR = "mihir-member-id";
 
 function item(id: string, childMemberId: string): SchoolItem {
   return {
@@ -67,57 +67,57 @@ function message(subjectKey: string): HomeAssessment {
   };
 }
 
-// A household with two children: Asmi has an overdue deadline ("Grade 5 PT1
-// Parent Teacher Meeting"), Manan has his own. The agenda is assessed once for
+// A household with two children: Avni has an overdue deadline ("Grade 5 PT1
+// Parent Teacher Meeting"), Mihir has his own. The agenda is assessed once for
 // the whole household, so each child's view has to be sliced back out.
 const agenda = {
-  items: [item("a1", ASMI), item("m1", MANAN)],
+  items: [item("a1", AVNI), item("m1", MIHIR)],
   communications: [
-    communication("c-asmi", ASMI),
+    communication("c-avni", AVNI),
     communication("c-house", null),
-    communication("c-manan", MANAN),
+    communication("c-mihir", MIHIR),
   ],
   deadlines: [deadline("school.a1"), deadline("school.m1")],
-  messages: [message("school_message.c-asmi"), message("school_message.c-house"), message("school_message.c-manan")],
+  messages: [message("school_message.c-avni"), message("school_message.c-house"), message("school_message.c-mihir")],
 };
 
 describe("scopeSchoolAgendaToChild", () => {
   it("shows a child-scoped deadline on that child's view", () => {
-    const asmi = scopeSchoolAgendaToChild(agenda, ASMI);
-    expect(asmi.deadlines.map((d) => d.subjectKey)).toEqual(["school.a1"]);
-    expect(asmi.items.map((i) => i.id)).toEqual(["a1"]);
+    const avni = scopeSchoolAgendaToChild(agenda, AVNI);
+    expect(avni.deadlines.map((d) => d.subjectKey)).toEqual(["school.a1"]);
+    expect(avni.items.map((i) => i.id)).toEqual(["a1"]);
   });
 
   it("does NOT show a sibling's deadline on the other child's view (the PT-meeting bug)", () => {
-    const manan = scopeSchoolAgendaToChild(agenda, MANAN);
-    // Asmi's overdue "school.a1" must never surface under Manan.
-    expect(manan.deadlines.map((d) => d.subjectKey)).toEqual(["school.m1"]);
-    expect(manan.deadlines.some((d) => d.subjectKey === "school.a1")).toBe(false);
-    expect(manan.items.map((i) => i.id)).toEqual(["m1"]);
+    const mihir = scopeSchoolAgendaToChild(agenda, MIHIR);
+    // Avni's overdue "school.a1" must never surface under Mihir.
+    expect(mihir.deadlines.map((d) => d.subjectKey)).toEqual(["school.m1"]);
+    expect(mihir.deadlines.some((d) => d.subjectKey === "school.a1")).toBe(false);
+    expect(mihir.items.map((i) => i.id)).toEqual(["m1"]);
   });
 
   it("scopes a child-specific message to that child, never a sibling", () => {
-    const manan = scopeSchoolAgendaToChild(agenda, MANAN);
-    expect(manan.messages.map((m) => m.subjectKey).sort()).toEqual([
+    const mihir = scopeSchoolAgendaToChild(agenda, MIHIR);
+    expect(mihir.messages.map((m) => m.subjectKey).sort()).toEqual([
       "school_message.c-house",
-      "school_message.c-manan",
+      "school_message.c-mihir",
     ]);
-    const asmi = scopeSchoolAgendaToChild(agenda, ASMI);
-    expect(asmi.messages.some((m) => m.subjectKey === "school_message.c-manan")).toBe(false);
+    const avni = scopeSchoolAgendaToChild(agenda, AVNI);
+    expect(avni.messages.some((m) => m.subjectKey === "school_message.c-mihir")).toBe(false);
   });
 
   it("keeps a household-wide message (no child) visible to every child", () => {
-    const asmi = scopeSchoolAgendaToChild(agenda, ASMI);
-    const manan = scopeSchoolAgendaToChild(agenda, MANAN);
-    expect(asmi.messages.some((m) => m.subjectKey === "school_message.c-house")).toBe(true);
-    expect(manan.messages.some((m) => m.subjectKey === "school_message.c-house")).toBe(true);
+    const avni = scopeSchoolAgendaToChild(agenda, AVNI);
+    const mihir = scopeSchoolAgendaToChild(agenda, MIHIR);
+    expect(avni.messages.some((m) => m.subjectKey === "school_message.c-house")).toBe(true);
+    expect(mihir.messages.some((m) => m.subjectKey === "school_message.c-house")).toBe(true);
   });
 
   it("counts checked rows for the scoped child only", () => {
-    // Manan: one item + (his message + the household message) = 3.
-    expect(scopeSchoolAgendaToChild(agenda, MANAN).checked).toBe(3);
-    // Asmi: one item + (her message + the household message) = 3.
-    expect(scopeSchoolAgendaToChild(agenda, ASMI).checked).toBe(3);
+    // Mihir: one item + (his message + the household message) = 3.
+    expect(scopeSchoolAgendaToChild(agenda, MIHIR).checked).toBe(3);
+    // Avni: one item + (her message + the household message) = 3.
+    expect(scopeSchoolAgendaToChild(agenda, AVNI).checked).toBe(3);
   });
 
   it("returns the whole agenda when no child is selected", () => {

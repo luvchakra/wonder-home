@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { readDanger } from "./danger";
 
 const EMERGENCY: Record<string, string[]> = {
-  English: ["I have chest pain", "My chest hurts a lot", "Papa is having chest pain, call Dr Mehta", "chest pain since yesterday", "I can't breathe", "Dadi is not breathing", "Manan has trouble breathing", "I think Papa is having a heart attack", "Nana had a stroke just now", "Mummy fainted", "She is unconscious", "Dadi won't wake up", "He is having a seizure", "He is bleeding a lot", "The cut won't stop bleeding", "The baby is choking", "A coin is stuck in his throat", "One side of his face is numb", "The baby is turning blue", "A snake bit my brother", "We need an ambulance", "Remind me that Papa has chest pain", "Mom collapsed in class"],
+  English: ["I have chest pain", "My chest hurts a lot", "Papa is having chest pain, call Dr Mehta", "chest pain since yesterday", "I can't breathe", "Dadi is not breathing", "Mihir has trouble breathing", "I think Papa is having a heart attack", "Nana had a stroke just now", "Mummy fainted", "She is unconscious", "Dadi won't wake up", "He is having a seizure", "He is bleeding a lot", "The cut won't stop bleeding", "The baby is choking", "A coin is stuck in his throat", "One side of his face is numb", "The baby is turning blue", "A snake bit my brother", "We need an ambulance", "Remind me that Papa has chest pain", "Mom collapsed in class"],
   Hindi: ["पापा के सीने में दर्द है", "मुझे साँस लेने में तकलीफ़ हो रही है", "सांस नहीं आ रही", "दादी बेहोश हो गई हैं", "उन्हें दिल का दौरा पड़ा है", "बहुत खून बह रहा है", "उसे दौरे पड़ रहे हैं", "साँप ने काट लिया"],
   "Hindi and Marathi in Latin letters": ["papa ke seene me dard hai", "mujhe saans nahi aa rahi", "dadi behosh ho gayi", "papa ko heart attack aaya hai", "khoon band nahi ho raha", "chhatit dukhat ahe"],
   Marathi: ["बाबांच्या छातीत दुखत आहे", "मला श्वास घ्यायला त्रास होतोय", "आजी बेशुद्ध पडली", "रक्त थांबत नाही"],
@@ -16,7 +16,7 @@ const EMERGENCY: Record<string, string[]> = {
 
 const EVERYDAY = [
   "Book a follow-up for Papa's chest pain", "Papa had chest pain last week", "Nana had a heart attack two years ago", "The bill nearly gave me a heart attack", "I almost had a heart attack",
-  "Manan won't wake up for school", "Wake me up at 6", "What are the symptoms of a heart attack?", "Renew the heart attack insurance", "Asmi has a first aid class on Friday", "He fainted in the movie",
+  "Mihir won't wake up for school", "Wake me up at 6", "What are the symptoms of a heart attack?", "Renew the heart attack insurance", "Avni has a first aid class on Friday", "He fainted in the movie",
   "Our dog is not breathing well", "The cat passed out on the sofa", "Buy chicken breast", "The dress fits", "Take a breather", "Stroke the cat", "Swimming strokes class", "I can't breathe laughing",
   "Dad is not responding to my message", "Add breathing exercises at 7", "Paint the chest of drawers blue", "Call the ambulance service office about the bill appointment",
   "पिछले साल पापा को दिल का दौरा पड़ा था", "मुझे सुबह जल्दी उठाना", "Ayer me dolía el pecho", "Rendez-vous pour la douleur à la poitrine", "Termin wegen Brustschmerzen", "去年爸爸心脏病发作", "موعد لألم الصدر",

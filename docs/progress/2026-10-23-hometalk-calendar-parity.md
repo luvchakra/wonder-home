@@ -1,10 +1,10 @@
 # HomeTalk knows everything the Calendar shows (26-020)
 
 ## What happened
-The owner asked HomeTalk "what is happening tomorrow" on Fri 23 Oct. The Calendar showed three things for Sat 24 Oct: Asmi's Grade 5 PT1 Parent Teacher Meeting, Vocal (10–11 am, Solus building) and Piano (6–7 pm, Club Splendora). HomeTalk named only the meeting.
+The owner asked HomeTalk "what is happening tomorrow" on Fri 23 Oct. The Calendar showed three things for Sat 24 Oct: Avni's Grade 5 PT1 Parent Teacher Meeting, Vocal (10–11 am, Solus building) and Piano (6–7 pm, Club Splendora). HomeTalk named only the meeting.
 
 ## Root cause
-- Vocal and Piano are not events. They are Asmi's classes outside school (`child_activities`, story 08-012), which the Calendar projects onto their weekdays (`activityEntries`).
+- Vocal and Piano are not events. They are Avni's classes outside school (`child_activities`, story 08-012), which the Calendar projects onto their weekdays (`activityEntries`).
 - HomeBrain never read `child_activities`: no context adapter, no builder. Timetables and exams were there; classes were not.
 - A day-sized question is answered from HomeBrain's facts, not from the calendar. Only month-sized questions ("events in December") and "next" questions went to the calendar itself. So whatever the Calendar shows but HomeBrain doesn't read was invisible to "tomorrow".
 - The parent–teacher meeting is a school entry, which HomeBrain does read, so it was named.
@@ -28,8 +28,8 @@ The owner asked HomeTalk "what is happening tomorrow" on Fri 23 Oct. The Calenda
 2. **A day or a week is answered from the calendar.**
    - "What's on tomorrow / on Saturday / this weekend / next week", up to 14 days, goes through `asksWhatIsOn` and `scheduleSpanOf`.
    - It is answered by rules (`scheduleReply`) from `calendarRange` with every module, as the Calendar screen reads it. The person's hidden Filters stay hidden.
-   - "Tomorrow evening" keeps to the evening. "What is Asmi doing on Monday?" keeps to Asmi.
-   - "What does Asmi have tomorrow?" stays with HomeBrain, because it also means to-dos and school notices, which are not on the calendar. The golden set (HT-65, HT-67) caught that.
+   - "Tomorrow evening" keeps to the evening. "What is Avni doing on Monday?" keeps to Avni.
+   - "What does Avni have tomorrow?" stays with HomeBrain, because it also means to-dos and school notices, which are not on the calendar. The golden set (HT-65, HT-67) caught that.
 3. **A guard.** `CALENDAR_SOURCE_RECORDS` (`context/builders.ts`) is typed over every `CalendarSource`. A new Calendar source does not compile until it names the HomeBrain records it lives in.
 4. **Stale triggers everywhere HomeBrain reads.** Migration `20261023160000_context_stale_everywhere.sql` adds the trigger to the 25 tables. It is applied to the live project, with its version recorded as `20261023160000`.
 

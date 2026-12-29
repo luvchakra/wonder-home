@@ -5,39 +5,39 @@ import { createHouseholdSchema, timezoneSchema } from "./schemas";
 describe("create household input", () => {
   it("accepts a household with a valid zone", () => {
     const parsed = createHouseholdSchema.parse({
-      householdName: "Chakraborty Home",
-      displayName: "Kunal",
+      householdName: "Sengupta Home",
+      displayName: "Rajat",
       timezone: "Asia/Kolkata",
     });
-    expect(parsed.householdName).toBe("Chakraborty Home");
+    expect(parsed.householdName).toBe("Sengupta Home");
   });
 
   it("defaults to the household's expected zone when none is given", () => {
     const parsed = createHouseholdSchema.parse({
       householdName: "Home",
-      displayName: "Kunal",
+      displayName: "Rajat",
     });
     expect(parsed.timezone).toBe("Asia/Kolkata");
   });
 
   it("trims names rather than storing padded values", () => {
     const parsed = createHouseholdSchema.parse({
-      householdName: "  Chakraborty Home  ",
-      displayName: " Kunal ",
+      householdName: "  Sengupta Home  ",
+      displayName: " Rajat ",
     });
-    expect(parsed.householdName).toBe("Chakraborty Home");
-    expect(parsed.displayName).toBe("Kunal");
+    expect(parsed.householdName).toBe("Sengupta Home");
+    expect(parsed.displayName).toBe("Rajat");
   });
 
   it("rejects a name that is only whitespace", () => {
     expect(() =>
-      createHouseholdSchema.parse({ householdName: "   ", displayName: "Kunal" }),
+      createHouseholdSchema.parse({ householdName: "   ", displayName: "Rajat" }),
     ).toThrowError();
   });
 
   it("rejects a name beyond the column's limit instead of letting the database refuse it", () => {
     expect(() =>
-      createHouseholdSchema.parse({ householdName: "x".repeat(81), displayName: "Kunal" }),
+      createHouseholdSchema.parse({ householdName: "x".repeat(81), displayName: "Rajat" }),
     ).toThrowError();
   });
 

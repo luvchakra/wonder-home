@@ -20,7 +20,7 @@ function evidence(over: Partial<ConfirmationInput> & { plan?: boolean } = {}): W
     extracted: { title: "Science exhibition", dueDate: "2026-11-20", confidence: "high", needs: [] },
     understanding: understanding() as ConfirmationInput["understanding"],
     reconciliation: null,
-    subject: { question: null, selected: { memberId: "asmi", displayName: "Asmi" } } as ConfirmationInput["subject"],
+    subject: { question: null, selected: { memberId: "avni", displayName: "Avni" } } as ConfirmationInput["subject"],
     memberInitiated: true,
     autonomy: "prepare",
     ...over,
@@ -62,9 +62,9 @@ describe("bulk review: one yes among several (the owner, 2026-11-03)", () => {
 
   it("never takes something missing a detail, unsure who it is for, a possible duplicate, several things, or instructions", () => {
     expect(bulkReady(evidence({ extracted: { title: "Science exhibition", confidence: "high", needs: [] } }))).toBe(false);
-    expect(bulkReady(evidence({ subject: { question: "Who is it for — Asmi or Manan?", selected: null } as ConfirmationInput["subject"] }))).toBe(false);
+    expect(bulkReady(evidence({ subject: { question: "Who is it for — Avni or Mihir?", selected: null } as ConfirmationInput["subject"] }))).toBe(false);
     expect(
-      bulkReady(evidence({ reconciliation: { message: "I found Asmi's Science Exhibition", proposal: { type: "duplicate" }, existing: { title: "Science Exhibition" } } as unknown as ConfirmationInput["reconciliation"] })),
+      bulkReady(evidence({ reconciliation: { message: "I found Avni's Science Exhibition", proposal: { type: "duplicate" }, existing: { title: "Science Exhibition" } } as unknown as ConfirmationInput["reconciliation"] })),
     ).toBe(false);
     expect(bulkReady(evidence({ plan: true }))).toBe(false);
     expect(bulkReady(evidence({ extracted: { title: "Science exhibition", dueDate: "2026-11-20", confidence: "high", needs: [{ reason: "for the model", title: "chart paper" }] } }))).toBe(false);

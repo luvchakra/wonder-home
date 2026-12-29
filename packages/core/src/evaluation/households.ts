@@ -34,7 +34,7 @@ import type { HouseholdKey } from "./types";
  * "Tomorrow" is Thursday 24 September; "Friday" is 25 September;
  * "Saturday" is 26 September.
  *
- * A — two parents, Asmi and Manan, a dog, a househelper (the family every
+ * A — two parents, Avni and Mihir, a dog, a househelper (the family every
  *     earlier wave was specified against).
  * B — one adult, a cat, and bills that look alike on purpose.
  * C — three generations, with names and nicknames that overlap.
@@ -184,10 +184,10 @@ function meal(id: string, name: string, onDate: string, slot: Meal["slot"], cook
 
 const A_ID = "a0000000-0000-4000-8000-00000000000a";
 const A_MEMBERS = [
-  head("a-kunal", "Kunal Mehta", { relationship: "Father", dateOfBirth: "1985-02-11", gender: "Male" }),
-  member("a-upasana", "Upasana Mehta", "adult", { relationship: "Mother", dateOfBirth: "1987-06-03", gender: "Female" }),
-  member("a-asmi", "Asmi", "child", { relationship: "Daughter", dateOfBirth: "2015-04-10", gender: "Female" }),
-  member("a-manan", "Manan", "child", { relationship: "Son", dateOfBirth: "2018-08-02", gender: "Male" }),
+  head("a-rajat", "Rajat Mehta", { relationship: "Father", dateOfBirth: "1985-02-11", gender: "Male" }),
+  member("a-vandana", "Vandana Mehta", "adult", { relationship: "Mother", dateOfBirth: "1987-06-03", gender: "Female" }),
+  member("a-avni", "Avni", "child", { relationship: "Daughter", dateOfBirth: "2015-04-10", gender: "Female" }),
+  member("a-mihir", "Mihir", "child", { relationship: "Son", dateOfBirth: "2018-08-02", gender: "Male" }),
   member("a-sunita", "Sunita", "helper", { occupation: "Cook" }),
 ];
 
@@ -198,7 +198,7 @@ const HOUSEHOLD_A: GoldenHousehold = {
   timezone: GOLDEN_TIMEZONE,
   now: GOLDEN_NOW,
   members: A_MEMBERS,
-  guardians: { "a-asmi": ["a-kunal", "a-upasana"], "a-manan": ["a-kunal", "a-upasana"] },
+  guardians: { "a-avni": ["a-rajat", "a-vandana"], "a-mihir": ["a-rajat", "a-vandana"] },
   // Atta is already on the shopping list, for "how much more?" (the owner, 2026-10-26).
   shoppingList: [{ consumableId: "a-c-atta", quantity: 1 }],
   recipes: [
@@ -206,12 +206,12 @@ const HOUSEHOLD_A: GoldenHousehold = {
     { id: "a-r-dal", name: "Dal tadka", ingredients: ["toor dal", "ghee", "cumin"] },
     { id: "a-r-chikki", name: "Til chikki", ingredients: ["jaggery", "sesame seeds"] },
   ],
-  allergies: [{ name: "Asmi", food: "sesame" }],
+  allergies: [{ name: "Avni", food: "sesame" }],
   calendar: [
     later("a-k-diwali", "Diwali puja at home", "2026-11-08T13:30:00Z", { status: "proposed", kind: "special_occasion" }),
-    later("a-k-surprise", "Surprise gift shopping", "2026-12-05T06:30:00Z", { visibility: "private", ownerMemberId: "a-upasana" }),
-    later("a-k-concert", "Manan's school concert", "2026-12-12T12:30:00Z", { kind: "school_event", participantMemberIds: ["a-manan"] }),
-    later("a-k-evening", "Parents' evening out", "2026-12-19T14:00:00Z", { visibility: "participants", ownerMemberId: "a-kunal", participantMemberIds: ["a-kunal", "a-upasana"] }),
+    later("a-k-surprise", "Surprise gift shopping", "2026-12-05T06:30:00Z", { visibility: "private", ownerMemberId: "a-vandana" }),
+    later("a-k-concert", "Mihir's school concert", "2026-12-12T12:30:00Z", { kind: "school_event", participantMemberIds: ["a-mihir"] }),
+    later("a-k-evening", "Parents' evening out", "2026-12-19T14:00:00Z", { visibility: "participants", ownerMemberId: "a-rajat", participantMemberIds: ["a-rajat", "a-vandana"] }),
     later("a-k-shahs", "Dinner with the Shahs", "2026-12-20T14:00:00Z", { status: "cancelled" }),
     later("a-k-goa", "Goa trip", "2026-12-26T18:30:00Z", { kind: "travel", allDay: true, endsAt: new Date("2026-12-30T18:30:00Z") }),
   ],
@@ -221,23 +221,23 @@ const HOUSEHOLD_A: GoldenHousehold = {
     // India's national holidays ahead (14-034): Gandhi Jayanti on a Friday makes a long weekend.
     holidays: [{ id: "a-h-gandhi", onDate: "2026-10-02", name: "Gandhi Jayanti", source: "golden" }],
     responsibilities: [
-      { outcomeKey: "groceries.stocked", primaryMemberId: "a-kunal", backupMemberId: "a-upasana", aiMode: "prepare", priority: 1 },
-      { outcomeKey: "bills.paid", primaryMemberId: "a-kunal", backupMemberId: null, aiMode: "prepare", priority: 2 },
+      { outcomeKey: "groceries.stocked", primaryMemberId: "a-rajat", backupMemberId: "a-vandana", aiMode: "prepare", priority: 1 },
+      { outcomeKey: "bills.paid", primaryMemberId: "a-rajat", backupMemberId: null, aiMode: "prepare", priority: 2 },
     ],
-    // Asmi's dance class on Mondays, which the Calendar shows on its days (08-012).
-    activities: [activity("a-c-dance", "a-asmi", "Bharatanatyam", [1], "16:00", "17:00", "Natya Kala studio")],
+    // Avni's dance class on Mondays, which the Calendar shows on its days (08-012).
+    activities: [activity("a-c-dance", "a-avni", "Bharatanatyam", [1], "16:00", "17:00", "Natya Kala studio")],
     // A table no builder reads, known through the record index's registry (Phase 1).
-    registry: { school_teachers: [{ id: "a-t-iyer", child_member_id: "a-asmi", role: "class_teacher", subject: null, name: "Mrs Iyer", contact: null, note: "Prefers notes in the diary", active: true }] },
+    registry: { school_teachers: [{ id: "a-t-iyer", child_member_id: "a-avni", role: "class_teacher", subject: null, name: "Mrs Iyer", contact: null, note: "Prefers notes in the diary", active: true }] },
     schoolItems: [
-      schoolItem("a-s-maths", "a-asmi", "homework", "Maths worksheet", "Maths", "2026-09-24T12:30:00Z"),
-      schoolItem("a-s-science", "a-manan", "project", "Science project", "Science", "2026-09-29T11:30:00Z"),
-      schoolItem("a-s-english", "a-manan", "homework", "English worksheet", "English", null),
+      schoolItem("a-s-maths", "a-avni", "homework", "Maths worksheet", "Maths", "2026-09-24T12:30:00Z"),
+      schoolItem("a-s-science", "a-mihir", "project", "Science project", "Science", "2026-09-29T11:30:00Z"),
+      schoolItem("a-s-english", "a-mihir", "homework", "English worksheet", "English", null),
     ],
     events: [
-      event("a-e-sports", "Sports Day", ["a-asmi"], "2026-09-26T03:30:00Z"),
-      event("a-e-karate", "Karate", ["a-manan"], "2026-09-24T11:30:00Z", { kind: "outing" }),
+      event("a-e-sports", "Sports Day", ["a-avni"], "2026-09-26T03:30:00Z"),
+      event("a-e-karate", "Karate", ["a-mihir"], "2026-09-24T11:30:00Z", { kind: "outing" }),
       // Two months out, with guests who replied to the invite link (HomeBrain 3.0, the owner's report of 2026-10-18).
-      event("a-e-birthday", "Asmi's birthday party", ["a-asmi", "a-upasana"], "2026-11-22T11:30:00Z", { kind: "birthday", status: "planned", ownerMemberId: "a-upasana" }),
+      event("a-e-birthday", "Avni's birthday party", ["a-avni", "a-vandana"], "2026-11-22T11:30:00Z", { kind: "birthday", status: "planned", ownerMemberId: "a-vandana" }),
     ],
     eventGuests: [
       { eventId: "a-e-birthday", name: "Riya Shah", response: "yes", partySize: 3, note: null },
@@ -251,22 +251,22 @@ const HOUSEHOLD_A: GoldenHousehold = {
     ],
     meals: [meal("a-m-dinner", "Pasta arrabbiata", "2026-09-23", "dinner", "a-sunita", "2026-09-23T14:30:00Z")],
     obligations: [
-      bill("a-b-electricity", "Electricity", "2026-09-25", 2840, "a-kunal", { payee: "City Power" }),
-      bill("a-b-internet", "Internet", "2026-10-10", 999, "a-kunal"),
+      bill("a-b-electricity", "Electricity", "2026-09-25", 2840, "a-rajat", { payee: "City Power" }),
+      bill("a-b-internet", "Internet", "2026-10-10", 999, "a-rajat"),
     ],
-    healthAppointments: [appointment("a-h-kunal", A_ID, "a-kunal", "2026-09-25T05:30:00Z", { appointmentType: "dentist", provider: "Dr. Rao" })],
-    assets: [asset("a-a-washer", "Washing machine", "appliance", "a-kunal"), asset("a-a-fridge", "Fridge", "appliance", "a-kunal")],
+    healthAppointments: [appointment("a-h-rajat", A_ID, "a-rajat", "2026-09-25T05:30:00Z", { appointmentType: "dentist", provider: "Dr. Rao" })],
+    assets: [asset("a-a-washer", "Washing machine", "appliance", "a-rajat"), asset("a-a-fridge", "Fridge", "appliance", "a-rajat")],
     // What the family told HomeTalk it likes, as HomeBrain Review holds it, and the Meals screen's own (the owner, 2026-10-19).
     memories: [
-      { id: "a-mem-asmi-indian", scope: "member", memberId: "a-asmi", category: "preference", key: "pref.asmi.indian-food", value: { statement: "Asmi likes Indian food", subject: "Asmi", object: "Indian food", stance: "likes" }, status: "learned", confidence: 0.88, sourceType: "conversation", createdAt: "2026-09-18T00:00:00Z", updatedAt: "2026-09-18T00:00:00Z" },
-      { id: "a-mem-manan-home", scope: "member", memberId: "a-manan", category: "preference", key: "pref.manan.home-cooked-food", value: { statement: "Manan likes home-cooked food", subject: "Manan", object: "home-cooked food", stance: "likes" }, status: "confirmed", confidence: 1, sourceType: "conversation", createdAt: "2026-09-18T00:00:00Z", updatedAt: "2026-09-19T00:00:00Z" },
+      { id: "a-mem-avni-indian", scope: "member", memberId: "a-avni", category: "preference", key: "pref.avni.indian-food", value: { statement: "Avni likes Indian food", subject: "Avni", object: "Indian food", stance: "likes" }, status: "learned", confidence: 0.88, sourceType: "conversation", createdAt: "2026-09-18T00:00:00Z", updatedAt: "2026-09-18T00:00:00Z" },
+      { id: "a-mem-mihir-home", scope: "member", memberId: "a-mihir", category: "preference", key: "pref.mihir.home-cooked-food", value: { statement: "Mihir likes home-cooked food", subject: "Mihir", object: "home-cooked food", stance: "likes" }, status: "confirmed", confidence: 1, sourceType: "conversation", createdAt: "2026-09-18T00:00:00Z", updatedAt: "2026-09-19T00:00:00Z" },
     ],
-    foodPreferences: [{ id: "a-fp-upasana-mushrooms", memberId: "a-upasana", kind: "dislike", subject: "mushrooms" }],
+    foodPreferences: [{ id: "a-fp-vandana-mushrooms", memberId: "a-vandana", kind: "dislike", subject: "mushrooms" }],
     // How the family is related, as an Admin wrote it on Members & roles (the owner, 2026-10-19).
     relationships: [
-      { id: "a-rel-kunal-asmi", memberId: "a-kunal", relation: "father", relatedMemberId: "a-asmi" },
-      { id: "a-rel-upasana-kunal", memberId: "a-upasana", relation: "wife", relatedMemberId: "a-kunal" },
-      { id: "a-rel-asmi-manan", memberId: "a-asmi", relation: "sister", relatedMemberId: "a-manan" },
+      { id: "a-rel-rajat-avni", memberId: "a-rajat", relation: "father", relatedMemberId: "a-avni" },
+      { id: "a-rel-vandana-rajat", memberId: "a-vandana", relation: "wife", relatedMemberId: "a-rajat" },
+      { id: "a-rel-avni-mihir", memberId: "a-avni", relation: "sister", relatedMemberId: "a-mihir" },
     ],
   },
 };

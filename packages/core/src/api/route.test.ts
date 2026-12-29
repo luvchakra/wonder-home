@@ -21,12 +21,12 @@ describe("defineRoute", () => {
       requestId,
     }));
 
-    const response = await route(post({ name: "Kunal" }, { "x-request-id": "req-abc-123" }));
+    const response = await route(post({ name: "Rajat" }, { "x-request-id": "req-abc-123" }));
 
     expect(response.status).toBe(200);
     expect(response.headers.get("x-request-id")).toBe("req-abc-123");
     expect(response.headers.get("cache-control")).toBe("no-store");
-    await expect(response.json()).resolves.toEqual({ greeted: "Kunal", requestId: "req-abc-123" });
+    await expect(response.json()).resolves.toEqual({ greeted: "Rajat", requestId: "req-abc-123" });
   });
 
   it("rejects a malformed body with the standard envelope", async () => {
@@ -125,13 +125,13 @@ describe("defineRoute", () => {
 
   it("hands the handler whoever authenticated, so it is not looked up twice", async () => {
     const route = defineRoute(
-      { authenticate: async () => ({ userId: "kunal" }) },
+      { authenticate: async () => ({ userId: "rajat" }) },
       ({ actor }) => ({ seen: actor.userId }),
     );
 
     const response = await route(new Request("https://wonderhome.test/api/v1/example"));
 
-    expect(await response.json()).toEqual({ seen: "kunal" });
+    expect(await response.json()).toEqual({ seen: "rajat" });
   });
 
   it("answers the database's own refusal as forbidden, and any other database failure as a fault", async () => {

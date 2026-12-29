@@ -1,6 +1,6 @@
 # AI for every decision: testing pass (2026-12-12)
 
-Kunal asked for the most testing possible over phases 1 to 5 (PRs 663 to 667), against a live model if possible, with fixes.
+The owner asked for the most testing possible over phases 1 to 5 (PRs 663 to 667), against a live model if possible, with fixes.
 
 ## What ran
 - Every unit test (core 522 files, 6,718 tests; web 34 files, 173 tests; scripts 97), typecheck, ESLint, `lint:boundaries`, `lint:boundaries:input`, `lint:service-role`, `lint:secrets`, `lint:knowledge`, `lint:embeds`, `lint:migrations`, `lint:help-links`, `check:bundle` and the web build: all green after the fix below.
@@ -12,4 +12,4 @@ Kunal asked for the most testing possible over phases 1 to 5 (PRs 663 to 667), a
 - Two phase 2 judges had no tests of their own: `household-information.test.ts` (S14) and `sender-judge.test.ts` (S1) now cover the pick, "none", the 0.9 bar, a made-up label, a failing model and the 4,000-character cut.
 
 ## Open
-- Live model run: needs `WONDERHOME_AI_KEY` in the cloud environment (asked of Kunal). Then `npm run eval -- --provider configured` once, and the phase 1 step held back (dropping the rule override on "who is in the family?").
+- Live model run: needs `WONDERHOME_AI_KEY` in the cloud environment (asked of the owner). Then `npm run eval -- --provider configured` once, and the phase 1 step held back (dropping the rule override on "who is in the family?").

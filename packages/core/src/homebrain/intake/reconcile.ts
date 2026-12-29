@@ -171,7 +171,7 @@ export function proposalFor(
 ): HomeSendReconciliation | null {
   if (!match.item) return null;
   const existing = existingOf(match.item, names);
-  // "Asmi's Science Exhibition" — but never "Kunal's electricity bill": a
+  // "Avni's Science Exhibition" — but never "Rajat's electricity bill": a
   // bill's person is who is responsible for it, not whose it is.
   const personal = candidate.kind === "school_item" || candidate.kind === "health_document";
   const owner = personal && existing.subjectName ? `${existing.subjectName}'s ` : "the ";
@@ -332,7 +332,7 @@ export function reconcileAgainstRecords(
 }
 
 /**
- * "Manan's science project", for Manan, is the "Science project" on his record: whose it is, is compared on its own.
+ * "Mihir's science project", for Mihir, is the "Science project" on his record: whose it is, is compared on its own.
  * A real model titles it with the name, and the move was then offered instead of made (live run, 2026-12-24, HS-53).
  */
 function withoutOwner(candidate: HomeSendCandidate, memberNames?: ReadonlyMap<string, string>): string {

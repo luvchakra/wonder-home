@@ -43,7 +43,7 @@ export const CHANNEL_SYSTEM_PROMPT = [
   "  question: asks the assistant something (what's the plan, anything due this week, is there milk?).",
   "  request: asks the assistant to do something (add milk, remind me to call mom at 6, plan dinner).",
   "  correction: fixes something the assistant just did (no, it's on the 12th).",
-  "  answer: answers a question the assistant asked (yes, Asmi, 2 litres).",
+  "  answer: answers a question the assistant asked (yes, Avni, 2 litres).",
   "  content: material from outside the family to keep on record: a forwarded or pasted notice, a bill, a receipt, a school circular, a document or photo.",
   "  What a family member tells the assistant in their own words (someone is away, a preference, a plan, a dated thing to remember) is a request, not content: the assistant files it itself.",
   "  content_with_request: something to keep together with a request or question about it (a bill with 'remind me to pay this', a document with 'what is this?').",

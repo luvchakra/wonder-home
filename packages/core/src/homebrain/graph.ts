@@ -4,8 +4,8 @@ import type { HouseholdContextItem } from "../context/types";
  * The household graph (HomeBrain 4.0 §3.3, story 14-028).
  *
  * The context store already holds every record as an item; what it did not
- * hold was how they relate. "A few people are coming to Asmi's birthday" is
- * Asmi, her party, its guests, the day's other plans and whoever is away —
+ * hold was how they relate. "A few people are coming to Avni's birthday" is
+ * Avni, her party, its guests, the day's other plans and whoever is away —
  * five items no ranking of single items puts together. So the items are
  * linked by typed edges, and retrieval follows them from what a question
  * named to what it touches.
@@ -28,7 +28,7 @@ export type EdgeKind =
   | "responsible_for"
   /** A record → the HomeSend item it was routed from. */
   | "routed_from"
-  /** Two records a night's sleep linked across the home (HomeBrain Sleep): "Asmi likes pasta" ↔ Friday's pasta dinner. */
+  /** Two records a night's sleep linked across the home (HomeBrain Sleep): "Avni likes pasta" ↔ Friday's pasta dinner. */
   | "associated";
 
 export type Edge = { from: string; to: string; kind: EdgeKind };

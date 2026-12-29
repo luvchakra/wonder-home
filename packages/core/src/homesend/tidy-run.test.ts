@@ -10,7 +10,7 @@ vi.mock("../homebrain/intake/reconcile", () => ({
     onRecord.has(candidate.title) ? { proposal: { type: "duplicate" }, existingId: "rec-1", existing: {}, verdict: "exact_match", message: "" } : null,
 }));
 
-vi.mock("../identity/households", () => ({ listMembers: async () => [{ displayName: "Upasana", nickname: null }] }));
+vi.mock("../identity/households", () => ({ listMembers: async () => [{ displayName: "Vandana", nickname: null }] }));
 
 import { restoreHomeSendItem } from "./repository";
 import { runHomeSendTidy } from "./tidy-run";
@@ -110,7 +110,7 @@ function seed(items: Row[], policies: Row[] = []) {
     home_send_items: items,
     homesend_tidy_runs: [],
     homesend_changes: [],
-    household_members: [{ household_id: HOUSEHOLD, display_name: "Upasana", nickname: null }],
+    household_members: [{ household_id: HOUSEHOLD, display_name: "Vandana", nickname: null }],
     policies,
   });
 }

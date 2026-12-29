@@ -35,7 +35,7 @@ import type { OwnReminder } from "../notifications/repeating";
  * "that" was — using deterministic code and the Wave 1 resolver, never the
  * model. Only a grounded intent reaches a proposal. When grounding cannot
  * settle something, the answer is one focused question, never a guess:
- * "Which person did you mean — Asmi or Manan?", "Do you mean the white
+ * "Which person did you mean — Avni or Mihir?", "Do you mean the white
  * T-shirt from the school notice or printer paper?".
  *
  * Grounding never authorizes anything. Scope, entitlement, permission and
@@ -80,11 +80,11 @@ export type GroundingEnv = {
   allergies?: (dish: { name: string; recipeId: string | null; catalogSlug: string | null }) => Promise<(AllergyStop & { discreet?: boolean }) | null>;
   /** The ingredient names of a planned meal or a recipe, for "make sure we have everything". */
   ingredients?: (of: { mealId?: string | null; recipeId?: string | null }) => Promise<string[]>;
-  /** Open school items, for "mark Asmi's worksheet done" and "move Manan's project to Friday". */
+  /** Open school items, for "mark Avni's worksheet done" and "move Mihir's project to Friday". */
   schoolItems?: () => Promise<readonly SchoolItemRef[]>;
   /** What is ahead on the family calendar, through the speaker's own session, for "move karate to Friday at 5". */
   events?: () => Promise<readonly MovableEvent[]>;
-  /** Who looks after what, for "make Upasana responsible for groceries". */
+  /** Who looks after what, for "make Vandana responsible for groceries". */
   duties?: () => Promise<readonly DutyRef[]>;
   /** The speaker's own reminders that are still to come or still open, for "stop reminding me to take pills" (HOME-38). */
   reminders?: () => Promise<readonly OwnReminder[]>;
@@ -329,8 +329,8 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
         grounded = withMember(grounded, selected);
         focus.push(memberFocus(selected, at));
         // Confident enough to go on, not so sure it goes unsaid (§20): the
-        // reply leads with "I think you mean Asmi", so a wrong guess is one
-        // "no, I meant Manan" away rather than silently acted on.
+        // reply leads with "I think you mean Avni", so a wrong guess is one
+        // "no, I meant Mihir" away rather than silently acted on.
         const confidence = resolution.candidates.find((candidate) => candidate.entity.memberId === selected.entityId)?.confidence ?? 1;
         if (confidence < CONFIDENT_AT) grounded.parameters = { ...grounded.parameters, groundedConfidence: "medium", groundedFrom: said };
       } else {
@@ -471,7 +471,7 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
     }
   }
 
-  // --- School items (§21): "mark Asmi's worksheet done", "move Manan's science project to Friday"
+  // --- School items (§21): "mark Avni's worksheet done", "move Mihir's science project to Friday"
   let moving = grounded.action === "adjust_schedule";
   if (moving && typeof grounded.parameters.what !== "string" && grounded.target.reference) {
     grounded.parameters.what = grounded.target.reference.replace(/[._-]+/g, " ");
@@ -511,7 +511,7 @@ export async function groundIntent(intent: HouseholdIntent, env: GroundingEnv): 
     focus.push(...move.focus);
   }
 
-  // --- Who looks after what: "make Upasana responsible for groceries" -------
+  // --- Who looks after what: "make Vandana responsible for groceries" -------
   if (grounded.action === "assign_responsibility" && env.duties) {
     const duty = await groundDuty(grounded, env, focus);
     if (duty.kind !== "grounded") return duty;
@@ -935,7 +935,7 @@ type SchoolLookup =
   | { kind: "none" };
 
 /**
- * The one open school item a request names: "Asmi's worksheet", "Manan's
+ * The one open school item a request names: "Avni's worksheet", "Mihir's
  * science project". A child named first narrows it to theirs. One match is
  * the item; several are one question; none is said so — nothing is ever
  * marked done or moved on a guess. An id already on the intent (from an

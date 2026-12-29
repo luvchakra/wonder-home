@@ -16,7 +16,7 @@ import { NO_REFERENCES, type FocusEntity, type ReferenceState } from "./referenc
  * proposal. No provider is configured here, which is the point — this is
  * the safety net §18 says a model may augment but never remove.
  *
- * One household throughout: Priya (the head), Asmi (12) and Manan (9), and
+ * One household throughout: Priya (the head), Avni (12) and Mihir (9), and
  * Sunita, who helps. Wednesday 23 September 2026, 10:00 in Kolkata.
  */
 
@@ -25,17 +25,17 @@ const minutesAgo = (minutes: number) => new Date(NOW.getTime() - minutes * 60_00
 const PEOPLE = personItems(
   [
     { id: "m-priya", displayName: "Priya", memberType: "adult", relationship: "mother" },
-    { id: "m-asmi", displayName: "Asmi", memberType: "child", dateOfBirth: "2014-05-01", relationship: "daughter" },
-    { id: "m-manan", displayName: "Manan", memberType: "child", dateOfBirth: "2017-02-11", relationship: "son" },
+    { id: "m-avni", displayName: "Avni", memberType: "child", dateOfBirth: "2014-05-01", relationship: "daughter" },
+    { id: "m-mihir", displayName: "Mihir", memberType: "child", dateOfBirth: "2017-02-11", relationship: "son" },
     { id: "m-sunita", displayName: "Sunita", memberType: "helper" },
   ],
   { householdId: "hh", now: NOW },
 );
 
 const SCHOOL = [
-  { id: "s-ws", title: "Maths worksheet", childMemberId: "m-asmi", dueAt: "2026-09-24T12:30:00.000Z", status: "pending" },
-  { id: "s-sci", title: "Science project", childMemberId: "m-manan", dueAt: "2026-09-29T11:30:00.000Z", status: "pending" },
-  { id: "s-eng", title: "English worksheet", childMemberId: "m-manan", dueAt: null, status: "pending" },
+  { id: "s-ws", title: "Maths worksheet", childMemberId: "m-avni", dueAt: "2026-09-24T12:30:00.000Z", status: "pending" },
+  { id: "s-sci", title: "Science project", childMemberId: "m-mihir", dueAt: "2026-09-29T11:30:00.000Z", status: "pending" },
+  { id: "s-eng", title: "English worksheet", childMemberId: "m-mihir", dueAt: null, status: "pending" },
 ];
 
 const env = (references: Partial<ReferenceState> = {}): GroundingEnv => ({
@@ -67,7 +67,7 @@ const env = (references: Partial<ReferenceState> = {}): GroundingEnv => ({
 });
 
 const HEAD = { memberId: "m-priya", roles: ["head" as const] };
-const CHILD = { memberId: "m-asmi", roles: ["child" as const], memberType: "child" as const };
+const CHILD = { memberId: "m-avni", roles: ["child" as const], memberType: "child" as const };
 
 async function turn(utterance: string, over: Partial<TurnInput> & { references?: Partial<ReferenceState> } = {}) {
   const { references, ...rest } = over;
@@ -96,9 +96,9 @@ async function kindOf(utterance: string, over: Parameters<typeof turn>[1] = {}) 
 describe("§21 required examples — each is understood, and nothing is claimed that is not done", () => {
   const cases: { say: string; action: string; kind: string }[] = [
     // School
-    { say: "What does Asmi have tomorrow?", action: "ask_status", kind: "answer" },
-    { say: "Move Manan's science project to Friday.", action: "adjust_schedule", kind: "needs_approval" },
-    { say: "Mark Asmi's worksheet complete.", action: "complete_school_item", kind: "executed" },
+    { say: "What does Avni have tomorrow?", action: "ask_status", kind: "answer" },
+    { say: "Move Mihir's science project to Friday.", action: "adjust_schedule", kind: "needs_approval" },
+    { say: "Mark Avni's worksheet complete.", action: "complete_school_item", kind: "executed" },
     // Groceries
     // No amount said: added at once with the usual amount (the owner, 2026-11-20, replacing 2026-10-26's question).
     { say: "We're out of atta.", action: "add_to_list", kind: "executed" },
@@ -136,19 +136,19 @@ describe("§21 required examples — each is understood, and nothing is claimed 
   }
 
   it("the school examples name the one real item, never a guess", async () => {
-    const moved = await kindOf("Move Manan's science project to Friday.");
+    const moved = await kindOf("Move Mihir's science project to Friday.");
     expect(moved.intent?.parameters).toMatchObject({ schoolItemId: "s-sci", toResolved: expect.objectContaining({ date: "2026-09-25" }) });
-    expect(moved.text).toMatch(/move Manan's Science project to Fri 25 Sep/);
-    const done = await kindOf("Mark Asmi's worksheet complete.", { autonomyFor: () => "execute" });
-    expect(done.intent?.parameters).toMatchObject({ schoolItemId: "s-ws", childName: "Asmi" });
+    expect(moved.text).toMatch(/move Mihir's Science project to Fri 25 Sep/);
+    const done = await kindOf("Mark Avni's worksheet complete.", { autonomyFor: () => "execute" });
+    expect(done.intent?.parameters).toMatchObject({ schoolItemId: "s-ws", childName: "Avni" });
   });
 
-  it("\"worksheet\" for Manan, who has one — and for someone with none, it says so", async () => {
-    const his = await kindOf("Mark Manan's worksheet complete.", { autonomyFor: () => "execute" });
+  it("\"worksheet\" for Mihir, who has one — and for someone with none, it says so", async () => {
+    const his = await kindOf("Mark Mihir's worksheet complete.", { autonomyFor: () => "execute" });
     expect(his.intent?.parameters.schoolItemId).toBe("s-eng");
-    const none = await kindOf("Mark Asmi's essay complete.");
+    const none = await kindOf("Mark Avni's essay complete.");
     expect(none.kind).toBe("clarify");
-    expect(none.text).toMatch(/I cannot find anything called "essay" still open for Asmi/);
+    expect(none.text).toMatch(/I cannot find anything called "essay" still open for Avni/);
   });
 
   it("the appliance is the household's own, and a vegetarian dinner is chosen from its own recipes", async () => {
@@ -171,8 +171,8 @@ describe("§22 evaluation matrix", () => {
     expect(result.intent?.parameters).toMatchObject({ item: "white T-shirt" });
   });
 
-  it("Asmi vs Manan: names, relationships and ages each find one child", async () => {
-    for (const [said, id] of [["Asmi is away tomorrow", "m-asmi"], ["Manan is away tomorrow", "m-manan"]] as const) {
+  it("Avni vs Mihir: names, relationships and ages each find one child", async () => {
+    for (const [said, id] of [["Avni is away tomorrow", "m-avni"], ["Mihir is away tomorrow", "m-mihir"]] as const) {
       expect((await kindOf(said)).intent?.parameters.memberId).toBe(id);
     }
   });
@@ -180,15 +180,15 @@ describe("§22 evaluation matrix", () => {
   it("an ambiguous child reference is one question with both names", async () => {
     const result = await kindOf("the kid is away tomorrow");
     expect(result.kind).toBe("clarify");
-    expect(result.text).toBe("I found two possibilities — Asmi or Manan. Which did you mean?");
+    expect(result.text).toBe("I found two possibilities — Avni or Mihir. Which did you mean?");
   });
 
   it("confidence UX (§20): high goes unsaid, medium says \"I think you mean\"", async () => {
-    const high = await kindOf("Asmi is away tomorrow");
+    const high = await kindOf("Avni is away tomorrow");
     expect(confidenceLead(high.intent!)).toBeNull();
     const medium = await kindOf("the younger one is away tomorrow");
-    expect(medium.intent?.parameters.memberId).toBe("m-manan");
-    expect(confidenceLead(medium.intent!)).toBe('I think you mean Manan (you said "the younger one") — if not, say who.');
+    expect(medium.intent?.parameters.memberId).toBe("m-mihir");
+    expect(confidenceLead(medium.intent!)).toBe('I think you mean Mihir (you said "the younger one") — if not, say who.');
   });
 
   it("date expressions resolve to the household's own days", async () => {
@@ -203,11 +203,11 @@ describe("§22 evaluation matrix", () => {
   });
 
   it("corrections: before a write they amend the request; after one they carry what to undo", () => {
-    const correction = readCorrection("No, I meant Manan")!;
-    const context = { actorMemberId: "m-priya", channel: "text" as const, utterance: "No, I meant Manan", timezone: "Asia/Kolkata", now: NOW };
-    const subject = { actionId: "a-1", actionType: "record_absence", outcomeKey: null, parameters: { when: "tomorrow", memberId: "m-asmi", memberName: "Asmi" }, result: null };
+    const correction = readCorrection("No, I meant Mihir")!;
+    const context = { actorMemberId: "m-priya", channel: "text" as const, utterance: "No, I meant Mihir", timezone: "Asia/Kolkata", now: NOW };
+    const subject = { actionId: "a-1", actionType: "record_absence", outcomeKey: null, parameters: { when: "tomorrow", memberId: "m-avni", memberName: "Avni" }, result: null };
     expect(applyCorrection(correction, { ...subject, status: "proposed" }, context)?.parameters.corrects).toBeUndefined();
-    expect(applyCorrection(correction, { ...subject, status: "executed", result: { memberId: "m-asmi", onDate: "2026-09-24" } }, context)?.parameters.corrects).toMatchObject({ actionId: "a-1" });
+    expect(applyCorrection(correction, { ...subject, status: "executed", result: { memberId: "m-avni", onDate: "2026-09-24" } }, context)?.parameters.corrects).toMatchObject({ actionId: "a-1" });
   });
 
   it("voice confidence: a shaky transcript of something consequential is read back, never acted on", async () => {

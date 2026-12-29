@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { startersEn } from "../i18n/messages/areas/starters/en";
 import { NO_FACTS, STARTER_KEYS, forRecord, nextStepsFor, screenOfPath, startersFor, type StarterFacts } from "./starters";
 
-const EVERYTHING: StarterFacts = { tomorrow: true, week: true, openBills: true, nextBill: "Electricity", toBuy: true, groceries: true, dinnerTonight: true, childWithSchool: "Asmi", appointment: true };
+const EVERYTHING: StarterFacts = { tomorrow: true, week: true, openBills: true, nextBill: "Electricity", toBuy: true, groceries: true, dinnerTonight: true, childWithSchool: "Avni", appointment: true };
 const ID = "3f2b7a10-0c1d-4e5f-8a9b-0c1d2e3f4a5b";
 const today = "2026-12-23";
 const keys = (starters: readonly { key: string }[]) => starters.map((starter) => starter.key);
@@ -19,7 +19,7 @@ describe("what HomeTalk offers to be asked", () => {
   it("leads with the next bill, the day and the child who has something ahead", () => {
     const { anytime } = startersFor({ screen: null, record: null, facts: EVERYTHING, today });
     expect(anytime).toHaveLength(6);
-    expect(anytime.map((starter) => starter.utterance)).toEqual(expect.arrayContaining(["When is the Electricity bill due?", "What does Asmi have coming up at school?", "What's on tomorrow?"]));
+    expect(anytime.map((starter) => starter.utterance)).toEqual(expect.arrayContaining(["When is the Electricity bill due?", "What does Avni have coming up at school?", "What's on tomorrow?"]));
   });
 
   it("follows the screen it was opened from, without saying a thing twice", () => {

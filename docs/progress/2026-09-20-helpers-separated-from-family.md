@@ -4,7 +4,7 @@
 
 The user pointed out that a househelper isn't family, and the app was
 showing them mixed into "Family members" — on `/family` the helper
-(Rekha) appeared in the same horizontal strip of `PersonCard`s as the
+(Lekha) appeared in the same horizontal strip of `PersonCard`s as the
 household's actual family, and on `/household/members` she sat in the
 same undivided "Everyone plays a part" list.
 
@@ -25,7 +25,7 @@ same undivided "Everyone plays a part" list.
 Also handled in the same pass: the household's pending invitation for the
 user's wife (an administrator invite, sent 2026-09-19, not yet expired)
 was accepted directly from the backend rather than waiting on the email
-link — creating her account (`upasanaa@gmail.com`, email pre-confirmed, no
+link — creating her account (`vandanaa@gmail.com`, email pre-confirmed, no
 password set) and completing the same steps `wh.accept_invitation` would
 have (household member + role, marking the invitation accepted, the audit
 event), by hand in one transaction against the production database. She

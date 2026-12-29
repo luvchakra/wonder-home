@@ -2,8 +2,8 @@
 
 2026-10-23. Two problems the owner hit while testing notifications.
 
-## "Remind me…" answered with "How is Manan related to you?"
-- **What happened:** with Ask me about family running, the owner said "remind me to call the plumber in 10 minutes". HomeTalk replied "Sorry, I didn't quite get that. How is Manan related to you…?" and set no reminder.
+## "Remind me…" answered with "How is Mihir related to you?"
+- **What happened:** with Ask me about family running, the owner said "remind me to call the plumber in 10 minutes". HomeTalk replied "Sorry, I didn't quite get that. How is Mihir related to you…?" and set no reminder.
 - **Cause:** while Ask me about family (or the welcome) has a question waiting, `hometalk-turn.ts` read the next sentence as its answer. Only a question back escaped (`looksLikeQuestion`). A request did not, so it was read as a relationship, failed, and the question came back.
 - **Fix:** a new rule, `conversation/request.ts`'s `readsAsRequest`, is true when either:
   - the rule reader names an action only a request carries (a reminder, the list, a plan, a payment, opening a screen…);

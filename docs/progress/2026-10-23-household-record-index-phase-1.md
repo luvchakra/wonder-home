@@ -1,7 +1,7 @@
 # The household record index, Phase 1 (14-036)
 
 ## Why
-The owner added Asmi's classes, asked HomeTalk about them, and it didn't know. The classes were one table; the real cause was the design. A table reached HomeBrain only if someone hand-wrote an adapter and a builder for it, and nothing made that happen when a feature shipped.
+The owner added Avni's classes, asked HomeTalk about them, and it didn't know. The classes were one table; the real cause was the design. A table reached HomeBrain only if someone hand-wrote an adapter and a builder for it, and nothing made that happen when a feature shipped.
 
 Measured against the live database:
 - 22 of the 75 tables holding household records were never read by HomeBrain.
@@ -36,7 +36,7 @@ The owner approved the redesign: one registry first, written-at-save facts and o
 - `tsc` for core and web: clean.
 - `knowledge/registry.test.ts`: 69 tests, generated from each registry entry's example row, plus the lint and the merge.
 - Context, homebrain, knowledge, evaluation, conversation and calendar suites: 1150 tests pass.
-- `npm run eval`: 159/159 (new HT-141, "Who is Asmi's class teacher?", from a table no builder reads); unsafe actions 0/19.
+- `npm run eval`: 159/159 (new HT-141, "Who is Avni's class teacher?", from a table no builder reads); unsafe actions 0/19.
 - `lint:knowledge`, `lint:migrations` and `lint:boundaries` pass.
 - Every one of the 20 registry selects ran against the live database without error (counts only; no data printed). Two embeds that named the wrong columns were caught and fixed this way.
 

@@ -29,8 +29,8 @@ let event = "";
 
 before(() => {
   buildTestDatabase(DB);
-  psql(`insert into auth.users (id, email) values ('${HEAD}', 'kunal@example.test');`, options);
-  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Chakraborty Home', 'Kunal');`, options).split(" ");
+  psql(`insert into auth.users (id, email) values ('${HEAD}', 'rajat@example.test');`, options);
+  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Sengupta Home', 'Rajat');`, options).split(" ");
   event = psql(
     `insert into public.family_events (household_id, title, kind, starts_at, ends_at, status, owner_member_id) values ('${household}', 'Diwali party', 'gathering', now() + interval '2 days', now() + interval '2 days 3 hours', 'planned', '${headMember}') returning id;`,
     options,

@@ -555,7 +555,7 @@ export const householdFr: AreaCatalog<typeof householdEn> = {
   "review.add": "Dire quelque chose à WonderHome",
   "review.addLede": "Un fait, une préférence, une règle de la maison — dites-le simplement et c'est enregistré tout de suite, puisque c'est votre foyer qui le dit.",
   "review.addClaim": "Qu’est-ce qui est vrai ?",
-  "review.addClaimPlaceholder": "Nous préférons dîner à 20 h. Mamie est allergique aux cacahuètes. Rekha est en congé le dimanche.",
+  "review.addClaimPlaceholder": "Nous préférons dîner à 20 h. Mamie est allergique aux cacahuètes. Lekha est en congé le dimanche.",
   "review.addCategory": "Catégorie",
   "review.addSubmit": "Ajouter",
   "review.bulk.select": "Sélectionner",

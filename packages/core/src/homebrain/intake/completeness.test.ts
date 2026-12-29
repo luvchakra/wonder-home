@@ -31,14 +31,14 @@ describe("what makes each HomeSend entry complete (the owner, 2026-10-26)", () =
 
   it("school work: the child, the title and the due date are all required", () => {
     expect(fields(missingDetails("school_item", { title: "Science worksheet" }))).toEqual(["child", "dueDate"]);
-    expect(fields(missingDetails("school_item", { title: "Science worksheet", subjectMemberName: "Asmi", dueDate: "2026-11-02" }))).toEqual([]);
+    expect(fields(missingDetails("school_item", { title: "Science worksheet", subjectMemberName: "Avni", dueDate: "2026-11-02" }))).toEqual([]);
     // The caller knows who it is for even when the reading named nobody.
     expect(fields(missingDetails("school_item", { title: "Worksheet", dueDate: "2026-11-02" }, { person: true }))).toEqual([]);
   });
 
   it("a class outside school: the child and the class are required, the day is useful", () => {
-    expect(fields(missingDetails("activity_item", { title: "Grading", people: ["Asmi"] }))).toEqual(["className", "date"]);
-    expect(fields(missingDetails("activity_item", { title: "Grading", people: ["Asmi"], subject: "Karate", dueDate: "2026-11-01" }))).toEqual([]);
+    expect(fields(missingDetails("activity_item", { title: "Grading", people: ["Avni"] }))).toEqual(["className", "date"]);
+    expect(fields(missingDetails("activity_item", { title: "Grading", people: ["Avni"], subject: "Karate", dueDate: "2026-11-01" }))).toEqual([]);
   });
 
   it("an event: the title and the day are required, the time and where are useful", () => {
@@ -53,7 +53,7 @@ describe("what makes each HomeSend entry complete (the owner, 2026-10-26)", () =
 
   it("a health document: whose and what kind are required, the date is useful", () => {
     expect(fields(missingDetails("health_document", { title: "Report" }))).toEqual(["person", "recordType", "date"]);
-    expect(fields(missingDetails("health_document", { title: "Report", subjectMemberName: "Kunal", healthRecordType: "lab_result", documentDate: "2026-10-20" }))).toEqual([]);
+    expect(fields(missingDetails("health_document", { title: "Report", subjectMemberName: "Rajat", healthRecordType: "lab_result", documentDate: "2026-10-20" }))).toEqual([]);
   });
 
   it("a receipt: the shop and the date are required", () => {

@@ -57,7 +57,7 @@
   an unknown design and an over-long line are refused.
 - Migration applied to the live project with the Supabase MCP tool; `npm run
   verify:live` 289/289 (new: `invite_template` landed, no timed member occasion
-  left). The owner's own "Asmi Chakraborty's birthday" now reads 9 Dec, all day.
+  left). The owner's own child's birthday now reads the right day, all day.
 - Browser, against the live project with a QA account and household:
   - all nine postcards rendered;
   - a Hindi title rendered in Devanagari;
@@ -70,7 +70,7 @@
   - two responsibilities added to a helper from its card;
   - leave for 7 days recorded from the new form;
   - HomeBrain: two items confirmed together, then the rest removed together; the review trail held four decisions;
-  - a school trip only the QA child goes to reads "With Asmi QA" on Family; a birthday reads "All day"; Home's card with nobody asked says so beside the ask button.
+  - a school trip only the QA child goes to reads "With Avni QA" on Family; a birthday reads "All day"; Home's card with nobody asked says so beside the ask button.
 
 ## Open / for a person
 

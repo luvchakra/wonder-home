@@ -8,7 +8,7 @@ import type { IntakePerson, SubjectResolution } from "../intake/resolve";
  * should be expected"). Pure: the rows come from `learned-repository.ts`.
  *
  * Only ever a gap-filler for the one question a person would otherwise be
- * asked — "Who is this for — Asmi or Manan?". It never overrides a name the
+ * asked — "Who is this for — Avni or Mihir?". It never overrides a name the
  * content used, never picks somebody outside the candidates the household's
  * own records allow (a school item is for a child of THIS household), never
  * touches an amount, a category of money or an approval, and a person the

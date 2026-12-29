@@ -94,7 +94,7 @@ describe("the reminder pass honours the household's kinds and timings", () => {
   function run(rule: Record<string, unknown> | null) {
     const { client, tables } = memoryDatabase({
       households: [{ id: "h1", timezone: "Asia/Kolkata", region: "IN", currency: "INR", measurement_system: "metric", default_language: "en", status: "active" }],
-      household_members: [{ id: "m1", household_id: "h1", profile_id: "u1", member_type: "adult", status: "active", display_name: "Kunal", nickname: null, date_of_birth: null }],
+      household_members: [{ id: "m1", household_id: "h1", profile_id: "u1", member_type: "adult", status: "active", display_name: "Rajat", nickname: null, date_of_birth: null }],
       household_roles: [{ household_id: "h1", member_id: "m1", role: "head" }],
       obligations: [{ id: "b1", household_id: "h1", name: "Electricity", payee: null, amount_minor: 120000, currency: "INR", due_on: "2026-10-25", status: "expected", responsible_member_id: "m1" }],
       policies: rule ? [{ household_id: "h1", category: "notifications", name: HOUSEHOLD_NOTIFICATIONS_POLICY, active: true, rule }] : [],

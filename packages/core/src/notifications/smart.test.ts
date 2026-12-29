@@ -32,7 +32,7 @@ const format = formatterFor({ ...DEFAULT_PREFERENCES, language: "en", region: "I
 const at = (local: string) => atLocal(local.slice(0, 10), Number(local.slice(11, 13)) * 60 + Number(local.slice(14, 16)), TZ);
 const ctx = (now: string): SourceContext => ({ timeZone: TZ, format, now: at(now) });
 const open: RecipientSettings = { preset: null, enabled: true, quiet: null };
-const owner = { memberId: "kunal", role: "primary" as const };
+const owner = { memberId: "rajat", role: "primary" as const };
 
 function member(id: string, over: Partial<DirectoryMember> = {}): DirectoryMember {
   return { id, hasAccount: true, active: true, memberType: "adult", isAdmin: false, isHead: false, ...over };
@@ -135,7 +135,7 @@ describe("quiet hours", () => {
 
   it("a plan that starts inside quiet hours still gets its reminder", () => {
     const subject = familySubject(
-      { id: "e9", title: "Late film", kind: "family_time", starts_at: at("2026-09-25T01:00").toISOString(), status: "planned", owner_member_id: "kunal" },
+      { id: "e9", title: "Late film", kind: "family_time", starts_at: at("2026-09-25T01:00").toISOString(), status: "planned", owner_member_id: "rajat" },
       ctx("2026-09-24T12:00"),
     )!;
     const planned = planReminder(subject, owner, { ...open, quiet: { fromMinute: 22 * 60 + 30, untilMinute: 7 * 60 } }, 0, TZ, at("2026-09-24T12:00"));
@@ -146,7 +146,7 @@ describe("quiet hours", () => {
 describe("smart timing by type (§39)", () => {
   it("a meal reminder uses the recipe's preparation time", () => {
     const subject = mealSubject(
-      { id: "m1", name: "Paneer Butter Masala", slot: "dinner", ready_by: at("2026-09-24T19:00").toISOString(), status: "planned", cook_member_id: "kunal", recipe_total_minutes: 45 },
+      { id: "m1", name: "Paneer Butter Masala", slot: "dinner", ready_by: at("2026-09-24T19:00").toISOString(), status: "planned", cook_member_id: "rajat", recipe_total_minutes: 45 },
       ctx("2026-09-24T12:00"),
     )!;
     const planned = planReminder(subject, owner, open, 0, TZ, at("2026-09-24T12:00"))!;
@@ -178,7 +178,7 @@ describe("smart timing by type (§39)", () => {
   });
 
   it("a bill reminder uses the due date and grows more pressing", () => {
-    const bill = { id: "b1", name: "Electricity bill", payee: null, amount_minor: 243000, currency: "INR", due_on: "2026-09-26", status: "expected", responsible_member_id: "kunal" };
+    const bill = { id: "b1", name: "Electricity bill", payee: null, amount_minor: 243000, currency: "INR", due_on: "2026-09-26", status: "expected", responsible_member_id: "rajat" };
     const early = planReminder(billSubject(bill, ctx("2026-09-23T11:00"))!, owner, open, 0, TZ, at("2026-09-23T11:00"))!;
     expect(early.body).toBe("Due in 3 days · ₹2,430. Pay by 26 Sept.");
     expect(early.priority).toBe("medium");
@@ -202,7 +202,7 @@ describe("smart timing by type (§39)", () => {
 
   it("a family plan is an hour before it starts", () => {
     const subject = familySubject(
-      { id: "e1", title: "Movie night", kind: "family_time", starts_at: at("2026-09-24T20:00").toISOString(), status: "planned", owner_member_id: "kunal" },
+      { id: "e1", title: "Movie night", kind: "family_time", starts_at: at("2026-09-24T20:00").toISOString(), status: "planned", owner_member_id: "rajat" },
       ctx("2026-09-24T10:00"),
     )!;
     expect(planReminder(subject, owner, open, 0, TZ, at("2026-09-24T10:00"))!.scheduledFor).toEqual(at("2026-09-24T19:00"));
@@ -210,7 +210,7 @@ describe("smart timing by type (§39)", () => {
 
   it("a Health appointment's calendar entry is left to Health's own reminders — never reminded twice", () => {
     expect(
-      familySubject({ id: "e2", title: "Dentist", kind: "appointment", health_linked: true, starts_at: at("2026-09-24T20:00").toISOString(), status: "planned", owner_member_id: "kunal" }, ctx("2026-09-24T10:00")),
+      familySubject({ id: "e2", title: "Dentist", kind: "appointment", health_linked: true, starts_at: at("2026-09-24T20:00").toISOString(), status: "planned", owner_member_id: "rajat" }, ctx("2026-09-24T10:00")),
     ).toBeNull();
   });
 });
@@ -268,8 +268,8 @@ describe("state changes (§39)", () => {
   });
 
   it("paying a recurring bill starts next month's reminders on a new thread", () => {
-    const thisMonth = billSubject({ id: "b1", name: "Rent", payee: null, amount_minor: null, currency: null, due_on: "2026-09-26", status: "expected", responsible_member_id: "kunal" }, ctx("2026-09-24T10:00"))!;
-    const nextMonth = billSubject({ id: "b1", name: "Rent", payee: null, amount_minor: null, currency: null, due_on: "2026-10-26", status: "expected", responsible_member_id: "kunal" }, ctx("2026-09-24T10:00"))!;
+    const thisMonth = billSubject({ id: "b1", name: "Rent", payee: null, amount_minor: null, currency: null, due_on: "2026-09-26", status: "expected", responsible_member_id: "rajat" }, ctx("2026-09-24T10:00"))!;
+    const nextMonth = billSubject({ id: "b1", name: "Rent", payee: null, amount_minor: null, currency: null, due_on: "2026-10-26", status: "expected", responsible_member_id: "rajat" }, ctx("2026-09-24T10:00"))!;
     expect(thisMonth.threadKey).not.toBe(nextMonth.threadKey);
   });
 
@@ -306,7 +306,7 @@ describe("notification fatigue (§39)", () => {
 
   it("a person who turned a category off hears nothing from it", () => {
     const subject = familySubject(
-      { id: "e1", title: "Movie night", kind: "family_time", starts_at: at("2026-09-24T20:00").toISOString(), status: "planned", owner_member_id: "kunal" },
+      { id: "e1", title: "Movie night", kind: "family_time", starts_at: at("2026-09-24T20:00").toISOString(), status: "planned", owner_member_id: "rajat" },
       ctx("2026-09-24T10:00"),
     )!;
     expect(planReminder(subject, owner, { ...open, enabled: false }, 0, TZ, at("2026-09-24T10:00"))).toBeNull();
@@ -314,7 +314,7 @@ describe("notification fatigue (§39)", () => {
 
   it("quiet hours hold a normal reminder until morning", () => {
     const subject = familySubject(
-      { id: "e1", title: "Early walk", kind: "outing", starts_at: at("2026-09-25T07:30").toISOString(), status: "planned", owner_member_id: "kunal" },
+      { id: "e1", title: "Early walk", kind: "outing", starts_at: at("2026-09-25T07:30").toISOString(), status: "planned", owner_member_id: "rajat" },
       ctx("2026-09-24T10:00"),
     )!;
     const planned = planReminder(
@@ -346,8 +346,8 @@ describe("personalisation (§39)", () => {
   it("the responsibility's owner hears about it — one person, never the household", () => {
     const chosen = chooseReminderRecipient(
       bill,
-      directory([member("kunal", { isAdmin: true, isHead: true }), member("priya")], {
-        responsibilities: new Map([["finance.bills_paid", { primary: "priya", backup: "kunal" }]]),
+      directory([member("rajat", { isAdmin: true, isHead: true }), member("priya")], {
+        responsibilities: new Map([["finance.bills_paid", { primary: "priya", backup: "rajat" }]]),
       }),
     );
     expect(chosen).toEqual({ memberId: "priya", role: "primary" });
@@ -355,14 +355,14 @@ describe("personalisation (§39)", () => {
 
   it("the record's own named person comes first", () => {
     const named = billSubject(
-      { id: "b1", name: "Rent", payee: null, amount_minor: null, currency: null, due_on: "2026-09-26", status: "expected", responsible_member_id: "kunal" },
+      { id: "b1", name: "Rent", payee: null, amount_minor: null, currency: null, due_on: "2026-09-26", status: "expected", responsible_member_id: "rajat" },
       ctx("2026-09-24T10:00"),
     )!;
     const chosen = chooseReminderRecipient(
       named,
-      directory([member("kunal"), member("priya")], { responsibilities: new Map([["finance.bills_paid", { primary: "priya", backup: null }]]) }),
+      directory([member("rajat"), member("priya")], { responsibilities: new Map([["finance.bills_paid", { primary: "priya", backup: null }]]) }),
     );
-    expect(chosen?.memberId).toBe("kunal");
+    expect(chosen?.memberId).toBe("rajat");
   });
 
   it("with nobody named, the household's Admin — the head first", () => {
@@ -378,7 +378,7 @@ describe("personalisation (§39)", () => {
     )!;
     const chosen = chooseReminderRecipient(
       school,
-      directory([member("aarav", { memberType: "child" }), member("priya"), member("kunal", { isAdmin: true, isHead: true })], {
+      directory([member("aarav", { memberType: "child" }), member("priya"), member("rajat", { isAdmin: true, isHead: true })], {
         guardians: new Map([["aarav", ["priya"]]]),
       }),
     );
@@ -388,11 +388,11 @@ describe("personalisation (§39)", () => {
   it("someone without an account, or no longer active, is never the recipient", () => {
     const chosen = chooseReminderRecipient(
       bill,
-      directory([member("priya", { hasAccount: false }), member("gone", { active: false }), member("kunal", { isAdmin: true })], {
+      directory([member("priya", { hasAccount: false }), member("gone", { active: false }), member("rajat", { isAdmin: true })], {
         responsibilities: new Map([["finance.bills_paid", { primary: "priya", backup: "gone" }]]),
       }),
     );
-    expect(chosen?.memberId).toBe("kunal");
+    expect(chosen?.memberId).toBe("rajat");
   });
 
   it("builds the directory from the household's rows", () => {
@@ -414,7 +414,7 @@ describe("personalisation (§39)", () => {
 describe("idempotency (§29)", () => {
   const subject = () =>
     billSubject(
-      { id: "b1", name: "Electricity bill", payee: null, amount_minor: 243000, currency: "INR", due_on: "2026-09-26", status: "expected", responsible_member_id: "kunal" },
+      { id: "b1", name: "Electricity bill", payee: null, amount_minor: 243000, currency: "INR", due_on: "2026-09-26", status: "expected", responsible_member_id: "rajat" },
       ctx("2026-09-23T11:00"),
     )!;
 
@@ -499,7 +499,7 @@ describe("smart batching (§21, story 23-008)", () => {
   const item = (id: string, title: string, kind: string, child = "aarav", dueAt = at("2026-09-25T09:00").toISOString()): SchoolItemRow => ({
     id, child_member_id: child, kind, title, due_at: dueAt, due_time_known: true, status: "pending",
   });
-  const route = (rows: SchoolItemRow[], to = "kunal") => {
+  const route = (rows: SchoolItemRow[], to = "rajat") => {
     const schoolRows = new Map();
     const routed = rows.map((row) => {
       const subject = schoolSubject(row, row.child_member_id === "aarav" ? "Aarav" : "Diya", ctx(now))!;
@@ -570,23 +570,23 @@ describe("escalation (§20, §22, story 23-010)", () => {
   });
 
   it("goes to the responsibility's backup, says who has not answered, and never again once dismissed", () => {
-    const dir = directory([member("kunal"), member("priya"), member("aarav", { memberType: "child" })], {
-      responsibilities: new Map([["finance.bills_paid", { primary: "kunal", backup: "priya" }]]),
+    const dir = directory([member("rajat"), member("priya"), member("aarav", { memberType: "child" })], {
+      responsibilities: new Map([["finance.bills_paid", { primary: "rajat", backup: "priya" }]]),
     });
     const subject = billSubject({ id: "b1", name: "Electricity bill", payee: null, amount_minor: null, currency: null, due_on: "2026-09-26", status: "expected", responsible_member_id: null }, ctx("2026-09-26T10:00"))!;
-    expect(backupFor(subject, dir, "kunal")).toBe("priya");
+    expect(backupFor(subject, dir, "rajat")).toBe("priya");
     expect(backupFor(subject, dir, "priya")).toBeNull();
 
-    const escalation = planEscalation(primary, "priya", "Kunal", open, 0, TZ, at("2026-09-26T13:30"))!;
-    expect(escalation).toMatchObject({ recipientMemberId: "priya", recipientRole: "backup", escalatedFrom: "kunal" });
-    expect(escalation.body).toContain("Kunal has not marked it done yet.");
-    expect(decisionFactors(escalation).escalatedFrom).toBe("kunal");
-    expect(planEscalation(primary, "priya", "Kunal", open, primary.reminderSeq, TZ, at("2026-09-26T13:30"))).toBeNull();
-    expect(planEscalation(primary, "priya", "Kunal", { ...open, enabled: false }, 0, TZ, at("2026-09-26T13:30"))).toBeNull();
+    const escalation = planEscalation(primary, "priya", "Rajat", open, 0, TZ, at("2026-09-26T13:30"))!;
+    expect(escalation).toMatchObject({ recipientMemberId: "priya", recipientRole: "backup", escalatedFrom: "rajat" });
+    expect(escalation.body).toContain("Rajat has not marked it done yet.");
+    expect(decisionFactors(escalation).escalatedFrom).toBe("rajat");
+    expect(planEscalation(primary, "priya", "Rajat", open, primary.reminderSeq, TZ, at("2026-09-26T13:30"))).toBeNull();
+    expect(planEscalation(primary, "priya", "Rajat", { ...open, enabled: false }, 0, TZ, at("2026-09-26T13:30"))).toBeNull();
   });
 
   it("respects the backup's own quiet hours", () => {
-    const late = planEscalation(primary, "priya", "Kunal", { ...open, quiet: { fromMinute: 22 * 60, untilMinute: 7 * 60 } }, 0, TZ, at("2026-09-26T22:30"))!;
+    const late = planEscalation(primary, "priya", "Rajat", { ...open, quiet: { fromMinute: 22 * 60, untilMinute: 7 * 60 } }, 0, TZ, at("2026-09-26T22:30"))!;
     expect(late.scheduledFor).not.toEqual(at("2026-09-26T22:30"));
     expect(inQuietHours(late.scheduledFor, { fromMinute: 22 * 60, untilMinute: 7 * 60 }, TZ) && late.placement !== "breaks_quiet_hours").toBe(false);
   });
@@ -621,7 +621,7 @@ describe("timing learned from behaviour (§24, story 23-012)", () => {
     expect(learned.timing).toBe("learned");
     expect(decisionFactors(learned).timing).toBe("learned");
     // Meals never learn (their time is the recipe's), so nothing is claimed.
-    const meal = mealSubject({ id: "m1", name: "Dal", slot: "dinner", ready_by: at("2026-09-24T20:00").toISOString(), status: "planned", cook_member_id: "kunal", recipe_total_minutes: 30 }, ctx("2026-09-24T10:00"))!;
+    const meal = mealSubject({ id: "m1", name: "Dal", slot: "dinner", ready_by: at("2026-09-24T20:00").toISOString(), status: "planned", cook_member_id: "rajat", recipe_total_minutes: 30 }, ctx("2026-09-24T10:00"))!;
     expect(planReminder(meal, owner, { ...open, learnedMinute: 19 * 60 }, 0, TZ, at("2026-09-24T10:00"))!.timing).toBe("policy");
   });
 });
@@ -629,7 +629,7 @@ describe("timing learned from behaviour (§24, story 23-012)", () => {
 function openRow(over: Partial<OpenRow>): OpenRow {
   return {
     id: "n1",
-    recipient_member_id: "kunal",
+    recipient_member_id: "rajat",
     thread_key: "bill:b1:2026-09-26",
     source_type: "obligation",
     reminder_seq: 1,

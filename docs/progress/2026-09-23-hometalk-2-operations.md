@@ -14,7 +14,7 @@ nothing was written.
 - **What a correction looks like.** `conversation/corrections.ts` reads the
   three shapes the spec names, plus their everyday variants:
   - "Not milk, almond milk" (and "not the milk but the almond milk");
-  - "No, I meant Manan";
+  - "No, I meant Mihir";
   - "Actually, make that Friday" (and "change it to next Monday", "actually
     it's Friday").
 - **What it corrects.** The route builds a list of candidates, newest first:
@@ -116,7 +116,7 @@ executor's own result (`alreadyTracked`), through `unchangedResult`.
   domain services), plus additions to `grounding.test.ts` and
   `rules.test.ts`. No migration was needed.
 - **Live QA** through the real, signed-in conversation route on the Part 1
-  QA household (Priya, Asmi, Manan, Sunita), with a "Tomato pasta" recipe
+  QA household (Priya, Avni, Mihir, Sunita), with a "Tomato pasta" recipe
   seeded. Each result was checked in the database:
 
   | Said | Result |
@@ -126,7 +126,7 @@ executor's own result (`alreadyTracked`), through `unchangedResult`.
   | "Plan pasta for tonight and make sure we have everything" (free plan) | Meal planning refused as not in the plan, and the second part held because of it. |
   | The same, on a pro plan | "Plan Tomato pasta for dinner tonight" waited for a yes; the second part was held with a reason. |
   | "yes", then "make sure we have everything" | The meal was planned with its 4 ingredients; pasta, tomatoes, basil and parmesan were added with the kitchen caveat. |
-  | "Sunita is away tomorrow", then "No, I meant Manan" | "Changed: Sunita → Manan", a new proposal for Manan, and the old one rejected. |
+  | "Sunita is away tomorrow", then "No, I meant Mihir" | "Changed: Sunita → Mihir", a new proposal for Mihir, and the old one rejected. |
   | "Remind me to call the electrician tomorrow", then "Actually, make that Saturday" | The first reminder expired and a new one was held for Saturday 09:00. |
   | "yes" with two proposals waiting | Asked which, and offered "yes to both". |
 - **Browser:** checked at 360px and 1280px, with no horizontal scroll:

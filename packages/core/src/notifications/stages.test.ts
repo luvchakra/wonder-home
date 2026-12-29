@@ -11,8 +11,8 @@ import { familySubject, sameOccasionAsEvent, schoolSubject, type FamilyEventRow,
 const IST = "Asia/Kolkata";
 
 describe("one reminder per occasion (the owner's review, 2026-10-22)", () => {
-  const trip: FamilyEventRow = { id: "bounce", title: "Bounce School Trip", kind: "school_event", starts_at: "2026-10-22T02:30:00Z", status: "planned", owner_member_id: "kunal" };
-  const notice: SchoolItemRow = { id: "s1", child_member_id: "asmi", kind: "event", title: "Field trip to Bounce", due_at: "2026-10-22T02:00:00Z", due_time_known: true, status: "pending" };
+  const trip: FamilyEventRow = { id: "bounce", title: "Bounce School Trip", kind: "school_event", starts_at: "2026-10-22T02:30:00Z", status: "planned", owner_member_id: "rajat" };
+  const notice: SchoolItemRow = { id: "s1", child_member_id: "avni", kind: "event", title: "Field trip to Bounce", due_at: "2026-10-22T02:00:00Z", due_time_known: true, status: "pending" };
 
   it("drops the school entry's reminder when a family event that day is the same occasion by another name", () => {
     expect(sameOccasionAsEvent(notice, [trip], IST)).toBe(true);
@@ -85,7 +85,7 @@ describe("when the clock next looks at a household (the owner's review, 2026-10-
   const at = (iso: string) => new Date(iso);
   const want = (overrides: Partial<DesiredReminder> = {}): DesiredReminder =>
     ({
-      recipientMemberId: "kunal",
+      recipientMemberId: "rajat",
       recipientRole: "primary",
       threadKey: "obligation:b1",
       category: "bills",
@@ -97,7 +97,7 @@ describe("when the clock next looks at a household (the owner's review, 2026-10-
       ...overrides,
     }) as DesiredReminder;
   const open = (row: Partial<{ reminder_seq: number; status: string; delivered_at: string | null; snooze_count: number; expires_at: string | null }> = {}) =>
-    new Map([["kunal|obligation:b1", { reminder_seq: 1, status: "delivered", delivered_at: "2026-10-22T02:00:00Z", snooze_count: 0, expires_at: null, ...row }]]);
+    new Map([["rajat|obligation:b1", { reminder_seq: 1, status: "delivered", delivered_at: "2026-10-22T02:00:00Z", snooze_count: 0, expires_at: null, ...row }]]);
 
   it("is the next stage when nothing comes sooner", () => {
     expect(nextReminderCheck([want({ latestAt: at("2026-10-22T05:00:00Z") })], open(), now)).toEqual(at("2026-10-22T05:00:00Z"));
@@ -130,11 +130,11 @@ describe("when the clock next looks at a household (the owner's review, 2026-10-
 
 describe("an event earns its push on the day (the owner's review, 2026-10-22)", () => {
   const context = { timeZone: IST, format: formatterFor(DEFAULT_PREFERENCES), now: new Date("2026-10-21T10:00:00Z") };
-  const school: SchoolItemRow = { id: "s1", child_member_id: "asmi", kind: "event", title: "Field trip to Bounce", due_at: "2026-10-22T02:00:00Z", due_time_known: true, status: "pending" };
-  const event: FamilyEventRow = { id: "e1", title: "Bounce School Trip", kind: "outing", starts_at: "2026-10-22T02:30:00Z", status: "planned", owner_member_id: "kunal" };
+  const school: SchoolItemRow = { id: "s1", child_member_id: "avni", kind: "event", title: "Field trip to Bounce", due_at: "2026-10-22T02:00:00Z", due_time_known: true, status: "pending" };
+  const event: FamilyEventRow = { id: "e1", title: "Bounce School Trip", kind: "outing", starts_at: "2026-10-22T02:30:00Z", status: "planned", owner_member_id: "rajat" };
 
   it("is a quiet heads-up the night before and normal on the morning, so it may buzz", () => {
-    const subject = schoolSubject(school, "Asmi", context)!;
+    const subject = schoolSubject(school, "Avni", context)!;
     expect(subject.text("tonight", context.now).priority).toBe("low");
     expect(subject.text("this_morning", context.now).priority).toBe("medium");
   });
@@ -147,7 +147,7 @@ describe("an event earns its push on the day (the owner's review, 2026-10-22)", 
   });
 
   it("leaves other school work as it was", () => {
-    const homework = schoolSubject({ ...school, kind: "homework", title: "Maths worksheet" }, "Asmi", context)!;
+    const homework = schoolSubject({ ...school, kind: "homework", title: "Maths worksheet" }, "Avni", context)!;
     expect(homework.text("tonight", context.now).priority).toBe("medium");
   });
 });

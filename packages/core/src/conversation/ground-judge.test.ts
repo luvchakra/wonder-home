@@ -10,8 +10,8 @@ const NOW = new Date("2026-09-23T04:30:00Z");
 const PEOPLE = personItems(
   [
     { id: "m-priya", displayName: "Priya", memberType: "adult", relationship: "mother" },
-    { id: "m-asmi", displayName: "Asmi", memberType: "child", dateOfBirth: "2014-05-01", relationship: "daughter" },
-    { id: "m-manan", displayName: "Manan", memberType: "child", dateOfBirth: "2017-02-11", relationship: "son" },
+    { id: "m-avni", displayName: "Avni", memberType: "child", dateOfBirth: "2014-05-01", relationship: "daughter" },
+    { id: "m-mihir", displayName: "Mihir", memberType: "child", dateOfBirth: "2017-02-11", relationship: "son" },
   ],
   { householdId: "hh-1", now: NOW },
 );
@@ -74,7 +74,7 @@ describe("HomeTalk grounding with the model choosing which one (plan \"AI for ev
 
   it("never asks the model about a day: that question is still asked", async () => {
     const seen: Parameters<ReferentPicker>[0][] = [];
-    const grounded = await groundWithPicker({ ...absence, target: { kind: "member", reference: "asmi" }, parameters: { when: "someday soon" } }, env(), picking(0, seen));
+    const grounded = await groundWithPicker({ ...absence, target: { kind: "member", reference: "avni" }, parameters: { when: "someday soon" } }, env(), picking(0, seen));
     expect(grounded.kind === "clarify" && grounded.awaiting).toBe("day");
     expect(seen).toEqual([]);
   });

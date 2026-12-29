@@ -8,7 +8,7 @@ describe("a fact as a person reads it (the owner, 2026-10-21)", () => {
     expect(personFacing("Needs attention (urgent): Electricity — Electricity was due 21 days ago. (due 2026-10-01); suggested: pay_bill.")).toBe(
       "Needs attention (urgent): Electricity — Electricity was due 21 days ago. (due Thu 1 Oct).",
     );
-    expect(personFacing("Kunal is an adult (the person asking).")).toBe("Kunal is an adult (you).");
+    expect(personFacing("Rajat is an adult (the person asking).")).toBe("Rajat is an adult (you).");
   });
 
   it("leaves a day inside a link alone, and a timestamp becomes its day", () => {

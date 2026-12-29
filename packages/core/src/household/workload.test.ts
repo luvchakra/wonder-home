@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { findImbalances, formatPerWeek, memberLoads, suggestRebalance, timesPerWeek, type WorkloadMember, type WorkloadOutcome } from "./workload";
 
 const priya: WorkloadMember = { id: "priya", displayName: "Priya", memberType: "adult" };
-const kunal: WorkloadMember = { id: "kunal", displayName: "Kunal", memberType: "adult" };
+const rajat: WorkloadMember = { id: "rajat", displayName: "Rajat", memberType: "adult" };
 const anya: WorkloadMember = { id: "anya", displayName: "Anya", memberType: "child" };
 const asha: WorkloadMember = { id: "asha", displayName: "Asha", memberType: "helper" };
 
@@ -34,22 +34,22 @@ describe("who carries what (story 03-008)", () => {
   });
 
   it("is silent about a small difference — households are not meant to be exactly even", () => {
-    const outcomes = [outcome("meals.dinner", "priya", "kunal", "day"), outcome("home.plants", "kunal", "priya", "day"), outcome("laundry", "kunal", null, "week")];
-    expect(findImbalances(memberLoads([priya, kunal], outcomes))).toEqual([]);
+    const outcomes = [outcome("meals.dinner", "priya", "rajat", "day"), outcome("home.plants", "rajat", "priya", "day"), outcome("laundry", "rajat", null, "week")];
+    expect(findImbalances(memberLoads([priya, rajat], outcomes))).toEqual([]);
   });
 
   it("offers the backup's swap that brings two adults closest, and only a swap that narrows the gap", () => {
     const outcomes = [
-      outcome("meals.dinner", "priya", "kunal", "day"),
-      outcome("school.run", "priya", "kunal", "day"),
-      outcome("bills.pay", "priya", "kunal", "month"),
-      outcome("home.plants", "kunal", null, "week"),
+      outcome("meals.dinner", "priya", "rajat", "day"),
+      outcome("school.run", "priya", "rajat", "day"),
+      outcome("bills.pay", "priya", "rajat", "month"),
+      outcome("home.plants", "rajat", null, "week"),
     ];
-    const suggestions = suggestRebalance([priya, kunal], outcomes);
+    const suggestions = suggestRebalance([priya, rajat], outcomes);
     expect(suggestions).toHaveLength(1);
-    expect(suggestions[0]).toMatchObject({ fromMemberId: "priya", toMemberId: "kunal", before: { from: 14.25, to: 1 }, after: { from: 7.25, to: 8 } });
+    expect(suggestions[0]).toMatchObject({ fromMemberId: "priya", toMemberId: "rajat", before: { from: 14.25, to: 1 }, after: { from: 7.25, to: 8 } });
     expect(suggestions[0]?.reason).toBe(
-      "Priya carries about 14 times a week and Kunal 1 time. Kunal already backs this up; swapping makes it about 7 times and 8 times.",
+      "Priya carries about 14 times a week and Rajat 1 time. Rajat already backs this up; swapping makes it about 7 times and 8 times.",
     );
   });
 
@@ -57,15 +57,15 @@ describe("who carries what (story 03-008)", () => {
     const outcomes = [
       outcome("meals.dinner", "priya", "anya", "day"),
       outcome("school.run", "priya", "asha", "day"),
-      outcome("home.plants", "kunal", null, "week"),
+      outcome("home.plants", "rajat", null, "week"),
     ];
-    expect(suggestRebalance([priya, kunal, anya, asha], outcomes)).toEqual([]);
+    expect(suggestRebalance([priya, rajat, anya, asha], outcomes)).toEqual([]);
     // The imbalance is still named, so the household can give it a backup.
-    expect(findImbalances(memberLoads([priya, kunal, anya, asha], outcomes)).map((entry) => entry.heaviest.displayName)).toEqual(["Priya"]);
+    expect(findImbalances(memberLoads([priya, rajat, anya, asha], outcomes)).map((entry) => entry.heaviest.displayName)).toEqual(["Priya"]);
   });
 
   it("offers nothing when nobody backs anything up — it never hands someone an outcome they were never part of", () => {
     const outcomes = [outcome("meals.dinner", "priya", null, "day"), outcome("school.run", "priya", null, "day")];
-    expect(suggestRebalance([priya, kunal], outcomes)).toEqual([]);
+    expect(suggestRebalance([priya, rajat], outcomes)).toEqual([]);
   });
 });

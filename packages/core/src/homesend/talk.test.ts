@@ -9,8 +9,8 @@ import { buildUnderstanding } from "../homebrain/intake/understanding";
 /** DDU 2.0 §31–33, §49: HomeTalk and HomeSend are one pipeline; HomeTalk speaks from what actually happened. */
 
 const RECORDS = [
-  { domain: "school_item", title: "Annual Day", schoolKind: "event", subject: null, person: "Asmi", dateText: null, dueDate: "2026-10-15", billKind: null, payee: null, amount: null, currency: null, quantity: null, unit: null, location: null, notes: null, change: "new", evidence: { page: 1, section: "Annual Day", quote: "Annual Day — 15 October" } },
-  { domain: "school_item", title: "Annual Day rehearsal", schoolKind: "event", subject: null, person: "Asmi", dateText: null, dueDate: "2026-10-10", billKind: null, payee: null, amount: null, currency: null, quantity: null, unit: null, location: null, notes: null, change: "new", evidence: { page: 1, section: "Rehearsals", quote: "Rehearsals — 8, 10 and 13 October" } },
+  { domain: "school_item", title: "Annual Day", schoolKind: "event", subject: null, person: "Avni", dateText: null, dueDate: "2026-10-15", billKind: null, payee: null, amount: null, currency: null, quantity: null, unit: null, location: null, notes: null, change: "new", evidence: { page: 1, section: "Annual Day", quote: "Annual Day — 15 October" } },
+  { domain: "school_item", title: "Annual Day rehearsal", schoolKind: "event", subject: null, person: "Avni", dateText: null, dueDate: "2026-10-10", billKind: null, payee: null, amount: null, currency: null, quantity: null, unit: null, location: null, notes: null, change: "new", evidence: { page: 1, section: "Rehearsals", quote: "Rehearsals — 8, 10 and 13 October" } },
   { domain: "bill", title: "Parent contribution", schoolKind: null, subject: null, person: null, dateText: null, dueDate: "2026-10-05", billKind: "school_fee", payee: "ABC International School", amount: 500, currency: "INR", quantity: null, unit: null, location: null, notes: null, change: "new", evidence: { page: 2, section: "Fees", quote: "Parent contribution ₹500 due 5 October" } },
 ] as const;
 
@@ -18,7 +18,7 @@ function extraction() {
   return sanitizeIntakeExtraction({
     readable: true, kind: "school_item", title: "Annual Day", notes: null, billKind: null, payee: null, amount: null, currency: null, dueDate: "2026-10-15", schoolKind: "event",
     subject: null, quantity: null, unit: null, category: null, healthRecordType: null, documentDate: null, dateText: null, merchant: null, lines: [], subjectMemberName: null,
-    summary: "ABC International School's Annual Day notice.", people: ["Asmi"], facts: [], needs: [], change: "new", confidence: "high", issuedOn: null,
+    summary: "ABC International School's Annual Day notice.", people: ["Avni"], facts: [], needs: [], change: "new", confidence: "high", issuedOn: null,
     pages: { total: 2, unreadable: [] }, records: RECORDS.map((record) => ({ ...record })),
   });
 }
@@ -30,7 +30,7 @@ describe("Golden scenario 4 — the same file through HomeTalk (§49)", () => {
     const viaHomeSend = buildUnderstanding(extraction(), { channel: "manual_upload", filename: "school_notice.pdf", pageCount: 2, injection });
     const viaHomeTalk = buildUnderstanding(extraction(), { channel: "manual_upload", filename: "school_notice.pdf", subject: "Please add these to our calendar", pageCount: 2, injection });
     expect(viaHomeTalk.document).toEqual(viaHomeSend.document);
-    const options = { householdId: "hh", timezone: "Asia/Kolkata", now: new Date("2026-09-24T06:00:00Z"), viewerMemberId: "kunal", people: [], receivedAt: "2026-09-24T06:00:00Z" };
+    const options = { householdId: "hh", timezone: "Asia/Kolkata", now: new Date("2026-09-24T06:00:00Z"), viewerMemberId: "rajat", people: [], receivedAt: "2026-09-24T06:00:00Z" };
     const planA = buildDocumentPlan(viaHomeSend.document!, { schoolItems: [], obligations: [] }, options);
     const planB = buildDocumentPlan(viaHomeTalk.document!, { schoolItems: [], obligations: [] }, options);
     expect(planB).toEqual(planA);
@@ -40,7 +40,7 @@ describe("Golden scenario 4 — the same file through HomeTalk (§49)", () => {
 async function appliedItem() {
   const understanding = buildUnderstanding(extraction(), { channel: "manual_upload", pageCount: 2, injection });
   const plan = {
-    ...buildDocumentPlan(understanding.document!, { schoolItems: [], obligations: [] }, { householdId: "hh", timezone: "Asia/Kolkata", viewerMemberId: "kunal", people: [] }),
+    ...buildDocumentPlan(understanding.document!, { schoolItems: [], obligations: [] }, { householdId: "hh", timezone: "Asia/Kolkata", viewerMemberId: "rajat", people: [] }),
   };
   // No children on record: the school records wait on an answer; the bill is new.
   const writer: PlanWriter = {
@@ -78,7 +78,7 @@ describe("'What did the school notice change?' (§33)", () => {
     expect(readDocumentChangeQuestion("What did the school notice change?")).toEqual({ about: "school notice" });
     expect(readDocumentChangeQuestion("what did that PDF add")).toEqual({ about: "PDF" });
     expect(readDocumentChangeQuestion("So what has the electricity bill changed?")).toEqual({ about: "electricity bill" });
-    expect(readDocumentChangeQuestion("What did Asmi change?")).toBeNull();
+    expect(readDocumentChangeQuestion("What did Avni change?")).toBeNull();
     expect(readDocumentChangeQuestion("What changed at school today?")).toBeNull();
   });
 
@@ -96,8 +96,8 @@ describe("'What did the school notice change?' (§33)", () => {
       counts: { created: 2, updated: 1, cancelled: 0, unchanged: 1, skipped: 0, needs_clarification: 0, failed: 0 },
       changes: [
         { key: "r1", title: "Annual Day", domain: "school_item" as const, action: "updated" as const, entityId: "a", changeId: "c1", fields: [{ field: "date" as const, label: "Date", before: "12 Oct", after: "15 Oct" }], evidence: { page: 1, section: null, quote: "" }, reason: "" },
-        { key: "r3", title: "Annual Day rehearsal", domain: "school_item" as const, action: "created" as const, entityId: "b", changeId: "c2", fields: [], evidence: { page: 1, section: null, quote: "" }, reason: "Asmi · 10 Oct" },
-        { key: "r4", title: "Annual Day rehearsal", domain: "school_item" as const, action: "created" as const, entityId: "c", changeId: "c3", fields: [], evidence: { page: 1, section: null, quote: "" }, reason: "Asmi · 13 Oct" },
+        { key: "r3", title: "Annual Day rehearsal", domain: "school_item" as const, action: "created" as const, entityId: "b", changeId: "c2", fields: [], evidence: { page: 1, section: null, quote: "" }, reason: "Avni · 10 Oct" },
+        { key: "r4", title: "Annual Day rehearsal", domain: "school_item" as const, action: "created" as const, entityId: "c", changeId: "c3", fields: [], evidence: { page: 1, section: null, quote: "" }, reason: "Avni · 13 Oct" },
         { key: "r5", title: "White shoes", domain: "grocery_item" as const, action: "unchanged" as const, entityId: "d", changeId: null, fields: [], evidence: { page: 1, section: null, quote: "" }, reason: "Already on record" },
       ],
     },
@@ -106,7 +106,7 @@ describe("'What did the school notice change?' (§33)", () => {
   it("answers from what the document actually did", () => {
     const answer = answerDocumentChanges([receiptItem], [{ id: "c1", undoneAt: null }, { id: "c2", undoneAt: null }, { id: "c3", undoneAt: null }], "school notice");
     expect(answer?.text).toBe(
-      "The 2-page school notice moved Annual Day from 12 Oct to 15 Oct, added Annual Day rehearsal (Asmi · 10 Oct) and added Annual Day rehearsal (Asmi · 13 Oct). One thing was already on record.",
+      "The 2-page school notice moved Annual Day from 12 Oct to 15 Oct, added Annual Day rehearsal (Avni · 10 Oct) and added Annual Day rehearsal (Avni · 13 Oct). One thing was already on record.",
     );
   });
 

@@ -61,13 +61,13 @@ describe("pet care", () => {
   });
 });
 
-const purifier: HomeAssetRow = { id: "a1", name: "Water purifier", service_interval_days: 90, last_serviced_on: "2026-10-01", warranty_expires_on: null, amc_expires_on: null, responsible_member_id: "kunal", created_at: "2026-09-01T00:00:00Z" };
+const purifier: HomeAssetRow = { id: "a1", name: "Water purifier", service_interval_days: 90, last_serviced_on: "2026-10-01", warranty_expires_on: null, amc_expires_on: null, responsible_member_id: "rajat", created_at: "2026-09-01T00:00:00Z" };
 
 function household(seed: Record<string, Record<string, unknown>[]>) {
   return memoryDatabase({
     households: [{ id: H, timezone: "Asia/Kolkata", region: "IN", currency: "INR", measurement_system: "metric", default_language: "en", status: "active" }],
-    household_members: [{ id: "kunal", household_id: H, profile_id: "p1", member_type: "adult", status: "active", display_name: "Kunal", date_of_birth: null }],
-    household_roles: [{ household_id: H, member_id: "kunal", role: "head" }],
+    household_members: [{ id: "rajat", household_id: H, profile_id: "p1", member_type: "adult", status: "active", display_name: "Rajat", date_of_birth: null }],
+    household_roles: [{ household_id: H, member_id: "rajat", role: "head" }],
     ...seed,
   });
 }
@@ -111,11 +111,11 @@ describe("rechecks", () => {
   });
 
   it("is sent once, to the person it is for, and not when it is already booked", async () => {
-    const checkup = { household_id: H, member_id: "kunal", label: "Recheck HbA1c", status: "active", next_due_on: "2026-12-31", linked_appointment_id: null, households: { timezone: "Asia/Kolkata", region: "IN", currency: "INR", measurement_system: "metric", default_language: "en" } };
+    const checkup = { household_id: H, member_id: "rajat", label: "Recheck HbA1c", status: "active", next_due_on: "2026-12-31", linked_appointment_id: null, households: { timezone: "Asia/Kolkata", region: "IN", currency: "INR", measurement_system: "metric", default_language: "en" } };
     const db = household({ health_checkups: [{ ...checkup, id: "c1" }, { ...checkup, id: "c2", linked_appointment_id: "a9" }], member_guardians: [], notification_preferences: [] });
     expect((await runCheckupReminderSweep(db.client, ist("2026-12-24T09:05"))).sent).toBe(1);
     expect((await runCheckupReminderSweep(db.client, ist("2026-12-24T09:10"))).sent).toBe(0);
-    expect(db.tables.notifications).toMatchObject([{ recipient_member_id: "kunal", source_type: "health_checkup", title: "Recheck HbA1c", thread_key: "health_checkup:c1:week:2026-12-31" }]);
+    expect(db.tables.notifications).toMatchObject([{ recipient_member_id: "rajat", source_type: "health_checkup", title: "Recheck HbA1c", thread_key: "health_checkup:c1:week:2026-12-31" }]);
   });
 });
 

@@ -47,7 +47,7 @@ test("the API describes itself, without exposing household content", async ({ re
   expect(document.paths).toHaveProperty("/invitations/accept");
 
   // A description of shapes, not of any household's data.
-  expect(JSON.stringify(document)).not.toMatch(/chakraborty|@example|token_hash/i);
+  expect(JSON.stringify(document)).not.toMatch(/sengupta|@example|token_hash/i);
 });
 
 test("authentication is settled before anything about the request is judged", async ({ request }) => {

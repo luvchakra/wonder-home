@@ -51,7 +51,7 @@ export type ModuleWords = {
   appointment: (appointmentType: string) => string;
   /** Someone else's appointment the viewer may not see the details of. */
   busy: string;
-  /** "Rekha away". */
+  /** "Lekha away". */
   helperAway: (name: string) => string;
   /** "Delivery · Blinkit". */
   delivery: (provider: string) => string;
@@ -247,7 +247,7 @@ export function appointmentEntries(
 export type HelperAbsenceRecord = { memberId: string; onDate: string; available: boolean };
 export type HelperRecord = { id: string; displayName: string };
 
-/** "Rekha away" on each day a helper said they won't come. */
+/** "Lekha away" on each day a helper said they won't come. */
 export function helperEntries(absences: readonly HelperAbsenceRecord[], helpers: readonly HelperRecord[], viewer: ModuleViewer, range: Range, words: Pick<ModuleWords, "helperAway">): CalendarEntry[] {
   const names = new Map(helpers.map((helper) => [helper.id, helper.displayName]));
   return absences

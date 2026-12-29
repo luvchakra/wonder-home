@@ -46,7 +46,7 @@ answer from what the household actually keeps.
 - **48 new cases, HT-28 to HT-75.** They cover the family roster, bills,
   school, meals, groceries, pets, appliances, responsibilities, health
   privacy, calendar months by member, and 11 multi-turn conversations:
-  - "and Manan?"
+  - "and Mihir?"
   - "and Paati?"
   - a name given back to "which one?"
   - "move it to Friday" then "yes"
@@ -67,7 +67,7 @@ answer from what the household actually keeps.
 | "Which bills are due next month?" listed every bill. | HomeBrain's `timeWindow` reads "next month". |
 | "And Paati?" after "When is Thatha's appointment?" repeated Thatha's appointment: his nickname was not stripped from the inherited question. | A follow-up strips every name the earlier person goes by: name, first name, nickname and relationship. |
 | A helper asking "When are the school fees due?" got a milk fact (school → groceries). | "School fees" reads as a bill. School no longer connects to groceries on every question; "need"/"bring" still does that. |
-| "What is Manan working on for school?" listed the groceries. | Same change. |
+| "What is Mihir working on for school?" listed the groceries. | Same change. |
 | "Who is responsible for the bills?" was read as assigning a responsibility to someone called "Who". | The rule in `conversation/rules.ts` never takes a question word as a name. |
 | "When is the Science project due?" then "Move it to Friday" proposed "move it", and "Mark it complete" could not find "it". | `homebrain/focus.ts`'s `focusFromAnswer`: a turn HomeBrain answered keeps, as its focus, the records it answered from (up to three, never a person). The route persists it. `grounding.ts`'s `schoolItemFor` resolves "it" to school work through the references, with one question when two pieces fit. |
 | The calendar listing wrote "Sept". | It writes "Sep" like every other date. |

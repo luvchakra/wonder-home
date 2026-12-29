@@ -157,7 +157,7 @@ test("no domain endpoint leaks household content to an anonymous caller", async 
     const body = await (await request.get(`/api/v1${requestable(path)}`)).text();
 
     expect(body, `${path} returned something that looks like household data`).not.toMatch(
-      /chakraborty|@example|amount_minor|display_name|token_hash/i,
+      /sengupta|@example|amount_minor|display_name|token_hash/i,
     );
   }
 });

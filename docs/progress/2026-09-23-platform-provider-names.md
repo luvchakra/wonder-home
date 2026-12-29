@@ -117,9 +117,9 @@ no `model output unparseable` log line.
 
 | Said | Result |
 |---|---|
-| "the little one is off sick tomorrow" | "I think you mean Manan (you said "the little one") — if not, say who." Then "record that Manan is away tomorrow (Thu 24 Sep)", waiting for a yes. This is the §20 medium-confidence line on a real model. |
+| "the little one is off sick tomorrow" | "I think you mean Mihir (you said "the little one") — if not, say who." Then "record that Mihir is away tomorrow (Thu 24 Sep)", waiting for a yes. This is the §20 medium-confidence line on a real model. |
 | "we're running low on atta, better grab some" | Atta was added. |
-| "Asmi's got a dentist visit next Thursday" | Understood as `record_health_appointment`, then refused as "not part of your current plan". That is correct for the QA household's free plan. |
+| "Avni's got a dentist visit next Thursday" | Understood as `record_health_appointment`, then refused as "not part of your current plan". That is correct for the QA household's free plan. |
 | "remind me to pick up some coriander on the way home this evening" | Understood as `set_reminder`, but it asked "When should I remind you?". |
 
 **What the reminder showed.** The model's parameters carried no day at all.

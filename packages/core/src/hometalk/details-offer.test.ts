@@ -15,9 +15,9 @@ import { titlesFor, waitingForDetails } from "./intake-questions";
 const HOUSEHOLD = "h-1";
 const NOW = new Date("2026-10-26T10:00:00Z");
 const PEOPLE = [
-  { id: "kid-asmi", displayName: "Asmi Chakraborty", nickname: null, memberType: "child" },
-  { id: "kid-manan", displayName: "Manan", nickname: null, memberType: "child" },
-  { id: "adult-kunal", displayName: "Kunal Chakraborty", nickname: null, memberType: "adult" },
+  { id: "kid-avni", displayName: "Avni Sengupta", nickname: null, memberType: "child" },
+  { id: "kid-mihir", displayName: "Mihir", nickname: null, memberType: "child" },
+  { id: "adult-rajat", displayName: "Rajat Sengupta", nickname: null, memberType: "adult" },
 ];
 const recent = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toISOString();
 
@@ -25,7 +25,7 @@ const recent = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toI
 function household() {
   return fakeSupabase({
     home_send_items: [
-      { id: "i-worksheet", household_id: HOUSEHOLD, status: "classified", classified_kind: "school_item", extracted: { title: "Maths worksheet", people: ["Asmi"], dueDate: null }, understanding: { references: [] }, created_at: recent(1) },
+      { id: "i-worksheet", household_id: HOUSEHOLD, status: "classified", classified_kind: "school_item", extracted: { title: "Maths worksheet", people: ["Avni"], dueDate: null }, understanding: { references: [] }, created_at: recent(1) },
       { id: "i-dinner", household_id: HOUSEHOLD, status: "classified", classified_kind: "event", extracted: { title: "Diwali dinner", dueDate: null }, understanding: { references: [] }, created_at: recent(2) },
       { id: "i-oil", household_id: HOUSEHOLD, status: "classified", classified_kind: "grocery_item", extracted: { title: "Mustard oil", quantity: 2, unit: "l" }, understanding: { references: [] }, created_at: recent(1) },
       { id: "i-old", household_id: HOUSEHOLD, status: "classified", classified_kind: "event", extracted: { title: "Old party", dueDate: null }, understanding: { references: [] }, created_at: recent(30) },
@@ -66,20 +66,20 @@ describe("14-050: when the offer is made", () => {
   it("OF-06 recorded as HomeTalk's own open question, in the member's language", async () => {
     const h = household();
     const t = await translatorFor("en");
-    const words = await offerToFillDetails(h.client, h.client, { householdId: HOUSEHOLD, memberId: "adult-kunal", people: PEOPLE, t, now: NOW });
+    const words = await offerToFillDetails(h.client, h.client, { householdId: HOUSEHOLD, memberId: "adult-rajat", people: PEOPLE, t, now: NOW });
     expect(words?.text).toMatch(/^2 things in HomeSend need a detail — (Maths worksheet and Diwali dinner|Diwali dinner and Maths worksheet)\. Shall we fill them in now\? Say yes, or no to leave them\.$/);
     const message = h.tables.conversation_messages![0]!;
     expect(words).toMatchObject({ sessionId: message.session_id, messageId: message.id });
     expect(message).toMatchObject({ role: "assistant", content: words!.text, metadata: { intent: "fill_homesend_details", mode: "clarify", clarify: { action: "fill_homesend_details" } } });
     expect(((message.metadata as { clarify: { parameters: { itemIds: string[] } } }).clarify.parameters.itemIds).sort()).toEqual(["i-dinner", "i-worksheet"]);
     // Opening HomeTalk again straight away says nothing more.
-    expect(await offerToFillDetails(h.client, h.client, { householdId: HOUSEHOLD, memberId: "adult-kunal", people: PEOPLE, t, now: NOW })).toBeNull();
+    expect(await offerToFillDetails(h.client, h.client, { householdId: HOUSEHOLD, memberId: "adult-rajat", people: PEOPLE, t, now: NOW })).toBeNull();
     expect(h.tables.conversation_messages).toHaveLength(1);
   });
 
   it("OF-06b in the conversation already open, one question only, and never over a question waiting there", async () => {
     const t = await translatorFor("en");
-    const ask = (h: ReturnType<typeof household>) => offerToFillDetails(h.client, h.client, { householdId: HOUSEHOLD, memberId: "adult-kunal", people: PEOPLE, t, now: NOW, openSessionId: "s-open" });
+    const ask = (h: ReturnType<typeof household>) => offerToFillDetails(h.client, h.client, { householdId: HOUSEHOLD, memberId: "adult-rajat", people: PEOPLE, t, now: NOW, openSessionId: "s-open" });
     const quiet = household();
     expect(await ask(quiet)).toMatchObject({ sessionId: "s-open" });
     expect(await ask(quiet)).toBeNull();
@@ -99,19 +99,19 @@ describe("14-050: when the offer is made", () => {
 
   it("OF-07 says nothing when nothing is missing", async () => {
     const h = fakeSupabase({ home_send_items: [{ id: "i-oil", household_id: HOUSEHOLD, status: "classified", classified_kind: "grocery_item", extracted: { title: "Mustard oil", quantity: 2, unit: "l" }, understanding: { references: [] }, created_at: recent(1) }], conversation_sessions: [], conversation_messages: [] });
-    expect(await offerToFillDetails(h.client, h.client, { householdId: HOUSEHOLD, memberId: "adult-kunal", people: PEOPLE, t: await translatorFor("en"), now: NOW })).toBeNull();
+    expect(await offerToFillDetails(h.client, h.client, { householdId: HOUSEHOLD, memberId: "adult-rajat", people: PEOPLE, t: await translatorFor("en"), now: NOW })).toBeNull();
   });
 
   it("OF-08 in Hindi for a Hindi-speaking member, one item", async () => {
     const h = fakeSupabase({ home_send_items: [household().tables.home_send_items![1]!], conversation_sessions: [], conversation_messages: [] });
-    const words = await offerToFillDetails(h.client, h.client, { householdId: HOUSEHOLD, memberId: "adult-kunal", people: PEOPLE, t: await translatorFor("hi"), now: NOW });
+    const words = await offerToFillDetails(h.client, h.client, { householdId: HOUSEHOLD, memberId: "adult-rajat", people: PEOPLE, t: await translatorFor("hi"), now: NOW });
     expect(words?.text).toBe("HomeSend में 1 चीज़ में एक जानकारी बाकी है — Diwali dinner। क्या अभी भर दें? हाँ कहें, या छोड़ने के लिए ना।");
   });
 });
 
 describe("14-050: yes, no, or something else", () => {
   const offer = { action: "fill_homesend_details" as const, target: { kind: "unspecified" as const }, parameters: { itemIds: ["i-worksheet", "i-dinner"] }, question: "2 things…", utterance: "", asked: 1 };
-  const ctx = { actorMemberId: "adult-kunal", channel: "text" as const };
+  const ctx = { actorMemberId: "adult-rajat", channel: "text" as const };
   for (const [id, said, expected] of [
     ["OF-09", "yes", "fill"],
     ["OF-10", "Sure, let's do it", "fill"],
@@ -135,8 +135,8 @@ describe("14-050: yes, no, or something else", () => {
 });
 
 describe("14-050: filling them in, one item after another", () => {
-  const context = (client: ReturnType<typeof household>["client"]) => ({ supabase: client, householdId: HOUSEHOLD, actorMemberId: "adult-kunal", members: PEOPLE, timezone: "Asia/Kolkata", now: NOW, addFromHomeSend: async () => null });
-  const yes = { action: "fill_homesend_details" as const, actorMemberId: "adult-kunal", channel: "text" as const, utterance: "yes", target: { kind: "unspecified" as const }, parameters: { itemIds: ["i-worksheet", "i-dinner"] }, confidence: 0.95 };
+  const context = (client: ReturnType<typeof household>["client"]) => ({ supabase: client, householdId: HOUSEHOLD, actorMemberId: "adult-rajat", members: PEOPLE, timezone: "Asia/Kolkata", now: NOW, addFromHomeSend: async () => null });
+  const yes = { action: "fill_homesend_details" as const, actorMemberId: "adult-rajat", channel: "text" as const, utterance: "yes", target: { kind: "unspecified" as const }, parameters: { itemIds: ["i-worksheet", "i-dinner"] }, confidence: 0.95 };
 
   it("OF-17 yes asks the first item's first question, with the next queued", async () => {
     const h = household();
@@ -174,7 +174,7 @@ describe("14-050: a whole HomeTalk turn answering the offer", () => {
     const { converse } = await import("../conversation/engine");
     const offer = { action: "fill_homesend_details" as const, target: { kind: "unspecified" as const }, parameters: { itemIds: ["i-dinner"] }, question: "1 thing…", utterance: "", asked: 1 };
     const turn = await converse({
-      utterance: "yes", channel: "text", actor: { memberId: "adult-kunal", roles: ["head"], memberType: "adult" }, pending: null, clarifying: offer,
+      utterance: "yes", channel: "text", actor: { memberId: "adult-rajat", roles: ["head"], memberType: "adult" }, pending: null, clarifying: offer,
       autonomyFor: () => "prepare", entitledFor: () => true, executable: canExecute, sessionId: "s-1", now: NOW,
     });
     expect(turn.kind).toBe("reply");

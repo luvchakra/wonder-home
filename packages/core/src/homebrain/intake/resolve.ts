@@ -7,9 +7,9 @@ import type { IntakeUnderstanding, UnderstandingReference } from "./understandin
 /**
  * Entity resolution for HomeSend (Wave 3 §9): the names in something a
  * household sent, matched to the people in the household through the same
- * Wave 1 resolver HomeBrain and HomeTalk use — "Asmi" → Asmi's member
+ * Wave 1 resolver HomeBrain and HomeTalk use — "Avni" → Avni's member
  * record, confidence 0.95, or, when two people fit, one question:
- * "Who is this for — Asmi or Manan?" Never a guess.
+ * "Who is this for — Avni or Mihir?" Never a guess.
  *
  * The model only ever produced the names as written; everything that turns
  * a name into a person happens here, over the household's own records.
@@ -145,7 +145,7 @@ const TITLED = /^(mr|mrs|ms|miss|mx|dr|prof|professor|sir|madam|ma'am|teacher|pr
  * Who an item is for, when the content never says but it matched a record
  * already on file: the person that record belongs to. "Your dentist
  * appointment is confirmed for 27 September" names nobody, yet if it is the
- * dentist appointment already on Kunal's record, it is Kunal's — that is
+ * dentist appointment already on Rajat's record, it is Rajat's — that is
  * evidence, not a guess. A name the content did use is never overridden,
  * a personal kind is the only kind this applies to, and a match outside the
  * people the item could be for changes nothing. It only fills a gap:

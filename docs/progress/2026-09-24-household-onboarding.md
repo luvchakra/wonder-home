@@ -101,7 +101,7 @@ Once answered, a question cannot exist any more. "Maybe later" sets it aside for
 - **Browser golden scenario** on the real project, at 360px and 1280px, with no horizontal overflow on any screen:
   1. Created a household.
   2. Entered 2 adults, 2 children, 1 pet and 1 helper.
-  3. Named Kunal (Dad, office) and Priya (Mom, home), Aarav (10) and Anya (6), Mochi the cat, and Lata the maid (Mon–Fri, 9–1).
+  3. Named Rajat (Dad, office) and Priya (Mom, home), Aarav (10) and Anya (6), Mochi the cat, and Lata the maid (Mon–Fri, 9–1).
   4. Kept 27 suggestions, changed the grocery owner to Priya, and dropped school fees.
   5. The summary read 92%.
   6. "Complete setup later" led to Home, which showed the resume row, and Continue returned to the summary.

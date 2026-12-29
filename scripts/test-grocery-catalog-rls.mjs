@@ -24,7 +24,7 @@ let toorDal = "";
 before(() => {
   buildTestDatabase(DB);
   psql(`insert into auth.users (id, email) values ('${MEMBER}', 'member@example.test');`, options);
-  asProfile(MEMBER, `select wh.create_household('Sharma Home', 'Kunal');`, options);
+  asProfile(MEMBER, `select wh.create_household('Sharma Home', 'Rajat');`, options);
   toorDal = psql(
     `insert into public.grocery_catalog (source, source_id, kind, name, category, subcategory, unit, aliases, licence, attribution, search_text)
      values ('wonderhome', 'toor-dal', 'item', 'Toor dal', 'Dals & pulses', 'Split dals', 'kg', '{arhar dal}', 'WonderHome curated', 'WonderHome', 'toor dal arhar dal')

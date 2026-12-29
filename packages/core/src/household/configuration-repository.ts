@@ -424,7 +424,7 @@ export async function listResponsibilities(
 
 /**
  * Who looks after what, by the names Responsibilities shows (HomeTalk's "make
- * Upasana responsible for groceries"): every outcome in the playbook, with its
+ * Vandana responsible for groceries"): every outcome in the playbook, with its
  * owner and backup where one is set.
  */
 export async function listDuties(supabase: SupabaseClient, householdId: string): Promise<DutyRef[]> {

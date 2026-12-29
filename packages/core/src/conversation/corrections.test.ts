@@ -19,7 +19,7 @@ const pending = (over: Partial<CorrectableAction>): CorrectableAction => ({
 describe("reading a correction (Wave 4 §9)", () => {
   it("reads the three shapes the spec names", () => {
     expect(readCorrection("Not milk, almond milk.")).toEqual({ kind: "replace", from: "milk", to: "almond milk" });
-    expect(readCorrection("No, I meant Manan")).toEqual({ kind: "value", to: "Manan" });
+    expect(readCorrection("No, I meant Mihir")).toEqual({ kind: "value", to: "Mihir" });
     expect(readCorrection("Actually, make that Friday")).toEqual({ kind: "value", to: "Friday" });
   });
 
@@ -54,13 +54,13 @@ describe("applying a correction to the request it corrects", () => {
     expect(corrected?.parameters.whenResolved).toBeUndefined();
   });
 
-  it("\"I meant Manan\" changes the person, and drops the one it replaced", () => {
+  it("\"I meant Mihir\" changes the person, and drops the one it replaced", () => {
     const corrected = applyCorrection(
-      { kind: "value", to: "Manan" },
-      pending({ actionType: "record_absence", outcomeKey: null, parameters: { when: "tomorrow", memberId: "m-asmi", memberName: "Asmi" } }),
+      { kind: "value", to: "Mihir" },
+      pending({ actionType: "record_absence", outcomeKey: null, parameters: { when: "tomorrow", memberId: "m-avni", memberName: "Avni" } }),
       context,
     );
-    expect(corrected?.target).toEqual({ kind: "member", reference: "manan" });
+    expect(corrected?.target).toEqual({ kind: "member", reference: "mihir" });
     expect(corrected?.parameters.memberId).toBeUndefined();
     expect(corrected?.parameters.when).toBe("tomorrow");
   });
@@ -83,9 +83,9 @@ describe("applying a correction to the request it corrects", () => {
   });
 
   it("the reply says what changed, in the household's words", () => {
-    const subject = pending({ actionType: "record_absence", outcomeKey: null, parameters: { when: "tomorrow", memberName: "Asmi" } });
-    const corrected = applyCorrection({ kind: "value", to: "Manan" }, subject, context)!;
-    expect(describeCorrection(subject, corrected)).toBe("Asmi → Manan");
+    const subject = pending({ actionType: "record_absence", outcomeKey: null, parameters: { when: "tomorrow", memberName: "Avni" } });
+    const corrected = applyCorrection({ kind: "value", to: "Mihir" }, subject, context)!;
+    expect(describeCorrection(subject, corrected)).toBe("Avni → Mihir");
     const list = pending({});
     expect(describeCorrection(list, applyCorrection({ kind: "replace", from: "milk", to: "almond milk" }, list, context)!)).toBe("milk → almond milk");
   });

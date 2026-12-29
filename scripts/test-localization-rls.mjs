@@ -33,12 +33,12 @@ before(() => {
   psql(`create extension if not exists pgcrypto;`, options);
   psql(
     `insert into auth.users (id, email) values
-       ('${HEAD}', 'kunal@example.test'),
+       ('${HEAD}', 'rajat@example.test'),
        ('${ADULT}', 'priya@example.test'),
        ('${OUTSIDER}', 'outsider@example.test');`,
     options,
   );
-  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Chakraborty Home', 'Kunal');`, options).split(" ");
+  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Sengupta Home', 'Rajat');`, options).split(" ");
   asProfile(OUTSIDER, `select wh.create_household('Other Home', 'Olu');`, options);
   psql(
     `insert into public.household_invitations (household_id, invited_by_member_id, email, display_name, role, token_hash, expires_at)

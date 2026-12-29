@@ -25,8 +25,8 @@ let other = "";
 
 before(() => {
   buildTestDatabase(DB);
-  psql(`insert into auth.users (id, email) values ('${HEAD}', 'kunal@example.test'), ('${OTHER}', 'olu@example.test');`, options);
-  [household] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Chakraborty Home', 'Kunal');`, options).split(" ");
+  psql(`insert into auth.users (id, email) values ('${HEAD}', 'rajat@example.test'), ('${OTHER}', 'olu@example.test');`, options);
+  [household] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Sengupta Home', 'Rajat');`, options).split(" ");
   [other] = asProfile(OTHER, `select household_id || ' ' || member_id from wh.create_household('Other Home', 'Olu');`, options).split(" ");
   // Two stored contexts, both fresh: built after any write.
   psql(
@@ -55,7 +55,7 @@ test("a miss holds closed words only", () => {
 test("a write to a domain table marks only that household's stored context stale", () => {
   psql(`update public.household_context set stale_since = null, built_at = now() - interval '1 minute';`, options);
   // Straight into the table, the way a write that bypasses a service would.
-  psql(`insert into public.pets (household_id, name, species) values ('${household}', 'Rowdy', 'cat');`, options);
+  psql(`insert into public.pets (household_id, name, species) values ('${household}', 'Rusty', 'cat');`, options);
   assert.equal(psql(`select (stale_since is not null and stale_since >= built_at)::text from public.household_context where household_id = '${household}';`, options), "true");
   assert.equal(psql(`select (stale_since is null)::text from public.household_context where household_id = '${other}';`, options), "true");
 });

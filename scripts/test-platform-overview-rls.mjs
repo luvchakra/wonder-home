@@ -26,13 +26,13 @@ before(() => {
   buildTestDatabase(DB);
   psql(
     `insert into auth.users (id, email) values
-       ('${HEAD}', 'kunal@overview.family.in'), ('${OTHER}', 'asha@overview.family.in'),
+       ('${HEAD}', 'rajat@overview.family.in'), ('${OTHER}', 'asha@overview.family.in'),
        ('${STAFF}', 'staff@overview.test'), ('${SUSPENDED}', 'suspended@overview.test');
      insert into public.profiles (id, display_name) values ('${STAFF}', 'Staff'), ('${SUSPENDED}', 'Gone');
      insert into public.platform_admins (profile_id, role, status) values ('${STAFF}', 'support', 'active'), ('${SUSPENDED}', 'operator', 'suspended');`,
     options,
   );
-  asProfile(HEAD, `select wh.create_household('Chakraborty Home', 'Kunal');`, options);
+  asProfile(HEAD, `select wh.create_household('Sengupta Home', 'Rajat');`, options);
   const other = asProfile(OTHER, `select household_id from wh.create_household('Sen Home', 'Asha');`, options);
   psql(
     `insert into public.household_subscriptions (household_id, plan_key, status) values ('${other}', 'pro', 'active')
@@ -77,7 +77,7 @@ test("the figures add up: plans cover every household, 60 days of series, today'
 
 test("it names no household, person or email", () => {
   const out = asServiceRole(`select public.platform_overview('${STAFF}')::text;`);
-  for (const word of ["Chakraborty", "Sen Home", "Kunal", "Asha", "overview.family.in", HEAD, OTHER]) {
+  for (const word of ["Sengupta", "Sen Home", "Rajat", "Asha", "overview.family.in", HEAD, OTHER]) {
     assert.ok(!out.includes(word), `${word} reached the overview`);
   }
 });

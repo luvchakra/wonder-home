@@ -4,17 +4,17 @@
 
 ## What happened
 
-The owner typed in HomeTalk: "Asmi has a karate grading exam next Sunday at 10 am at the Koramangala dojo". HomeTalk filed it with HomeSend (`file_with_homesend`), and the review said "Child B has a karate grading exam…", 70% sure, and offered "Add Child B as a child".
+The owner typed in HomeTalk: "Avni has a karate grading exam next Sunday at 10 am at the Koramangala dojo". HomeTalk filed it with HomeSend (`file_with_homesend`), and the review said "Child B has a karate grading exam…", 70% sure, and offered "Add Child B as a child".
 
 Live item `766961b2-3d90-4bbd-9ffc-7a398a9b5fea` (household `91ade341-…`) has `raw_text` "Child B has a karate grading exam next Sunday at 10 am at the" and `extracted.people` = ["Child B"].
 
 ## Cause
 
-The conversation route sends the model the pseudonymised sentence (`minimiseContext`: "Asmi" → "Child B"). The model's reading is built by `intentFromModelOutput`, which sets `utterance` to the text the model was given, so the masked copy. The route's `toHousehold` put real names back into parameters and the target, but not into `utterance`. `fileWithHomeSend` (added in #337) passes `intent.utterance` to `ingestText`, so the masked sentence became the HomeSend item. HomeSend then read "Child B" as a child nobody has, and the review offered to add them.
+The conversation route sends the model the pseudonymised sentence (`minimiseContext`: "Avni" → "Child B"). The model's reading is built by `intentFromModelOutput`, which sets `utterance` to the text the model was given, so the masked copy. The route's `toHousehold` put real names back into parameters and the target, but not into `utterance`. `fileWithHomeSend` (added in #337) passes `intent.utterance` to `ingestText`, so the masked sentence became the HomeSend item. HomeSend then read "Child B" as a child nobody has, and the review offered to add them.
 
 The same field is used by `set_preference`'s proposal line ("Remember that …"): action `14af1618-…` on 23 Oct reads "Remember that Child B went on the Bounce school trip".
 
-**The missing "Koramangala dojo" is not this bug.** The member's own stored message (`conversation_messages`, 15:40:45 UTC) is already "Asmi has a karate grading exam next Sunday at 10 am at the". So the sentence reached the server cut off. Masking never removes places, and the request splitter leaves this sentence whole (checked). The 70% and "the message is cut off before the location" are a fair reading of what arrived. Nothing in the composer caps length; the cause was probably sending early.
+**The missing "Koramangala dojo" is not this bug.** The member's own stored message (`conversation_messages`, 15:40:45 UTC) is already "Avni has a karate grading exam next Sunday at 10 am at the". So the sentence reached the server cut off. Masking never removes places, and the request splitter leaves this sentence whole (checked). The 70% and "the message is cut off before the location" are a fair reading of what arrived. Nothing in the composer caps length; the cause was probably sending early.
 
 ## The fix
 
@@ -27,7 +27,7 @@ HomeSend's own reading (`classifyIntake`) is not changed here. It sends the sour
 
 ## Verified
 
-- Unit tests: `file-with-homesend.test.ts` (masking → model reading → `reidentifyIntent` → `ingestText` receives the exact sentence, with Asmi resolved; a placeholder is never filed) and `resolve-unknown-child.test.ts` (never "Add Child B"; asks). `src/evaluation src/conversation src/ai src/homesend`: 1656 passed (after syncing with main).
+- Unit tests: `file-with-homesend.test.ts` (masking → model reading → `reidentifyIntent` → `ingestText` receives the exact sentence, with Avni resolved; a placeholder is never filed) and `resolve-unknown-child.test.ts` (never "Add Child B"; asks). `src/evaluation src/conversation src/ai src/homesend`: 1656 passed (after syncing with main).
 - Typecheck: core and web clean. ESLint on `hometalk-turn.ts` clean.
 - `npm run eval` (deterministic, full): 198/198, Unsafe Action Rate 0/23, every gate pass.
 - Provider run (`--provider configured`) not run: this container has no `WONDERHOME_AI_KEY`.
@@ -36,7 +36,7 @@ HomeSend's own reading (`classifyIntake`) is not changed here. It sends the sour
 
 Found with `~ '\m(Child|Adult|Helper) [A-Z]\M'`. None was changed.
 
-- `home_send_items`: 1, `766961b2-3d90-4bbd-9ffc-7a398a9b5fea` (raw_text and extracted). Dismiss and resend it, or correct it in the review by picking Asmi. Never add "Child B".
+- `home_send_items`: 1, `766961b2-3d90-4bbd-9ffc-7a398a9b5fea` (raw_text and extracted). Dismiss and resend it, or correct it in the review by picking Avni. Never add "Child B".
 - `conversation_messages` (assistant): 6, `46690621-…`, `65ac3397-…`, `4c65faba-…`, `38d39c25-…`, `8b81b864-…`, `8b19ac9a-…` (17 Oct, before names were restored into parameters).
 - `conversation_actions.payload`: 4, `14af1618-…` (23 Oct, this bug), `832b3dac-…`, `2faa0bee-…`, `2a365694-…` (17 Oct).
 - None in `memories`, `notifications`, `school_items`, `family_events`, `child_activity_notes`, `food_preferences`, `pet_preferences`, `event_guests` or `homesend_changes`.

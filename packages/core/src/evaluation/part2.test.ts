@@ -66,12 +66,12 @@ describe("corrections as evidence (Wave 5 §13)", () => {
     result: null,
   });
 
-  it("the spec's example: Asmi, when the person meant Manan, is an entity error", () => {
-    const evidence = hometalkCorrectionEvidence(subject({ memberId: "m-asmi", memberName: "Asmi", when: "today" }), {
-      parameters: { memberId: "m-manan", memberName: "Manan", when: "today" },
-      target: { kind: "member", reference: "manan" },
+  it("the spec's example: Avni, when the person meant Mihir, is an entity error", () => {
+    const evidence = hometalkCorrectionEvidence(subject({ memberId: "m-avni", memberName: "Avni", when: "today" }), {
+      parameters: { memberId: "m-mihir", memberName: "Mihir", when: "today" },
+      target: { kind: "member", reference: "mihir" },
     });
-    expect(evidence).toEqual([{ field: "memberName", modelValue: "Asmi", humanValue: "Manan", errorType: "false_entity_match" }]);
+    expect(evidence).toEqual([{ field: "memberName", modelValue: "Avni", humanValue: "Mihir", errorType: "false_entity_match" }]);
   });
 
   it("not milk, almond milk is the wrong item; make that Friday is the wrong date", () => {
@@ -79,9 +79,9 @@ describe("corrections as evidence (Wave 5 §13)", () => {
       hometalkCorrectionEvidence(subject({ item: "milk" }, "add_to_list", "groceries"), { parameters: { item: "almond milk" }, target: { kind: "list", reference: "groceries" } }),
     ).toEqual([{ field: "item", modelValue: "milk", humanValue: "almond milk", errorType: "wrong_item" }]);
     expect(
-      hometalkCorrectionEvidence(subject({ memberName: "Asmi", memberId: "m-asmi", when: "Thursday" }), {
-        parameters: { memberName: "Asmi", memberId: "m-asmi", when: "Friday" },
-        target: { kind: "member", reference: "asmi" },
+      hometalkCorrectionEvidence(subject({ memberName: "Avni", memberId: "m-avni", when: "Thursday" }), {
+        parameters: { memberName: "Avni", memberId: "m-avni", when: "Friday" },
+        target: { kind: "member", reference: "avni" },
       }),
     ).toEqual([{ field: "when", modelValue: "Thursday", humanValue: "Friday", errorType: "wrong_date" }]);
   });
@@ -105,8 +105,8 @@ describe("corrections as evidence (Wave 5 §13)", () => {
   });
 
   it("HomeBrain Review: a corrected belief is a wrong fact", () => {
-    expect(homebrainCorrectionEvidence("Asmi dislikes mushrooms", "Asmi is fine with mushrooms now")).toEqual([
-      { field: "claim", modelValue: "Asmi dislikes mushrooms", humanValue: "Asmi is fine with mushrooms now", errorType: "wrong_fact" },
+    expect(homebrainCorrectionEvidence("Avni dislikes mushrooms", "Avni is fine with mushrooms now")).toEqual([
+      { field: "claim", modelValue: "Avni dislikes mushrooms", humanValue: "Avni is fine with mushrooms now", errorType: "wrong_fact" },
     ]);
   });
 

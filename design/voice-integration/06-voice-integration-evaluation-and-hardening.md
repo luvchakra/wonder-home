@@ -25,8 +25,8 @@ Create deterministic test fixtures covering:
 Examples:
 
 ```text
-"Asmi's homework"
-"Manan's homework"
+"Avni's homework"
+"Mihir's homework"
 "the older child"
 "the bill from yesterday"
 "the same grocery item"

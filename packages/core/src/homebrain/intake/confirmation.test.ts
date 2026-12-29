@@ -31,10 +31,10 @@ describe("HomeSend confirmation strategy (Wave 3 §12)", () => {
 
   it("allows a new school item under the school outcome's own setting, once it is clear which child it is for", () => {
     const worksheet = { kind: "school_item" as const, extracted: { title: "Science worksheet", dueDate: "2026-11-02", needs: [], confidence: "high" as const } };
-    const asmi = { memberId: "asmi", displayName: "Asmi", memberType: "child" as const };
-    expect(decide({ ...worksheet, subject: { question: null, selected: asmi } }).mode).toBe("auto_apply");
+    const avni = { memberId: "avni", displayName: "Avni", memberType: "child" as const };
+    expect(decide({ ...worksheet, subject: { question: null, selected: avni } }).mode).toBe("auto_apply");
     // A school item can't be added without its due date: it is asked, never guessed (the owner, 2026-10-26).
-    expect(decide({ ...worksheet, extracted: { ...worksheet.extracted, dueDate: null }, subject: { question: null, selected: asmi } })).toMatchObject({ mode: "ask", question: null, reason: "It doesn't say the due date.", stillNeeded: ["due date"] });
+    expect(decide({ ...worksheet, extracted: { ...worksheet.extracted, dueDate: null }, subject: { question: null, selected: avni } })).toMatchObject({ mode: "ask", question: null, reason: "It doesn't say the due date.", stillNeeded: ["due date"] });
     expect(decide({ ...worksheet, subject: null })).toMatchObject({ mode: "ask", question: "Who is this for?" });
   });
 
@@ -88,8 +88,8 @@ describe("HomeSend confirmation strategy (Wave 3 §12)", () => {
   });
 
   it("asks who it is for, rather than guessing, even when everything else is clear", () => {
-    const decision = decide({ kind: "school_item", subject: { question: "Who is this for — Asmi or Manan?", selected: null } });
-    expect(decision).toMatchObject({ mode: "ask", question: "Who is this for — Asmi or Manan?" });
+    const decision = decide({ kind: "school_item", subject: { question: "Who is this for — Avni or Mihir?", selected: null } });
+    expect(decision).toMatchObject({ mode: "ask", question: "Who is this for — Avni or Mihir?" });
   });
 
   it("asks what it is when nothing could tell", () => {
@@ -108,8 +108,8 @@ describe("HomeSend confirmation strategy (Wave 3 §12)", () => {
   });
 
   it("leaves several needs for a person to confirm one by one", () => {
-    const asmi = { memberId: "asmi", displayName: "Asmi", memberType: "child" as const };
-    expect(decide({ kind: "school_item", subject: { question: null, selected: asmi }, extracted: { title: "Sports Day", dueDate: "2026-11-02", needs: [{ title: "White T-shirt", reason: "asked for" }], confidence: "high" } }).mode).toBe("prepare");
+    const avni = { memberId: "avni", displayName: "Avni", memberType: "child" as const };
+    expect(decide({ kind: "school_item", subject: { question: null, selected: avni }, extracted: { title: "Sports Day", dueDate: "2026-11-02", needs: [{ title: "White T-shirt", reason: "asked for" }], confidence: "high" } }).mode).toBe("prepare");
   });
 
   it("never applies an email on its own — nobody in the household was acting", () => {
@@ -166,9 +166,9 @@ describe("what an entry can't be added without (the owner, 2026-10-26)", () => {
 describe("a clear move updates the record on file instead of asking (14-066, part 3)", () => {
   const reading = { readable: true, confidence: "high" as const, score: 0.98, check: { verified: true, unverified: [] }, safety: { signals: [], instructionsIgnored: false } };
   const move = {
-    message: "I found Asmi's existing Science Exhibition for 28 Sep. This message says it moved to 29 Sep. Update the existing event?",
+    message: "I found Avni's existing Science Exhibition for 28 Sep. This message says it moved to 29 Sep. Update the existing event?",
     existingId: "s-sci",
-    existing: { title: "Science Exhibition", date: "2026-09-28", status: "pending", subjectMemberId: "asmi", subjectName: "Asmi", amountMinor: null },
+    existing: { title: "Science Exhibition", date: "2026-09-28", status: "pending", subjectMemberId: "avni", subjectName: "Avni", amountMinor: null },
     proposal: { type: "update" as const, changes: [{ field: "date" as const, from: "2026-09-28", to: "2026-09-29" }], clear: true as const },
   };
   const base: ConfirmationInput = {
@@ -176,7 +176,7 @@ describe("a clear move updates the record on file instead of asking (14-066, par
     extracted: { title: "Science Exhibition", dueDate: "2026-09-29", needs: [], confidence: "high" } as never,
     understanding: reading,
     reconciliation: move,
-    subject: { question: null, selected: { memberId: "asmi" } } as never,
+    subject: { question: null, selected: { memberId: "avni" } } as never,
     memberInitiated: true,
     autonomy: "execute",
   };
@@ -271,8 +271,8 @@ describe("record first (the owner, 2026-11-14; decisions 1, 2 and 5)", () => {
     expect(decide({ ...dinner, approvalScope: "actions", memberInitiated: false, trustedSender: true }).mode).toBe("auto_apply");
 
     const karate = { kind: "activity_item" as const, extracted: { title: "Grading exam", subject: "Karate", dueDate: "2026-10-25", needs: [], confidence: "high" as const }, autonomy: "prepare" as const, approvalScope: "actions" as const };
-    const asmi = { memberId: "asmi", displayName: "Asmi", memberType: "child" as const };
-    expect(decide({ ...karate, subject: { question: null, selected: asmi } })).toMatchObject({ mode: "auto_apply" });
+    const avni = { memberId: "avni", displayName: "Avni", memberType: "child" as const };
+    expect(decide({ ...karate, subject: { question: null, selected: avni } })).toMatchObject({ mode: "auto_apply" });
     expect(decide({ ...karate, subject: null })).toMatchObject({ mode: "ask", question: "Who is this for?" });
   });
 });

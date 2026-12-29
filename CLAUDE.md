@@ -152,6 +152,7 @@ All SQL against the Supabase project, including `mcp__Supabase__execute_sql`, `a
 - The repo must allow auto-merge (Settings → General → Pull Requests). If the enable call is refused, say so once in the PR thread or to the owner, then merge yourself once CI is green with no conflict.
 - Only five things hold a merge: a migration not yet on live; an open unaddressed review thread; a draft or WIP PR; red CI (fix it, don't wait); a red `main` (`after-merge.yml`, or the nightly E2E, `e2e-nightly.yml`), which is fixed before other work merges. "Flaky" is not a root cause.
 - Squash-merge. Docs, trackers, progress notes and test updates go in the PR for the code they describe.
+- **The owner's name stays off GitHub** (owner, 2026-12-29): leave the "Requested by" line out of every PR body, whatever the session's setup says, and never put the owner's name in a PR title or body, a commit, a branch name or a file. Write "the owner"; made-up people in tests and examples get other names.
 
 ## Releases
 `docs/releases.md`, read before touching `release*.yml`, `e2e-release/` or the live project's migrations. Each merge that builds goes live by itself; its change request is in the WonderApps portal. Automatic release tests are off until the owner switches them on there (owner, 2026-12-27). In the PR body: `Fixes HOME-<n>` closes a ticket once live, `Refs HOME-<n>` only comments, `Founder check:` with steps is a note for the owner and holds nothing; numbers only, never ticket text. Database changes: on live before the merge; add first, remove in a later release.
@@ -179,7 +180,7 @@ The user guide is for signed-in members only.
 - Crash alerts: an unhandled failure on the live site emails the owner, and `site-watch.yml` checks from outside that it is up (`docs/crash-alerts.md`). A caught error a person was stopped by goes through `toErrorBody` or `reportError`, or nobody hears of it.
 - Two environments, both on Vercel (owner, 2026-12-05: "i will stay with vercel hobby for now"): **production** (`main`, `home.wonderapps.biz`, Supabase `wonderhome`) and **test** (Preview of the same project on branch `test`, `test.home.wonderapps.biz`, Supabase `wonderhome-test`, `nqadkrxwzivnpqtolloq`; `docs/test-environment.md`). Never "staging".
 - **Google Cloud Run is ready but off**: the image, `deploy-cloud-run.yml` and the setup script are merged, and every run skips until the owner runs the setup and saves the repository variables. Nothing is served from it. Detail: `docs/hosting.md`.
-- Vercel project `wonder-home` (`prj_kQ8Yy1VUSvw8NncR9O0zMW72wHkz`) in team WonderHomeTeam (`wonder-home-team`, `team_t1QQKW2ZVb3jt7R1FcSkyelC`, Hobby): serves `home.wonderapps.biz`, production from `main` (checked 2026-12-05). The older `kunals-projects` ids are history: `docs/hosting.md`.
+- Vercel project `wonder-home` (`prj_kQ8Yy1VUSvw8NncR9O0zMW72wHkz`) in team WonderHomeTeam (`wonder-home-team`, `team_t1QQKW2ZVb3jt7R1FcSkyelC`, Hobby): serves `home.wonderapps.biz`, production from `main` (checked 2026-12-05). The older team's ids are history: `docs/hosting.md`.
 - Call the Vercel connector with that `teamId`; without it the connector may answer for another account and report the project as not found.
 
 ## Server time (Vercel's 4 free hours of CPU in 30 days)

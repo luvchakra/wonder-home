@@ -1,7 +1,7 @@
 # AI for every decision, phase 5: background thinking (2026-12-12)
 
 ## What and why
-Phase 5, the last phase of the plan Kunal chose on 2026-12-12 (https://claude.ai/artifact/TuZS7Uy85rGPy4pN94v6X6). Phase 4 merged as PR 666 first.
+Phase 5, the last phase of the plan the owner chose on 2026-12-12 (https://claude.ai/artifact/TuZS7Uy85rGPy4pN94v6X6). Phase 4 merged as PR 666 first.
 
 - B1, merging two notes in the night's sleep: with a model available, near-identical pairs (0.985 and above) now go to it too (`sleep/consolidate.ts` `modelFirst`, set by `sleep/run.ts`). Its "not the same" stands. The 0.985 rule merges a pair only where the model gave no verdict, for example when the pair may not leave the household.
 - S11, the daily tidy: an item whose day is still ahead is now asked about when a newer item from the same sender exists (`intake/tidy.ts` `decideByRules`). The model can say it was replaced in other words ("PTM on Friday" after "PTM moved to Monday"), and `checkVerdict` accepts that only with a newer item it was shown. Money and health keep their rule.

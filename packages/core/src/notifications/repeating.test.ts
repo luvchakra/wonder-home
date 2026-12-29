@@ -14,14 +14,14 @@ type Row = Record<string, unknown>;
 const world = (seed: Record<string, Row[]> = {}) =>
   memoryDatabase({
     households: [{ id: H, timezone: "Asia/Kolkata", region: "IN", currency: "INR", measurement_system: "metric", default_language: "en", status: "active" }],
-    household_members: [{ id: "kunal", household_id: H, profile_id: "p1", member_type: "adult", status: "active", display_name: "Kunal", date_of_birth: null }],
-    household_roles: [{ household_id: H, member_id: "kunal", role: "head" }],
+    household_members: [{ id: "rajat", household_id: H, profile_id: "p1", member_type: "adult", status: "active", display_name: "Rajat", date_of_birth: null }],
+    household_roles: [{ household_id: H, member_id: "rajat", role: "head" }],
     ...seed,
   });
 type Db = ReturnType<typeof world>;
-const context = (db: Db, at: string) => ({ supabase: db.client, admin: db.client, householdId: H, actorMemberId: "kunal", timezone: "Asia/Kolkata", now: ist(at) }) as unknown as ExecutionContext;
+const context = (db: Db, at: string) => ({ supabase: db.client, admin: db.client, householdId: H, actorMemberId: "rajat", timezone: "Asia/Kolkata", now: ist(at) }) as unknown as ExecutionContext;
 const pills = (parameters: Row = {}): HouseholdIntent => ({
-  action: "set_reminder", actorMemberId: "kunal", target: { kind: "outcome", reference: "reminders" }, confidence: 0.9, channel: "text",
+  action: "set_reminder", actorMemberId: "rajat", target: { kind: "outcome", reference: "reminders" }, confidence: 0.9, channel: "text",
   utterance: "remind me to take pills every day at 9am", parameters: { what: "take pills", when: "2026-12-25", time: "9am", repeat: "every day", ...parameters },
 });
 type Reminder = { id: string; scheduled_for: string; status: string; thread_key: string; decision_factors: Row };
@@ -73,7 +73,7 @@ describe("take pills every day", () => {
       const done = await executeIntent(pills(), context(db, "2026-12-24T23:00"));
       if (!done.ok) throw new Error(done.reason);
       db.tables.notifications![0]!.status = "dismissed";
-      if (how === "stop") expect(await stopRepeatingReminder(db.client, { householdId: H, memberId: "kunal", series: done.result!.series as string })).toBe(true);
+      if (how === "stop") expect(await stopRepeatingReminder(db.client, { householdId: H, memberId: "rajat", series: done.result!.series as string })).toBe(true);
       else expect(await undoExecuted({ actionId: "a", actionType: "set_reminder", result: done.result! }, context(db, "2026-12-25T09:01"))).toMatchObject({ ok: true });
       await tick(db, "2026-12-25T09:05");
       expect(rows(db)).toHaveLength(1);
@@ -91,7 +91,7 @@ describe("take pills every day", () => {
 });
 
 describe("an event filed as Appointment", () => {
-  const drive = { id: "drive", household_id: H, title: "Vaccination drive in the clubhouse", kind: "appointment", status: "planned", all_day: false, starts_at: ist("2026-12-26T11:00").toISOString(), ends_at: ist("2026-12-26T12:00").toISOString(), owner_member_id: "kunal", recurrence: null };
+  const drive = { id: "drive", household_id: H, title: "Vaccination drive in the clubhouse", kind: "appointment", status: "planned", all_day: false, starts_at: ist("2026-12-26T11:00").toISOString(), ends_at: ist("2026-12-26T12:00").toISOString(), owner_member_id: "rajat", recurrence: null };
   const about = async (seed: Record<string, Row[]>, missing: string[] = []) => {
     const db = memoryDatabase({ ...world().tables, family_events: [drive], ...seed }, missing);
     await reconcileHouseholdReminders(db.client, H, { now: ist("2026-12-26T09:00"), force: true, adapters: {} as never });
@@ -110,13 +110,13 @@ describe("an event filed as Appointment", () => {
 
 describe("stopping a reminder by saying so (HOME-38)", () => {
   const stop = (reminderId?: string): HouseholdIntent => ({ ...pills(), action: "stop_reminder", utterance: "stop reminding me to take pills", parameters: { what: "take pills", ...(reminderId ? { reminderId } : {}) } });
-  const mine = (db: Db) => listOwnReminders(db.client, { householdId: H, memberId: "kunal" });
+  const mine = (db: Db) => listOwnReminders(db.client, { householdId: H, memberId: "rajat" });
 
   it("lists a repeating reminder once, with when it comes, and never somebody else's", async () => {
     const db = world();
     await executeIntent(pills(), context(db, "2026-12-24T23:00"));
     await tick(db, "2026-12-25T09:00");
-    db.tables.notifications!.push({ ...rows(db)[0]!, id: "hers", recipient_member_id: "upasana", decision_factors: { series: "other", continueAt: "2026-12-27T03:30:00Z" } });
+    db.tables.notifications!.push({ ...rows(db)[0]!, id: "hers", recipient_member_id: "vandana", decision_factors: { series: "other", continueAt: "2026-12-27T03:30:00Z" } });
     expect(rows(db)).toHaveLength(3);
     expect(await mine(db)).toMatchObject([{ what: "take pills", when: "every day at 9am" }]);
   });

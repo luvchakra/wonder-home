@@ -36,7 +36,7 @@ export const GEMINI_GOLDEN: readonly VoiceGolden[] = [
   { name: "get_meal_plan", args: { when: "tonight" }, action: "ask_status" },
   { name: "get_grocery_status", args: { item: "milk" }, action: "ask_status" },
   { name: "get_grocery_status", args: {}, action: "ask_status" },
-  { name: "get_school_items", args: { child: "Asmi" }, action: "ask_status" },
+  { name: "get_school_items", args: { child: "Avni" }, action: "ask_status" },
   { name: "get_school_items", args: {}, action: "ask_status" },
   { name: "get_bill_status", args: {}, action: "ask_status" },
   { name: "get_recent_household_activity", args: {}, action: "ask_status" },
@@ -49,10 +49,10 @@ export const GEMINI_GOLDEN: readonly VoiceGolden[] = [
   { name: "open_screen", args: { screen: "home" }, action: "open_screen", parameters: { screen: "home" } },
   { name: "open_screen", args: { screen: "hometalk" }, action: "open_screen", parameters: { screen: "hometalk" } },
   { name: "open_screen", args: { screen: "responsibilities" }, action: "open_screen", parameters: { screen: "responsibilities" } },
-  { name: "remember_family_fact", args: { fact: "Manan likes home-cooked food" }, action: "set_preference" },
-  { name: "remember_family_fact", args: { fact: "Upasana likes cooking a lot" }, action: "set_preference" },
-  { name: "remember_family_fact", args: { fact: "Asmi doesn't like mushrooms" }, action: "set_preference" },
-  { name: "get_family_preferences", args: { person: "Asmi" }, action: "ask_status", parameters: { scope: "likes", subject: "Asmi" } },
+  { name: "remember_family_fact", args: { fact: "Mihir likes home-cooked food" }, action: "set_preference" },
+  { name: "remember_family_fact", args: { fact: "Vandana likes cooking a lot" }, action: "set_preference" },
+  { name: "remember_family_fact", args: { fact: "Avni doesn't like mushrooms" }, action: "set_preference" },
+  { name: "get_family_preferences", args: { person: "Avni" }, action: "ask_status", parameters: { scope: "likes", subject: "Avni" } },
   { name: "get_family_preferences", args: {}, action: "ask_status", parameters: { scope: "likes" } },
 ];
 

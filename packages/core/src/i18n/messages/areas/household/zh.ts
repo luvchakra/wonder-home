@@ -555,7 +555,7 @@ export const householdZh: AreaCatalog<typeof householdEn> = {
   "review.add": "告诉 WonderHome 一件事",
   "review.addLede": "一个事实、一个偏好、一条家规——说清楚，它就会立即登记，因为这是你的家人说的。",
   "review.addClaim": "实际情况是什么？",
-  "review.addClaimPlaceholder": "我们喜欢 8 点吃晚饭。奶奶对花生过敏。Rekha 周日休息。",
+  "review.addClaimPlaceholder": "我们喜欢 8 点吃晚饭。奶奶对花生过敏。Lekha 周日休息。",
   "review.addCategory": "类别",
   "review.addSubmit": "添加",
   "review.bulk.select": "选择",

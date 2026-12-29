@@ -4,7 +4,7 @@ import type { HouseholdContextItem, IncomingFact, MatchResult, MatchVerdict } fr
 /**
  * Is this new, or is it something the household already has? (Wave 1 §7)
  *
- * Every fact arriving — a HomeSend photo of a bill, "Asmi's science
+ * Every fact arriving — a HomeSend photo of a bill, "Avni's science
  * exhibition is Saturday" said to HomeTalk, a grocery added by hand — is
  * checked against what is already known and given one verdict:
  *

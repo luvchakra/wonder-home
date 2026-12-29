@@ -8,13 +8,13 @@
 
 Part 1 left the household with two stores that never talked to each other:
 - HomeTalk wrote what it learned to `memories`, which HomeBrain reads. HomeBrain Review (then "Household certification") read and wrote `certification_items`, which HomeBrain never read. `certification_items.memory_id` existed for the link and nothing set it. A correction in either place was invisible to the other.
-- The spec's own example failed. "Asmi doesn't like mushrooms" matched no preference rule, and "Actually Asmi is okay with mushrooms now" would have been keyed differently, so it could never supersede the first.
+- The spec's own example failed. "Avni doesn't like mushrooms" matched no preference rule, and "Actually Avni is okay with mushrooms now" would have been keyed differently, so it could never supersede the first.
 - Adding a belief from the Review screen always failed in production: the action inserted through the member's client, and the review tables' RLS is SELECT-only.
 
 ## What was done
 
 **Preferences keyed by what they are about** (`conversation/memory.ts`)
-- `parsePreference` reads a statement into subject, object and stance (likes, dislikes, allergic, okay with, prefers), keyed `pref.<subject>.<object>` with the object singularised. "Asmi doesn't like mushrooms" and "Actually Asmi is okay with mushrooms now" share `pref.asmi.mushroom`, so the second supersedes the first.
+- `parsePreference` reads a statement into subject, object and stance (likes, dislikes, allergic, okay with, prefers), keyed `pref.<subject>.<object>` with the object singularised. "Avni doesn't like mushrooms" and "Actually Avni is okay with mushrooms now" share `pref.avni.mushroom`, so the second supersedes the first.
 - Words like "now", "anymore", "no longer", "actually" and an "okay with" stance mark the statement as a correction.
 - `attributeMemory` scopes a preference to the member it names. `isReviewable`, `claimFor` and `reviewPlacementFor` decide what reaches Review and where it goes: allergies are safety and high risk, meals and kids are home routines, school is education, bills are finance and medium risk, everything else is lifestyle and low risk.
 - `conversation/rules.ts` gains a final preference rule, so these statements become `set_preference` with the parsed key.
@@ -61,7 +61,7 @@ Part 1 left the household with two stores that never talked to each other:
 - Migration applied to the live project (`kqxndableyysxqhxiorz`) with `apply_migration`, then checked with `npm run verify:live`: 117/117 passed.
 - The first live backfill created a blank "Meals dinner." item from a `{}` memory. It was deleted, the migration now skips empty values, and the live migration record's statement was updated to match the file.
 - Browser QA on the live project with a QA household, at 360px and desktop, no horizontal scroll:
-  - "Asmi doesn't like mushrooms" then "Actually Asmi is okay with mushrooms now" shows in Review with the history row: Corrected "Asmi doesn't like mushrooms." → "Asmi is okay with mushrooms."
+  - "Avni doesn't like mushrooms" then "Actually Avni is okay with mushrooms now" shows in Review with the history row: Corrected "Avni doesn't like mushrooms." → "Avni is okay with mushrooms."
   - Adding a belief works.
   - Confirm sets the memory to confirmed at 1.00.
   - Why-answers and deterministic answers read the corrected fact.

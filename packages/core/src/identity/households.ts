@@ -544,9 +544,9 @@ export async function createAdultMember(
  * principle 9: a fact somebody can explain, not a second copy of one).
  *
  * Only a child has siblings here: an adult is never "older sibling of" the
- * children (the owner's report, 2026-10-19 — Kunal, their father, was shown
+ * children (the owner's report, 2026-10-19 — Rajat, their father, was shown
  * as one). Only active children are compared, and a child the household's
- * Relationships call something else ("Riya is cousin of Asmi") is left out.
+ * Relationships call something else ("Riya is cousin of Avni") is left out.
  *
  * Says nothing when there is only one child, or when a birthdate is missing
  * for this member or every other child — there is nothing true to compare.

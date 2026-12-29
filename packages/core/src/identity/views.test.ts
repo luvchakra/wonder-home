@@ -5,7 +5,7 @@ import type { HouseholdMembership } from "./schemas";
 
 const household = {
   id: "h-1",
-  name: "Chakraborty Home",
+  name: "Sengupta Home",
   timezone: "Asia/Kolkata",
   status: "active" as const,
   ownerMemberId: "m-1",
@@ -15,7 +15,7 @@ const household = {
 const membership = (over: Partial<HouseholdMembership> = {}): HouseholdMembership => ({
   household,
   memberId: "m-1",
-  displayName: "Kunal",
+  displayName: "Rajat",
   memberType: "adult",
   roles: ["head"],
   ...over,

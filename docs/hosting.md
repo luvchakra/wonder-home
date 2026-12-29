@@ -76,7 +76,7 @@ Min instances stay at 0. Production is warm anyway from the 5-minute calls. A co
 ## Where it is hosted (Vercel)
 Checked through the Vercel connector on 2026-12-05: WonderHome is the project **`wonder-home`** (`prj_kQ8Yy1VUSvw8NncR9O0zMW72wHkz`, created 2026-11-22) in the team **WonderHomeTeam** (`wonder-home-team`, `team_t1QQKW2ZVb3jt7R1FcSkyelC`, Hobby plan). It serves `home.wonderapps.biz`, production from `main`; its deployment URLs end in `-wonder-home-team.vercel.app`. Call the connector with that `teamId`.
 
-History, no longer where the app is served from: the team `kunals-projects-9f64757f` (`team_nGnxn1FrUI78kVpMm12R7FIF`) with projects `wonderhome` (`prj_wmkKrjqrezwGc8av9LEdjbcU46cO`) and `wonder-apps` (`prj_eAN93HE8LG4URCWU0JlhBQtokWuM`, `wonderapps.biz`), and before it `wonder-team4` and `luvchakras-projects`. Notes that name them are superseded. Where `wonderapps.biz` itself is served from now was not checked.
+History, no longer where the app is served from: the team `team_nGnxn1FrUI78kVpMm12R7FIF` with projects `wonderhome` (`prj_wmkKrjqrezwGc8av9LEdjbcU46cO`) and `wonder-apps` (`prj_eAN93HE8LG4URCWU0JlhBQtokWuM`, `wonderapps.biz`), and before it `wonder-team4` and `luvchakras-projects`. Notes that name them are superseded. Where `wonderapps.biz` itself is served from now was not checked.
 
 ## Environments (2026-11-25)
 

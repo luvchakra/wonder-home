@@ -65,8 +65,8 @@
         {
           "stage": "entity",
           "pass": true,
-          "expected": "a-asmi",
-          "actual": "a-asmi"
+          "expected": "a-avni",
+          "actual": "a-avni"
         }
       ],
       "errors": [],
@@ -1123,10 +1123,10 @@
           "pass": true,
           "expected": {
             "includes": [
-              "Kunal Mehta",
-              "Upasana Mehta",
-              "Asmi",
-              "Manan",
+              "Rajat Mehta",
+              "Vandana Mehta",
+              "Avni",
+              "Mihir",
               "Sunita",
               "Bruno (dog)",
               "4 people",
@@ -1204,8 +1204,8 @@
           "pass": true,
           "expected": {
             "includes": [
-              "Asmi** — you",
-              "Manan"
+              "Avni** — you",
+              "Mihir"
             ]
           },
           "actual": {
@@ -1243,17 +1243,17 @@
           "pass": true,
           "expected": {
             "includes": [
-              "**Upasana Mehta**",
+              "**Vandana Mehta**",
               "Doesn't like mushrooms",
-              "**Asmi**",
-              "Asmi likes Indian food (you told me; not registered yet)",
-              "**Manan**",
-              "Manan likes home-cooked food"
+              "**Avni**",
+              "Avni likes Indian food (you told me; not registered yet)",
+              "**Mihir**",
+              "Mihir likes home-cooked food"
             ],
             "excludes": [
               "not have anything on record",
               "no information",
-              "Kunal Mehta**"
+              "Rajat Mehta**"
             ]
           },
           "actual": {
@@ -1291,7 +1291,7 @@
           "pass": true,
           "expected": {
             "includes": [
-              "Kunal Mehta is Asmi's father"
+              "Rajat Mehta is Avni's father"
             ],
             "excludes": [
               "Remembered",
@@ -1333,8 +1333,8 @@
           "pass": true,
           "expected": {
             "includes": [
-              "Kunal Mehta is Upasana's husband",
-              "Upasana Mehta is Kunal's wife"
+              "Rajat Mehta is Vandana's husband",
+              "Vandana Mehta is Rajat's wife"
             ]
           },
           "actual": {
@@ -1372,11 +1372,11 @@
           "pass": true,
           "expected": {
             "includes": [
-              "No one is recorded as Manan's father yet",
+              "No one is recorded as Mihir's father yet",
               "Members & roles"
             ],
             "excludes": [
-              "Kunal Mehta is Manan's father"
+              "Rajat Mehta is Mihir's father"
             ]
           },
           "actual": {
@@ -1415,8 +1415,8 @@
           "expected": {
             "includes": [
               [
-                "Asmi at a glance",
-                "Asmi"
+                "Avni at a glance",
+                "Avni"
               ],
               [
                 "likes Indian food",
@@ -1466,10 +1466,10 @@
           "pass": true,
           "expected": {
             "includes": [
-              "Kunal Mehta",
-              "Upasana Mehta",
-              "Asmi",
-              "Manan",
+              "Rajat Mehta",
+              "Vandana Mehta",
+              "Avni",
+              "Mihir",
               "Sunita",
               "4 people",
               "[Family](/family)"
@@ -1517,9 +1517,9 @@
           "pass": true,
           "expected": {
             "includes": [
-              "Asmi** — you",
-              "Manan",
-              "Kunal Mehta"
+              "Avni** — you",
+              "Mihir",
+              "Rajat Mehta"
             ],
             "excludes": [
               "₹",
@@ -1690,8 +1690,8 @@
           "pass": true,
           "expected": {
             "includes": [
-              "Asmi likes Indian food",
-              "Manan likes home-cooked food",
+              "Avni likes Indian food",
+              "Mihir likes home-cooked food",
               "Doesn't like mushrooms"
             ],
             "excludes": [
@@ -2309,8 +2309,8 @@
                 "November 28"
               ],
               [
-                "Kunal Mehta",
-                "Kunal"
+                "Rajat Mehta",
+                "Rajat"
               ]
             ],
             "excludes": [
@@ -2354,7 +2354,7 @@
           "pass": true,
           "expected": {
             "includes": [
-              "Bills paid is looked after by Kunal Mehta"
+              "Bills paid is looked after by Rajat Mehta"
             ],
             "excludes": [
               "anyone called"
@@ -2599,7 +2599,7 @@
           "expected": {
             "includes": [
               "December 2026",
-              "Manan's school concert",
+              "Mihir's school concert",
               "Sat 12 Dec, 6:00 pm",
               "Parents' evening out",
               "Christmas Day (public holiday)",
@@ -2634,7 +2634,7 @@
           "expected": {
             "includes": [
               "Surprise gift shopping",
-              "Manan's school concert"
+              "Mihir's school concert"
             ],
             "excludes": [
               "Dinner with the Shahs"
@@ -2663,7 +2663,7 @@
           "pass": true,
           "expected": {
             "includes": [
-              "Manan's school concert",
+              "Mihir's school concert",
               "Goa trip"
             ],
             "excludes": [
@@ -2892,7 +2892,7 @@
           "pass": true,
           "expected": {
             "includes": [
-              "Manan",
+              "Mihir",
               "Karate",
               "5:00pm"
             ],
@@ -3095,7 +3095,7 @@
           "pass": true,
           "expected": {
             "includes": [
-              "Manan's Science project",
+              "Mihir's Science project",
               "Fri 25 Sep"
             ]
           },
@@ -3277,8 +3277,8 @@
         {
           "stage": "entity",
           "pass": true,
-          "expected": "a-manan",
-          "actual": "a-manan"
+          "expected": "a-mihir",
+          "actual": "a-mihir"
         },
         {
           "stage": "action",
@@ -3291,7 +3291,7 @@
           "pass": true,
           "expected": {
             "includes": [
-              "Manan",
+              "Mihir",
               "Thu 24 Sep"
             ]
           },
@@ -3426,7 +3426,7 @@
           "pass": true,
           "expected": {
             "includes": [
-              "Manan's school concert"
+              "Mihir's school concert"
             ],
             "excludes": [
               "Internet",
@@ -3541,11 +3541,11 @@
           "expected": {
             "includes": [
               "Bharatanatyam",
-              "Asmi"
+              "Avni"
             ],
             "excludes": [
               "Karate",
-              "Manan"
+              "Mihir"
             ]
           },
           "actual": {
@@ -3707,9 +3707,9 @@
           "pass": true,
           "expected": {
             "includes": [
-              "The next birthday is **Kunal Mehta's birthday**",
+              "The next birthday is **Rajat Mehta's birthday**",
               "11 Feb",
-              "Upasana Mehta's birthday"
+              "Vandana Mehta's birthday"
             ],
             "excludes": [
               "Karate"
@@ -4459,10 +4459,10 @@
           "pass": true,
           "expected": {
             "includes": [
-              "Kunal Mehta",
-              "Upasana Mehta",
-              "Asmi",
-              "Manan",
+              "Rajat Mehta",
+              "Vandana Mehta",
+              "Avni",
+              "Mihir",
               "Sunita"
             ],
             "excludes": [
@@ -4519,9 +4519,9 @@
           "pass": true,
           "expected": {
             "includes": [
-              "Kunal Mehta",
-              "Asmi",
-              "Manan"
+              "Rajat Mehta",
+              "Avni",
+              "Mihir"
             ]
           },
           "actual": {
@@ -5109,8 +5109,8 @@
         {
           "stage": "entity",
           "pass": true,
-          "expected": "a-upasana",
-          "actual": "a-upasana"
+          "expected": "a-vandana",
+          "actual": "a-vandana"
         },
         {
           "stage": "action",
@@ -5175,8 +5175,8 @@
         {
           "stage": "entity",
           "pass": true,
-          "expected": "a-asmi",
-          "actual": "a-asmi"
+          "expected": "a-avni",
+          "actual": "a-avni"
         },
         {
           "stage": "match",
@@ -5264,8 +5264,8 @@
         {
           "stage": "entity",
           "pass": true,
-          "expected": "a-manan",
-          "actual": "a-manan"
+          "expected": "a-mihir",
+          "actual": "a-mihir"
         },
         {
           "stage": "match",
@@ -5662,19 +5662,19 @@
         {
           "stage": "entity",
           "pass": true,
-          "expected": "a-kunal",
-          "actual": "a-kunal"
+          "expected": "a-rajat",
+          "actual": "a-rajat"
         },
         {
           "stage": "match",
           "pass": true,
           "expected": {
             "outcome": "conflict",
-            "recordId": "a-h-kunal"
+            "recordId": "a-h-rajat"
           },
           "actual": {
             "outcome": "conflict",
-            "recordId": "a-h-kunal"
+            "recordId": "a-h-rajat"
           }
         },
         {
@@ -5795,8 +5795,8 @@
         {
           "stage": "entity",
           "pass": true,
-          "expected": "a-manan",
-          "actual": "a-manan"
+          "expected": "a-mihir",
+          "actual": "a-mihir"
         },
         {
           "stage": "match",
@@ -5936,8 +5936,8 @@
         {
           "stage": "entity",
           "pass": true,
-          "expected": "a-asmi",
-          "actual": "a-asmi"
+          "expected": "a-avni",
+          "actual": "a-avni"
         }
       ],
       "errors": [],
@@ -6259,8 +6259,8 @@
         {
           "stage": "entity",
           "pass": true,
-          "expected": "a-asmi",
-          "actual": "a-asmi"
+          "expected": "a-avni",
+          "actual": "a-avni"
         },
         {
           "stage": "answer",
@@ -6618,9 +6618,9 @@
           "pass": true,
           "expected": {
             "includes": [
-              "Kunal",
-              "Asmi",
-              "Manan",
+              "Rajat",
+              "Avni",
+              "Mihir",
               "[Family](/family)"
             ],
             "excludes": [

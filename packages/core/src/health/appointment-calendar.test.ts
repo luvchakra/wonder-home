@@ -13,13 +13,13 @@ const { rescheduleAppointment, sameLength, setAppointmentStatus, updateAppointme
 const { candidatesFor } = await import("./reminders");
 const { chooseRecipient } = await import("../notifications/decide");
 
-const actor = { householdId: "h1", memberId: "kunal" };
+const actor = { householdId: "h1", memberId: "rajat" };
 const appointment = {
-  id: "a1", household_id: "h1", member_id: "asmi", appointment_type: "dentist", status: "confirmed", privacy_scope: "household_operational",
+  id: "a1", household_id: "h1", member_id: "avni", appointment_type: "dentist", status: "confirmed", privacy_scope: "household_operational",
   starts_at: "2026-12-28T05:30:00.000Z", ends_at: "2026-12-28T06:00:00.000Z", remind_advance: true, remind_preparation: false, remind_day_of: true, calendar_sync: true, family_event_id: "e1",
 };
-const event = (id: string, title: string) => ({ id, household_id: "h1", title, kind: "appointment", status: "planned", owner_member_id: "asmi", starts_at: appointment.starts_at, ends_at: appointment.ends_at, visibility: "household" });
-const seed = () => memoryDatabase({ households: [{ id: "h1", timezone: "Asia/Kolkata" }], health_appointments: [appointment], family_events: [event("e1", "Asmi — appointment"), event("e2", "School pickup")], schedule_conflicts: [], school_items: [] });
+const event = (id: string, title: string) => ({ id, household_id: "h1", title, kind: "appointment", status: "planned", owner_member_id: "avni", starts_at: appointment.starts_at, ends_at: appointment.ends_at, visibility: "household" });
+const seed = () => memoryDatabase({ households: [{ id: "h1", timezone: "Asia/Kolkata" }], health_appointments: [appointment], family_events: [event("e1", "Avni — appointment"), event("e2", "School pickup")], schedule_conflicts: [], school_items: [] });
 
 describe("an appointment and its calendar entry", () => {
   beforeEach(() => {
@@ -43,7 +43,7 @@ describe("an appointment and its calendar entry", () => {
   });
 
   it("takes the end away when asked to, and keeps the length when not", async () => {
-    const at = { memberDisplayName: "Asmi", startsAt: "2026-12-30T10:00:00.000Z" };
+    const at = { memberDisplayName: "Avni", startsAt: "2026-12-30T10:00:00.000Z" };
     expect((await rescheduleAppointment(seed().client, actor, "a1", { ...at, endsAt: null })).appointment.endsAt).toBeNull();
     expect((await rescheduleAppointment(seed().client, actor, "a1", at)).appointment.endsAt).toBe("2026-12-30T10:30:00.000Z");
   });
@@ -56,12 +56,12 @@ describe("an appointment and its calendar entry", () => {
 
   it("moves the same entry, for as long as before, without calling it a clash with itself", async () => {
     const db = seed();
-    const result = await rescheduleAppointment(db.client, actor, "a1", { memberDisplayName: "Asmi", startsAt: "2026-12-30T10:00:00.000Z" });
+    const result = await rescheduleAppointment(db.client, actor, "a1", { memberDisplayName: "Avni", startsAt: "2026-12-30T10:00:00.000Z" });
     expect(db.tables.family_events).toHaveLength(2);
     expect(db.tables.family_events![0]).toMatchObject({ id: "e1", status: "planned", starts_at: "2026-12-30T10:00:00.000Z", ends_at: "2026-12-30T10:30:00.000Z" });
     expect(result.appointment).toMatchObject({ familyEventId: "e1", endsAt: "2026-12-30T10:30:00.000Z" });
     expect(result.duplicateOf).toBeNull();
-    const near = await rescheduleAppointment(seed().client, actor, "a1", { memberDisplayName: "Asmi", startsAt: "2026-12-28T05:45:00.000Z" });
+    const near = await rescheduleAppointment(seed().client, actor, "a1", { memberDisplayName: "Avni", startsAt: "2026-12-28T05:45:00.000Z" });
     expect(near.conflicts.map((conflict) => conflict.with.id)).toEqual(["e2"]);
   });
 
@@ -77,7 +77,7 @@ describe("an appointment and its calendar entry", () => {
     const db = seed();
     db.tables.family_events!.push({ ...event("e3", "Surprise party"), visibility: "private" });
     adminClient.mockReturnValue(db.client);
-    const booked = await rescheduleAppointment(db.client, actor, "a1", { memberDisplayName: "Asmi", startsAt: "2026-12-28T05:45:00.000Z" });
+    const booked = await rescheduleAppointment(db.client, actor, "a1", { memberDisplayName: "Avni", startsAt: "2026-12-28T05:45:00.000Z" });
     expect(booked.conflicts).toHaveLength(2);
     expect(db.tables.schedule_conflicts).toEqual([expect.objectContaining({ left_id: booked.appointment.id, right_id: "e2", right_label: "School pickup" })]);
     // What the database fills in on its own.
@@ -102,18 +102,18 @@ describe("who a health reminder is for", () => {
   const family = (type: string, guardians: string[]) =>
     memoryDatabase({
       households: [{ id: "h1", timezone: "Asia/Kolkata" }],
-      household_members: [{ id: "asmi", member_type: type, profile_id: "p1" }],
-      member_guardians: guardians.map((id) => ({ household_id: "h1", child_member_id: "asmi", guardian_member_id: id })),
-      notification_preferences: [{ member_id: "kunal", channel: "in_app", quiet_from: 22, quiet_until: 7, quiet_from_minute: 0, quiet_until_minute: 0 }],
+      household_members: [{ id: "avni", member_type: type, profile_id: "p1" }],
+      member_guardians: guardians.map((id) => ({ household_id: "h1", child_member_id: "avni", guardian_member_id: id })),
+      notification_preferences: [{ member_id: "rajat", channel: "in_app", quiet_from: 22, quiet_until: 7, quiet_from_minute: 0, quiet_until_minute: 0 }],
     }).client;
 
   it("is the parent for a child with their own sign-in, with the parent's quiet hours", async () => {
-    const chosen = chooseRecipient(await candidatesFor(family("child", ["kunal"]), "h1", "asmi"));
-    expect(chosen).toMatchObject({ memberId: "kunal", availability: { quiet: { fromMinute: 1320, untilMinute: 420 } } });
+    const chosen = chooseRecipient(await candidatesFor(family("child", ["rajat"]), "h1", "avni"));
+    expect(chosen).toMatchObject({ memberId: "rajat", availability: { quiet: { fromMinute: 1320, untilMinute: 420 } } });
   });
 
   it("is the child only when no guardian is on record, and an adult themselves", async () => {
-    expect(chooseRecipient(await candidatesFor(family("child", []), "h1", "asmi"))?.memberId).toBe("asmi");
-    expect(chooseRecipient(await candidatesFor(family("adult", ["kunal"]), "h1", "asmi"))?.memberId).toBe("asmi");
+    expect(chooseRecipient(await candidatesFor(family("child", []), "h1", "avni"))?.memberId).toBe("avni");
+    expect(chooseRecipient(await candidatesFor(family("adult", ["rajat"]), "h1", "avni"))?.memberId).toBe("avni");
   });
 });

@@ -160,10 +160,10 @@ describe("painting a frame", () => {
 
   it("shrinks a long reply before cutting it", () => {
     const ctx = fakePainter();
-    const said = "Tomorrow Asmi has swimming at four, Manan has a dentist appointment at half past five, and the electricity bill is due.";
+    const said = "Tomorrow Avni has swimming at four, Mihir has a dentist appointment at half past five, and the electricity bill is due.";
     drawLiveFrame(ctx, { status: "Speaking…", heard: "What's on tomorrow?", said, busy: true, you: "You" }, FALLBACK_PALETTE, 0);
     const replyFonts = ctx.fonts.slice(ctx.texts.indexOf("HOMETALK") + 1);
     expect(replyFonts.every((font) => font.includes("18px"))).toBe(true);
-    expect(ctx.texts.join(" ")).toContain("Tomorrow Asmi has swimming");
+    expect(ctx.texts.join(" ")).toContain("Tomorrow Avni has swimming");
   });
 });

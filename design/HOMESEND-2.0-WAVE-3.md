@@ -287,17 +287,17 @@ Resolve extracted names and references through Wave 1.
 Example:
 
 ```text
-“Asmi”
+“Avni”
  ↓
 Household candidates
  ↓
-Asmi — member UUID
+Avni — member UUID
 confidence 0.99
 ```
 
 When ambiguous:
 
-> “Who is this for — Asmi or Manan?”
+> “Who is this for — Avni or Mihir?”
 
 Never guess.
 
@@ -320,11 +320,11 @@ Example:
 
 Existing:
 
-> Asmi → Science Exhibition → 28 September
+> Avni → Science Exhibition → 28 September
 
 Propose:
 
-> “I found Asmi’s existing Science Exhibition for 28 Sep. This message says it moved to 29 Sep. Update the existing event?”
+> “I found Avni’s existing Science Exhibition for 28 Sep. This message says it moved to 29 Sep. Update the existing event?”
 
 ## 11. Multi-Domain Impact
 
@@ -338,7 +338,7 @@ Potential proposals:
 
 ```text
 School
-  Asmi → Sports Day → Saturday
+  Avni → Sports Day → Saturday
 
 Household need
   White T-shirt
@@ -372,7 +372,7 @@ Use a structure such as:
 ```text
 What I found
 
-Asmi
+Avni
 Science Exhibition
 29 Sep
 
@@ -393,7 +393,7 @@ Multiple impacts:
 ```text
 I found 2 things
 
-✓ Sports Day for Asmi
+✓ Sports Day for Avni
 ✓ White T-shirt needed
 
 [Review both]

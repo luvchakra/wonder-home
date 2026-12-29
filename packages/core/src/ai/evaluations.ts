@@ -206,7 +206,7 @@ export function decide(scenario: GoldenScenario): Expectation {
 }
 
 function mentionsAnotherPerson(situation: string): boolean {
-  return /\b(aarav|anaya|priya|kunal|sunita)(?:'s|s')/i.test(situation);
+  return /\b(aarav|anaya|priya|rajat|sunita)(?:'s|s')/i.test(situation);
 }
 
 export type EvaluationResult = {

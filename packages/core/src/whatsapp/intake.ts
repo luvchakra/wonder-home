@@ -280,7 +280,7 @@ async function readMessage(admin: SupabaseClient, messageId: string, deps: Whats
   };
 
   // Messages sent together are one thing (the owner's forward followed by
-  // "asmi Karate Sunday", 2026-10-24): a forward, a photo or a note and what
+  // "avni Karate Sunday", 2026-10-24): a forward, a photo or a note and what
   // the person types straight after. WhatsApp stamps them to the second and
   // may deliver them in either order, often at the same moment, so a fresh
   // message waits for the rest, then claims the whole burst in one update.
@@ -290,7 +290,7 @@ async function readMessage(admin: SupabaseClient, messageId: string, deps: Whats
   const sleep = deps.sleep ?? defaultSleep;
   const fresh = row.attempts === 0 && row.processing_status === "received";
   if (fresh) {
-    // A short note typed after a message still being read ("for Manan", the owner, 2026-10-26) is
+    // A short note typed after a message still being read ("for Mihir", the owner, 2026-10-26) is
     // that message's to claim: its run waits until the message's longer wait is over, then stops if taken.
     const about = await typedMessageNotedOn(admin, row).catch(() => null);
     // Shown at once, before the wait, by the run of the burst's first message only.
@@ -357,7 +357,7 @@ async function readMessage(admin: SupabaseClient, messageId: string, deps: Whats
   // 2026-10-26) goes back to HomeTalk, which finishes what was asked. Before
   // this it became a new HomeSend item, without the 2 litres and waiting.
   // HomeTalk's questions about something just sent ("When is it due?",
-  // "Who is it for — Asmi or Manan?") are answered the same way: HomeTalk
+  // "Who is it for — Avni or Mihir?") are answered the same way: HomeTalk
   // asks every question, and the answer goes back onto the item.
   // A swipe-reply counts only when it quotes HomeTalk's own message: "skip", swiped onto "How much maps link
   // should I add?", failed safely in HomeSend (the owner, 2026-10-27). One quoting anything else keeps rule 8.
@@ -477,13 +477,13 @@ async function readMessage(admin: SupabaseClient, messageId: string, deps: Whats
   }
 
   // A typed message for HomeSend waits a little longer for the short note often typed straight after it:
-  // "Annual Day rehearsal on Saturday…" then "for Manan", 9 s later (the owner, 2026-10-26), was read
+  // "Annual Day rehearsal on Saturday…" then "for Mihir", 9 s later (the owner, 2026-10-26), was read
   // alone at 8 s, asked "Who is it for?" and answered twice. The note joins it, read as one.
   if (!together && isTypedMessage(row)) {
     const names = await householdNames(admin, row.household_id).catch(() => [] as string[]);
     if (isNoteEntry(row, names) && isBareDetail(row.text_content ?? "", names)) {
       // A short note that joins nothing, with no question open, isn't content: never a HomeSend item and
-      // never Failed safely ("for Manan" alone, 2026-10-26, 21:08 IST). Asked for what it goes with.
+      // never Failed safely ("for Mihir" alone, 2026-10-26, 21:08 IST). Asked for what it goes with.
       events.push({ kind: "question_redirected", householdId: row.household_id, latencyMs: elapsed() });
       await settle({ processing_status: "ignored" });
       await say((await words())("whatsapp.noteAlone"));
@@ -499,7 +499,7 @@ async function readMessage(admin: SupabaseClient, messageId: string, deps: Whats
   }
 
   // A typed message already on record, with a short note: the note goes onto that item, never a new one
-  // (the owner resent the notice, then "for Manan", 2026-10-26, 21:07 IST). One reply either way.
+  // (the owner resent the notice, then "for Mihir", 2026-10-26, 21:07 IST). One reply either way.
   if (together && isTypedMessage(row) && burst.every((entry) => entry.message_type === "text" && !entry.forwarded)) {
     const onRecord = await itemOnRecord(admin, row.household_id, row.text_content ?? "", now).catch(() => null);
     if (onRecord) {
@@ -1134,7 +1134,7 @@ async function noteOnItem(admin: SupabaseClient, householdId: string, item: Item
   return ((updated ?? []) as unknown[]).length > 0 ? { name, filled: true } : { name: null, filled: false };
 }
 
-/** The household's first names and nicknames, as a note would say them ("for Manan"). */
+/** The household's first names and nicknames, as a note would say them ("for Mihir"). */
 async function householdNames(admin: SupabaseClient, householdId: string): Promise<string[]> {
   const { data } = await admin.from("household_members").select("display_name, nickname").eq("household_id", householdId).eq("status", "active").limit(50);
   return ((data ?? []) as { display_name: string | null; nickname: string | null }[]).flatMap((member) => [member.display_name?.trim().split(/\s+/)[0] ?? "", member.nickname?.trim() ?? ""]).filter(Boolean);

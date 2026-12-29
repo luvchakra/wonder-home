@@ -4,7 +4,7 @@ import { pointsAtRecord, recordOnPath, recordPhrase, sayableLabel, screenFocus, 
 
 const ID = "3f2b7a10-0c1d-4e5f-8a9b-0c1d2e3f4a5b";
 const bill: ScreenRecord = { kind: "bill", id: ID, label: "Electricity", date: "2026-12-28" };
-const event: ScreenRecord = { kind: "event", id: ID, label: "Asmi's birthday party", date: "2026-12-30" };
+const event: ScreenRecord = { kind: "event", id: ID, label: "Avni's birthday party", date: "2026-12-30" };
 
 describe("the record open when HomeTalk was opened", () => {
   it("is read from the path of a record's own page only", () => {
@@ -21,8 +21,8 @@ describe("the record open when HomeTalk was opened", () => {
     expect(withScreenRecord("Remind me about this tomorrow", bill)).toBe("Remind me about the Electricity bill tomorrow");
     expect(withScreenRecord("When is this due?", bill)).toBe("When is the Electricity bill due?");
     expect(withScreenRecord("This bill is wrong", bill)).toBe("The Electricity bill is wrong");
-    expect(withScreenRecord("Does this clash with anything?", event)).toBe("Does Asmi's birthday party clash with anything?");
-    expect(withScreenRecord("Who is coming to this?", event)).toBe("Who is coming to Asmi's birthday party?");
+    expect(withScreenRecord("Does this clash with anything?", event)).toBe("Does Avni's birthday party clash with anything?");
+    expect(withScreenRecord("Who is coming to this?", event)).toBe("Who is coming to Avni's birthday party?");
   });
 
   it("leaves days, other nouns and sentences about something else alone", () => {

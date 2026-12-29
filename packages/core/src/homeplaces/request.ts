@@ -27,7 +27,7 @@
 export type PlaceAnchor =
   | { kind: "home" }
   | { kind: "school"; childName: string | null }
-  /** Someone's office: the speaker's own unless a name is said ("near Kunal's office"). */
+  /** Someone's office: the speaker's own unless a name is said ("near Rajat's office"). */
   | { kind: "work"; personName: string | null };
 
 export type PlaceWhen =
@@ -262,7 +262,7 @@ const WORK = /\b(?:near|around|by|close to)\s+(?:to\s+)?(?:(\p{Lu}[\p{L}'-]*?)(?
 
 /** Where the words say, or null when they say nothing of where. "Near home" and a bare "nearby" are home. */
 function anchorFrom(said: string): PlaceAnchor | null {
-  // "Near my office", "around Kunal's office", "close to work".
+  // "Near my office", "around Rajat's office", "close to work".
   const work = WORK.exec(said);
   if (work) return { kind: "work", personName: work[1] ?? null };
   const school = /\bnear (?:to )?(?:(\p{Lu}[\p{L}'-]*?)(?:'s|s')|her|his|their|the|our|my|the kids'?|the children's)?\s*school\b/iu.exec(said);

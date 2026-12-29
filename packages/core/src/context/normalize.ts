@@ -82,7 +82,7 @@ export function levenshtein(left: string, right: string): number {
   return previous[right.length]!;
 }
 
-/** Name closeness that forgives a typo ("Mannan" for "Manan") without confusing two short names. */
+/** Name closeness that forgives a typo ("Mihhir" for "Mihir") without confusing two short names. */
 export function nameSimilarity(left: string, right: string): number {
   const a = normalizeText(left).replace(/\s+/g, "");
   const b = normalizeText(right).replace(/\s+/g, "");
