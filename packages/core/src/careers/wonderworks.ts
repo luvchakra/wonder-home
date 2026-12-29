@@ -3,10 +3,10 @@ import { z } from "zod";
 import { log } from "../observability/logger";
 
 /**
- * WonderHome's careers pages are powered by WonderJobs (the owner, 2026-10-21):
+ * WonderHome's careers pages are powered by WonderWorks (the owner, 2026-10-21):
  * jobs, stored applications, every email to the applicant and the hiring team,
  * reminders, decisions and deletion all live there. WonderHome only shows what
- * WonderJobs returns and forwards what an applicant submits. It keeps no
+ * WonderWorks returns and forwards what an applicant submits. It keeps no
  * applicant data of its own.
  *
  * This module is the one way in. It is called only by the server
@@ -14,22 +14,22 @@ import { log } from "../observability/logger";
  * career-site key that only the server holds; nothing a browser runs imports
  * it (`npm run check:bundle` fails if its endpoint path reaches a client chunk).
  *
- * - The host is fixed: https://jobs.wonderapps.biz. An override is honoured
- *   only for an https host on wonderapps.biz (a staging WonderJobs, tests).
+ * - The host is fixed: https://works.wonderapps.biz. An override is honoured
+ *   only for an https host on wonderapps.biz (a staging WonderWorks, tests).
  * - Every call has an 8 s timeout. A GET is retried once on a network error or
  *   a 5xx; a POST never is (an application must not be sent twice).
- * - 429 is "busy, try again shortly", with WonderJobs' `retry-after`.
+ * - 429 is "busy, try again shortly", with WonderWorks' `retry-after`.
  * - Responses are never cached by fetch. The job list alone is kept in memory
  *   for up to 60 s; a job's status, and anything about an applicant, never.
  * - Nothing logged ever holds a key, an email, a name or a token: the
  *   endpoint, the job id, the status code and the time taken.
  */
 
-export const WONDERJOBS_BASE = "https://jobs.wonderapps.biz";
-export const WONDERJOBS_TIMEOUT_MS = 8_000;
+export const WONDERWORKS_BASE = "https://works.wonderapps.biz";
+export const WONDERWORKS_TIMEOUT_MS = 8_000;
 export const JOB_LIST_CACHE_MS = 60_000;
 
-/** A career-site key from WonderJobs → Hiring → Jobs → Career sites. */
+/** A career-site key from WonderWorks → Hiring → Jobs → Career sites. */
 export const CAREERS_KEY_PATTERN = /^wjcs_[A-Za-z0-9_-]{16,200}$/;
 
 const WORK_MODES = ["remote", "hybrid", "onsite"] as const;
@@ -88,7 +88,7 @@ export type ApplicationInput = {
 };
 
 /**
- * Every answer in closed words. `rejected` carries WonderJobs' own message for
+ * Every answer in closed words. `rejected` carries WonderWorks' own message for
  * a person (a 400 or a 409), shown as it is; nothing else is ever shown raw.
  */
 export type CareersResult<T> =
@@ -101,20 +101,20 @@ export type CareersResult<T> =
 
 /** The words for a non-`ok` result a person may read. The key is never in any of them. */
 export const CAREERS_MESSAGES = {
-  wrong_key: "Careers can't reach WonderJobs right now.",
-  busy: "WonderJobs is busy. Please try again shortly.",
+  wrong_key: "Careers can't reach WonderWorks right now.",
+  busy: "WonderWorks is busy. Please try again shortly.",
   unavailable: "Careers is unavailable right now. Please try again later.",
   not_found: "This position is no longer open.",
 } as const;
 
 /**
- * WonderJobs' address: the fixed host, or an override that is an https host on
+ * WonderWorks' address: the fixed host, or an override that is an https host on
  * wonderapps.biz. Anything else is refused (null), so a mistyped or hostile
  * setting can never send the key somewhere else.
  */
 export function careersBase(override?: string | null): string | null {
   const raw = (override ?? "").trim();
-  if (!raw) return WONDERJOBS_BASE;
+  if (!raw) return WONDERWORKS_BASE;
   try {
     const url = new URL(raw);
     const onWonderApps = url.hostname === "wonderapps.biz" || url.hostname.endsWith(".wonderapps.biz");
@@ -136,7 +136,7 @@ export function lastFour(key: string): string {
 
 type Fetch = typeof fetch;
 
-export type WonderJobsOptions = {
+export type WonderWorksOptions = {
   key: string;
   base?: string;
   fetch?: Fetch;
@@ -172,10 +172,10 @@ function endpointName(path: string): string {
 
 const SAFE_ID = /^[A-Za-z0-9_-]{1,120}$/;
 
-export function createWonderJobsClient(options: WonderJobsOptions) {
-  const base = options.base ?? WONDERJOBS_BASE;
+export function createWonderWorksClient(options: WonderWorksOptions) {
+  const base = options.base ?? WONDERWORKS_BASE;
   const doFetch = options.fetch ?? fetch;
-  const timeoutMs = options.timeoutMs ?? WONDERJOBS_TIMEOUT_MS;
+  const timeoutMs = options.timeoutMs ?? WONDERWORKS_TIMEOUT_MS;
   const now = options.now ?? Date.now;
 
   async function call<T>(path: string, schema: z.ZodType<T>, init: { method: "GET" | "POST"; body?: unknown; jobId?: string }): Promise<CareersResult<T>> {
@@ -198,7 +198,7 @@ export function createWonderJobsClient(options: WonderJobsOptions) {
           signal: AbortSignal.timeout(timeoutMs),
         });
         status = response.status;
-        log.info("wonderjobs call", { endpoint, jobId: init.jobId, status, ms: now() - started });
+        log.info("wonderworks call", { endpoint, jobId: init.jobId, status, ms: now() - started });
         const json: unknown = await response.json().catch(() => null);
         if (response.ok) {
           const parsed = schema.safeParse(json);
@@ -214,7 +214,7 @@ export function createWonderJobsClient(options: WonderJobsOptions) {
         if (status < 500) return { state: "unavailable" };
         // A 5xx: a GET tries once more.
       } catch (thrown) {
-        log.warn("wonderjobs unreachable", { endpoint, jobId: init.jobId, reason: thrown instanceof Error ? thrown.name : "unknown", ms: now() - started });
+        log.warn("wonderworks unreachable", { endpoint, jobId: init.jobId, reason: thrown instanceof Error ? thrown.name : "unknown", ms: now() - started });
       }
     }
     return { state: "unavailable" };
@@ -239,7 +239,7 @@ export function createWonderJobsClient(options: WonderJobsOptions) {
       return result.state === "ok" ? { state: "ok", data: { site: siteOf(result.data.site), job: result.data.job } } : result;
     },
 
-    /** Success only on a 200 from WonderJobs; never retried. */
+    /** Success only on a 200 from WonderWorks; never retried. */
     async apply(jobId: string, input: ApplicationInput): Promise<CareersResult<{ id: string }>> {
       if (!SAFE_ID.test(jobId)) return { state: "not_found" };
       const result = await call(`/jobs/${encodeURIComponent(jobId)}/applications`, AppliedSchema, { method: "POST", body: input, jobId });
@@ -255,15 +255,15 @@ export function createWonderJobsClient(options: WonderJobsOptions) {
   };
 }
 
-export type WonderJobsClient = ReturnType<typeof createWonderJobsClient>;
+export type WonderWorksClient = ReturnType<typeof createWonderWorksClient>;
 
 /**
  * "Test connection": Connected with the job count, Wrong key, or Unavailable.
  * A direct read, never the cached list, so a new key is really tried.
  */
-export async function testCareersConnection(options: WonderJobsOptions): Promise<{ state: "connected"; jobs: number; site: string } | { state: "wrong_key" } | { state: "unavailable" }> {
+export async function testCareersConnection(options: WonderWorksOptions): Promise<{ state: "connected"; jobs: number; site: string } | { state: "wrong_key" } | { state: "unavailable" }> {
   clearCareersCache();
-  const result = await createWonderJobsClient(options).listJobs();
+  const result = await createWonderWorksClient(options).listJobs();
   if (result.state === "ok") return { state: "connected", jobs: result.data.jobs.length, site: result.data.site.name };
   if (result.state === "wrong_key") return { state: "wrong_key" };
   return { state: "unavailable" };

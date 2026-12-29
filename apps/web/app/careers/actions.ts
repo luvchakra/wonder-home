@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 
 import { checkApplication, type ApplicationField } from "@wonderhome/core/careers/application";
-import { CAREERS_MESSAGES, type ApplicationStatus } from "@wonderhome/core/careers/wonderjobs";
+import { CAREERS_MESSAGES, type ApplicationStatus } from "@wonderhome/core/careers/wonderworks";
 import { createAdminClient } from "@wonderhome/core/db/admin";
 import { clientIpFromHeaders, hashClientIp } from "@wonderhome/core/homesend/rate-limit";
 import { hitRateLimit, type RateLimitBucket } from "@wonderhome/core/security/rate-limit";
@@ -14,7 +14,7 @@ import { formText } from "../_lib/form-input";
 /**
  * The careers pages' two actions (the owner, 2026-10-21). Signed-out
  * visitors call them from this app's own pages (Next's server actions refuse
- * a cross-site POST), and only this server calls WonderJobs. Nothing an
+ * a cross-site POST), and only this server calls WonderWorks. Nothing an
  * applicant sends is kept or logged here: the client logs the job id, the
  * status code and the time taken, and nothing else.
  */
@@ -77,7 +77,7 @@ export async function withdrawAction(_previous: WithdrawState, formData: FormDat
   if (!(await allowed("careers.status"))) return { status: "error", message: "Too many requests from this network. Please try again later." };
   const connection = await careersConnection();
   if (connection.state !== "ready") return { status: "error", message: "Your application couldn't be withdrawn just now. Please try again later." };
-  // The token arrives in the form body and leaves in WonderJobs' request body, never in a URL.
+  // The token arrives in the form body and leaves in WonderWorks' request body, never in a URL.
   const result = await connection.client.status(token, "withdraw");
   if (result.state === "ok") return { status: "done", application: result.data };
   if (result.state === "rejected") return { status: "error", message: result.message };

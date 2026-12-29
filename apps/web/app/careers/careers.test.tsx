@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * The careers pages and actions with WonderJobs mocked: never a call to
+ * The careers pages and actions with WonderWorks mocked: never a call to
  * production from a unit test.
  */
 
@@ -75,29 +75,29 @@ beforeEach(() => {
 
 describe("applying", () => {
   it("checks the details on the server before anything is forwarded", async () => {
-    const wonderjobs = client();
-    state.connection = { state: "ready", client: wonderjobs };
+    const wonderworks = client();
+    state.connection = { state: "ready", client: wonderworks };
     expect(await applyAction({ status: "idle" }, form({ ...applying, resumeUrl: "http://insecure.example.com" }))).toMatchObject({ status: "error", field: "resumeUrl" });
     expect(await applyAction({ status: "idle" }, form({ ...applying, consent: "" }))).toMatchObject({ status: "error", field: "consent" });
-    expect(wonderjobs.apply).not.toHaveBeenCalled();
+    expect(wonderworks.apply).not.toHaveBeenCalled();
   });
 
-  it("pretends success for a filled honeypot and never calls WonderJobs", async () => {
-    const wonderjobs = client();
-    state.connection = { state: "ready", client: wonderjobs };
+  it("pretends success for a filled honeypot and never calls WonderWorks", async () => {
+    const wonderworks = client();
+    state.connection = { state: "ready", client: wonderworks };
     expect(await applyAction({ status: "idle" }, form({ ...applying, website: "https://spam.example" }))).toEqual({ status: "sent" });
-    expect(wonderjobs.apply).not.toHaveBeenCalled();
+    expect(wonderworks.apply).not.toHaveBeenCalled();
   });
 
   it("is limited per address", async () => {
-    const wonderjobs = client();
-    state.connection = { state: "ready", client: wonderjobs };
+    const wonderworks = client();
+    state.connection = { state: "ready", client: wonderworks };
     state.allowed = false;
     expect(await applyAction({ status: "idle" }, form(applying))).toMatchObject({ status: "error", message: expect.stringContaining("Too many applications") });
-    expect(wonderjobs.apply).not.toHaveBeenCalled();
+    expect(wonderworks.apply).not.toHaveBeenCalled();
   });
 
-  it("says sent only after WonderJobs' 200, and passes a 400 or 409 message on as it is", async () => {
+  it("says sent only after WonderWorks' 200, and passes a 400 or 409 message on as it is", async () => {
     state.connection = { state: "ready", client: client() };
     expect(await applyAction({ status: "idle" }, form(applying))).toEqual({ status: "sent" });
     state.connection = { state: "ready", client: client({ apply: vi.fn(async () => ({ state: "rejected", status: 409, message: "You've already applied for this job." })) }) };
@@ -111,15 +111,15 @@ describe("applying", () => {
   });
 
   it("forwards only the checked fields", async () => {
-    const wonderjobs = client();
-    state.connection = { state: "ready", client: wonderjobs };
+    const wonderworks = client();
+    state.connection = { state: "ready", client: wonderworks };
     await applyAction({ status: "idle" }, form({ ...applying, name: "  Asha Rao  ", extra: "ignored" }));
-    expect(wonderjobs.apply).toHaveBeenCalledWith("job_1", { name: "Asha Rao", email: "asha@example.com", resumeUrl: "https://drive.google.com/file/1", consent: true });
+    expect(wonderworks.apply).toHaveBeenCalledWith("job_1", { name: "Asha Rao", email: "asha@example.com", resumeUrl: "https://drive.google.com/file/1", consent: true });
   });
 });
 
 describe("the job list", () => {
-  it("lists WonderJobs' jobs with their facts and skills, linking to each", async () => {
+  it("lists WonderWorks' jobs with their facts and skills, linking to each", async () => {
     state.connection = { state: "ready", client: client() };
     const page = await html(CareersPage());
     expect(page).toContain("Product designer");
@@ -143,7 +143,7 @@ describe("the job list", () => {
     expect(await html(CareersPage())).toContain("Admins only");
   });
 
-  it("is unavailable when WonderJobs can't be reached, with a way to try again", async () => {
+  it("is unavailable when WonderWorks can't be reached, with a way to try again", async () => {
     state.connection = { state: "ready", client: client({ listJobs: vi.fn(async () => ({ state: "unavailable" })) }) };
     const page = await html(CareersPage());
     expect(page).toContain("Careers is unavailable right now");
@@ -152,7 +152,7 @@ describe("the job list", () => {
 });
 
 describe("a job's page", () => {
-  it("shows the description as text, the form, and the retention period WonderJobs gives", async () => {
+  it("shows the description as text, the form, and the retention period WonderWorks gives", async () => {
     state.connection = { state: "ready", client: client() };
     const page = await html(CareerJobPage({ params: Promise.resolve({ id: "job_1" }) }));
     expect(page).toContain("&lt;b&gt;not html&lt;/b&gt;");
@@ -162,7 +162,7 @@ describe("a job's page", () => {
     expect(page).toContain('"@type":"JobPosting"');
   });
 
-  it("leaves the period out when WonderJobs gives none", async () => {
+  it("leaves the period out when WonderWorks gives none", async () => {
     state.connection = { state: "ready", client: client({ getJob: vi.fn(async () => ({ state: "ok", data: { site: { name: "x", retentionMonths: null }, job } })) }) };
     const page = await html(CareerJobPage({ params: Promise.resolve({ id: "job_1" }) }));
     expect(page).toContain("considers me for this and similar roles".replace("considers", "consider"));
@@ -182,11 +182,11 @@ describe("an applicant's status", () => {
     expect(statusModule.metadata).toMatchObject({ robots: { index: false, follow: false }, referrer: "no-referrer" });
   });
 
-  it("sends the token to WonderJobs in a body, and shows the status with Withdraw", async () => {
-    const wonderjobs = client();
-    state.connection = { state: "ready", client: wonderjobs };
+  it("sends the token to WonderWorks in a body, and shows the status with Withdraw", async () => {
+    const wonderworks = client();
+    state.connection = { state: "ready", client: wonderworks };
     const page = await html(StatusPage({ searchParams: Promise.resolve({ t: "wjst_secret_token_0123456789" }) }));
-    expect(wonderjobs.status).toHaveBeenCalledWith("wjst_secret_token_0123456789", "view");
+    expect(wonderworks.status).toHaveBeenCalledWith("wjst_secret_token_0123456789", "view");
     expect(page).toContain("In review");
     expect(page).toContain("Withdraw my application");
   });
@@ -198,9 +198,9 @@ describe("an applicant's status", () => {
   });
 
   it("withdraws through this app's server, with the token from the form", async () => {
-    const wonderjobs = client({ status: vi.fn(async () => ({ state: "ok", data: { status: "withdrawn", statusLabel: "Withdrawn", jobTitle: "x", company: "", appliedAt: "a", updatedAt: "b", canWithdraw: false } })) });
-    state.connection = { state: "ready", client: wonderjobs };
+    const wonderworks = client({ status: vi.fn(async () => ({ state: "ok", data: { status: "withdrawn", statusLabel: "Withdrawn", jobTitle: "x", company: "", appliedAt: "a", updatedAt: "b", canWithdraw: false } })) });
+    state.connection = { state: "ready", client: wonderworks };
     expect(await withdrawAction({ status: "idle" }, form({ token: "wjst_secret_token_0123456789" }))).toMatchObject({ status: "done" });
-    expect(wonderjobs.status).toHaveBeenCalledWith("wjst_secret_token_0123456789", "withdraw");
+    expect(wonderworks.status).toHaveBeenCalledWith("wjst_secret_token_0123456789", "withdraw");
   });
 });

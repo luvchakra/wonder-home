@@ -10,7 +10,7 @@ Owner, 2026-12-25: change the app's name, logo and colours in Platform admin, an
 - A name over 14 characters takes two lines in the header, whole.
 
 ## What cannot follow
-WhatsApp's sender name, picture and approved template; Google's consent screen; the Alexa skill's name; Razorpay's business name; the web and mailbox addresses; icons already installed on a phone; emails already sent. HomeTalk, HomeSend and HomeBrain are feature names and stay. The email illustrations, invitation artwork and the font are not settings. The name WonderJobs sees this app by (`CAREERS_APP_NAME`) and the developer API description are identifiers.
+WhatsApp's sender name, picture and approved template; Google's consent screen; the Alexa skill's name; Razorpay's business name; the web and mailbox addresses; icons already installed on a phone; emails already sent. HomeTalk, HomeSend and HomeBrain are feature names and stay. The email illustrations, invitation artwork and the font are not settings. The name WonderWorks sees this app by (`CAREERS_APP_NAME`) and the developer API description are identifiers.
 
 ## Verified
 Core and web unit tests, typecheck, lint, security suite, bundle budgets and migration lint; database tests for the new table and platform settings. On a local database with a production build, another name, logo and colours were saved and 43 pages crawled at 360 px: no "WonderHome" left, no overflow, no console error; then set back to the original. No real email was sent under another name.

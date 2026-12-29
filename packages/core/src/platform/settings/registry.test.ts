@@ -54,8 +54,8 @@ describe("platform settings registry", () => {
     const redirects = settingDefinition("ALEXA_OAUTH_REDIRECT_URIS")!;
     expect(validateSetting(redirects, "https://a.example/x, https://b.example/y").ok).toBe(true);
     expect(validateSetting(redirects, "https://a.example/x,http://evil.example").ok).toBe(false);
-    const careers = settingDefinition("WONDERJOBS_CAREERS_URL")!;
-    expect(validateSetting(careers, "https://jobs.wonderapps.biz").ok).toBe(true);
+    const careers = settingDefinition("WONDERWORKS_CAREERS_URL")!;
+    expect(validateSetting(careers, "https://works.wonderapps.biz").ok).toBe(true);
     expect(validateSetting(careers, "https://wonderapps.biz.evil.example").ok).toBe(false);
     expect(validateSetting(settingDefinition("WONDERHOME_AI_KEY")!, "has a space in it somewhere").ok).toBe(false);
   });

@@ -776,8 +776,8 @@ const entries = [
   },
   // Careers
   {
-    key: "WONDERJOBS_CAREERS_URL",
-    label: "WonderJobs address",
+    key: "WONDERWORKS_CAREERS_URL",
+    label: "WonderWorks address",
     group: "careers",
     kind: "config",
     input: { type: "text" },

@@ -1,9 +1,9 @@
-import type { ApplicationInput } from "./wonderjobs";
+import type { ApplicationInput } from "./wonderworks";
 
 /**
  * An application as the form sent it, checked on WonderHome's server before
  * anything is forwarded: trimmed, held to its lengths, links https only, and
- * consent given. WonderJobs checks it again and is the record of it.
+ * consent given. WonderWorks checks it again and is the record of it.
  */
 
 export const APPLICATION_LIMITS = {
