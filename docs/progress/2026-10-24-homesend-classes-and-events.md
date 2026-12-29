@@ -1,7 +1,7 @@
 # HomeSend: a class outside school and an event are their own kinds
 
 ## Why
-Asmi's karate exam arrived by WhatsApp. HomeSend read it as one item, with the right child, day and time, but filed it as "School work". The owner asked for more kinds, so that things are filed where they belong: "this particular activity is actual Extra Curricular not school work".
+Avni's karate exam arrived by WhatsApp. HomeSend read it as one item, with the right child, day and time, but filed it as "School work". The owner asked for more kinds, so that things are filed where they belong: "this particular activity is actual Extra Curricular not school work".
 
 ## What was done
 - **A class's own entries** (Kids & School, story 08-027):

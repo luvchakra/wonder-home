@@ -18,7 +18,7 @@
   - The duplicate check uses the reading, so the warning shown and the check here are the same check.
 - **Undo** of a receipt line reverses its stock change and its list change, found by those keys (`recordedChange`), before removing the purchase. An item no longer tracked is passed over, not a blocker.
 
-**Telling WonderHome what someone likes works by voice.** The owner's screenshot showed Gemini Live answering "I can't update that information from this voice assistant" to "Manan likes home-cooked food…".
+**Telling WonderHome what someone likes works by voice.** The owner's screenshot showed Gemini Live answering "I can't update that information from this voice assistant" to "Mihir likes home-cooked food…".
 - **The cause.** `set_preference` sat in the app-only `household_admin` capability, next to delegation and agent runs.
 - **The fix.** It now has its own capability, `family_facts`, available everywhere, with a Gemini tool `remember_family_fact` (one fact per call, naming the person).
   - It needs no voice scope: a fact is kept as learned, never certified, and is correctable in HomeBrain Review.

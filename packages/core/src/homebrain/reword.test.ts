@@ -4,14 +4,14 @@ import type { AnswerComposer, AnswerInput } from "../ai/model-client";
 import { keptDetails, rewordWithModel } from "./reword";
 
 const PEOPLE = [
-  { id: "a1", displayName: "Kunal Mehta", memberType: "adult" as const },
-  { id: "c1", displayName: "Asmi Mehta", memberType: "child" as const },
+  { id: "a1", displayName: "Rajat Mehta", memberType: "adult" as const },
+  { id: "c1", displayName: "Avni Mehta", memberType: "child" as const },
 ];
 const NOW = new Date("2026-09-23T06:00:00Z");
-const RULES = "Tomorrow, Thu 24 Sep:\n- Asmi: Karate at 5:00pm → [Calendar](/calendar)";
+const RULES = "Tomorrow, Thu 24 Sep:\n- Avni: Karate at 5:00pm → [Calendar](/calendar)";
 
 function reword(compose: AnswerComposer, text = RULES, purpose: "reword" | "confirm" = "reword") {
-  return rewordWithModel({ text, purpose, question: "What does Asmi have tomorrow?", history: [], people: PEOPLE, compose, viewer: "Adult", now: NOW, timezone: "Asia/Kolkata" });
+  return rewordWithModel({ text, purpose, question: "What does Avni have tomorrow?", history: [], people: PEOPLE, compose, viewer: "Adult", now: NOW, timezone: "Asia/Kolkata" });
 }
 
 describe("HomeTalk's answers in the model's words", () => {
@@ -23,9 +23,9 @@ describe("HomeTalk's answers in the model's words", () => {
     });
     expect(sent!.purpose).toBe("reword");
     expect(sent!.facts.map((fact) => fact.id)).toEqual(["F1", "F2"]);
-    expect(JSON.stringify(sent)).not.toContain("Asmi");
+    expect(JSON.stringify(sent)).not.toContain("Avni");
     expect(outcome.by).toBe("model");
-    expect(outcome.text).toContain("Asmi has karate tomorrow");
+    expect(outcome.text).toContain("Avni has karate tomorrow");
   });
 
   it("keeps the rules' answer when the model drops a time or a link", async () => {
@@ -48,7 +48,7 @@ describe("HomeTalk's answers in the model's words", () => {
     expect((await reword(async () => null)).kept).toBe("no_answer");
     expect((await reword(async () => { throw new Error("down"); })).kept).toBe("no_answer");
     const slow = await rewordWithModel({
-      text: RULES, purpose: "reword", question: "What does Asmi have tomorrow?", history: [], people: PEOPLE, viewer: "Adult", now: NOW, timezone: "Asia/Kolkata", budgetMs: 10,
+      text: RULES, purpose: "reword", question: "What does Avni have tomorrow?", history: [], people: PEOPLE, viewer: "Adult", now: NOW, timezone: "Asia/Kolkata", budgetMs: 10,
       compose: () => new Promise((resolve) => setTimeout(() => resolve(null), 200)),
     });
     expect(slow.kept).toBe("too_slow");
@@ -76,8 +76,8 @@ describe("HomeTalk's answers in the model's words", () => {
 describe("the balance between the model's words and the rules'", () => {
   it("says a short reply as the rules found it, and a longer one in the model's words", async () => {
     const { worthRewording } = await import("./reword");
-    expect(worthRewording("Kunal is Asmi's father. → [People](/family)")).toBe(false);
+    expect(worthRewording("Rajat is Avni's father. → [People](/family)")).toBe(false);
     expect(worthRewording(RULES)).toBe(false);
-    expect(worthRewording(`${RULES}\n- Manan: Swimming at 6:30pm\n- Kunal: Dentist at 11:00am`)).toBe(true);
+    expect(worthRewording(`${RULES}\n- Mihir: Swimming at 6:30pm\n- Rajat: Dentist at 11:00am`)).toBe(true);
   });
 });

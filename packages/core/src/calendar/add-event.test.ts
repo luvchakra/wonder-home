@@ -49,7 +49,7 @@ const trip = (over: Partial<FamilyEvent> = {}): FamilyEvent => ({
   startsAt: new Date("2026-10-22T02:30:00Z"),
   endsAt: new Date("2026-10-22T09:30:00Z"),
   protected: true,
-  ownerMemberId: "kunal",
+  ownerMemberId: "rajat",
   status: "planned",
   actionState: null,
   actionDueAt: null,
@@ -66,7 +66,7 @@ beforeEach(() => {
 });
 
 describe("HomeEvents' one door (the owner, 2026-10-22)", () => {
-  const notice = { householdId: "h", childMemberId: "asmi", kind: "event" as const, title: "Field trip to Bounce", dueAt: "2026-10-22T02:00:00.000Z", dueTimeKnown: true };
+  const notice = { householdId: "h", childMemberId: "avni", kind: "event" as const, title: "Field trip to Bounce", dueAt: "2026-10-22T02:00:00.000Z", dueTimeKnown: true };
 
   it("refuses the school notice's trip when the family already has it by another name that day", async () => {
     events = [trip()];

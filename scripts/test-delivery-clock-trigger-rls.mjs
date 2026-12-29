@@ -24,7 +24,7 @@ const PROFILE = "11111111-1111-4111-8111-111111111111";
 
 before(() => {
   buildTestDatabase(DB);
-  psql(`insert into auth.users (id, email) values ('${PROFILE}', 'kunal@example.test');`, options);
+  psql(`insert into auth.users (id, email) values ('${PROFILE}', 'rajat@example.test');`, options);
 });
 
 test("without Vault it answers no-vault and sends nothing", () => {

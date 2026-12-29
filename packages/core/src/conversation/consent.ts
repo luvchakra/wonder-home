@@ -19,7 +19,7 @@ import type { HouseholdIntent } from "./intent";
  *   a repair, what is at home, one's own health notes.
  * - **confirm** — one short question in the same conversation, and a
  *   spoken or typed "yes" is the yes: changing who owns a responsibility,
- *   moving something already on the calendar, anyone named back at medium confidence ("I think you mean Manan…"), and
+ *   moving something already on the calendar, anyone named back at medium confidence ("I think you mean Mihir…"), and
  *   a bill or health appointment while the household keeps money or health
  *   on "Wait for review".
  *
@@ -115,7 +115,7 @@ export function consentTier(
   // "Wait for review" on money or health (decision 2 switched back): a bill or appointment is asked first, as before.
   const area = MONEY_HEALTH[intent.action];
   if (area && household.moneyHealthReview?.[area]) return "confirm";
-  // A person resolved at medium confidence is named back first ("I think you mean Manan…").
+  // A person resolved at medium confidence is named back first ("I think you mean Mihir…").
   if (intent.parameters.groundedConfidence === "medium") return "confirm";
   return "act";
 }

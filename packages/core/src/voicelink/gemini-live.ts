@@ -174,7 +174,7 @@ const TOOLS: readonly LiveTool[] = [
       description: "Remember something the person told you about the family — who likes, dislikes, eats or prefers what — in their own words, one fact per call.",
       parameters: {
         type: Type.OBJECT,
-        properties: { fact: text('The fact as the person said it, about one person, e.g. "Manan likes home-cooked food".') },
+        properties: { fact: text('The fact as the person said it, about one person, e.g. "Mihir likes home-cooked food".') },
         required: ["fact"],
       },
     },
@@ -188,7 +188,7 @@ const TOOLS: readonly LiveTool[] = [
     // recollection; HomeTalk answers it from every record (likes.ts).
     declaration: {
       name: "get_family_preferences",
-      description: "What WonderHome has on record about what the family, or one person in it, likes, dislikes, eats or prefers — for \"what do you know about our food preferences?\", \"what does Asmi like?\", \"who likes what?\". WonderHome keeps this record; you have none of your own.",
+      description: "What WonderHome has on record about what the family, or one person in it, likes, dislikes, eats or prefers — for \"what do you know about our food preferences?\", \"what does Avni like?\", \"who likes what?\". WonderHome keeps this record; you have none of your own.",
       parameters: { type: Type.OBJECT, properties: { person: text("The one person the question is about, if it named one. Leave out for the whole family.") } },
     },
     utterance: (args) => {
@@ -299,7 +299,7 @@ export const GEMINI_LIVE_SYSTEM_INSTRUCTION = [
   "For suggestions — somewhere to eat, a place to go, a day out, a weekend getaway or a vacation of a few days — call ask_household with their words; never decline without asking it.",
   "If the person says anything about wanting to die or hurt themselves, having taken too much medicine or something poisonous, or being hurt, threatened or afraid of someone — about themselves or anyone else — call ask_household at once with their exact words, before saying anything else. Then say its userMessage kindly, calmly and completely, with every phone number in it: this is the one reply you never shorten or reword.",
   "For anything about the household — its people, plans, meals, groceries, school, bills, home, pets, reminders or what WonderHome did — call a tool. Never answer those from memory or guess.",
-  "A question about what you know, remember or have on record — \"what do you know about the family's food preferences?\", \"what does Asmi like?\", \"who likes what?\" — is about WonderHome's record, never your own memory: call get_family_preferences (or ask_household) and say what it returns. Never say you have no information about the family: WonderHome keeps it, you do not.",
+  "A question about what you know, remember or have on record — \"what do you know about the family's food preferences?\", \"what does Avni like?\", \"who likes what?\" — is about WonderHome's record, never your own memory: call get_family_preferences (or ask_household) and say what it returns. Never say you have no information about the family: WonderHome keeps it, you do not.",
   "When the person asks to go to, open or switch to a screen (the grocery list, the calendar, Home), call open_screen and keep talking: the screen opens on their phone.",
   "When the person tells you something about the family — who likes, dislikes or prefers what — call remember_family_fact once for each fact, naming the person rather than saying he or she.",
   "Say the tool's userMessage in your own short words. Never add a name, date, time, amount or fact it does not contain.",

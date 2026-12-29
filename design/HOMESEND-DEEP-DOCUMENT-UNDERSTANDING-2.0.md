@@ -150,7 +150,7 @@ Page 1:
 `Annual Day — 15 October`
 
 Page 3:
-`Students: Asmi, Manan`
+`Students: Avni, Mihir`
 
 Page 5:
 `Reporting time: 8:00 AM`
@@ -256,9 +256,9 @@ Example:
 
 | Date | Activity | Child | Amount |
 |---|---|---|---:|
-| 05 Oct | PTM | Asmi | — |
-| 08 Oct | Rehearsal | Asmi | — |
-| 15 Oct | Annual Day | Asmi | ₹500 |
+| 05 Oct | PTM | Avni | — |
+| 08 Oct | Rehearsal | Avni | — |
+| 15 Oct | Annual Day | Avni | ₹500 |
 
 The relationship between columns must survive extraction.
 
@@ -568,8 +568,8 @@ related records
 Examples:
 
 ```text
-PTM — 12 Oct — Asmi
-Parent Meeting — 12 Oct — Asmi
+PTM — 12 Oct — Avni
+Parent Meeting — 12 Oct — Avni
 
 → likely duplicate
 ```
@@ -577,8 +577,8 @@ Parent Meeting — 12 Oct — Asmi
 But:
 
 ```text
-PTM — 12 Oct — Asmi
-Parent Meeting — 12 Oct — Manan
+PTM — 12 Oct — Avni
+Parent Meeting — 12 Oct — Mihir
 
 → related but different
 ```
@@ -785,7 +785,7 @@ Then:
 1. Annual Day
 
 UPDATE EXISTING
-Asmi · Annual Day
+Avni · Annual Day
 
 Date
 28 Sep → 15 Oct
@@ -808,7 +808,7 @@ For a new record:
 2. Annual Day rehearsal
 
 CREATE NEW
-Asmi · 8 Oct
+Avni · 8 Oct
 
 Source: Page 4
 Confidence: High
@@ -988,8 +988,8 @@ Example:
 Maths worksheet due Friday
 
 Household:
-Asmi
-Manan
+Avni
+Mihir
 ```
 
 If the document does not identify the child:
@@ -997,8 +997,8 @@ If the document does not identify the child:
 ```text
 Who is this for?
 
-○ Asmi
-○ Manan
+○ Avni
+○ Mihir
 ○ Neither / not sure
 ```
 
@@ -1014,12 +1014,12 @@ Example:
 
 Document:
 ```text
-Asmi's school
+Avni's school
 ```
 
 Household:
 ```text
-Asmi → ABC International School
+Avni → ABC International School
 ```
 
 The proposal may use:
@@ -1133,7 +1133,7 @@ If the user later asks:
 HomeTalk should answer from actual stored changes and domain records:
 
 ```text
-It moved Asmi's Annual Day from 28 September to 15 October
+It moved Avni's Annual Day from 28 September to 15 October
 and added rehearsals on 8 and 10 October.
 ```
 
@@ -1506,7 +1506,7 @@ Add coverage for:
 
 ```text
 Annual Day — 15 October
-Asmi — Class 5B
+Avni — Class 5B
 Rehearsals — 8, 10 and 13 October
 Bring white shoes
 Parent contribution ₹500 due 5 October
@@ -1515,7 +1515,7 @@ Parent contribution ₹500 due 5 October
 ### Existing household records
 
 ```text
-Asmi
+Avni
 Annual Day — 12 October
 
 Annual Day rehearsal — 8 October
@@ -1578,7 +1578,7 @@ This becomes a permanent regression test.
 Existing:
 
 ```text
-PTM — Asmi — 12 Oct
+PTM — Avni — 12 Oct
 updated 23 Sep
 ```
 
@@ -1586,7 +1586,7 @@ Document:
 
 ```text
 captured 20 Sep
-PTM — Asmi — 10 Oct
+PTM — Avni — 10 Oct
 ```
 
 Correct:
@@ -1614,8 +1614,8 @@ Friday
 Household:
 
 ```text
-Asmi — Grade 5
-Manan — Grade 3
+Avni — Grade 5
+Mihir — Grade 3
 ```
 
 Correct:
@@ -1623,8 +1623,8 @@ Correct:
 ```text
 Who is the Maths assessment for?
 
-○ Asmi
-○ Manan
+○ Avni
+○ Mihir
 ○ Not sure
 ```
 

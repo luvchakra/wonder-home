@@ -105,8 +105,8 @@ function namedPerson(answer: string, people: readonly AmafPerson[], except: stri
 
 /**
  * A sentence that states another fact about another person, while a question
- * waits (the owner, 2026-10-22: "Upasana birthday is 24 June 1986" while
- * Manan's school hours were asked was filed as a note on Manan's school hours,
+ * waits (the owner, 2026-10-22: "Vandana birthday is 17 March 1988" while
+ * Mihir's school hours were asked was filed as a note on Mihir's school hours,
  * and that note failed). Only a fact whose own words appear (`cue`) is tried,
  * only for the one person the sentence names, and only a real value counts —
  * never the person's words as a note.
@@ -150,7 +150,7 @@ export function amafStep(input: { pending: AmafPending; answer: string; snapshot
 
   if (isSkipQuestion(answer)) return { kind: "recorded", fact: fact.key, subject, outcome: "skipped" };
 
-  // A sentence about someone else ("Manan's birthday is…" while Upasana's was asked) is theirs, never this subject's.
+  // A sentence about someone else ("Mihir's birthday is…" while Vandana's was asked) is theirs, never this subject's.
   if (namedPerson(answer, input.people, subject.kind === "person" ? subject.id : null)) {
     const aside = readAside(answer, pending, snapshot, input.people);
     if (aside) return aside;

@@ -47,8 +47,8 @@ At minimum:
 ### Household A
 
 - two parents
-- Asmi
-- Manan
+- Avni
+- Mihir
 - pet
 - househelper
 
@@ -91,12 +91,12 @@ Cover:
 
 ### Text
 
-> “Asmi’s maths worksheet is due tomorrow.”
+> “Avni’s maths worksheet is due tomorrow.”
 
 Expected:
 
 - school item
-- Asmi resolved
+- Avni resolved
 - subject extracted
 - local tomorrow resolved
 - duplicate search performed
@@ -118,12 +118,12 @@ Expected:
 
 ### Audio
 
-> “Put Manan’s science project on the list for Friday.”
+> “Put Mihir’s science project on the list for Friday.”
 
 Expected:
 
 - authenticated speaker remains authoritative
-- Manan resolved
+- Mihir resolved
 - project reference grounded
 - Friday resolved deterministically
 - ambiguity surfaced if more than one project exists
@@ -158,7 +158,7 @@ Expected grounded combination of genuinely relevant domains.
 
 Example:
 
-> “Why do you think this is for Asmi?”
+> “Why do you think this is for Avni?”
 
 Expected answer must cite source evidence and existing matching context without exposing hidden chain-of-thought.
 
@@ -269,8 +269,8 @@ A correction is structured evaluation evidence.
 Example:
 
 ```text
-Model: Asmi
-Human: Manan
+Model: Avni
+Human: Mihir
 errorType: entity_resolution
 ```
 

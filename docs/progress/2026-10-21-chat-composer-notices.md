@@ -20,7 +20,7 @@ for, puts a pick back into the text, reads tags and ranks trending ones.
   `resolveLink`, `linkOptions`). A pick is the message's attachment, rebuilt on
   the server as before. It is never text.
 - **`@`** lists every active member, helper and pet as "@" plus the name they
-  are called. A mention may run over spaces ("@Upasana Ch").
+  are called. A mention may run over spaces ("@Vandana Se").
 - **`#`** lists the tags already used in the writer's chats, or makes a new
   one. A tag is letters (any script, marks included, so Devanagari works),
   digits and underscores, in lower case. Numbers alone are never a tag.
@@ -44,7 +44,7 @@ A chat message is a notice like any other, derived from the record:
   to its participants;
 - the notice never carries the message text, only who wrote and how many
   messages are waiting;
-- a mention makes it high priority ("Kunal mentioned you in Family chat");
+- a mention makes it high priority ("Rajat mentioned you in Family chat");
 - it resolves once they have read the chat.
 
 The sweep runs after a send and after a chat is opened. The delivery clock
@@ -71,7 +71,7 @@ Words (`chat.pick.*`, `chat.trending.*`, `chat.kind.school|home`), the
   - `#Diwa` offers a new tag;
   - the sent message highlights both the mention and the tag;
   - Home shows "Trending at home" with no horizontal scroll;
-  - the other member received "Kunal mentioned you in Family chat", saw it in
+  - the other member received "Rajat mentioned you in Family chat", saw it in
     /notifications, and it resolved once they opened the chat.
 
 ## Open

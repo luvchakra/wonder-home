@@ -16,14 +16,14 @@ import {
 } from "./configuration";
 
 const members: ConfigMember[] = [
-  { id: "kunal", displayName: "Kunal", memberType: "adult" },
+  { id: "rajat", displayName: "Rajat", memberType: "adult" },
   { id: "priya", displayName: "Priya", memberType: "adult" },
   { id: "anaya", displayName: "Anaya", memberType: "child" },
 ];
 
 const responsibility = (over: Partial<ResponsibilityInput> = {}): ResponsibilityInput => ({
   outcomeKey: "laundry.ready",
-  primaryMemberId: "kunal",
+  primaryMemberId: "rajat",
   backupMemberId: "priya",
   aiMode: "prepare",
   priority: 3,
@@ -36,7 +36,7 @@ describe("assignments that hold together", () => {
   });
 
   it("refuses a backup who is also the owner", () => {
-    const result = validateResponsibility(responsibility({ backupMemberId: "kunal" }), members);
+    const result = validateResponsibility(responsibility({ backupMemberId: "rajat" }), members);
 
     expect(result.ok).toBe(false);
     expect(result.problems[0]?.message).toContain("not a backup");
@@ -262,7 +262,7 @@ describe("conflicts nothing catches at write time (02-007)", () => {
   it("catches a backup who is also the owner, even though a fresh save would refuse it", () => {
     // validateResponsibility blocks this at write time; this checks the
     // state as it stands, however it came to be that way.
-    const conflicts = detectConflicts([responsibility({ backupMemberId: "kunal" })], members);
+    const conflicts = detectConflicts([responsibility({ backupMemberId: "rajat" })], members);
 
     expect(conflicts.some((c) => c.kind === "same_backup_as_owner")).toBe(true);
   });
@@ -279,7 +279,7 @@ describe("conflicts nothing catches at write time (02-007)", () => {
 
   it("catches a child backing up an adult-only outcome too", () => {
     const conflicts = detectConflicts(
-      [responsibility({ outcomeKey: "finance.bills_paid", primaryMemberId: "kunal", backupMemberId: "anaya" })],
+      [responsibility({ outcomeKey: "finance.bills_paid", primaryMemberId: "rajat", backupMemberId: "anaya" })],
       members,
     );
 

@@ -64,7 +64,7 @@ function database(over: Record<string, Record<string, unknown>[]> = {}) {
     ],
     ...over,
   });
-  (db.client as unknown as { auth: unknown }).auth = { admin: { getUserById: async () => ({ data: { user: { email: "kunal@example.com", email_confirmed_at: "2026-01-01" } } }) } };
+  (db.client as unknown as { auth: unknown }).auth = { admin: { getUserById: async () => ({ data: { user: { email: "rajat@example.com", email_confirmed_at: "2026-01-01" } } }) } };
   return db;
 }
 
@@ -73,7 +73,7 @@ describe("sending the digest", () => {
     sentMessages.length = 0;
     const { client, tables } = database();
     expect(await sendDueDigests(client, NOW, { adapters })).toBe(1);
-    expect(sentMessages).toEqual(["kunal@example.com|Your day at home|2 things today: Electricity bill and Piano."]);
+    expect(sentMessages).toEqual(["rajat@example.com|Your day at home|2 things today: Electricity bill and Piano."]);
     const digest = tables.notifications!.find((entry) => entry.source_type === "digest")!;
     expect(digest).toMatchObject({ status: "resolved", thread_key: "digest:email:2026-10-20", recipient_member_id: "m1", source_id: "m1" });
     expect(tables.notification_preferences![0]!.digest_last_on).toBe("2026-10-20");

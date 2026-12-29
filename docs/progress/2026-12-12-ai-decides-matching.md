@@ -1,7 +1,7 @@
 # AI for every decision, phase 1: matching (2026-12-12)
 
 ## What and why
-Kunal asked to replace the rule-based decisions in HomeBrain, HomeSend and HomeTalk with AI. The plan (Claude Doc: https://claude.ai/artifact/TuZS7Uy85rGPy4pN94v6X6) lists 46 rules-only decisions: 32 judgement calls that move to the model, and 14 guards that stay rules. Kunal chose that split on 2026-12-12.
+The owner asked to replace the rule-based decisions in HomeBrain, HomeSend and HomeTalk with AI. The plan (Claude Doc: https://claude.ai/artifact/TuZS7Uy85rGPy4pN94v6X6) lists 46 rules-only decisions: 32 judgement calls that move to the model, and 14 guards that stay rules. The owner chose that split on 2026-12-12.
 
 Phase 1 adds the shared mechanism and moves the first three judgement calls:
 

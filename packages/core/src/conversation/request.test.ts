@@ -26,7 +26,7 @@ describe("a request, not an answer to a waiting question", () => {
   it.each([
     "my son",
     "he is my son",
-    "Manan is my husband",
+    "Mihir is my husband",
     "daughter",
     "15 march 2015",
     "he's allergic to peanuts",

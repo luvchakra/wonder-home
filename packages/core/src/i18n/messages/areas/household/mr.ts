@@ -555,7 +555,7 @@ export const householdMr: AreaCatalog<typeof householdEn> = {
   "review.add": "WonderHome ला काहीतरी सांगा",
   "review.addLede": "एखादी गोष्ट, आवड, घराचा नियम — स्पष्ट सांगा आणि ते लगेच नोंदवले जाते, कारण हे तुमचे घरच सांगत आहे.",
   "review.addClaim": "खरे काय आहे?",
-  "review.addClaimPlaceholder": "आम्हाला रात्रीचे जेवण 8 वाजता आवडते. आजीला शेंगदाण्याची अॅलर्जी आहे. रेखाला रविवारी सुट्टी असते.",
+  "review.addClaimPlaceholder": "आम्हाला रात्रीचे जेवण 8 वाजता आवडते. आजीला शेंगदाण्याची अॅलर्जी आहे. लेखाला रविवारी सुट्टी असते.",
   "review.addCategory": "वर्ग",
   "review.addSubmit": "जोडा",
   "review.bulk.select": "निवडा",

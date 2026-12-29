@@ -19,7 +19,7 @@ const TAG = new RegExp(`(^|[^\\p{L}\\p{M}\\p{N}_&#])#(${TAG_BODY})`, "gu");
 /**
  * The picker the text right before the caret asks for: a `/`, `@` or `#` that
  * starts a word, and what has been typed after it. A mention may run over
- * spaces ("@Upasana Ch"), the others end at a space.
+ * spaces ("@Vandana Se"), the others end at a space.
  */
 export function activeTrigger(text: string, caret: number): Trigger | null {
   const before = text.slice(0, caret);
@@ -91,10 +91,10 @@ export function trendingTags(messages: readonly { threadId: string; body: string
 export type Mentionable = { name: string; kind: "member" | "helper" | "pet" };
 
 /**
- * A message split into plain text, the names it mentions ("@Asmi") and its
+ * A message split into plain text, the names it mentions ("@Avni") and its
  * tags, for showing them apart. A name is a mention only when it is one of
- * the household's own; the longest name wins ("@Upasana Chakraborty" over
- * "@Upasana").
+ * the household's own; the longest name wins ("@Vandana Sengupta" over
+ * "@Vandana").
  */
 export type Piece = { kind: "text" | "mention" | "tag"; text: string };
 

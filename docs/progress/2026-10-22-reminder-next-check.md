@@ -58,11 +58,11 @@ the one-open-per-thread index stops a second insert.
   concurrent writer that got there first wins and the others change nothing.
 
 ## Also done
-The owner asked for the "Chakraborty Family" household
+The owner asked for the second household
 (`1a662d62-b0e2-4c82-a06e-ee3f7aa3f1ef`, one member, created 21 Oct) to be
 removed.
 - **The household is deleted**, and its rows went with it by cascade.
-- **The sign-in `kunalc.iit@gmail.com` is kept.** It now has no household.
+- **Its sign-in is kept.** It now has no household.
 - **How it was deleted.** The SQL tool holds a delete for an on-screen
   confirmation, which timed out, so the delete went through the service-role
   client.
@@ -81,4 +81,4 @@ removed.
 
 ## Still open
 - WhatsApp (27-011), set aside by the owner.
-- The sign-in `kunalc.iit@gmail.com` has no household; say if it should go too.
+- That sign-in has no household; say if it should go too.

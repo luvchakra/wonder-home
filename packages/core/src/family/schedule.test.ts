@@ -41,8 +41,8 @@ describe("finding time everybody has free", () => {
 
   it("merges overlapping commitments rather than inventing a gap between them", () => {
     const free = commonAvailability(
-      ["priya", "kunal"],
-      [busy(), busy({ memberId: "kunal", start: at(10, 30), end: at(12) })],
+      ["priya", "rajat"],
+      [busy(), busy({ memberId: "rajat", start: at(10, 30), end: at(12) })],
       search,
     );
 
@@ -302,15 +302,15 @@ describe("a family moment", () => {
   const going = (...ids: string[]) => ids.map((memberId) => ({ memberId, response: "yes" as const, required: false }));
 
   it("is never a school trip with one child, protected or not (the owner, 2026-10-22)", () => {
-    expect(isFamilyMoment({ kind: "school_event", status: "planned", participants: going("asmi") })).toBe(false);
-    expect(isFamilyMoment({ kind: "school_event", status: "planned", participants: going("asmi", "kunal") })).toBe(false);
+    expect(isFamilyMoment({ kind: "school_event", status: "planned", participants: going("avni") })).toBe(false);
+    expect(isFamilyMoment({ kind: "school_event", status: "planned", participants: going("avni", "rajat") })).toBe(false);
   });
 
   it("needs two or more going, or nobody named (the whole household)", () => {
-    expect(isFamilyMoment({ kind: "outing", status: "planned", participants: going("asmi") })).toBe(false);
-    expect(isFamilyMoment({ kind: "outing", status: "planned", participants: going("asmi", "kunal") })).toBe(true);
+    expect(isFamilyMoment({ kind: "outing", status: "planned", participants: going("avni") })).toBe(false);
+    expect(isFamilyMoment({ kind: "outing", status: "planned", participants: going("avni", "rajat") })).toBe(true);
     expect(isFamilyMoment({ kind: "family_time", status: "planned", participants: [] })).toBe(true);
-    const declined = [...going("asmi"), { memberId: "kunal", response: "no" as const, required: false }];
+    const declined = [...going("avni"), { memberId: "rajat", response: "no" as const, required: false }];
     expect(isFamilyMoment({ kind: "gathering", status: "planned", participants: declined })).toBe(false);
   });
 

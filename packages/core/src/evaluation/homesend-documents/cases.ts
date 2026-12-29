@@ -1,7 +1,7 @@
 import type { IntakeSchedule } from "../../ai/classify-intake";
 import type { TimetableChild } from "../../homebrain/school/timetable";
 import { EXAM_TIMETABLE_STD_3_7, STD_IV_PAPERS } from "./exam-timetable";
-import { asmiMtut2, SYLLABUS_ROWS, SYLLABUS_TEXT, syllabusReading, type RecordedExam } from "./syllabus-grade5";
+import { avniMtut2, SYLLABUS_ROWS, SYLLABUS_TEXT, syllabusReading, type RecordedExam } from "./syllabus-grade5";
 
 /**
  * HomeSend's regression set for complex, realistic messages (2026-11-21,
@@ -53,7 +53,7 @@ export type DocumentCase = {
   };
 };
 
-const ASMI: TimetableChild = { memberId: "m-asmi", name: "Asmi", grade: "Std IV", school: "Podar Innovation Centre" };
+const AVNI: TimetableChild = { memberId: "m-avni", name: "Avni", grade: "Std IV", school: "Podar Innovation Centre" };
 const KABIR: TimetableChild = { memberId: "m-kabir", name: "Kabir", grade: "7", school: "Podar Innovation Centre" };
 
 const record = (domain: string, title: string, dateText: string | null, over: Record<string, unknown> = {}) => ({
@@ -76,23 +76,23 @@ const classTimetable: IntakeSchedule = {
 export const DOCUMENT_CASES: DocumentCase[] = [
   {
     id: "HD-01",
-    description: "The owner's exam timetable photo, captioned \"Exam timetable\": Asmi (Std IV) gets her 8 exam days, 3 to 14 Dec, none on a weekend",
+    description: "The owner's exam timetable photo, captioned \"Exam timetable\": Avni (Std IV) gets her 8 exam days, 3 to 14 Dec, none on a weekend",
     source: { channel: "whatsapp_media", caption: "Exam timetable", text: "Timetable for Mid-Term Unit Test 2 — Std. III-IV-V-VI-VII (3rd December – 14th December 2026)", fixture: "exam-timetable-std3-7.jpg" },
     reading: { kind: "school_item", schoolKind: "exam", title: "Mid-Term Unit Test 2 timetable", schedule: EXAM_TIMETABLE_STD_3_7 },
-    children: [ASMI],
-    expected: { readable: true, kind: "school_item", exams: { Asmi: { column: "Std. IV", papers: STD_IV_PAPERS } } },
+    children: [AVNI],
+    expected: { readable: true, kind: "school_item", exams: { Avni: { column: "Std. IV", papers: STD_IV_PAPERS } } },
   },
   {
     id: "HD-02",
     description: "The same timetable for two children at the school: each their own column",
     source: { channel: "whatsapp_media", caption: "Exam timetable", text: "Timetable for Mid-Term Unit Test 2", fixture: "exam-timetable-std3-7.jpg" },
     reading: { kind: "school_item", schoolKind: "exam", title: "Mid-Term Unit Test 2 timetable", schedule: EXAM_TIMETABLE_STD_3_7 },
-    children: [ASMI, KABIR],
+    children: [AVNI, KABIR],
     expected: {
       readable: true,
       kind: "school_item",
       exams: {
-        Asmi: { column: "Std. IV", papers: STD_IV_PAPERS },
+        Avni: { column: "Std. IV", papers: STD_IV_PAPERS },
         Kabir: {
           column: "Std. VII",
           papers: [
@@ -109,8 +109,8 @@ export const DOCUMENT_CASES: DocumentCase[] = [
     description: "The timetable when the child's class isn't on record: asked once, never a guessed column",
     source: { channel: "whatsapp_media", caption: "Exam timetable", text: "Timetable for Mid-Term Unit Test 2", fixture: "exam-timetable-std3-7.jpg" },
     reading: { kind: "school_item", schoolKind: "exam", title: "Mid-Term Unit Test 2 timetable", schedule: EXAM_TIMETABLE_STD_3_7 },
-    children: [{ ...ASMI, grade: null }],
-    expected: { readable: true, kind: "school_item", exams: {}, askClass: ["Asmi"] },
+    children: [{ ...AVNI, grade: null }],
+    expected: { readable: true, kind: "school_item", exams: {}, askClass: ["Avni"] },
   },
   {
     id: "HD-04",
@@ -125,8 +125,8 @@ export const DOCUMENT_CASES: DocumentCase[] = [
     description: "A misleading caption (\"bill\") on an exam timetable: the table decides, not the caption",
     source: { channel: "whatsapp_media", caption: "bill", text: "Timetable for Mid-Term Unit Test 2", fixture: "exam-timetable-std3-7.jpg" },
     reading: { kind: "school_item", schoolKind: "exam", title: "Mid-Term Unit Test 2 timetable", schedule: EXAM_TIMETABLE_STD_3_7 },
-    children: [ASMI],
-    expected: { readable: true, kind: "school_item", exams: { Asmi: { column: "Std. IV", papers: STD_IV_PAPERS } } },
+    children: [AVNI],
+    expected: { readable: true, kind: "school_item", exams: { Avni: { column: "Std. IV", papers: STD_IV_PAPERS } } },
   },
   {
     id: "HD-06",
@@ -222,15 +222,15 @@ export const DOCUMENT_CASES: DocumentCase[] = [
   },
   {
     id: "HD-17",
-    description: "The Grade 5 syllabus after the MTUT2 timetable: each of Asmi's eight papers gets what to study, three scripts kept exactly",
+    description: "The Grade 5 syllabus after the MTUT2 timetable: each of Avni's eight papers gets what to study, three scripts kept exactly",
     source: { channel: "whatsapp_media", caption: "DOC-20261118-WA0013.pdf", text: SYLLABUS_TEXT },
     reading: syllabusReading(),
-    children: [{ memberId: "m-asmi", name: "Asmi", grade: "Std. V", school: "PODAR Innovation Centre, Cambridge Schools" }],
-    exams: [asmiMtut2()],
+    children: [{ memberId: "m-avni", name: "Avni", grade: "Std. V", school: "PODAR Innovation Centre, Cambridge Schools" }],
+    exams: [avniMtut2()],
     expected: {
       readable: true,
       kind: "school_item",
-      syllabus: { examId: "e-asmi-mtut2", updated: ["English", "Hindi", "French", "Marathi", "Mathematics", "Science", "Computing Theory", "Humanities"], unmatched: [], maxMarks: 20 },
+      syllabus: { examId: "e-avni-mtut2", updated: ["English", "Hindi", "French", "Marathi", "Mathematics", "Science", "Computing Theory", "Humanities"], unmatched: [], maxMarks: 20 },
     },
   },
   {
@@ -238,17 +238,17 @@ export const DOCUMENT_CASES: DocumentCase[] = [
     description: "The syllabus before its timetable: no exam on record, so it is kept as a note (and attached when the timetable comes)",
     source: { channel: "whatsapp_media", caption: "DOC-20261118-WA0013.pdf", text: SYLLABUS_TEXT },
     reading: syllabusReading(),
-    children: [{ memberId: "m-asmi", name: "Asmi", grade: "Std. V", school: "PODAR Innovation Centre, Cambridge Schools" }],
+    children: [{ memberId: "m-avni", name: "Avni", grade: "Std. V", school: "PODAR Innovation Centre, Cambridge Schools" }],
     exams: [],
     expected: { readable: true, kind: "school_item", syllabus: "none" },
   },
   {
     id: "HD-19",
-    description: "A Grade 6 syllabus for the same exam name: Asmi (Std. V) is never updated",
+    description: "A Grade 6 syllabus for the same exam name: Avni (Std. V) is never updated",
     source: { channel: "whatsapp_media", text: SYLLABUS_TEXT.replace("Grade 5", "Grade 6") },
     reading: syllabusReading({ grade: "Grade 6" }),
-    children: [{ memberId: "m-asmi", name: "Asmi", grade: "Std. V", school: "PODAR Innovation Centre, Cambridge Schools" }],
-    exams: [asmiMtut2()],
+    children: [{ memberId: "m-avni", name: "Avni", grade: "Std. V", school: "PODAR Innovation Centre, Cambridge Schools" }],
+    exams: [avniMtut2()],
     expected: { readable: true, kind: "school_item", syllabus: "none" },
   },
   {
@@ -256,26 +256,26 @@ export const DOCUMENT_CASES: DocumentCase[] = [
     description: "A revised syllabus: only the subject whose portion changed is updated, the rest stay as they are",
     source: { channel: "whatsapp_media", text: SYLLABUS_TEXT.replace("(3.1 to 3.4)", "(3.1 to 3.5)") },
     reading: syllabusReading({ rows: SYLLABUS_ROWS.map((row) => (row.subject === "Science" ? { ...row, portion: row.portion.replace("(3.1 to 3.4)", "(3.1 to 3.5)") } : row)) }),
-    children: [{ memberId: "m-asmi", name: "Asmi", grade: "Std. V", school: "PODAR Innovation Centre, Cambridge Schools" }],
+    children: [{ memberId: "m-avni", name: "Avni", grade: "Std. V", school: "PODAR Innovation Centre, Cambridge Schools" }],
     exams: [
       (() => {
-        const exam = asmiMtut2(Object.fromEntries(SYLLABUS_ROWS.map((row) => [row.subject === "Computing" ? "Computing Theory" : row.subject, row.portion])));
+        const exam = avniMtut2(Object.fromEntries(SYLLABUS_ROWS.map((row) => [row.subject === "Computing" ? "Computing Theory" : row.subject, row.portion])));
         return { ...exam, papers: exam.papers.map((paper) => ({ ...paper, maxMarks: 20 })) };
       })(),
     ],
-    expected: { readable: true, kind: "school_item", syllabus: { examId: "e-asmi-mtut2", updated: ["Science"], unmatched: [] } },
+    expected: { readable: true, kind: "school_item", syllabus: { examId: "e-avni-mtut2", updated: ["Science"], unmatched: [] } },
   },
   {
     id: "HD-21",
     description: "A syllabus subject with no paper in the timetable: listed, kept on the exam's notes, never guessed onto another paper",
     source: { channel: "whatsapp_media", text: `${SYLLABUS_TEXT}\nArt | Unit 2 Colour wheel | 10 marks` },
     reading: syllabusReading({ rows: [...SYLLABUS_ROWS, { subject: "Art", portion: "Unit 2 Colour wheel", marks: "10 marks" }] }),
-    children: [{ memberId: "m-asmi", name: "Asmi", grade: "Std. V", school: "PODAR Innovation Centre, Cambridge Schools" }],
-    exams: [asmiMtut2()],
+    children: [{ memberId: "m-avni", name: "Avni", grade: "Std. V", school: "PODAR Innovation Centre, Cambridge Schools" }],
+    exams: [avniMtut2()],
     expected: {
       readable: true,
       kind: "school_item",
-      syllabus: { examId: "e-asmi-mtut2", updated: ["English", "Hindi", "French", "Marathi", "Mathematics", "Science", "Computing Theory", "Humanities"], unmatched: ["Art"] },
+      syllabus: { examId: "e-avni-mtut2", updated: ["English", "Hindi", "French", "Marathi", "Mathematics", "Science", "Computing Theory", "Humanities"], unmatched: ["Art"] },
     },
   },
 ];

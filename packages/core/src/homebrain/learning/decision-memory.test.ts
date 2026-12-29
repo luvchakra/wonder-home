@@ -52,7 +52,7 @@ describe("decision memory (14-083)", () => {
     const decision: HomeSendDecision = {
       whatIs: "a bill", nearestKind: "bill", newKind: null, question: null, source: "model",
       operations: [
-        { op: "create", capability: "bill", ref: null, fields: { title: "Maintenance", amount: 4500 }, forPerson: "Kunal", evidence: [{ field: "amount", quote: "Rs 4,500", recordId: null }], confidence: 0.9 },
+        { op: "create", capability: "bill", ref: null, fields: { title: "Maintenance", amount: 4500 }, forPerson: "Rajat", evidence: [{ field: "amount", quote: "Rs 4,500", recordId: null }], confidence: 0.9 },
         { op: "create", capability: "nonsense", ref: null, fields: { title: "x" }, forPerson: null, evidence: [], confidence: 1 },
       ],
     };

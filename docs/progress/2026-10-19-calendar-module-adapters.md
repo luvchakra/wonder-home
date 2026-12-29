@@ -12,7 +12,7 @@ The Family Calendar now shows what the household's other modules already keep, e
 | Meals | A planned meal as a marker at its ready time; skipped or replanned ones are not shown | Everyone; **hidden by default** (D6) |
 | Bills | A bill still to pay as a **Due** marker on its day, by name only, never its amount | Only with `finance.view` (and `may_see_finance` in RLS) |
 | Health | Proposed and confirmed appointments | The viewer's own, their child's, or one shared with the whole household shows its kind and provider. Anyone else's reads **Busy**, with no kind, place or link (D4). RLS (`may_see_health`) still decides which rows arrive at all |
-| Helpers | "Rekha away" on each day a helper said they won't come | Everyone; the link to Househelper only for adults |
+| Helpers | "Lekha away" on each day a helper said they won't come | Everyone; the link to Househelper only for adults |
 | Upkeep | A booked service visit at its time (`service_requests.scheduled_for`); unbooked or finished ones are not shown | Everyone; the link only for adults |
 | Responsibilities | An open outcome with a due time, as **Due**, under its playbook name | Adults; **hidden by default** (D6) |
 | Groceries | An order on its way (placed, confirmed, shipped) at its expected time, as "Delivery · Blinkit". Never its items or a use-by date | Everyone; the link only for adults |

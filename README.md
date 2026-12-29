@@ -84,9 +84,8 @@ tracking/           live progress; PROGRESS.md is the source of truth
 
 ## Deploying
 
-Production runs on Vercel project `wonderhome` in the **Kunal** account (team
-`kunals-projects-9f64757f`), serving `home.wonderapps.biz`; every merge to `main`
-deploys it. The same account's `wonder-apps` project serves `wonderapps.biz`.
+Production runs on Vercel project `wonder-home` in team WonderHomeTeam, serving
+`home.wonderapps.biz`; every merge to `main` deploys it.
 The database is Supabase project `wonderhome` (`kqxndableyysxqhxiorz`,
 ap-south-1). See *Where it is hosted* in `CLAUDE.md`.
 

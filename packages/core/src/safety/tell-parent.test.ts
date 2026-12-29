@@ -34,7 +34,7 @@ function database(tables: { guardians?: Row[]; admins?: Row[]; holdError?: boole
   return { admin, hold, queries };
 }
 
-const child = { memberId: "asmi", name: "Asmi Sharma" };
+const child = { memberId: "avni", name: "Avni Sharma" };
 const tell = (admin: SupabaseClient, said: string) => tellParents(admin, { householdId: "h", child, danger: readDanger(said)!, region: "IN", now: new Date("2026-12-24T17:00:00Z") });
 const priya = { guardian_member_id: "priya", household_members: adult("Priya Sharma") };
 
@@ -42,12 +42,12 @@ beforeEach(() => createNotification.mockReset().mockResolvedValue({ id: "n1" }))
 
 describe("telling a parent", () => {
   it("asks the child's guardian to check in, at once, without the child's words", async () => {
-    const { admin } = database({ guardians: [priya], admins: [{ member_id: "kunal", household_members: adult("Kunal") }] });
+    const { admin } = database({ guardians: [priya], admins: [{ member_id: "rajat", household_members: adult("Rajat") }] });
     expect(await tell(admin, "I want to kill myself")).toEqual({ names: ["Priya"] });
     expect(createNotification).toHaveBeenCalledTimes(1);
     const sent = createNotification.mock.calls[0]![1];
     expect(sent.decision).toMatchObject({ recipientMemberId: "priya", factors: { riskLevel: "critical" } });
-    expect(sent.title).toBe("Asmi may need you right now");
+    expect(sent.title).toBe("Avni may need you right now");
     expect(sent.body).toContain("112");
     expect(JSON.stringify(sent)).not.toMatch(/kill|die|suicid|self/i);
   });
@@ -57,13 +57,13 @@ describe("telling a parent", () => {
     expect(await tell(admin, "Dadi has fainted and won't wake up")).toEqual({ names: ["Priya"] });
     const sent = createNotification.mock.calls[0]![1];
     expect(sent.body).toContain("someone may need medical help");
-    expect(sent.decision.threadKey ?? "check-in:asmi:medical").toContain("medical");
+    expect(sent.decision.threadKey ?? "check-in:avni:medical").toContain("medical");
     expect(JSON.stringify(sent)).not.toMatch(/dadi|faint/i);
   });
 
   it("tells the household's Admins when no guardian is on record, asking by the roles the database uses", async () => {
-    const { admin, queries } = database({ admins: [{ member_id: "kunal", household_members: adult("Kunal") }] });
-    expect(await tell(admin, "I took too many tablets")).toEqual({ names: ["Kunal"] });
+    const { admin, queries } = database({ admins: [{ member_id: "rajat", household_members: adult("Rajat") }] });
+    expect(await tell(admin, "I took too many tablets")).toEqual({ names: ["Rajat"] });
     expect(queries.find((query) => query.table === "household_roles")!.filters).toContainEqual(["in", "role", ["head", "administrator"]]);
   });
 

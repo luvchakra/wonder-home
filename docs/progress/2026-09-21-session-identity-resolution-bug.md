@@ -2,10 +2,10 @@
 
 ## What happened
 
-Reported live: signing in as `luvchakra@gmail.com` (the household's own
-head of family, Kunal) showed the child-focused Home screen — "Hi Asmi!",
+Reported live: signing in as the owner (the household's own
+head of family) showed the child-focused Home screen — "Hi Avni!",
 homework tabs — instead of his own. Confirmed at the database level this
-was not a data problem: the account is correctly tied to Kunal's own
+was not a data problem: the account is correctly tied to the owner's own
 `profiles`/`household_members` row, and the household's real data (4
 members, 7 responsibilities) was intact the whole time.
 
@@ -40,7 +40,7 @@ trail under the wrong member's identity rather than just rendering the
 wrong screen.
 
 This is not a new bug from this session's own migrations, but it likely
-went unnoticed for a household of Kunal's shape (four members, unordered
+went unnoticed for a household of this shape (four members, unordered
 scan) until something shifted which row a plain sequential scan returns
 first — plausibly the `alter table household_members add column ...`
 migrations applied earlier in this session change a table's physical
@@ -64,8 +64,8 @@ other's.
 ## Verified
 
 - Confirmed directly against the live project, before and after: the
-  unfiltered query returns 2 rows for Kunal's household (order
-  unspecified); the fixed, filtered query returns exactly Kunal's own row
+  unfiltered query returns 2 rows for the owner's household (order
+  unspecified); the fixed, filtered query returns exactly the owner's own row
   for his account.
 - `npm run verify` clean: 43 unit, 239 database (new regression test),
   256 E2E.

@@ -35,7 +35,7 @@ function fakeDatabase(tables: Record<string, Row[]>) {
       };
       return chain;
     },
-    auth: { admin: { getUserById: () => Promise.resolve({ data: { user: { email: "kunal@example.com", email_confirmed_at: "2026-10-01T00:00:00Z" } } }) } },
+    auth: { admin: { getUserById: () => Promise.resolve({ data: { user: { email: "rajat@example.com", email_confirmed_at: "2026-10-01T00:00:00Z" } } }) } },
   };
   return { client: client as unknown as SupabaseClient, inserts };
 }

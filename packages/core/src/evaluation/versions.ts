@@ -27,7 +27,7 @@ export { promptVersion } from "./prompt-version";
 
 export function contextVersion(): string {
   // Household A seen by its head: the widest view of the richest household.
-  const items = contextItemsFor(GOLDEN_HOUSEHOLDS.A, "a-kunal").map((item) => ({
+  const items = contextItemsFor(GOLDEN_HOUSEHOLDS.A, "a-rajat").map((item) => ({
     id: item.id,
     domain: item.domain,
     entityType: item.entityType,

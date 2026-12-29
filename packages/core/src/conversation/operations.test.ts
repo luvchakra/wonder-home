@@ -396,20 +396,20 @@ describe("correcting something already done (§9): undo through its own service,
     expect(commerce.retireConsumable).toHaveBeenCalledWith(expect.anything(), { id: "c-bread", householdId: "hh-1" });
   });
 
-  it("\"no, I meant Manan\" frees the first person's day before marking the second", async () => {
+  it("\"no, I meant Mihir\" frees the first person's day before marking the second", async () => {
     helpers.recordAvailabilityException.mockResolvedValue(undefined);
     const done = await executeIntent(
       intent({
         action: "record_absence",
         target: { kind: "member", reference: "sunita" },
-        parameters: { when: "tomorrow", corrects: { actionId: "a-2", actionType: "record_absence", result: { memberId: "m-asmi", memberName: "Asmi", onDate: "2026-09-24" } } },
+        parameters: { when: "tomorrow", corrects: { actionId: "a-2", actionType: "record_absence", result: { memberId: "m-avni", memberName: "Avni", onDate: "2026-09-24" } } },
       }),
       context(noLeave()),
     );
     // Taken off, not turned into an extra day (HOME-67).
-    expect(helpers.removeAvailabilityException.mock.calls[0]![1]).toMatchObject({ memberId: "m-asmi", onDate: "2026-09-24" });
+    expect(helpers.removeAvailabilityException.mock.calls[0]![1]).toMatchObject({ memberId: "m-avni", onDate: "2026-09-24" });
     expect(helpers.recordAvailabilityException.mock.calls[0]![1]).toMatchObject({ memberId: "m-sunita", available: false });
-    expect(done.ok && done.text).toMatch(/^\*\*Asmi\*\* is no longer marked away .* Noted — \*\*Sunita\*\* is away/);
+    expect(done.ok && done.text).toMatch(/^\*\*Avni\*\* is no longer marked away .* Noted — \*\*Sunita\*\* is away/);
   });
 
   it("what it cannot undo from here, it leaves exactly as it was", async () => {
@@ -476,21 +476,21 @@ describe("the §21 domain actions — each through its own domain service", () =
     expect(done.ok && unchangedResult(done.result)).toBe(true);
   });
 
-  it("\"mark Asmi's worksheet complete\" is the School service's own done", async () => {
-    const done = await executeIntent(intent({ action: "complete_school_item", target: { kind: "member", reference: "asmi" }, parameters: { schoolItemId: "s-ws", title: "Maths worksheet", childName: "Asmi" } }), context());
+  it("\"mark Avni's worksheet complete\" is the School service's own done", async () => {
+    const done = await executeIntent(intent({ action: "complete_school_item", target: { kind: "member", reference: "avni" }, parameters: { schoolItemId: "s-ws", title: "Maths worksheet", childName: "Avni" } }), context());
     expect(school.completeSchoolItem).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ itemId: "s-ws", byMemberId: context().actorMemberId }));
-    expect(done.ok && done.text).toMatch(/^Marked Asmi's \*\*Maths worksheet\*\* done/);
+    expect(done.ok && done.text).toMatch(/^Marked Avni's \*\*Maths worksheet\*\* done/);
   });
 
   it("a child saying their own work is done is told it waits for a grown-up, never that it is done", async () => {
     school.completeSchoolItem.mockResolvedValueOnce("waiting");
-    const said = await executeIntent(intent({ action: "complete_school_item", target: { kind: "member", reference: "asmi" }, parameters: { schoolItemId: "s-ws", title: "Maths worksheet", childName: "Asmi" } }), context());
+    const said = await executeIntent(intent({ action: "complete_school_item", target: { kind: "member", reference: "avni" }, parameters: { schoolItemId: "s-ws", title: "Maths worksheet", childName: "Avni" } }), context());
     expect(said.ok && said.text).toBe("Sent **Maths worksheet** to a grown-up to check. Your star comes when they say yes.");
   });
 
-  it("\"move Manan's science project to Friday\" keeps the time of day it was due", async () => {
+  it("\"move Mihir's science project to Friday\" keeps the time of day it was due", async () => {
     await executeIntent(
-      intent({ action: "adjust_schedule", target: { kind: "event" }, parameters: { schoolItemId: "s-sci", title: "Science project", childName: "Manan", dueAt: "2026-09-29T11:30:00.000Z", toResolved: { date: "2026-09-25", label: "Fri 25 Sep", precision: "day" } } }),
+      intent({ action: "adjust_schedule", target: { kind: "event" }, parameters: { schoolItemId: "s-sci", title: "Science project", childName: "Mihir", dueAt: "2026-09-29T11:30:00.000Z", toResolved: { date: "2026-09-25", label: "Fri 25 Sep", precision: "day" } } }),
       context(),
     );
     // 17:00 in Kolkata, on the new day.
@@ -499,7 +499,7 @@ describe("the §21 domain actions — each through its own domain service", () =
 
   it("an all-day item moved to another day stays all-day — it is never given a time nobody said (14-014)", async () => {
     await executeIntent(
-      intent({ action: "adjust_schedule", target: { kind: "event" }, parameters: { schoolItemId: "s-sci", title: "Science project", childName: "Manan", dueAt: "2026-09-29T00:00:00.000Z", dueTimeKnown: false, endsAt: null, toResolved: { date: "2026-09-25", label: "Fri 25 Sep", precision: "day" } } }),
+      intent({ action: "adjust_schedule", target: { kind: "event" }, parameters: { schoolItemId: "s-sci", title: "Science project", childName: "Mihir", dueAt: "2026-09-29T00:00:00.000Z", dueTimeKnown: false, endsAt: null, toResolved: { date: "2026-09-25", label: "Fri 25 Sep", precision: "day" } } }),
       context(),
     );
     expect(school.updateSchoolItem).toHaveBeenCalledWith(expect.anything(), "hh-1", "s-sci", { dueAt: "2026-09-25T00:00:00.000Z", dueTimeKnown: false, endsAt: null });
@@ -507,7 +507,7 @@ describe("the §21 domain actions — each through its own domain service", () =
 
   it("a timed event moved to another day keeps its start and its length", async () => {
     await executeIntent(
-      intent({ action: "adjust_schedule", target: { kind: "event" }, parameters: { schoolItemId: "s-sci", title: "PTM", childName: "Manan", dueAt: "2026-09-29T03:30:00.000Z", dueTimeKnown: true, endsAt: "2026-09-29T05:30:00.000Z", toResolved: { date: "2026-09-25", label: "Fri 25 Sep", precision: "day" } } }),
+      intent({ action: "adjust_schedule", target: { kind: "event" }, parameters: { schoolItemId: "s-sci", title: "PTM", childName: "Mihir", dueAt: "2026-09-29T03:30:00.000Z", dueTimeKnown: true, endsAt: "2026-09-29T05:30:00.000Z", toResolved: { date: "2026-09-25", label: "Fri 25 Sep", precision: "day" } } }),
       context(),
     );
     expect(school.updateSchoolItem).toHaveBeenCalledWith(expect.anything(), "hh-1", "s-sci", { dueAt: "2026-09-25T03:30:00.000Z", dueTimeKnown: true, endsAt: "2026-09-25T05:30:00.000Z" });

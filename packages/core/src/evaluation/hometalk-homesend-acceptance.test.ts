@@ -48,7 +48,7 @@ const READINGS: Record<Reading, NonNullable<ConfirmationInput["understanding"]>>
 };
 
 const GROCERY = { kind: "grocery_item" as const, extracted: { title: "Mustard oil", quantity: 2, unit: "l", needs: [], confidence: "high" as const }, subject: null };
-const SCHOOL = { kind: "school_item" as const, extracted: { title: "Maths worksheet", dueDate: "2026-10-30", people: ["Asmi"], needs: [], confidence: "high" as const }, subject: { question: null, selected: { memberId: "kid-asmi" } } };
+const SCHOOL = { kind: "school_item" as const, extracted: { title: "Maths worksheet", dueDate: "2026-10-30", people: ["Avni"], needs: [], confidence: "high" as const }, subject: { question: null, selected: { memberId: "kid-avni" } } };
 
 function decide(base: typeof GROCERY | typeof SCHOOL, autonomy: AutonomyMode, bar: number, reading: Reading, over: Partial<ConfirmationInput> = {}) {
   return decideConfirmation({
@@ -155,17 +155,17 @@ describe("AT-B: always waits, whatever the settings (design §1.5)", () => {
   const cases: [id: string, what: string, over: Partial<ConfirmationInput>, expected: string, stillNeeded?: string[]][] = [
     ["AT-B01", "a bill", { kind: "bill", extracted: { title: "Electricity", payee: "BESCOM", amount: 2140, dueDate: "2026-11-05", needs: [], confidence: "high" } as never }, "govern"],
     ["AT-B02", "a bill missing its amount", { kind: "bill", extracted: { title: "Electricity", payee: "BESCOM", amount: null, dueDate: "2026-11-05", needs: [], confidence: "high" } as never }, "govern", ["amount"]],
-    ["AT-B03", "a health document", { kind: "health_document", extracted: { title: "Blood test", healthRecordType: "lab_report", subjectMemberName: "Kunal", needs: [], confidence: "high" } as never }, "govern"],
+    ["AT-B03", "a health document", { kind: "health_document", extracted: { title: "Blood test", healthRecordType: "lab_report", subjectMemberName: "Rajat", needs: [], confidence: "high" } as never }, "govern"],
     ["AT-B04", "a receipt", { kind: "receipt", extracted: { title: "DMart", merchant: "DMart", documentDate: "2026-10-25", needs: [], confidence: "high" } as never }, "govern"],
     ["AT-B06", "a likely duplicate of something on record (not a grocery on the shopping list, AT-L)", { reconciliation: { message: "This looks like the same one.", proposal: { type: "duplicate" } } as never }, "prepare"],
     ["AT-B07", "content with instructions aimed at WonderHome", { understanding: { ...READINGS.R97, safety: { signals: ["instruction"], instructionsIgnored: true } as never } }, "prepare"],
     ["AT-B08", "several needs in one message", { extracted: { ...GROCERY.extracted, needs: [{ title: "Eggs" }] } as never }, "prepare"],
     ["AT-B09", "not sent by a member (an email)", { memberInitiated: false }, "prepare"],
     ["AT-B10", "an event (never added on its own)", { kind: "event", extracted: { title: "Diwali dinner", dueDate: "2026-11-07", needs: [], confidence: "high" } as never }, "prepare"],
-    ["AT-B11", "a class outside school", { kind: "activity_item", extracted: { title: "Karate grading", subject: "Karate", subjectMemberName: "Asmi", needs: [], confidence: "high" } as never, subject: { question: null, selected: { memberId: "kid-asmi" } } as never }, "prepare"],
+    ["AT-B11", "a class outside school", { kind: "activity_item", extracted: { title: "Karate grading", subject: "Karate", subjectMemberName: "Avni", needs: [], confidence: "high" } as never, subject: { question: null, selected: { memberId: "kid-avni" } } as never }, "prepare"],
     ["AT-B12", "something unreadable", { understanding: { ...READINGS.R97, readable: false } }, "ask"],
     ["AT-B13", "an unknown kind", { kind: "unknown" }, "ask"],
-    ["AT-B14", "school work that doesn't say who it's for", { kind: "school_item", extracted: SCHOOL.extracted as never, subject: { question: "Who is it for — Asmi or Manan?", selected: null } as never }, "ask"],
+    ["AT-B14", "school work that doesn't say who it's for", { kind: "school_item", extracted: SCHOOL.extracted as never, subject: { question: "Who is it for — Avni or Mihir?", selected: null } as never }, "ask"],
     ["AT-B15", "school work missing its due date", { kind: "school_item", extracted: { ...SCHOOL.extracted, dueDate: null } as never, subject: SCHOOL.subject as never }, "ask", ["due date"]],
     ["AT-B16", "a grocery with no name", { extracted: { ...GROCERY.extracted, title: "" } as never }, "ask"],
   ];
@@ -227,7 +227,7 @@ describe("AT-D: WhatsApp routing — HomeTalk or HomeSend (design §3.1)", () =>
     ["AT-D02", "What are upcoming events", "HomeTalk"],
     ["AT-D03", "add milk to the list", "HomeTalk"],
     ["AT-D04", "remind me to call the plumber at 5", "HomeTalk"],
-    ["AT-D05", "remember Asmi likes paneer", "HomeTalk"],
+    ["AT-D05", "remember Avni likes paneer", "HomeTalk"],
     ["AT-D06", "undo", "HomeTalk"],
     ["AT-D07", "take it back", "HomeTalk"],
     ["AT-D08", "yes", "HomeTalk"],
@@ -238,7 +238,7 @@ describe("AT-D: WhatsApp routing — HomeTalk or HomeSend (design §3.1)", () =>
     ["AT-D13", "Dear parents,\nexam time is 9.30 morning", "HomeSend"],
     ["AT-D14", "https://school.example/circular.pdf", "HomeSend"],
     ["AT-D15", "2 litres mustard oil", "HomeSend"],
-    ["AT-D16", "Asmi Karate Sunday", "HomeSend"],
+    ["AT-D16", "Avni Karate Sunday", "HomeSend"],
   ];
   for (const [id, message, expected] of cases) {
     it(`${id} "${message.replace(/\n/g, " ")}" → ${expected}`, () => {
@@ -251,15 +251,15 @@ describe("AT-D: WhatsApp routing — HomeTalk or HomeSend (design §3.1)", () =>
     expect(namesTheSameThing("milk", "Milk")).toBe(true);
     expect(namesTheSameThing("eggs", "Eggs, White")).toBe(true);
     expect(namesTheSameThing("bread", "Bread, Brown")).toBe(true);
-    expect(namesTheSameThing("asmi", "Rice, Jasmine")).toBe(false);
-    expect(namesTheSameThing("manan", "Mango")).toBe(false);
+    expect(namesTheSameThing("jas", "Rice, Jasmine")).toBe(false);
+    expect(namesTheSameThing("mihir", "Mango")).toBe(false);
   });
 });
 
 /** AT-E: HomeTalk's questions about an item end well (design §4.6, §5; 14-044). */
 describe("AT-E: second asks and the closing line", () => {
   const pending = (field: string, kind: string, extra: Record<string, unknown> = {}) => ({ action: "complete_homesend_item" as const, target: { kind: "unspecified" as const }, parameters: { itemId: "i1", kind, field, asked: [field], ...extra }, question: "q", utterance: "", asked: 1 });
-  const ctx = { actorMemberId: "adult-kunal", channel: "text" as const };
+  const ctx = { actorMemberId: "adult-rajat", channel: "text" as const };
 
   const fields: [id: string, field: Parameters<typeof secondAsk>[0], expectedFirstLine: string, mustList: string[]][] = [
     ["AT-E01", "quantity", "Sorry, I couldn't make that out. Could you say it one of these ways?", ['- "2 litres" or "500 g"']],
@@ -282,8 +282,8 @@ describe("AT-E: second asks and the closing line", () => {
   }
 
   it("AT-E09 who it's for: the household's names as a list", () => {
-    expect(secondAsk("child", [{ displayName: "Asmi Chakraborty" }, { displayName: "Manan" }])).toBe(
-      ["Sorry, I couldn't tell who from that. Could you pick one?", "- Asmi", "- Manan", 'Or say "skip" and I\'ll leave it for you in HomeSend.'].join("\n"),
+    expect(secondAsk("child", [{ displayName: "Avni Sengupta" }, { displayName: "Mihir" }])).toBe(
+      ["Sorry, I couldn't tell who from that. Could you pick one?", "- Avni", "- Mihir", 'Or say "skip" and I\'ll leave it for you in HomeSend.'].join("\n"),
     );
   });
 
@@ -340,8 +340,8 @@ describe("AT-F: \"N% sure — why\"", () => {
   });
 
   it("AT-F06 the WhatsApp reply carries the % and the reason, and says where to undo", () => {
-    expect(addedReply({ title: "Maths worksheet", where: "Kids & School", percent: 97, why: "verified" }, "Asmi")).toBe(
-      "✅ Added *Maths worksheet* for Asmi to Kids & School — your household lets WonderHome add these on its own. You can undo it in HomeSend.",
+    expect(addedReply({ title: "Maths worksheet", where: "Kids & School", percent: 97, why: "verified" }, "Avni")).toBe(
+      "✅ Added *Maths worksheet* for Avni to Kids & School — your household lets WonderHome add these on its own. You can undo it in HomeSend.",
     );
   });
 
@@ -566,7 +566,7 @@ describe("AT-I: HomeTalk turns end to end under the general settings", () => {
     converse({
       utterance,
       channel: "text",
-      actor: { memberId: "m-kunal", roles: settings.memberType === "child" ? ["child"] : ["head"], memberType: settings.memberType ?? "adult" },
+      actor: { memberId: "m-rajat", roles: settings.memberType === "child" ? ["child"] : ["head"], memberType: settings.memberType ?? "adult" },
       pending: null,
       clarifying: null,
       autonomyFor: () => settings.autonomy,
@@ -575,7 +575,7 @@ describe("AT-I: HomeTalk turns end to end under the general settings", () => {
       sessionId: "s-1",
       confirmRequestedChanges: settings.askFirst,
       now,
-      ground: (intent) => groundIntent(intent, { people: [], viewerMemberId: "m-kunal", timezone: "Asia/Kolkata", now, references: async () => NO_REFERENCES, groceries: async () => [] }),
+      ground: (intent) => groundIntent(intent, { people: [], viewerMemberId: "m-rajat", timezone: "Asia/Kolkata", now, references: async () => NO_REFERENCES, groceries: async () => [] }),
     });
   const cases: [id: string, utterance: string, settings: Parameters<typeof turn>[1], executed: boolean][] = [
     ["AT-I01", "Add 2 litres of milk to the list", { autonomy: "prepare", askFirst: false }, true],
@@ -615,8 +615,8 @@ describe("AT-N: adding money and health entries directly (the owner, 2026-10-26)
   const RECEIPT = { kind: "receipt" as const, extracted: { title: "DMart", merchant: "DMart", documentDate: "2026-10-25", needs: [], confidence: "high" as const }, subject: null };
   const HEALTH = {
     kind: "health_document" as const,
-    extracted: { title: "Blood test", healthRecordType: "lab_report", subjectMemberName: "Kunal", people: ["Kunal"], needs: [], confidence: "high" as const },
-    subject: { question: null, selected: { memberId: "m-kunal" } },
+    extracted: { title: "Blood test", healthRecordType: "lab_report", subjectMemberName: "Rajat", people: ["Rajat"], needs: [], confidence: "high" as const },
+    subject: { question: null, selected: { memberId: "m-rajat" } },
   };
   type Base = typeof BILL | typeof RECEIPT | typeof HEALTH;
   const KINDS: [name: string, base: Base, area: Area][] = [
@@ -721,7 +721,7 @@ describe("AT-N: adding money and health entries directly (the owner, 2026-10-26)
     expect(reply.replace("97%", "")).not.toMatch(/\d/);
   });
   it("AT-N324 the WhatsApp message for a health document never repeats its title or who it is for", () => {
-    const reply = addedReply({ title: "Blood test — HbA1c 6.1", where: "Health", kind: "health_document", percent: 97, why: "verified" }, "Kunal");
+    const reply = addedReply({ title: "Blood test — HbA1c 6.1", where: "Health", kind: "health_document", percent: 97, why: "verified" }, "Rajat");
     expect(reply).toBe("✅ Added *a health record* to Health — your household lets WonderHome add these on its own. You can undo it in HomeSend.");
   });
   it("AT-N325 a money title that is only numbers says 'an entry'", () => {

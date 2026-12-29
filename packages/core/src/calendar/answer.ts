@@ -136,7 +136,7 @@ const ON_THE_CALENDAR = /\b(?:events?|plans?|happening|scheduled|calendar|on)\b/
 /**
  * Who is coming to one event — its guests, their replies — is that event's
  * detail, HomeBrain's to answer from the event itself. "A few people are
- * coming" is not "coming up" (the owner's report, 2026-10-18: Asmi's party
+ * coming" is not "coming up" (the owner's report, 2026-10-18: Avni's party
  * with guests was answered with the family's dates of birth).
  */
 const ATTENDANCE = /\b(?:who(?:'s|\s+is|\s+are|\s+all)?\s+(?:coming|invited|attending|joining)|guests?|invit(?:e|es|ed|ation|ations)|rsvps?|replied|attending|(?:people|friends|kids|families|they|few)\s+(?:are\s+|is\s+)?(?:coming|joining))\b/i;
@@ -210,9 +210,9 @@ export function lookAheadSpan(now: Date, timeZone: string): CalendarSpan {
 export const SCHEDULE_MAX_DAYS = 14;
 
 /**
- * Words that ask what is on, as opposed to one fact about a day ("is Asmi free
+ * Words that ask what is on, as opposed to one fact about a day ("is Avni free
  * tomorrow?" is HomeBrain's). Kept narrow so a question about something else
- * that happens to name a day never becomes a list of the day. "What does Asmi
+ * that happens to name a day never becomes a list of the day. "What does Avni
  * have tomorrow?" stays HomeBrain's too: it means her to-dos and the school's
  * notices as well, which are not on the calendar.
  */
@@ -235,7 +235,7 @@ export type ScheduleSpan = {
 
 /**
  * Who each entry is for, by first name, when the calendar names someone:
- * "Grade 5 PT1 Parent Teacher Meeting (Asmi)".
+ * "Grade 5 PT1 Parent Teacher Meeting (Avni)".
  */
 export type ScheduleNames = ReadonlyMap<string, string>;
 
@@ -333,7 +333,7 @@ export function scheduleSpanOf(when: unknown, utterance: string, options: { time
   return null;
 }
 
-/** The one person a question names by first name ("what is Asmi doing tomorrow?"), or null for none or several. */
+/** The one person a question names by first name ("what is Avni doing tomorrow?"), or null for none or several. */
 export function memberNamedIn(utterance: string, people: readonly { id: string; firstName: string }[]): string | null {
   const named = people.filter((person) => person.firstName.trim() && new RegExp(`\\b${person.firstName.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(utterance));
   return named.length === 1 ? named[0]!.id : null;

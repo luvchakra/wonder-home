@@ -1,6 +1,6 @@
 # Vercel server time: why it jumped, and what now keeps it down (HUB-65)
 
-Kunal, 2026-12-27: "Can you check why it is growing so fast? Can you put in some controls to check the usage and bring it down?" Vercel had written that 75% of the free Active CPU was used.
+The owner, 2026-12-27: "Can you check why it is growing so fast? Can you put in some controls to check the usage and bring it down?" Vercel had written that 75% of the free Active CPU was used.
 
 **Where it stood.** 3.31 of 4 hours (83%) at 22:54 IST. Until 23 December a day used 0.02 to 0.17 hours; 24, 25 and 26 December used 0.42, 0.51 and 0.59.
 

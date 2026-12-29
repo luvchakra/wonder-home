@@ -58,7 +58,7 @@ const EMAILS: Record<string, Record<string, string>> = {
     reminder: notificationMail({ title: "Electricity", body: "Due tomorrow", url: "/bills", priority: "normal", tag: "n1", emailWords: { open: "Open", why: "Email is on.", hello: "Hi Asha,", off: "Turn email off" }, emailOff: `${origin}/email-off?t=x` }, to, origin).html,
   },
   "identity/invite-email.ts": {
-    invitation: inviteEmail({ to, link: `${origin}/invite/abc`, subject: "Join", greeting: "Hi Asha,", message: "Kunal invited you.", action: "Join", expiry: "7 days.", footer: "Ignore this.", privacy: "Privacy", lang: "en" }).html,
+    invitation: inviteEmail({ to, link: `${origin}/invite/abc`, subject: "Join", greeting: "Hi Asha,", message: "Rajat invited you.", action: "Join", expiry: "7 days.", footer: "Ignore this.", privacy: "Privacy", lang: "en" }).html,
   },
   "ai/platform-key-alert.ts": { "key alert": platformKeyMail({ provider: "google", kind: "key_rejected" }, origin, now, 4).html },
   "observability/crash-alerts.ts": { crash: crashMail({ kind: "server", where: "/bills", what: "TypeError", reference: "1" }, { count: 1, since: now }, origin, now).html },

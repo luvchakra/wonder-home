@@ -10,14 +10,14 @@ const row = (over: Partial<StaleProposalRow>): StaleProposalRow => ({
   action_type: "make_payment",
   created_at: hoursAgo(30),
   payload: { preview: { summary: "Pay the electricity bill" } },
-  session_member_id: "kunal",
+  session_member_id: "rajat",
   ...over,
 });
 
 describe("proposals expire as not done after 48 hours (the owner, 2026-11-14)", () => {
   it("reminds once after a day, to the person who asked", () => {
     const plan = planProposalSweep([row({})], now);
-    expect(plan.remind).toEqual([expect.objectContaining({ recipientMemberId: "kunal", summary: "Pay the electricity bill" })]);
+    expect(plan.remind).toEqual([expect.objectContaining({ recipientMemberId: "rajat", summary: "Pay the electricity bill" })]);
     expect(plan.expire).toEqual([]);
     // Never twice.
     expect(planProposalSweep([row({ payload: { remindedAt: hoursAgo(5) } })], now).remind).toEqual([]);

@@ -88,7 +88,7 @@ place of a summary that was never about the question.
 
 Production's first brain-composed answers landed ("Everything is running
 smoothly this evening. Tonight's dinner is dal, rice, and sabzi, planned
-for 8:00pm and cooked by Rekha…", `brain: model`, 25 facts). The next
+for 8:00pm and cooked by Lekha…", `brain: model`, 25 facts). The next
 question — "based on my current grocery what should I order next" — was
 declined honestly but blindly, because the grocery fact was a bare list of
 names. Each tracked item now carries what WonderHome knows about it: the

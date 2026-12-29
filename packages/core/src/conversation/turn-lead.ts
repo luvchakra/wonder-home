@@ -118,7 +118,7 @@ const ASKS_WHAT_TO_EAT = /\bwhat(?:'s|\s+is|\s+are\s+we(?:\s+(?:having|eating|co
  * "which one?" where there are several rather than the whole family's day (HT-68).
  */
 const ASKS_LONG_WEEKENDS = /\blong\s*-?\s*weekends?\b/i;
-/** "What does Asmi have tomorrow?" is her school work too, which the calendar's own list never shows (HT-65). */
+/** "What does Avni have tomorrow?" is her school work too, which the calendar's own list never shows (HT-65). */
 const WHAT_ONE_PERSON_HAS = /\bwhat\s+(?:all\s+)?(?:does|has)\s+(?!(?:the|our)\s+family\b)\S+(?:\s+\S+)?\s+(?:have|got|due)\b/i;
 /** "Which bills are due this month?" names a month but asks about bills: never a list of its events (HT-32). */
 const WHICH_BILLS = /\b(?:which|what)\s+(?:\S+\s+)?bills?\b/i;

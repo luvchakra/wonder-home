@@ -107,7 +107,7 @@ export function MemberDetail({
   invite?: { householdName: string; inviterName: string; canEmail: boolean } | null;
   /** An adult's picked office, when this viewer may see it (adults and Admins, and the person). */
   workPlace?: WorkPlace | null;
-  /** What they are to the rest of the family, from Members & roles' Relationships ("Father of Asmi · Husband of Upasana"). */
+  /** What they are to the rest of the family, from Members & roles' Relationships ("Father of Avni · Husband of Vandana"). */
   relations?: string | null;
   /** The household's Relationships rows, so a child another row calls a cousin is not named a sibling. */
   relationshipRows?: readonly { memberId: string; relation: string; relatedMemberId: string }[];

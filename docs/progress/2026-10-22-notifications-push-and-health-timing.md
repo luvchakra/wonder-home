@@ -71,8 +71,8 @@ card on Notifications, after any requests and the day's summary.
 - **WhatsApp (27-011)** needs a Meta business account, an approved template
   and keys.
 - **Two older households** belong to the owner's other sign-ins:
-  - `luvchakra@gmail.com`: "Asmi Family", 18 Sep, last sign-in 26 Sep;
-  - `kunalc.iit@gmail.com`: "Chakraborty Family", 21 Oct.
+  - one made on 18 Sep, last sign-in 26 Sep;
+  - one made on 21 Oct.
 
   Both are left until the owner says which to remove.
 - **Scale.** At larger scale the five-minute stage pass would want a stored

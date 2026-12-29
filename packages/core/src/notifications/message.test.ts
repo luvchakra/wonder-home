@@ -21,7 +21,7 @@ async function readAs(language: LocalePreferences["language"], copy: Notificatio
 
 const bill = () =>
   billSubject(
-    { id: "b1", name: "BESCOM Electricity", payee: null, amount_minor: 243050, currency: "INR", due_on: "2026-09-26", status: "expected", responsible_member_id: "kunal" },
+    { id: "b1", name: "BESCOM Electricity", payee: null, amount_minor: 243050, currency: "INR", due_on: "2026-09-26", status: "expected", responsible_member_id: "rajat" },
     ctx("2026-09-23T05:30:00Z"),
   )!;
 
@@ -96,15 +96,15 @@ describe("each recipient reads it in their own language", () => {
       status: "pending",
     }));
     const day = schoolDaySubject(rows.map((row) => ({ row, subject: schoolSubject(row, "Aarav", context)! })), "Aarav", context)!;
-    const recipient: ChosenRecipient = { memberId: "kunal", role: "primary" };
+    const recipient: ChosenRecipient = { memberId: "rajat", role: "primary" };
     const settings: RecipientSettings = { preset: null, enabled: true, quiet: null, learnedMinute: null };
     const primary = planReminder(day, recipient, settings, 0, TZ, new Date("2026-09-24T14:00:00Z"))!;
     expect(primary.title).toBe("Aarav — 2 things for tomorrow");
-    const backup = planEscalation(primary, "asha", "Kunal", settings, 0, TZ, new Date("2026-09-24T15:00:00Z"))!;
-    expect(backup.body).toBe("Maths and Hindi. Kunal has not marked it done yet.");
+    const backup = planEscalation(primary, "asha", "Rajat", settings, 0, TZ, new Date("2026-09-24T15:00:00Z"))!;
+    expect(backup.body).toBe("Maths and Hindi. Rajat has not marked it done yet.");
     const hindi = await readAs("hi", backup.copy);
     expect(hindi.title).toBe("Aarav — कल के लिए 2 चीज़ें");
-    expect(hindi.body).toBe("Maths और Hindi। Kunal ने इसे अभी तक पूरा नहीं किया है।");
+    expect(hindi.body).toBe("Maths और Hindi। Rajat ने इसे अभी तक पूरा नहीं किया है।");
   });
 });
 

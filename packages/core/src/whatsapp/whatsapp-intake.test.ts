@@ -97,9 +97,9 @@ async function post(body: string, deps: Parameters<typeof handleWhatsAppWebhook>
 }
 
 const FAMILY = () => [
-  { id: "kid-asmi", household_id: HOUSEHOLD, display_name: "Asmi Chakraborty", nickname: null, member_type: "child", status: "active" },
-  { id: "kid-manan", household_id: HOUSEHOLD, display_name: "Manan", nickname: null, member_type: "child", status: "active" },
-  { id: "adult-kunal", household_id: HOUSEHOLD, display_name: "Kunal Chakraborty", nickname: null, member_type: "adult", status: "active" },
+  { id: "kid-avni", household_id: HOUSEHOLD, display_name: "Avni Sengupta", nickname: null, member_type: "child", status: "active" },
+  { id: "kid-mihir", household_id: HOUSEHOLD, display_name: "Mihir", nickname: null, member_type: "child", status: "active" },
+  { id: "adult-rajat", household_id: HOUSEHOLD, display_name: "Rajat Sengupta", nickname: null, member_type: "adult", status: "active" },
 ];
 
 describe("reading what was sent", () => {
@@ -529,15 +529,15 @@ describe("processing into HomeSend", () => {
     h.tables.household_members = FAMILY();
     const out = replies();
     await processWhatsAppMessage(h.client, id, { config: CONFIG, fetch: out.fetchImpl, ingest: { classify }, ask: async () => "not asked" });
-    expect(out.sent[0]!.text).toBe("Got it 👍 I found a school item: *Sports Day*. 🎒 Who is it for — Asmi or Manan?");
+    expect(out.sent[0]!.text).toBe("Got it 👍 I found a school item: *Sports Day*. 🎒 Who is it for — Avni or Mihir?");
     // The names to pick, as reply buttons that answer in HomeTalk's own words (principle 20).
     expect(out.sent[0]!.interactive).toMatchObject({
       type: "button",
-      action: { buttons: [{ type: "reply", reply: { id: "say:Asmi", title: "Asmi" } }, { type: "reply", reply: { id: "say:Manan", title: "Manan" } }, { type: "reply", reply: { id: "say:skip", title: "Skip" } }] },
+      action: { buttons: [{ type: "reply", reply: { id: "say:Avni", title: "Avni" } }, { type: "reply", reply: { id: "say:Mihir", title: "Mihir" } }, { type: "reply", reply: { id: "say:skip", title: "Skip" } }] },
     });
     // Recorded as HomeTalk's own open question, about this item, for the next turn to answer.
     const asked = h.tables.conversation_messages!.at(-1)!;
-    expect(asked).toMatchObject({ role: "assistant", content: "Who is it for — Asmi or Manan?", metadata: { mode: "clarify", intent: "complete_homesend_item" } });
+    expect(asked).toMatchObject({ role: "assistant", content: "Who is it for — Avni or Mihir?", metadata: { mode: "clarify", intent: "complete_homesend_item" } });
     expect((asked.metadata as { clarify: { action: string; parameters: Record<string, unknown> } }).clarify).toMatchObject({ action: "complete_homesend_item", parameters: { itemId: h.tables.home_send_items![0]!.id, field: "child" } });
     expect(h.tables.conversation_sessions![0]).toMatchObject({ household_id: HOUSEHOLD, member_id: MEMBER, surface: "whatsapp" });
   });
@@ -563,7 +563,7 @@ describe("processing into HomeSend", () => {
 
   it("a reply to HomeTalk's question about the item goes to HomeTalk, never into HomeSend", async () => {
     const { h, id } = await received("text");
-    h.tables.whatsapp_messages![0]!.text_content = "asmi";
+    h.tables.whatsapp_messages![0]!.text_content = "avni";
     const sent = new Date(Date.now() - 60 * 1000).toISOString();
     h.tables.whatsapp_messages!.push({ id: "m-item", household_id: HOUSEHOLD, member_id: MEMBER, provider_message_id: "wamid.item", message_type: "text", homesend_item_id: "item-1", received_at: sent, processing_status: "processed" });
     h.tables.home_send_items = [{ id: "item-1", household_id: HOUSEHOLD, status: "classified", classified_kind: "school_item", extracted: { title: "Exam", people: [] } }];
@@ -573,18 +573,18 @@ describe("processing into HomeSend", () => {
     ];
     const out = replies();
     const heard: string[] = [];
-    await processWhatsAppMessage(h.client, id, { config: CONFIG, fetch: out.fetchImpl, ingest: { classify }, ask: async ({ text }) => (heard.push(text), "Got it — that's for Asmi Chakraborty. When is it due?") });
-    expect(heard).toEqual(["asmi"]);
+    await processWhatsAppMessage(h.client, id, { config: CONFIG, fetch: out.fetchImpl, ingest: { classify }, ask: async ({ text }) => (heard.push(text), "Got it — that's for Avni Sengupta. When is it due?") });
+    expect(heard).toEqual(["avni"]);
     expect(h.tables.home_send_items).toHaveLength(1);
     expect(h.tables.home_send_items![0]!.extracted).toEqual({ title: "Exam", people: [] });
-    expect(out.sent[0]!.text).toBe("Got it — that's for Asmi Chakraborty. When is it due?");
+    expect(out.sent[0]!.text).toBe("Got it — that's for Avni Sengupta. When is it due?");
   });
 
   // Principle 20 on WhatsApp: the answers HomeTalk's next question offers go as buttons; a health record's never do.
   it("sends HomeTalk's next question with its answers to pick, and a health record's as plain words", async () => {
     for (const [health, expected] of [[false, "button"], [true, undefined]] as const) {
       const { h, id } = await received("text");
-      h.tables.whatsapp_messages![0]!.text_content = "asmi";
+      h.tables.whatsapp_messages![0]!.text_content = "avni";
       const sent = new Date(Date.now() - 60 * 1000).toISOString();
       h.tables.whatsapp_messages!.push({ id: "m-item", household_id: HOUSEHOLD, member_id: MEMBER, provider_message_id: "wamid.item", message_type: "text", homesend_item_id: "item-1", received_at: sent, processing_status: "processed" });
       h.tables.conversation_sessions = [{ id: "s-wa", household_id: HOUSEHOLD, member_id: MEMBER, surface: "whatsapp", status: "open", created_at: sent }];
@@ -598,11 +598,11 @@ describe("processing into HomeSend", () => {
           id: "c2", household_id: HOUSEHOLD, session_id: "s-wa", role: "assistant", created_at: new Date().toISOString(),
           metadata: { mode: "clarify", choices: { mode: "single", choices: [{ label: "Today", say: "today" }, { label: "Tomorrow", say: "tomorrow" }, { label: "Another day…", say: null }], ...(health ? { health: true } : {}) } },
         });
-        return "Got it — that's for Asmi. When is it due?";
+        return "Got it — that's for Avni. When is it due?";
       };
       await processWhatsAppMessage(h.client, id, { config: CONFIG, fetch: out.fetchImpl, ingest: { classify }, ask });
       expect(out.sent).toHaveLength(1);
-      expect(out.sent[0]!.text).toBe("Got it — that's for Asmi. When is it due?");
+      expect(out.sent[0]!.text).toBe("Got it — that's for Avni. When is it due?");
       expect((out.sent[0]!.interactive as { type?: string } | undefined)?.type).toBe(expected);
       if (!health) expect(out.sent[0]!.interactive).toMatchObject({ action: { buttons: [{ reply: { id: "say:today", title: "Today" } }, { reply: { id: "say:tomorrow", title: "Tomorrow" } }] } });
     }
@@ -737,8 +737,8 @@ describe("processing into HomeSend", () => {
 
     it("a swipe-reply quoting something other than HomeTalk's question keeps today's routing", async () => {
       // Expected: rule 2 is not used; a short detail quoting the member's own earlier message never reaches the
-      // open-question path (no HomeTalk turn for "for Manan").
-      const { h, id } = await asked("for Manan");
+      // open-question path (no HomeTalk turn for "for Mihir").
+      const { h, id } = await asked("for Mihir");
       h.tables.whatsapp_messages![0]!.reply_to_provider_message_id = "wamid.ask";
       h.tables.whatsapp_messages![1]!.hometalk_reply_id = "wamid.QUESTION";
       const out = replies();
@@ -905,7 +905,7 @@ describe("processing into HomeSend", () => {
         name === "search_grocery_catalog_kind" ? { data: names.filter((entry) => entry.toLowerCase().includes(String(args.p_query))).map((entry) => ({ name: entry })), error: null } : rpc(name, args),
     });
   }
-  const CATALOG = ["Milk", "Eggs, Brown", "Eggs, White", "Bread, Brown", "Rice, Jasmine"];
+  const CATALOG = ["Milk", "Eggs, Brown", "Eggs, White", "Bread, Brown", "Rice, Jasmine", "Pickle, Ravnika"];
 
   // Design §13.4: "milk, eggs and bread" is a shopping list, and HomeTalk asks the amounts once.
   it("a bare shopping list goes to HomeTalk as a request to add the items, never into HomeSend", async () => {
@@ -923,7 +923,7 @@ describe("processing into HomeSend", () => {
 
   it("a list of names that aren't groceries stays HomeSend's", async () => {
     const { h, id } = await received("text");
-    h.tables.whatsapp_messages![0]!.text_content = "Asmi, Manan and Kunal";
+    h.tables.whatsapp_messages![0]!.text_content = "Avni, Mihir and Rajat";
     withCatalog(h, CATALOG);
     let asks = 0;
     await processWhatsAppMessage(h.client, id, { config: CONFIG, fetch: replies().fetchImpl, ingest: { classify }, ask: async () => ((asks += 1), "x") });
@@ -1110,13 +1110,13 @@ describe("processing into HomeSend", () => {
     const forward = h.tables.whatsapp_messages![0]!;
     Object.assign(forward, { text_content: "Dear parents and students,exam time is 9.30 morning", forwarded: true, received_at: "2026-10-24T02:32:55.000Z", created_at: "2026-10-24T02:32:58.230Z" });
     h.tables.whatsapp_messages!.push({
-      id: "m-note", household_id: HOUSEHOLD, member_id: MEMBER, provider_message_id: "wamid.note", message_type: "text", text_content: "asmi Karate Sunday", forwarded: false,
+      id: "m-note", household_id: HOUSEHOLD, member_id: MEMBER, provider_message_id: "wamid.note", message_type: "text", text_content: "avni Karate Sunday", forwarded: false,
       received_at: "2026-10-24T02:32:55.000Z", created_at: "2026-10-24T02:32:57.336Z", processing_status: "received", attempts: 0, homesend_item_id: null, acknowledged_at: null, identity: { phone_number: `+${PRIYA}`, status: "active" },
     });
     const seen: string[] = [];
     const reading: IngestDeps["classify"] = async (_household, source) => {
       seen.push((source as { text?: string }).text ?? "");
-      return extraction({ title: "Karate exam", people: ["Asmi"], dateText: "Sunday at 9.30 am" });
+      return extraction({ title: "Karate exam", people: ["Avni"], dateText: "Sunday at 9.30 am" });
     };
     const out = replies();
     const deps = { config: CONFIG, fetch: out.fetchImpl, ingest: { classify: reading }, now: () => new Date("2026-10-24T02:33:30.000Z") };
@@ -1129,7 +1129,7 @@ describe("processing into HomeSend", () => {
     expect(await processWhatsAppMessage(h.client, one, deps)).toBe("read");
     // The other run finds its message already read with the first, and says nothing.
     expect(await processWhatsAppMessage(h.client, two, deps)).toBe("skipped");
-    expect(seen).toEqual(["Dear parents and students,exam time is 9.30 morning\n\nThe sender added: asmi Karate Sunday"]);
+    expect(seen).toEqual(["Dear parents and students,exam time is 9.30 morning\n\nThe sender added: avni Karate Sunday"]);
     expect(h.tables.home_send_items).toHaveLength(1);
     const itemId = h.tables.home_send_items![0]!.id;
     for (const message of h.tables.whatsapp_messages!) expect(message).toMatchObject({ processing_status: "processed", homesend_item_id: itemId });
@@ -1156,9 +1156,9 @@ describe("processing into HomeSend", () => {
   });
 
   /**
-   * The owner's WhatsApp test (2026-10-26, 21:04 IST): a typed notice, then "for Manan" typed 9 s
+   * The owner's WhatsApp test (2026-10-26, 21:04 IST): a typed notice, then "for Mihir" typed 9 s
    * later, which reached WonderHome 11 s after the notice: read alone at 8 s, asked "Who is it for?",
-   * and answered twice. Expected: one item for Manan, one reply, no who question.
+   * and answered twice. Expected: one item for Mihir, one reply, no who question.
    */
   async function typedAndNote(note: string, options: { sameDelivery?: boolean; noteFirst?: boolean } = {}) {
     const { h, id } = await received("text");
@@ -1176,7 +1176,7 @@ describe("processing into HomeSend", () => {
       const text = (source as { text?: string }).text ?? "";
       seen.push(text);
       return extraction({
-        title: "Annual Day rehearsal", people: ["Asmi", "Manan"].filter((name) => text.includes(name)),
+        title: "Annual Day rehearsal", people: ["Avni", "Mihir"].filter((name) => text.includes(name)),
         dueDate: /Sunday/.test(text) ? "2026-11-01" : "2026-10-31", dateText: /Sunday/.test(text) ? "Sunday" : "Saturday at 9 am",
       });
     };
@@ -1193,12 +1193,12 @@ describe("processing into HomeSend", () => {
     return { h, noticeId: id, deps, seen, out, waits };
   }
 
-  it("a typed notice and \"for Manan\" typed after it are one item for Manan, with one reply and no who question", async () => {
-    const { h, noticeId, deps, seen, out } = await typedAndNote("for Manan");
+  it("a typed notice and \"for Mihir\" typed after it are one item for Mihir, with one reply and no who question", async () => {
+    const { h, noticeId, deps, seen, out } = await typedAndNote("for Mihir");
     expect(await processWhatsAppMessage(h.client, noticeId, deps)).toBe("read");
     // The note's own run finds it already read with the notice, and says nothing.
     expect(await processWhatsAppMessage(h.client, "m-note", deps)).toBe("skipped");
-    expect(seen).toEqual(["Annual Day rehearsal on Saturday at 9 am. Children must bring a white kurta.\n\nThe sender added: for Manan"]);
+    expect(seen).toEqual(["Annual Day rehearsal on Saturday at 9 am. Children must bring a white kurta.\n\nThe sender added: for Mihir"]);
     expect(h.tables.home_send_items).toHaveLength(1);
     const itemId = h.tables.home_send_items![0]!.id;
     for (const message of h.tables.whatsapp_messages!) expect(message).toMatchObject({ processing_status: "processed", homesend_item_id: itemId });
@@ -1208,32 +1208,32 @@ describe("processing into HomeSend", () => {
   });
 
   it("the same, when the notice and the note come in one delivery", async () => {
-    const { h, noticeId, deps, seen, out, waits } = await typedAndNote("for Manan", { sameDelivery: true });
+    const { h, noticeId, deps, seen, out, waits } = await typedAndNote("for Mihir", { sameDelivery: true });
     expect(await processWhatsAppMessage(h.client, noticeId, deps)).toBe("read");
     expect(await processWhatsAppMessage(h.client, "m-note", deps)).toBe("skipped");
     // Joined at the first claim: no longer wait for a note already there.
     expect(waits).toEqual([]);
-    expect(seen).toEqual([expect.stringContaining("The sender added: for Manan")]);
+    expect(seen).toEqual([expect.stringContaining("The sender added: for Mihir")]);
     expect(h.tables.home_send_items).toHaveLength(1);
     expect(out.sent).toHaveLength(1);
   });
 
-  it("\"Asmi Sunday\" after a typed notice fills who and the day, asking neither", async () => {
-    const { h, noticeId, deps, seen, out } = await typedAndNote("Asmi Sunday");
+  it("\"Avni Sunday\" after a typed notice fills who and the day, asking neither", async () => {
+    const { h, noticeId, deps, seen, out } = await typedAndNote("Avni Sunday");
     expect(await processWhatsAppMessage(h.client, noticeId, deps)).toBe("read");
-    expect(seen).toEqual([expect.stringMatching(/The sender added: Asmi Sunday$/)]);
-    expect(h.tables.home_send_items![0]!.extracted).toMatchObject({ people: ["Asmi"], dateText: "Sunday" });
+    expect(seen).toEqual([expect.stringMatching(/The sender added: Avni Sunday$/)]);
+    expect(h.tables.home_send_items![0]!.extracted).toMatchObject({ people: ["Avni"], dateText: "Sunday" });
     expect(out.sent).toHaveLength(1);
     expect(out.sent[0]!.text).not.toMatch(/Who is it for|Which day/);
   });
 
   it("the note delivered first, stamped the same second, is still one item with one reply, whichever run reads it", async () => {
     for (const first of ["note", "notice"]) {
-      const { h, noticeId, deps, seen, out } = await typedAndNote("for Manan", { noteFirst: true });
+      const { h, noticeId, deps, seen, out } = await typedAndNote("for Mihir", { noteFirst: true });
       const [one, two] = first === "note" ? ["m-note", noticeId] : [noticeId, "m-note"];
       expect(await processWhatsAppMessage(h.client, one, deps)).toBe("read");
       expect(await processWhatsAppMessage(h.client, two, deps)).toBe("skipped");
-      expect(seen).toEqual([expect.stringMatching(/^Annual Day rehearsal.*\n\nThe sender added: for Manan$/s)]);
+      expect(seen).toEqual([expect.stringMatching(/^Annual Day rehearsal.*\n\nThe sender added: for Mihir$/s)]);
       expect(h.tables.home_send_items).toHaveLength(1);
       expect(h.tables.home_send_items![0]!.external_id).toBe("whatsapp:wamid.T1");
       expect(out.sent).toHaveLength(1);
@@ -1241,7 +1241,7 @@ describe("processing into HomeSend", () => {
   });
 
   it("a short note's own run waits for the typed message still being read, and stops once that run has taken it", async () => {
-    const { h, deps, out } = await typedAndNote("for Manan", { sameDelivery: true });
+    const { h, deps, out } = await typedAndNote("for Mihir", { sameDelivery: true });
     // The notice's run has claimed it alone and is waiting for a note.
     Object.assign(h.tables.whatsapp_messages![0]!, { processing_status: "processing", attempts: 1 });
     Object.assign(h.tables.whatsapp_messages![1]!, { received_at: "2026-10-26T15:34:44.000Z" });
@@ -1258,9 +1258,9 @@ describe("processing into HomeSend", () => {
     expect(out.sent).toEqual([]);
   });
 
-  /** The owner resent the notice (a duplicate), then "for Manan" (2026-10-26, 21:07 IST): the note became its own item, Failed safely. */
+  /** The owner resent the notice (a duplicate), then "for Mihir" (2026-10-26, 21:07 IST): the note became its own item, Failed safely. */
   async function onRecord(status: "classified" | "routed") {
-    const setup = await typedAndNote("for Manan", { sameDelivery: true });
+    const setup = await typedAndNote("for Mihir", { sameDelivery: true });
     const notice = setup.h.tables.whatsapp_messages![0]!.text_content as string;
     setup.h.tables.home_send_items!.push({
       id: "item-old", household_id: HOUSEHOLD, status, classified_kind: "school_item", content_hash: await contentHash(normalizeText(notice)),
@@ -1269,15 +1269,15 @@ describe("processing into HomeSend", () => {
     return setup;
   }
 
-  it("a resent notice and \"for Manan\": one reply, the item still waiting set to Manan, no new item", async () => {
+  it("a resent notice and \"for Mihir\": one reply, the item still waiting set to Mihir, no new item", async () => {
     const { h, noticeId, deps, seen, out } = await onRecord("classified");
     expect(await processWhatsAppMessage(h.client, noticeId, deps)).toBe("read");
     expect(await processWhatsAppMessage(h.client, "m-note", deps)).toBe("skipped");
     expect(seen).toEqual([]);
     expect(h.tables.home_send_items).toHaveLength(1);
-    expect(h.tables.home_send_items![0]).toMatchObject({ id: "item-old", status: "classified", extracted: { title: "Annual Day rehearsal", people: ["Manan"], subjectMemberName: "Manan" } });
+    expect(h.tables.home_send_items![0]).toMatchObject({ id: "item-old", status: "classified", extracted: { title: "Annual Day rehearsal", people: ["Mihir"], subjectMemberName: "Mihir" } });
     for (const message of h.tables.whatsapp_messages!) expect(message).toMatchObject({ processing_status: "processed", homesend_item_id: "item-old" });
-    expect(out.sent.map((sent) => sent.text)).toEqual(["Got it 👍 That's already in HomeSend — I've noted it's for Manan."]);
+    expect(out.sent.map((sent) => sent.text)).toEqual(["Got it 👍 That's already in HomeSend — I've noted it's for Mihir."]);
   });
 
   it("a resent notice already added, and a note: says it's handled, changes nothing, keeps nothing new", async () => {
@@ -1289,10 +1289,10 @@ describe("processing into HomeSend", () => {
     expect(out.sent.map((sent) => sent.text)).toEqual(["Got it 👍 That one's already been handled ✅ You can change who it's for in HomeSend."]);
   });
 
-  it("a lone \"for Manan\", with nothing to join and no question open, is never a HomeSend item: a polite reply asks what it goes with", async () => {
+  it("a lone \"for Mihir\", with nothing to join and no question open, is never a HomeSend item: a polite reply asks what it goes with", async () => {
     const { h, id } = await received("text");
     h.tables.household_members = FAMILY();
-    h.tables.whatsapp_messages![0]!.text_content = "for Manan";
+    h.tables.whatsapp_messages![0]!.text_content = "for Mihir";
     const out = replies();
     let asks = 0;
     expect(await processWhatsAppMessage(h.client, id, { config: CONFIG, fetch: out.fetchImpl, ingest: { classify }, ask: async () => ((asks += 1), "x") })).toBe("read");
@@ -1319,11 +1319,11 @@ describe("processing into HomeSend", () => {
     expect(out.sent.map((sent) => sent.text)).toEqual(["answered: add milk", "answered: what's for dinner?"]);
   });
 
-  it("\"for Manan\" 45 s later, after HomeTalk asked who, is still the answer to that question (rule 2)", async () => {
+  it("\"for Mihir\" 45 s later, after HomeTalk asked who, is still the answer to that question (rule 2)", async () => {
     const { h, id } = await received("text");
     h.tables.household_members = FAMILY();
     const asked = new Date(Date.now() - 45 * 1000).toISOString();
-    Object.assign(h.tables.whatsapp_messages![0]!, { text_content: "for Manan", received_at: new Date().toISOString() });
+    Object.assign(h.tables.whatsapp_messages![0]!, { text_content: "for Mihir", received_at: new Date().toISOString() });
     h.tables.whatsapp_messages!.push({ id: "m-item", household_id: HOUSEHOLD, member_id: MEMBER, provider_message_id: "wamid.item", message_type: "text", text_content: "Annual Day rehearsal on Saturday at 9 am. Children must bring a white kurta.", forwarded: false, homesend_item_id: "item-1", received_at: new Date(Date.now() - 60 * 1000).toISOString(), processing_status: "processed", acknowledged_at: asked });
     h.tables.home_send_items = [{ id: "item-1", household_id: HOUSEHOLD, status: "classified", classified_kind: "school_item", extracted: { title: "Annual Day rehearsal", people: [] } }];
     h.tables.conversation_sessions = [{ id: "s-wa", household_id: HOUSEHOLD, member_id: MEMBER, surface: "whatsapp", status: "open", created_at: asked }];
@@ -1332,9 +1332,9 @@ describe("processing into HomeSend", () => {
     ];
     const out = replies();
     const heard: string[] = [];
-    const deps = { config: CONFIG, fetch: out.fetchImpl, ingest: { classify }, ask: async ({ text }: { text: string }) => (heard.push(text), "✅ Got it — that's for Manan. It's waiting in HomeSend for you to check."), sleep: async () => {} };
+    const deps = { config: CONFIG, fetch: out.fetchImpl, ingest: { classify }, ask: async ({ text }: { text: string }) => (heard.push(text), "✅ Got it — that's for Mihir. It's waiting in HomeSend for you to check."), sleep: async () => {} };
     expect(await processWhatsAppMessage(h.client, id, deps)).toBe("read");
-    expect(heard).toEqual(["for Manan"]);
+    expect(heard).toEqual(["for Mihir"]);
     expect(h.tables.home_send_items).toHaveLength(1);
     expect(out.sent).toHaveLength(1);
   });
@@ -1397,7 +1397,7 @@ describe("\"typing…\" while WonderHome works", () => {
     const { h, id } = await linkedText("Dear parents, the exam is at 9.30");
     Object.assign(h.tables.whatsapp_messages![0]!, { forwarded: true, received_at: "2026-10-24T02:32:55.000Z", created_at: "2026-10-24T02:32:57.000Z" });
     h.tables.whatsapp_messages!.push({
-      id: "m-note", household_id: HOUSEHOLD, member_id: MEMBER, provider_message_id: "wamid.note", message_type: "text", text_content: "asmi Karate Sunday", forwarded: false,
+      id: "m-note", household_id: HOUSEHOLD, member_id: MEMBER, provider_message_id: "wamid.note", message_type: "text", text_content: "avni Karate Sunday", forwarded: false,
       received_at: "2026-10-24T02:32:55.000Z", created_at: "2026-10-24T02:32:58.000Z", processing_status: "received", attempts: 0, homesend_item_id: null, acknowledged_at: null, identity: { phone_number: `+${PRIYA}`, status: "active" },
     });
     const out = replies();
@@ -1496,7 +1496,7 @@ describe("\"typing…\" while WonderHome works", () => {
 });
 
 describe("telling a question from something to keep", () => {
-  it.each(["whats plan for the morning", "What's on tomorrow?", "is there milk at home", "when is Asmi's piano class", "Tell me the plan for Saturday", "anything due today?"])("asks: %s", (text) => {
+  it.each(["whats plan for the morning", "What's on tomorrow?", "is there milk at home", "when is Avni's piano class", "Tell me the plan for Saturday", "anything due today?"])("asks: %s", (text) => {
     expect(isQuestionForWonderHome(text)).toBe(true);
   });
 
@@ -1515,30 +1515,30 @@ describe("saying what it found", () => {
   const outcome = (classifiedKind: string, title: string) =>
     ({ itemId: "i", duplicate: false, state: "needs_review", notice: "", item: { id: "i", classifiedKind, extracted: { title, needs: [] }, understanding: { references: [] } } }) as unknown as Parameters<typeof acknowledgementFor>[0];
   it("names a class outside school and an event for what they are, never school work", () => {
-    expect(acknowledgementFor(outcome("activity_item", "Karate exam"), { question: "Who is it for — Asmi or Manan?" }).text).toBe(
-      "Got it 👍 I found something for a class outside school: *Karate exam*. 🏅 Who is it for — Asmi or Manan?",
+    expect(acknowledgementFor(outcome("activity_item", "Karate exam"), { question: "Who is it for — Avni or Mihir?" }).text).toBe(
+      "Got it 👍 I found something for a class outside school: *Karate exam*. 🏅 Who is it for — Avni or Mihir?",
     );
     expect(acknowledgementFor(outcome("event", "Riya's birthday party")).text).toBe("Got it 👍 I found an event: *Riya's birthday party*. 📅 Nothing was added yet. Open it in HomeSend to finish it: https://home.wonderapps.biz/home-send");
   });
 });
 
 describe("a short note on the message before it", () => {
-  const names = ["Asmi", "Manan", "Kunal"];
+  const names = ["Avni", "Mihir", "Rajat"];
   it("names a member, a day or time, or an amount, in up to six words, asking nothing", () => {
-    for (const note of ["for Manan", "Asmi Sunday", "it's for Asmi", "due Friday", "2 litres", "Manan's", "at 5 pm"]) expect(isShortNote(note, names), note).toBe(true);
+    for (const note of ["for Mihir", "Avni Sunday", "it's for Avni", "due Friday", "2 litres", "Mihir's", "at 5 pm"]) expect(isShortNote(note, names), note).toBe(true);
   });
   it("alone, is only a detail when it says nothing but who, when or how much", () => {
-    for (const note of ["for Manan", "Asmi Sunday", "it's for Asmi", "due Friday", "2 litres"]) expect(isBareDetail(note, names), note).toBe(true);
-    for (const text of ["2 litres mustard oil", "Manan's karate on Sunday", "add milk"]) expect(isBareDetail(text, names), text).toBe(false);
+    for (const note of ["for Mihir", "Avni Sunday", "it's for Avni", "due Friday", "2 litres"]) expect(isBareDetail(note, names), note).toBe(true);
+    for (const text of ["2 litres mustard oil", "Mihir's karate on Sunday", "add milk"]) expect(isBareDetail(text, names), text).toBe(false);
   });
   it("is never a request, a question, something long or something naming nothing", () => {
-    for (const text of ["add milk", "what's for dinner?", "is it for Manan?", "remind me on Friday", "thanks", "ok", "Annual Day rehearsal on Saturday at 9 am for Manan", "coconut oil"]) expect(isShortNote(text, names), text).toBe(false);
+    for (const text of ["add milk", "what's for dinner?", "is it for Mihir?", "remind me on Friday", "thanks", "ok", "Annual Day rehearsal on Saturday at 9 am for Mihir", "coconut oil"]) expect(isShortNote(text, names), text).toBe(false);
   });
 });
 
 describe("messages sent together", () => {
   it("are one piece of content, the later ones as what the sender added", () => {
-    expect(withAdded("Exam time is 9.30 morning", ["asmi Karate Sunday"])).toBe("Exam time is 9.30 morning\n\nThe sender added: asmi Karate Sunday");
+    expect(withAdded("Exam time is 9.30 morning", ["avni Karate Sunday"])).toBe("Exam time is 9.30 morning\n\nThe sender added: avni Karate Sunday");
   });
 
   const message = (id: string, over: Partial<{ message_type: string; text_content: string | null; forwarded: boolean; received_at: string; created_at: string }> = {}) => ({
@@ -1546,9 +1546,9 @@ describe("messages sent together", () => {
   });
 
   it("are about their photo or file, else the forward, else the longest text", () => {
-    expect(leadOf([message("asmi"), message("img", { message_type: "image", text_content: null })]).id).toBe("img");
-    expect(leadOf([message("asmi Karate Sunday"), message("exam", { forwarded: true })]).id).toBe("exam");
-    expect(leadOf([message("asmi"), message("Exam time is 9.30 morning")]).id).toBe("Exam time is 9.30 morning");
+    expect(leadOf([message("avni"), message("img", { message_type: "image", text_content: null })]).id).toBe("img");
+    expect(leadOf([message("avni Karate Sunday"), message("exam", { forwarded: true })]).id).toBe("exam");
+    expect(leadOf([message("avni"), message("Exam time is 9.30 morning")]).id).toBe("Exam time is 9.30 morning");
   });
 
   it("knows a forward when WhatsApp says so", () => {
@@ -1563,27 +1563,27 @@ describe("messages sent together", () => {
 
 describe("a reply that names someone", () => {
   const members = [
-    { id: "a", displayName: "Asmi Chakraborty", nickname: null },
-    { id: "m", displayName: "Manan", nickname: "Mannu" },
-    { id: "k", displayName: "Kunal Chakraborty", nickname: null },
+    { id: "a", displayName: "Avni Sengupta", nickname: null },
+    { id: "m", displayName: "Mihir", nickname: "Mannu" },
+    { id: "k", displayName: "Rajat Sengupta", nickname: null },
   ];
-  it.each([["asmi", "a"], ["Asmi Chakraborty", "a"], ["for Manan", "m"], ["mannu", "m"], ["It's for Kunal.", "k"]])("%s", (text, expected) => {
+  it.each([["avni", "a"], ["Avni Sengupta", "a"], ["for Mihir", "m"], ["mannu", "m"], ["It's for Rajat.", "k"]])("%s", (text, expected) => {
     expect(memberNamedInReply(text, members)?.id).toBe(expected);
   });
 
   it("names nobody when it fits nobody or more than one", () => {
     expect(memberNamedInReply("thanks", members)).toBeNull();
-    expect(memberNamedInReply("asmi", [...members, { id: "b", displayName: "Asmi Rao", nickname: null }])).toBeNull();
+    expect(memberNamedInReply("avni", [...members, { id: "b", displayName: "Avni Rao", nickname: null }])).toBeNull();
   });
 
   it("is read from the webhook with the message it quotes", () => {
-    const [message] = readInboundMessages(JSON.parse(delivery([{ ...TEXT, text: { body: "asmi" }, context: { from: "15551963004", id: "wamid.photo" } }])));
-    expect(message).toMatchObject({ text: "asmi", replyTo: "wamid.photo" });
+    const [message] = readInboundMessages(JSON.parse(delivery([{ ...TEXT, text: { body: "avni" }, context: { from: "15551963004", id: "wamid.photo" } }])));
+    expect(message).toMatchObject({ text: "avni", replyTo: "wamid.photo" });
   });
 });
 
 describe("an everyday request goes to HomeTalk too", () => {
-  it.each(["add milk to the list", "Remind me to call the plumber at 5", "remove eggs", "remember Asmi likes mango"])("asks HomeTalk: %s", (text) => {
+  it.each(["add milk to the list", "Remind me to call the plumber at 5", "remove eggs", "remember Avni likes mango"])("asks HomeTalk: %s", (text) => {
     expect(isForHomeTalk(text)).toBe(true);
   });
 
@@ -1656,7 +1656,7 @@ describe("a bare shopping list on WhatsApp (design §13.4)", () => {
     expect(namesTheSameThing("eggs", "Eggs, Brown")).toBe(true);
     expect(namesTheSameThing("egg", "Eggs, Brown")).toBe(true);
     expect(namesTheSameThing("brown bread", "Bread, Brown")).toBe(true);
-    expect(namesTheSameThing("asmi", "Rice, Jasmine")).toBe(false);
+    expect(namesTheSameThing("jas", "Rice, Jasmine")).toBe(false);
   });
 });
 
@@ -1679,10 +1679,10 @@ describe("WonderHome's own WhatsApp words in the member's language (14-047)", ()
   it("asks HomeTalk's first question about something just sent in the member's language", async () => {
     const t = await translatorFor("es");
     const next = intakeQuestion({ itemId: "i1", kind: "school_item", extracted: { title: "Hoja", people: [] }, asked: [], people: [
-      { id: "a", displayName: "Asmi Chakraborty", memberType: "child" },
-      { id: "m", displayName: "Manan", memberType: "child" },
+      { id: "a", displayName: "Avni Sengupta", memberType: "child" },
+      { id: "m", displayName: "Mihir", memberType: "child" },
     ] })!;
-    expect(questionIn(t, "school_item", next)).toBe("¿Para quién es: Asmi o Manan?");
+    expect(questionIn(t, "school_item", next)).toBe("¿Para quién es: Avni o Mihir?");
     expect(questionIn(t, "receipt", { ...next, field: "date" })).toBe("¿Qué día se compró?");
   });
 });

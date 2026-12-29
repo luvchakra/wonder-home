@@ -27,12 +27,12 @@ function member(id: string, displayName: string, memberType: HouseholdMember["me
   };
 }
 
-const PARENT = member("kunal", "Kunal Mehta", "adult");
-const ASMI = member("asmi", "Asmi", "child");
-const MANAN = member("manan", "Manan", "child");
+const PARENT = member("rajat", "Rajat Mehta", "adult");
+const AVNI = member("avni", "Avni", "child");
+const MIHIR = member("mihir", "Mihir", "child");
 
 function people(members: HouseholdMember[]) {
-  return applyFreshness(buildContextItems({ members }, { householdId: "hh", householdName: "Mehta Home", timezone: TZ, now: NOW, viewerMemberId: "kunal" }), NOW).filter(
+  return applyFreshness(buildContextItems({ members }, { householdId: "hh", householdName: "Mehta Home", timezone: TZ, now: NOW, viewerMemberId: "rajat" }), NOW).filter(
     (item) => item.entityType === "member",
   );
 }
@@ -45,7 +45,7 @@ function schoolItem(id: string, childMemberId: string, title: string, day: strin
 }
 
 function bill(id: string, name: string, extra: Partial<Obligation> = {}): Obligation {
-  return { id, name, kind: "school_fee", payee: "ABC International School", amountMinor: 50000, currency: "INR", dueOn: "2026-10-05", responsibleMemberId: "kunal", status: "received", requiresReview: false, ...extra };
+  return { id, name, kind: "school_fee", payee: "ABC International School", amountMinor: 50000, currency: "INR", dueOn: "2026-10-05", responsibleMemberId: "rajat", status: "received", requiresReview: false, ...extra };
 }
 
 function consumable(id: string, name: string): Consumable {
@@ -63,26 +63,26 @@ function reading(records: DocumentRecord[], extra: Partial<DocumentReading> = {}
   return { pages: { total: 1, read: 1, unreadable: [] }, issuedOn: null, records, ...extra };
 }
 
-function plan(doc: DocumentReading, context: PlanContext, members: HouseholdMember[] = [PARENT, ASMI, MANAN], answers?: Record<string, string>) {
-  return buildDocumentPlan(doc, context, { householdId: "hh", timezone: TZ, now: NOW, viewerMemberId: "kunal", people: people(members), receivedAt: NOW.toISOString(), answers });
+function plan(doc: DocumentReading, context: PlanContext, members: HouseholdMember[] = [PARENT, AVNI, MIHIR], answers?: Record<string, string>) {
+  return buildDocumentPlan(doc, context, { householdId: "hh", timezone: TZ, now: NOW, viewerMemberId: "rajat", people: people(members), receivedAt: NOW.toISOString(), answers });
 }
 
 const outcome = (result: ReturnType<typeof plan>, key: string) => result.entries.find((entry) => entry.key === key)!;
 
 describe("Golden scenario 1 — the mixed school notice (§46)", () => {
   const notice = reading([
-    record("r1", { domain: "school_item", title: "Annual Day", person: "Asmi", date: "2026-10-15", evidence: { page: 1, section: "Annual Day", quote: "Annual Day — 15 October" } }),
-    record("r2", { domain: "school_item", title: "Annual Day rehearsal", person: "Asmi", date: "2026-10-08" }),
-    record("r3", { domain: "school_item", title: "Annual Day rehearsal", person: "Asmi", date: "2026-10-10" }),
-    record("r4", { domain: "school_item", title: "Annual Day rehearsal", person: "Asmi", date: "2026-10-13" }),
+    record("r1", { domain: "school_item", title: "Annual Day", person: "Avni", date: "2026-10-15", evidence: { page: 1, section: "Annual Day", quote: "Annual Day — 15 October" } }),
+    record("r2", { domain: "school_item", title: "Annual Day rehearsal", person: "Avni", date: "2026-10-08" }),
+    record("r3", { domain: "school_item", title: "Annual Day rehearsal", person: "Avni", date: "2026-10-10" }),
+    record("r4", { domain: "school_item", title: "Annual Day rehearsal", person: "Avni", date: "2026-10-13" }),
     record("r5", { domain: "grocery_item", title: "White shoes" }),
     record("r6", { domain: "bill", title: "Parent contribution", amount: 500, currency: "INR", date: "2026-10-05", payee: "ABC International School", evidence: { page: 2, section: "Fees", quote: "Parent contribution ₹500 due 5 October" } }),
   ]);
   const household: PlanContext = {
-    schoolItems: [schoolItem("annual", "asmi", "Annual Day", "2026-10-12"), schoolItem("reh8", "asmi", "Annual Day rehearsal", "2026-10-08")],
+    schoolItems: [schoolItem("annual", "avni", "Annual Day", "2026-10-12"), schoolItem("reh8", "avni", "Annual Day rehearsal", "2026-10-08")],
     consumables: [consumable("shoes", "White shoes")],
     obligations: [bill("contribution", "School contribution")],
-    enrolments: [{ childMemberId: "asmi", schoolName: "ABC International School", grade: "5B" }],
+    enrolments: [{ childMemberId: "avni", schoolName: "ABC International School", grade: "5B" }],
   };
   const result = plan(notice, household);
 
@@ -116,15 +116,15 @@ describe("Golden scenario 1 — the mixed school notice (§46)", () => {
     const fields = outcome(result, "r3").fields;
     expect(fields).toContainEqual({ field: "school", label: "School", value: "ABC International School", source: "household" });
     expect(fields).toContainEqual({ field: "grade", label: "Class", value: "5B", source: "household" });
-    expect(fields).toContainEqual({ field: "person", label: "Child", value: "Asmi", source: "document" });
+    expect(fields).toContainEqual({ field: "person", label: "Child", value: "Avni", source: "document" });
   });
 });
 
 describe("Golden scenario 2 — a newer record wins (§47)", () => {
   it("a document written before the record was last changed is a conflict, and nothing changes", () => {
     const result = plan(
-      reading([record("r1", { domain: "school_item", title: "PTM", person: "Asmi", date: "2026-10-10" })], { issuedOn: "2026-09-20" }),
-      { schoolItems: [schoolItem("ptm", "asmi", "PTM", "2026-10-12", { updatedAt: new Date("2026-09-23T10:00:00Z") })] },
+      reading([record("r1", { domain: "school_item", title: "PTM", person: "Avni", date: "2026-10-10" })], { issuedOn: "2026-09-20" }),
+      { schoolItems: [schoolItem("ptm", "avni", "PTM", "2026-10-12", { updatedAt: new Date("2026-09-23T10:00:00Z") })] },
     );
     const entry = outcome(result, "r1");
     expect(entry).toMatchObject({ action: "conflict", group: "conflicts", existing: { id: "ptm" }, included: false });
@@ -135,16 +135,16 @@ describe("Golden scenario 2 — a newer record wins (§47)", () => {
 
   it("a document dated the same day the record was last changed is not taken as older than it", () => {
     const result = plan(
-      reading([record("r1", { domain: "school_item", title: "PTM", person: "Asmi", date: "2026-10-10" })], { issuedOn: "2026-09-23" }),
-      { schoolItems: [schoolItem("ptm", "asmi", "PTM", "2026-10-12", { updatedAt: new Date("2026-09-23T10:00:00Z") })] },
+      reading([record("r1", { domain: "school_item", title: "PTM", person: "Avni", date: "2026-10-10" })], { issuedOn: "2026-09-23" }),
+      { schoolItems: [schoolItem("ptm", "avni", "PTM", "2026-10-12", { updatedAt: new Date("2026-09-23T10:00:00Z") })] },
     );
     expect(outcome(result, "r1").action).toBe("update");
   });
 
   it("the same document written after the record's last change is an update", () => {
     const result = plan(
-      reading([record("r1", { domain: "school_item", title: "PTM", person: "Asmi", date: "2026-10-10" })], { issuedOn: "2026-09-24" }),
-      { schoolItems: [schoolItem("ptm", "asmi", "PTM", "2026-10-12", { updatedAt: new Date("2026-09-23T10:00:00Z") })] },
+      reading([record("r1", { domain: "school_item", title: "PTM", person: "Avni", date: "2026-10-10" })], { issuedOn: "2026-09-24" }),
+      { schoolItems: [schoolItem("ptm", "avni", "PTM", "2026-10-12", { updatedAt: new Date("2026-09-23T10:00:00Z") })] },
     );
     expect(outcome(result, "r1")).toMatchObject({ action: "update", changes: [{ before: "12 Oct", after: "10 Oct" }] });
   });
@@ -157,29 +157,29 @@ describe("Golden scenario 3 — the ambiguous child (§48)", () => {
     const result = plan(doc, { schoolItems: [] });
     const entry = outcome(result, "r1");
     expect(entry).toMatchObject({ action: "needs_answer", group: "needs_answer", included: false });
-    expect(entry.question?.text).toBe("Who is the Maths assessment for — Asmi or Manan?");
-    expect(entry.question?.options.map((option) => option.displayName)).toEqual(["Asmi", "Manan"]);
+    expect(entry.question?.text).toBe("Who is the Maths assessment for — Avni or Mihir?");
+    expect(entry.question?.options.map((option) => option.displayName)).toEqual(["Avni", "Mihir"]);
     expect(result.changeCount).toBe(0);
   });
 
   it("once a person answers, it is a new record for that child", () => {
-    const entry = outcome(plan(doc, { schoolItems: [] }, undefined, { r1: "manan" }), "r1");
-    expect(entry).toMatchObject({ action: "create", person: { displayName: "Manan" }, question: null, included: true });
+    const entry = outcome(plan(doc, { schoolItems: [] }, undefined, { r1: "mihir" }), "r1");
+    expect(entry).toMatchObject({ action: "create", person: { displayName: "Mihir" }, question: null, included: true });
   });
 
   it("an answer naming someone who was not offered is ignored — the question stands", () => {
-    expect(outcome(plan(doc, { schoolItems: [] }, undefined, { r1: "kunal" }), "r1").action).toBe("needs_answer");
+    expect(outcome(plan(doc, { schoolItems: [] }, undefined, { r1: "rajat" }), "r1").action).toBe("needs_answer");
   });
 
   it("with one child on record, a notice that names nobody is that child's — not a guess", () => {
-    expect(outcome(plan(doc, { schoolItems: [] }, [PARENT, ASMI]), "r1")).toMatchObject({ action: "create", person: { displayName: "Asmi" } });
+    expect(outcome(plan(doc, { schoolItems: [] }, [PARENT, AVNI]), "r1")).toMatchObject({ action: "create", person: { displayName: "Avni" } });
   });
 });
 
 describe("the plan's other outcomes", () => {
   it("a document that says something is cancelled offers to cancel the record on file", () => {
-    const result = plan(reading([record("r1", { domain: "school_item", title: "Science Exhibition", person: "Asmi", date: "2026-09-28", change: "cancellation" })]), {
-      schoolItems: [schoolItem("sci", "asmi", "Science Exhibition", "2026-09-28")],
+    const result = plan(reading([record("r1", { domain: "school_item", title: "Science Exhibition", person: "Avni", date: "2026-09-28", change: "cancellation" })]), {
+      schoolItems: [schoolItem("sci", "avni", "Science Exhibition", "2026-09-28")],
     });
     expect(outcome(result, "r1")).toMatchObject({ action: "cancel", group: "updates", existing: { id: "sci" }, included: true });
   });
@@ -222,14 +222,14 @@ function raw(overrides: Partial<Parameters<typeof sanitizeIntakeExtraction>[0]> 
   return {
     readable: true, kind: "school_item", title: "Annual Day", notes: null, billKind: null, payee: null, amount: null, currency: null, dueDate: null,
     schoolKind: "event", subject: null, quantity: null, unit: null, category: null, healthRecordType: null, documentDate: null, dateText: "15 October",
-    merchant: null, lines: [], subjectMemberName: null, summary: "Annual Day notice", people: ["Asmi"], facts: [], needs: [], change: "new", confidence: "high",
+    merchant: null, lines: [], subjectMemberName: null, summary: "Annual Day notice", people: ["Avni"], facts: [], needs: [], change: "new", confidence: "high",
     issuedOn: "2026-09-20", pages: { total: 3, unreadable: [] }, records: [], ...overrides,
   } as Parameters<typeof sanitizeIntakeExtraction>[0];
 }
 
 function rawRecord(overrides: Partial<RawDocumentRecord> = {}): RawDocumentRecord {
   return {
-    domain: "school_item", title: "Annual Day rehearsal", schoolKind: "event", subject: null, person: "Asmi", dateText: "10 October", dueDate: null, billKind: null,
+    domain: "school_item", title: "Annual Day rehearsal", schoolKind: "event", subject: null, person: "Avni", dateText: "10 October", dueDate: null, billKind: null,
     payee: null, amount: null, currency: null, quantity: null, unit: null, location: "School ground", notes: null, change: "new",
     evidence: { page: 2, section: "Rehearsals", quote: "Rehearsals — 8, 10 and 13 October" }, ...overrides,
   };
@@ -237,7 +237,7 @@ function rawRecord(overrides: Partial<RawDocumentRecord> = {}): RawDocumentRecor
 
 describe("the reader's backstop for every record (§8 ids, §39)", () => {
   it("keeps what a record's domain owns and drops what it does not", () => {
-    const read = sanitizeIntakeExtraction(raw({ records: [rawRecord({ amount: 500, payee: "ABC" }), rawRecord({ domain: "grocery_item", title: "White shoes", person: "Asmi", dateText: "tomorrow", quantity: 1, unit: "pair" })] }));
+    const read = sanitizeIntakeExtraction(raw({ records: [rawRecord({ amount: 500, payee: "ABC" }), rawRecord({ domain: "grocery_item", title: "White shoes", person: "Avni", dateText: "tomorrow", quantity: 1, unit: "pair" })] }));
     expect(read.records?.[0]).toMatchObject({ domain: "school_item", amount: null, payee: null, location: "School ground" });
     expect(read.records?.[1]).toMatchObject({ domain: "grocery_item", person: null, dateText: null, quantity: 1, unit: "pair", location: null });
   });
@@ -293,7 +293,7 @@ describe("the document reading", () => {
   it("a reading with no records still has its headline and its needs, as records", () => {
     const records = documentRecords(extraction({ records: [], dueDate: "2026-10-15", needs: [{ title: "White shoes", reason: "Annual Day asks for white shoes" }] } as never));
     expect(records.map((entry) => [entry.domain, entry.title, entry.person])).toEqual([
-      ["school_item", "Annual Day", "Asmi"],
+      ["school_item", "Annual Day", "Avni"],
       ["grocery_item", "White shoes", null],
     ]);
   });
@@ -305,49 +305,49 @@ describe("the document reading", () => {
 
 describe("whose it is, from the class a notice names (paid run, 2026-12-25, HS-06)", () => {
   const withClasses = (grades: Record<string, string[]>) =>
-    people([PARENT, ASMI, MANAN]).map((item) => (grades[item.entityId] ? { ...item, attributes: { ...item.attributes, schoolGrades: grades[item.entityId] } } : item));
+    people([PARENT, AVNI, MIHIR]).map((item) => (grades[item.entityId] ? { ...item, attributes: { ...item.attributes, schoolGrades: grades[item.entityId] } } : item));
   const planned = (records: DocumentRecord[], sourceText: string, grades: Record<string, string[]>) =>
-    buildDocumentPlan(reading(records), {}, { householdId: "hh", timezone: TZ, now: NOW, viewerMemberId: "kunal", people: withClasses(grades), receivedAt: NOW.toISOString(), sourceText });
+    buildDocumentPlan(reading(records), {}, { householdId: "hh", timezone: TZ, now: NOW, viewerMemberId: "rajat", people: withClasses(grades), receivedAt: NOW.toISOString(), sourceText });
   const books = record("r1", { domain: "school_item", title: "Library books back", date: "2026-10-02" });
 
   it("\"Dear parents of 2A\" is for the one child in class 2", () => {
-    const result = planned([books], "Dear parents of 2A, quick reminders", { asmi: ["8"], manan: ["2"] });
-    expect(outcome(result, "r1")).toMatchObject({ action: "create", person: { memberId: "manan" } });
+    const result = planned([books], "Dear parents of 2A, quick reminders", { avni: ["8"], mihir: ["2"] });
+    expect(outcome(result, "r1")).toMatchObject({ action: "create", person: { memberId: "mihir" } });
   });
 
   it("two children in that class, or none, is still asked", () => {
-    expect(outcome(planned([books], "Dear parents of 2A", { asmi: ["2"], manan: ["2"] }), "r1").action).toBe("needs_answer");
-    expect(outcome(planned([books], "Dear parents of 5B", { asmi: ["8"], manan: ["2"] }), "r1").action).toBe("needs_answer");
+    expect(outcome(planned([books], "Dear parents of 2A", { avni: ["2"], mihir: ["2"] }), "r1").action).toBe("needs_answer");
+    expect(outcome(planned([books], "Dear parents of 5B", { avni: ["8"], mihir: ["2"] }), "r1").action).toBe("needs_answer");
   });
 
   it("a name the household doesn't have is asked about, whatever the class", () => {
     const named = record("r1", { domain: "school_item", title: "Library books back", date: "2026-10-02", person: "Kabir" });
-    expect(outcome(planned([named], "Kabir of class 2A", { asmi: ["8"], manan: ["2"] }), "r1").action).toBe("needs_answer");
+    expect(outcome(planned([named], "Kabir of class 2A", { avni: ["8"], mihir: ["2"] }), "r1").action).toBe("needs_answer");
   });
 });
 
 describe("A school notice that moves something on the family calendar (AI tester, 2026-12-25, HS-06)", () => {
   const meeting = (id: string, who: string[], day = "2026-10-10"): FamilyEvent => ({
     id, title: "Parent-teacher meeting", kind: "school_event", startsAt: new Date(`${day}T10:00:00+05:30`), endsAt: new Date(`${day}T11:00:00+05:30`), protected: false,
-    ownerMemberId: "kunal", status: "planned", actionState: null, actionDueAt: null, participants: who.map((memberId) => ({ memberId, response: "unknown" as const, required: true })),
+    ownerMemberId: "rajat", status: "planned", actionState: null, actionDueAt: null, participants: who.map((memberId) => ({ memberId, response: "unknown" as const, required: true })),
   });
-  const notice = (over: Partial<DocumentRecord> = {}) => reading([record("r1", { domain: "school_item", title: "PTM", person: "Asmi", date: "2026-10-13", change: "update", ...over })]);
+  const notice = (over: Partial<DocumentRecord> = {}) => reading([record("r1", { domain: "school_item", title: "PTM", person: "Avni", date: "2026-10-13", change: "update", ...over })]);
 
   it("moves the one entry that child is on, instead of leaving both days", () => {
-    expect(outcome(plan(notice(), { events: [meeting("e1", ["asmi", "kunal"])] }), "r1")).toMatchObject({ action: "update", existing: { id: "e1" }, included: true });
+    expect(outcome(plan(notice(), { events: [meeting("e1", ["avni", "rajat"])] }), "r1")).toMatchObject({ action: "update", existing: { id: "e1" }, included: true });
   });
 
   it("a day away is still a move", () => {
-    expect(outcome(plan(notice({ date: "2026-10-11" }), { events: [meeting("e1", ["asmi"])] }), "r1")).toMatchObject({ action: "update", existing: { id: "e1" } });
+    expect(outcome(plan(notice({ date: "2026-10-11" }), { events: [meeting("e1", ["avni"])] }), "r1")).toMatchObject({ action: "update", existing: { id: "e1" } });
   });
 
   it("leaves the calendar alone when it is another child's, could be either of two, or the notice doesn't say it moved", () => {
     for (const [said, events] of [
-      [notice(), [meeting("e1", ["manan", "kunal"])]],
-      [notice(), [meeting("e1", ["asmi"]), meeting("e2", ["asmi"], "2026-10-09")]],
-      [notice({ change: "new" }), [meeting("e1", ["asmi"])]],
-      [notice(), [{ ...meeting("e1", ["asmi"]), repeats: true }]],
-      [notice(), [{ ...meeting("e1", ["asmi"]), sourceSubscriptionId: "feed" }]],
+      [notice(), [meeting("e1", ["mihir", "rajat"])]],
+      [notice(), [meeting("e1", ["avni"]), meeting("e2", ["avni"], "2026-10-09")]],
+      [notice({ change: "new" }), [meeting("e1", ["avni"])]],
+      [notice(), [{ ...meeting("e1", ["avni"]), repeats: true }]],
+      [notice(), [{ ...meeting("e1", ["avni"]), sourceSubscriptionId: "feed" }]],
     ] as const) expect(outcome(plan(said, { events: [...events] }), "r1").action).toBe("create");
   });
 });

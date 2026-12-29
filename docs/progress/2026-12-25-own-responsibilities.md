@@ -43,6 +43,6 @@ before the code that reads them.
 
 ## Open
 
-The entry's own title ("Homework — Asmi") keeps the old name until somebody
+The entry's own title ("Homework — Avni") keeps the old name until somebody
 rewords it. A child or pet renamed before this migration has no earlier name
 kept.

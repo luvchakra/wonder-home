@@ -84,7 +84,7 @@ Ask a question only when ambiguity materially affects correctness.
 
 Good:
 
-> "Do you mean Asmi or Manan?"
+> "Do you mean Avni or Mihir?"
 
 Bad:
 

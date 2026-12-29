@@ -56,7 +56,7 @@
 - **`receiptText` gives the §32 wording.** For example: "Done. Updated: • Annual Day — 12 Oct → 15 Oct … Nothing else was changed." HomeTalk will use it in 14-019.
 - **"All done!" screen.** It lists every record, with "Undo all N changes" and Done.
 - **`undoHomeSendDocumentAction` reverses every live change of a document** through `reverseChange`, which was extracted from the single-change undo. It says honestly if any change could not be reversed.
-- **History names each change.** "Recently handled" now shows each change by name ("Added: Annual Day rehearsal · Asmi · 10 Oct"), instead of "Also added to Groceries".
+- **History names each change.** "Recently handled" now shows each change by name ("Added: Annual Day rehearsal · Avni · 10 Oct"), instead of "Also added to Groceries".
 
 ### Also in this PR
 
@@ -78,11 +78,11 @@
   `plan.test.ts` now has 27. Typecheck and lint are clean, and `verify:live` passes 218/218, including the five new column probes.
 - **Browser QA on a live QA household,** at 360px and 1280px with no horizontal scroll. There is no model key in this environment, so the item was seeded with golden scenario 1's reading, plus a Maths assessment naming no child.
   - **The plan grouped as expected:** 1 update, 2 new, 3 already on record, 1 needs your answer.
-  - **Applying worked:** answering "Manan" and applying gave "All done! 4 changes applied".
+  - **Applying worked:** answering "Mihir" and applying gave "All done! 4 changes applied".
   - **The database agreed:**
     - Annual Day moved from 12 to 15 Oct;
     - the 10 Oct rehearsal was created with its 15:00–16:30 time;
-    - the 13 Oct rehearsal and Manan's Maths assessment were created;
+    - the 13 Oct rehearsal and Mihir's Maths assessment were created;
     - each change row carries its plan key, fields and page;
     - the item was routed, with a completed receipt.
   - **Conflict path:** after a reset that re-edited Annual Day, the plan showed it as "changed after the document was written" and did not touch it.

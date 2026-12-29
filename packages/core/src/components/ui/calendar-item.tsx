@@ -25,7 +25,7 @@ export type CalendarItemProps = {
   href?: string;
   /** The kind's tile beside the date; off where a heading already says the kind. */
   showKind?: boolean;
-  /** Who is going, in words ("With Asmi"), under when. */
+  /** Who is going, in words ("With Avni"), under when. */
   people?: string | null;
   /** Where, under when. */
   place?: string | null;

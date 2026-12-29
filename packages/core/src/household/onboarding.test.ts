@@ -18,7 +18,7 @@ import {
 /** The spec's golden household: two adults, two children, a cat and a maid. */
 const golden: HouseholdProfile = {
   adults: [
-    { id: "kunal", name: "Kunal", relationship: "Dad", workArrangement: "office" },
+    { id: "rajat", name: "Rajat", relationship: "Dad", workArrangement: "office" },
     { id: "priya", name: "Priya", relationship: "Mom", workArrangement: "home" },
   ],
   children: [
@@ -30,7 +30,7 @@ const golden: HouseholdProfile = {
 };
 
 const members: ConfigMember[] = [
-  { id: "kunal", displayName: "Kunal", memberType: "adult" },
+  { id: "rajat", displayName: "Rajat", memberType: "adult" },
   { id: "priya", displayName: "Priya", memberType: "adult" },
   { id: "aarav", displayName: "Aarav", memberType: "child" },
   { id: "anya", displayName: "Anya", memberType: "child" },
@@ -51,7 +51,7 @@ describe("the template engine", () => {
   it("gives a maid the jobs a maid is there for, with an adult as backup", () => {
     expect(keyed.get("home.cleaning")).toMatchObject({ primaryMemberId: "lata" });
     expect(keyed.get("laundry.ready")).toMatchObject({ primaryMemberId: "lata" });
-    expect(["kunal", "priya"]).toContain(keyed.get("laundry.ready")!.backupMemberId);
+    expect(["rajat", "priya"]).toContain(keyed.get("laundry.ready")!.backupMemberId);
     // Nobody cooks unless someone was said to — Lata is a maid, not a cook.
     expect(keyed.get("meals.dinner_ready")!.primaryMemberId).not.toBe("lata");
   });
@@ -69,10 +69,10 @@ describe("the template engine", () => {
   });
 
   it("spreads the load: neither adult owns everything", () => {
-    const adultOwned = suggestions.filter((entry) => entry.primaryMemberId === "kunal" || entry.primaryMemberId === "priya");
-    const kunal = adultOwned.filter((entry) => entry.primaryMemberId === "kunal").length;
+    const adultOwned = suggestions.filter((entry) => entry.primaryMemberId === "rajat" || entry.primaryMemberId === "priya");
+    const rajat = adultOwned.filter((entry) => entry.primaryMemberId === "rajat").length;
     const priya = adultOwned.filter((entry) => entry.primaryMemberId === "priya").length;
-    expect(Math.abs(kunal - priya)).toBeLessThanOrEqual(1);
+    expect(Math.abs(rajat - priya)).toBeLessThanOrEqual(1);
   });
 
   it("gives children what fits their age, and keeps the rest with an adult", () => {
@@ -82,8 +82,8 @@ describe("the template engine", () => {
     }
     // Anya, 6, owns her room; her homework and morning routine stay with an adult.
     expect(keyed.get("kids.room_tidy.anya")!.primaryMemberId).toBe("anya");
-    expect(["kunal", "priya"]).toContain(keyed.get("school.homework_done.anya")!.primaryMemberId);
-    expect(["kunal", "priya"]).toContain(keyed.get("kids.morning_routine.anya")!.primaryMemberId);
+    expect(["rajat", "priya"]).toContain(keyed.get("school.homework_done.anya")!.primaryMemberId);
+    expect(["rajat", "priya"]).toContain(keyed.get("kids.morning_routine.anya")!.primaryMemberId);
   });
 
   it("offers nothing again after a child or pet is renamed (02-013)", () => {
@@ -104,7 +104,7 @@ describe("the template engine", () => {
   it("never gives a child money, and every suggestion passes the same validation a person's own would", () => {
     for (const entry of suggestions) {
       expect(validateResponsibility({ outcomeKey: entry.key, primaryMemberId: entry.primaryMemberId, backupMemberId: entry.backupMemberId, aiMode: "prepare", priority: 3 }, members).ok, entry.key).toBe(true);
-      if (entry.adultOnly) expect(["kunal", "priya"]).toContain(entry.primaryMemberId);
+      if (entry.adultOnly) expect(["rajat", "priya"]).toContain(entry.primaryMemberId);
     }
   });
 

@@ -9,9 +9,9 @@ import { answerIntakeQuestion, DETAIL_QUESTIONS, handedBackText, intakeQuestion,
 
 const HOUSEHOLD = "h1";
 const PEOPLE = [
-  { id: "kid-asmi", displayName: "Asmi Chakraborty", nickname: null, memberType: "child" },
-  { id: "kid-manan", displayName: "Manan", nickname: "Mannu", memberType: "child" },
-  { id: "adult-kunal", displayName: "Kunal Chakraborty", nickname: null, memberType: "adult" },
+  { id: "kid-avni", displayName: "Avni Sengupta", nickname: null, memberType: "child" },
+  { id: "kid-mihir", displayName: "Mihir", nickname: "Mannu", memberType: "child" },
+  { id: "adult-rajat", displayName: "Rajat Sengupta", nickname: null, memberType: "adult" },
   { id: "helper-sunita", displayName: "Sunita", nickname: null, memberType: "helper" },
 ];
 // Monday 26 October 2026, 10:30 in Kolkata.
@@ -20,23 +20,23 @@ const NOW = new Date("2026-10-26T05:00:00Z");
 describe("the question HomeTalk asks next", () => {
   it("asks who a child's thing is for with the household's children as the choices", () => {
     const next = intakeQuestion({ itemId: "i1", kind: "school_item", extracted: { title: "Exam" }, asked: [], people: PEOPLE });
-    expect(next?.question).toBe("Who is it for — Asmi or Manan?");
+    expect(next?.question).toBe("Who is it for — Avni or Mihir?");
     expect(next?.clarify).toMatchObject({ action: "complete_homesend_item", parameters: { itemId: "i1", kind: "school_item", field: "child", asked: ["child"] } });
-    expect((next?.clarify.parameters.choices as { id: string }[]).map((choice) => choice.id)).toEqual(["kid-asmi", "kid-manan"]);
+    expect((next?.clarify.parameters.choices as { id: string }[]).map((choice) => choice.id)).toEqual(["kid-avni", "kid-mihir"]);
   });
 
   it("asks whose a health record is from the household's people, never a helper", () => {
     const next = intakeQuestion({ itemId: "i1", kind: "health_document", extracted: { title: "Report" }, asked: [], people: PEOPLE });
-    expect(next?.question).toBe("Whose record is it — Asmi, Manan or Kunal?");
+    expect(next?.question).toBe("Whose record is it — Avni, Mihir or Rajat?");
   });
 
   it("asks between the people a name could be, when the content's name fits two", () => {
-    const next = intakeQuestion({ itemId: "i1", kind: "school_item", extracted: { title: "Exam", people: ["A"] }, asked: [], people: PEOPLE, ambiguous: ["Asmi", "Manan"] });
-    expect(next?.question).toBe("Who is it for — Asmi or Manan?");
+    const next = intakeQuestion({ itemId: "i1", kind: "school_item", extracted: { title: "Exam", people: ["A"] }, asked: [], people: PEOPLE, ambiguous: ["Avni", "Mihir"] });
+    expect(next?.question).toBe("Who is it for — Avni or Mihir?");
   });
 
   it("leaves who it is for to the review when only one person fits, and asks the next thing", () => {
-    const next = intakeQuestion({ itemId: "i1", kind: "school_item", extracted: { title: "Exam" }, asked: [], people: PEOPLE.filter((person) => person.id !== "kid-manan") });
+    const next = intakeQuestion({ itemId: "i1", kind: "school_item", extracted: { title: "Exam" }, asked: [], people: PEOPLE.filter((person) => person.id !== "kid-mihir") });
     expect(next?.field).toBe("dueDate");
     expect(next?.question).toBe("When is it due?");
   });
@@ -46,7 +46,7 @@ describe("the question HomeTalk asks next", () => {
     expect(intakeQuestion({ itemId: "i", kind: "event", extracted: { title: "Dinner" }, asked: [], people: [] })?.question).toBe("Which day is it?");
     expect(intakeQuestion({ itemId: "i", kind: "bill", extracted: { title: "Water" }, asked: [], people: [] })?.question).toBe("Who is the bill from?");
     expect(intakeQuestion({ itemId: "i", kind: "receipt", extracted: { title: "Groceries", merchant: "More" }, asked: [], people: [] })?.question).toBe("What day was it bought?");
-    expect(intakeQuestion({ itemId: "i", kind: "health_document", extracted: { title: "Report", subjectMemberName: "Kunal", healthRecordType: "lab_result" }, asked: [], people: PEOPLE })?.question).toBe("What date is on it?");
+    expect(intakeQuestion({ itemId: "i", kind: "health_document", extracted: { title: "Report", subjectMemberName: "Rajat", healthRecordType: "lab_result" }, asked: [], people: PEOPLE })?.question).toBe("What date is on it?");
   });
 
   it("asks nothing for a complete item, and nothing after three", () => {
@@ -57,23 +57,23 @@ describe("the question HomeTalk asks next", () => {
 
 describe("a reply that names someone", () => {
   const members = [
-    { id: "a", displayName: "Asmi Chakraborty", nickname: null },
-    { id: "m", displayName: "Manan", nickname: "Mannu" },
-    { id: "k", displayName: "Kunal Chakraborty", nickname: null },
+    { id: "a", displayName: "Avni Sengupta", nickname: null },
+    { id: "m", displayName: "Mihir", nickname: "Mannu" },
+    { id: "k", displayName: "Rajat Sengupta", nickname: null },
   ];
-  it.each([["asmi", "a"], ["Asmi Chakraborty", "a"], ["for Manan", "m"], ["mannu", "m"], ["It's for Kunal.", "k"]])("%s", (text, expected) => {
+  it.each([["avni", "a"], ["Avni Sengupta", "a"], ["for Mihir", "m"], ["mannu", "m"], ["It's for Rajat.", "k"]])("%s", (text, expected) => {
     expect(memberNamedInReply(text, members)?.id).toBe(expected);
   });
 
   it("names nobody when it fits nobody or more than one", () => {
     expect(memberNamedInReply("thanks", members)).toBeNull();
-    expect(memberNamedInReply("asmi", [...members, { id: "b", displayName: "Asmi Rao", nickname: null }])).toBeNull();
+    expect(memberNamedInReply("avni", [...members, { id: "b", displayName: "Avni Rao", nickname: null }])).toBeNull();
   });
 });
 
 describe("HomeTalk's clarify machinery reads the answer", () => {
   const pending = (field: string, kind = "event") => ({ action: "complete_homesend_item" as const, target: { kind: "unspecified" as const }, parameters: { itemId: "i1", kind, field, asked: [field] }, question: "q", utterance: "", asked: 1 });
-  const ctx = { actorMemberId: "adult-kunal", channel: "text" as const };
+  const ctx = { actorMemberId: "adult-rajat", channel: "text" as const };
 
   it("takes an answer of the kind asked, as the action that fills in the item", () => {
     const intent = answerClarification(pending("date"), "Saturday 7 November", ctx);
@@ -81,7 +81,7 @@ describe("HomeTalk's clarify machinery reads the answer", () => {
     expect(canExecute(intent!)).toBe(true);
     expect(answerClarification(pending("quantity", "grocery_item"), "2 litres", ctx)?.action).toBe("complete_homesend_item");
     expect(answerClarification(pending("amount", "bill"), "₹2,140", ctx)?.action).toBe("complete_homesend_item");
-    expect(answerClarification(pending("child", "school_item"), "Asmi", ctx)?.action).toBe("complete_homesend_item");
+    expect(answerClarification(pending("child", "school_item"), "Avni", ctx)?.action).toBe("complete_homesend_item");
     expect(answerClarification(pending("where"), "the Kapoors'", ctx)?.action).toBe("complete_homesend_item");
     expect(answerClarification(pending("time"), "skip", ctx)?.action).toBe("complete_homesend_item");
   });
@@ -126,10 +126,10 @@ describe("the answer goes back onto the HomeSend item", () => {
 
   it("sets who it is for from a name, where the review reads it, then asks what is still missing", async () => {
     const h = seeded({ classified_kind: "school_item", extracted: { title: "Worksheet", people: [] } });
-    const result = await answer(h.client, { kind: "school_item", field: "child", asked: ["child"], choices: PEOPLE.slice(0, 2) }, "asmi");
-    expect(h.tables.home_send_items![0]!.extracted).toMatchObject({ subjectMemberName: "Asmi Chakraborty", people: ["Asmi Chakraborty"] });
-    expect(h.tables.home_send_items![0]!.understanding).toMatchObject({ references: [{ text: "Asmi Chakraborty" }] });
-    expect(result.text).toBe("Got it — that's for Asmi Chakraborty. When is it due?");
+    const result = await answer(h.client, { kind: "school_item", field: "child", asked: ["child"], choices: PEOPLE.slice(0, 2) }, "avni");
+    expect(h.tables.home_send_items![0]!.extracted).toMatchObject({ subjectMemberName: "Avni Sengupta", people: ["Avni Sengupta"] });
+    expect(h.tables.home_send_items![0]!.understanding).toMatchObject({ references: [{ text: "Avni Sengupta" }] });
+    expect(result.text).toBe("Got it — that's for Avni Sengupta. When is it due?");
   });
 
   it("never says an amount back, and names what is left for HomeSend after three", async () => {
@@ -143,7 +143,7 @@ describe("the answer goes back onto the HomeSend item", () => {
   });
 
   it("asks once more, politely and with ways to say it, when it can't read an answer", async () => {
-    const h = seeded({ classified_kind: "school_item", extracted: { title: "Worksheet", people: ["Asmi"] } });
+    const h = seeded({ classified_kind: "school_item", extracted: { title: "Worksheet", people: ["Avni"] } });
     const result = await answer(h.client, { kind: "school_item", field: "dueDate", asked: ["dueDate"] }, "whenever");
     expect(h.tables.home_send_items![0]!.extracted).not.toHaveProperty("dueDate");
     expect(result.text).toBe(['Sorry, I couldn\'t make that out. Could you say it one of these ways?', '- "tomorrow" or "next Friday"', '- a date, like "7 Nov"', 'Or say "skip" and I\'ll leave it for you in HomeSend.'].join("\n"));
@@ -153,7 +153,7 @@ describe("the answer goes back onto the HomeSend item", () => {
   });
 
   it("leaves a second answer it can't read for HomeSend, and moves on", async () => {
-    const h = seeded({ classified_kind: "school_item", extracted: { title: "Worksheet", people: ["Asmi"] } });
+    const h = seeded({ classified_kind: "school_item", extracted: { title: "Worksheet", people: ["Avni"] } });
     const result = await answer(h.client, { kind: "school_item", field: "dueDate", asked: ["dueDate"], retried: true }, "whenever");
     expect(result.text).toMatch(/^Sorry, I couldn't make that out, so I've left it for you to fill in in HomeSend/);
     expect(result.handBack).toBe(true);
@@ -164,7 +164,7 @@ describe("the answer goes back onto the HomeSend item", () => {
     const h = seeded({ classified_kind: "school_item", extracted: { title: "Worksheet", people: [] } });
     const result = await answer(h.client, { kind: "school_item", field: "child", asked: ["child"], choices: PEOPLE.slice(0, 2) }, "the older one");
     expect(result.text.split("\n")[0]).toBe("Sorry, I couldn't tell who from that. Could you pick one?");
-    expect(result.text).toContain("- Asmi");
+    expect(result.text).toContain("- Avni");
     expect(result.clarify?.parameters).toMatchObject({ field: "child", retried: true });
   });
 
@@ -196,8 +196,8 @@ describe("opening the question in the member's conversation", () => {
       conversation_sessions: [],
       conversation_messages: [],
     });
-    expect(await openIntakeQuestion(h.client, { householdId: HOUSEHOLD, memberId: "adult-kunal", itemId: "i1", surface: "whatsapp" })).toBe("Which day is it?");
-    expect(h.tables.conversation_sessions![0]).toMatchObject({ member_id: "adult-kunal", surface: "whatsapp", status: "open" });
+    expect(await openIntakeQuestion(h.client, { householdId: HOUSEHOLD, memberId: "adult-rajat", itemId: "i1", surface: "whatsapp" })).toBe("Which day is it?");
+    expect(h.tables.conversation_sessions![0]).toMatchObject({ member_id: "adult-rajat", surface: "whatsapp", status: "open" });
     expect(h.tables.conversation_messages![0]).toMatchObject({ role: "assistant", content: "Which day is it?", metadata: { mode: "clarify", clarify: { action: "complete_homesend_item", parameters: { itemId: "i1", field: "date" } } } });
   });
 });

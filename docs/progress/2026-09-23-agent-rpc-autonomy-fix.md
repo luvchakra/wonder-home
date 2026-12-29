@@ -119,4 +119,4 @@ Ran after PR #117 and PR #118 merged:
 - **Local:** scratch scripts and screenshots removed, and no dev server left running.
 - **Confirmed:** a SQL check finds no `qa-verify-*` user and no row in either household.
 
-**Left in place:** two "Chakrabarty Family" households with no login members, `5024f9f5-d6e8-42d8-a5eb-44f42f04b5eb` and `4f8bb194-043a-4690-8340-00b9bb5dc076`. Nothing proves this session created them. Each can be removed with `delete from public.households where id = '<id>';` once someone confirms they are test data.
+**Left in place:** two leftover test households with no login members, `5024f9f5-d6e8-42d8-a5eb-44f42f04b5eb` and `4f8bb194-043a-4690-8340-00b9bb5dc076`. Nothing proves this session created them. Each can be removed with `delete from public.households where id = '<id>';` once someone confirms they are test data.

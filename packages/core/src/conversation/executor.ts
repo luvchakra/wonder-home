@@ -695,7 +695,7 @@ function itemsOf(intent: HouseholdIntent): string[] {
     .filter((value) => value.length > 0 && !seen.has(value.toLowerCase()) && (seen.add(value.toLowerCase()), true));
 }
 
-/** "Mark Asmi's worksheet complete" — the School service's own done, as a person's tap on it would be. */
+/** "Mark Avni's worksheet complete" — the School service's own done, as a person's tap on it would be. */
 async function markSchoolItemDone(intent: HouseholdIntent, context: ExecutionContext): Promise<ExecutionResult> {
   const id = String(intent.parameters.schoolItemId);
   const outcome = await completeSchoolItem(context.supabase, { householdId: context.householdId, itemId: id, byMemberId: context.actorMemberId });
@@ -716,7 +716,7 @@ async function markSchoolItemDone(intent: HouseholdIntent, context: ExecutionCon
 }
 
 /**
- * "Move Manan's science project to Friday" — the item's due day changes,
+ * "Move Mihir's science project to Friday" — the item's due day changes,
  * keeping what was known about its time (14-014): a timed item keeps its
  * local start and its length, an all-day item stays all-day, and nothing
  * gets a time nobody gave.
@@ -768,7 +768,7 @@ async function moveCalendarEvent(intent: HouseholdIntent, context: ExecutionCont
 }
 
 /**
- * "Make Upasana responsible for groceries" — the same row the Responsibilities
+ * "Make Vandana responsible for groceries" — the same row the Responsibilities
  * screen saves, with its checks and its audit entry. Only who looks after it
  * changes; when the backup takes over, the two swap.
  */
@@ -1014,7 +1014,7 @@ async function setReminder(intent: HouseholdIntent, context: ExecutionContext): 
   if (!moment.ok) return { ok: false, reason: moment.question };
   const due = moment.at;
 
-  // A dated thing named in it ("a reminder for Asmi's music exam on 24th") is recorded first, through
+  // A dated thing named in it ("a reminder for Avni's music exam on 24th") is recorded first, through
   // HomeSend's own reading and write, and the reminder is tied to what it became (2026-11-22).
   const thing = intent.parameters.recordsThing === true ? await recordDatedThing(intent, context, moment) : null;
   const said = String(intent.parameters.what ?? "").trim().replace(/[.!]+$/, "");

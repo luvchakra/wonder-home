@@ -1,6 +1,6 @@
 # A child's exam papers are events wherever events are listed (26-023)
 
-**Asked (owner, 2026-11-21):** "it doesn't create an event for science on 3rd dec, fix this issue with all subjects" — Asmi's Mid-Term Unit Test 2, eight papers, 3–14 Dec, from a timetable sent to HomeSend.
+**Asked (owner, 2026-11-21):** "it doesn't create an event for science on 3rd dec, fix this issue with all subjects" — Avni's Mid-Term Unit Test 2, eight papers, 3–14 Dec, from a timetable sent to HomeSend.
 
 ## What was there, and what was missing
 Each paper was already drawn on the Calendar (Month, Week, Day and Year all come from `calendarRange`, which merges `school/exams.ts` `examEntries`), used by the clash and duplicate checks and HomeTalk's calendar spans, and reminded the evening before and on the day (`notifications/reconcile.ts` → `examPaperSubject`). It was missing wherever a screen lists `family_events` directly:

@@ -94,7 +94,7 @@
 > We show values per 100 g edible portion for about 400 foods, unchanged, and we make no health claims from them. We would be grateful for NIN's written permission to store and display these values in our app, and we will follow any terms NIN sets, including the form of the credit.
 >
 > Thank you,
-> Kunal, WonderHome, connect@wonderapps.biz
+> WonderHome, connect@wonderapps.biz
 
 **Check the catalog by eye.** A native speaker should review the regional names and close matches the curators flagged (listed in the PR).
 

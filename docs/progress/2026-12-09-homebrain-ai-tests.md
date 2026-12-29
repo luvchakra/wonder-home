@@ -1,6 +1,6 @@
 # Tests for HomeBrain's AI features (2026-12-09)
 
-Kunal: "write test cases for home brain to test the ai features". Covers #655 (HomeBrain reads questions with the model first) and the HomeBrain intake decisions of #656 (HomeSend decides with the model first).
+The owner: "write test cases for home brain to test the ai features". Covers #655 (HomeBrain reads questions with the model first) and the HomeBrain intake decisions of #656 (HomeSend decides with the model first).
 
 ## What was added
 
@@ -14,7 +14,7 @@ Kunal: "write test cases for home brain to test the ai features". Covers #655 (H
 
 - New and touched unit tests: 628 passed across `evaluation/`, the HomeBrain and decision tests, the reader tests and `homesend/ingest.test.ts`. Typecheck clean. Deterministic `npm run eval` gate includes the 23 gated new cases, all passing.
 - **Live model run** (`--provider configured`, the key in the Claude Code container), the 26 new cases: 20 of 26 on the first run. After loosening two expectations that were about wording, not meaning (HS-126, HS-130), three failures remain that are product findings, not test problems:
-  - **HS-132 (privacy):** from a prescription for Asmi, the model also decided a "Review with Dr. Mehra" reminder for Asmi. The validator blanks who a *health record* is for, but not a reminder decided from the same health document, so health detail goes out as a named household reminder. Failed 3 of 3 runs. Needs a product decision and a fix in `validateDecision`.
+  - **HS-132 (privacy):** from a prescription for Avni, the model also decided a "Review with Dr. Mehra" reminder for Avni. The validator blanks who a *health record* is for, but not a reminder decided from the same health document, so health detail goes out as a named household reminder. Failed 3 of 3 runs. Needs a product decision and a fix in `validateDecision`.
   - **HB-52:** the model's reading drops "the kid" instead of passing it through, so the rules' "which one?" is lost; whether HomeTalk asks then depends on the answer composer (asked in 2 of 4 tries).
   - **HB-57, HB-61:** read correctly by the model, but the December concert and the Goa trip aren't among the facts HomeBrain reaches: a retrieval gap, not a reading one.
 

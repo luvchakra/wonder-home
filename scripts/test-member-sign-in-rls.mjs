@@ -41,7 +41,7 @@ before(() => {
        ('${STRANGER}', 'stranger@example.test', now()), ('${GONE}', 'gone@example.test', now());`,
     options,
   );
-  [household] = asProfile(OWNER, `select household_id || ' ' || member_id from wh.create_household('Sharma Home', 'Kunal');`, options).split(" ");
+  [household] = asProfile(OWNER, `select household_id || ' ' || member_id from wh.create_household('Sharma Home', 'Rajat');`, options).split(" ");
   psql(`insert into public.profiles (id, display_name) values ('${ASHA}', 'Asha');`, options);
   ashaMember = psql(`insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${ASHA}', 'adult', 'Asha') returning id;`, options);
   childMember = psql(`insert into public.household_members (household_id, member_type, display_name) values ('${household}', 'child', 'Anya') returning id;`, options);

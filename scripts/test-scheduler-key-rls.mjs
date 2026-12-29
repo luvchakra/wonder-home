@@ -20,8 +20,8 @@ const OWNER = "11111111-1111-4111-8111-111111111111";
 before(() => {
   buildTestDatabase(DB);
   psql(
-    `insert into auth.users (id, email) values ('${OWNER}', 'kunal@example.test');
-     insert into public.profiles (id, display_name) values ('${OWNER}', 'Kunal') on conflict (id) do nothing;
+    `insert into auth.users (id, email) values ('${OWNER}', 'rajat@example.test');
+     insert into public.profiles (id, display_name) values ('${OWNER}', 'Rajat') on conflict (id) do nothing;
      insert into public.platform_admins (profile_id, role) values ('${OWNER}', 'owner');
      create schema vault;
      create table vault.secrets (id uuid primary key default gen_random_uuid(), name text unique, secret text);

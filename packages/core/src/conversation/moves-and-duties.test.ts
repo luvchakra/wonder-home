@@ -31,8 +31,8 @@ const ZONE = "Asia/Kolkata";
 const MEMBERS = [
   { id: "m-priya", displayName: "Priya", memberType: "adult" as const },
   { id: "m-arjun", displayName: "Arjun", memberType: "adult" as const },
-  { id: "m-asmi", displayName: "Asmi", memberType: "child" as const },
-  { id: "m-manan", displayName: "Manan", memberType: "child" as const },
+  { id: "m-avni", displayName: "Avni", memberType: "child" as const },
+  { id: "m-mihir", displayName: "Mihir", memberType: "child" as const },
 ];
 
 const event = (id: string, title: string, startsAt: string, over: Partial<MovableEvent> = {}): MovableEvent => ({
@@ -50,7 +50,7 @@ const event = (id: string, title: string, startsAt: string, over: Partial<Movabl
 });
 
 const EVENTS: MovableEvent[] = [
-  event("e-karate", "Karate", "2026-09-24T11:30:00.000Z", { participantMemberIds: ["m-manan"] }), // Thu 5pm
+  event("e-karate", "Karate", "2026-09-24T11:30:00.000Z", { participantMemberIds: ["m-mihir"] }), // Thu 5pm
   event("e-dinner-sat", "Dinner", "2026-09-26T14:30:00.000Z"),
   event("e-dinner-sun", "Dinner", "2026-09-27T14:30:00.000Z"),
   event("e-goa", "Goa trip", "2026-12-26T18:30:00.000Z", { allDay: true, endsAt: "2026-12-30T18:30:00.000Z" }),
@@ -81,7 +81,7 @@ const env = (over: Partial<GroundingEnv> = {}, references: Partial<ReferenceStat
 
 const ADMIN = { memberId: "m-priya", roles: ["head", "adult"] as TurnInput["actor"]["roles"], memberType: "adult" as const };
 const ADULT = { memberId: "m-priya", roles: ["adult"] as TurnInput["actor"]["roles"], memberType: "adult" as const };
-const CHILD = { memberId: "m-asmi", roles: ["child"] as TurnInput["actor"]["roles"], memberType: "child" as const };
+const CHILD = { memberId: "m-avni", roles: ["child"] as TurnInput["actor"]["roles"], memberType: "child" as const };
 
 async function say(utterance: string, over: Partial<TurnInput> = {}, using: GroundingEnv = env()) {
   const result = await converse({
@@ -137,7 +137,7 @@ describe("moving a calendar event", () => {
 
   it.each([
     ["Move karate to Friday at 6", "Fri 25 Sep, 6:00pm"],
-    ["Move Manan's karate to 6:30 pm", "Thu 24 Sep, 6:30pm"],
+    ["Move Mihir's karate to 6:30 pm", "Thu 24 Sep, 6:30pm"],
     ["Move the karate class to 2 oct", "Fri 2 Oct, 5:00pm"],
     ["Reschedule karate to Saturday morning", "Sat 26 Sep, 6:00am"],
     ["Move Saturday's dinner to Monday", "Mon 28 Sep, 8:00pm"],
@@ -265,7 +265,7 @@ describe("handing over a responsibility", () => {
   it("says when it is already theirs, not known, or not a child's to carry", async () => {
     expect((await say("Make Priya responsible for groceries")).text).toContain("already looks after");
     expect((await say("Make Arjun responsible for the garden")).text).toContain("can't find");
-    const child = await say("Make Asmi responsible for bills");
+    const child = await say("Make Avni responsible for bills");
     expect(child.proposal.kind).toBe("refused");
     expect(child.text).toContain("for a grown-up");
   });
@@ -276,7 +276,7 @@ describe("handing over a responsibility", () => {
 
   it("is left alone when somebody changed it in the meantime", async () => {
     const asked = await say("Make Arjun responsible for bills");
-    duties.listDuties.mockResolvedValue([{ ...DUTIES[1]!, primaryMemberId: "m-asmi" }]);
+    duties.listDuties.mockResolvedValue([{ ...DUTIES[1]!, primaryMemberId: "m-avni" }]);
     expect((await executeIntent(asked.intent, context())).ok).toBe(false);
     expect(duties.saveResponsibility).not.toHaveBeenCalled();
   });

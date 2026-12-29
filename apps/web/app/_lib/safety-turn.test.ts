@@ -19,8 +19,8 @@ function session(names: { id: string; display_name: string }[] | null) {
     },
   } as unknown as Supabase;
 }
-const as = (memberType: "adult" | "child") => requireMembership.mockResolvedValue({ memberId: "m1", displayName: "Asmi", memberType, roles: [], household: { id: "h", timezone: "Asia/Kolkata" } });
-const home = [{ id: "m1", display_name: "Asmi" }, { id: "m2", display_name: "Ramesh Kumar" }];
+const as = (memberType: "adult" | "child") => requireMembership.mockResolvedValue({ memberId: "m1", displayName: "Avni", memberType, roles: [], household: { id: "h", timezone: "Asia/Kolkata" } });
+const home = [{ id: "m1", display_name: "Avni" }, { id: "m2", display_name: "Ramesh Kumar" }];
 
 beforeEach(() => {
   requireMembership.mockReset();

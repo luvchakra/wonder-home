@@ -41,7 +41,7 @@ export const QuestionReadingSchema = z.object({
   /** The days it is about, in the household's zone; null when it names no time. */
   time: z.object({ label: z.string().trim().min(1).max(60), from: z.string(), to: z.string() }).nullable(),
   goal: z.enum(GOALS),
-  /** It leans on the previous question ("and Manan?", "is she free then?"). */
+  /** It leans on the previous question ("and Mihir?", "is she free then?"). */
   followUp: z.boolean(),
   /** It asks whether things clash, or whether someone is free or busy. */
   wantsConflicts: z.boolean(),

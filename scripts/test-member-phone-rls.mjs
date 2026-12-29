@@ -40,7 +40,7 @@ before(() => {
        ('${STRANGER}', null, null, '919811111111', null);`,
     options,
   );
-  household = asProfile(OWNER, `select household_id from wh.create_household('Sharma Home', 'Kunal');`, options);
+  household = asProfile(OWNER, `select household_id from wh.create_household('Sharma Home', 'Rajat');`, options);
   const asha = psql(`insert into public.profiles (id, display_name) values ('${ASHA}', 'Asha'); insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${ASHA}', 'adult', 'Asha') returning id;`, options);
   psql(`insert into public.household_roles (household_id, member_id, role) values ('${household}', '${asha}', 'adult');`, options);
   kidMember = psql(`insert into public.profiles (id, display_name) values ('${KID}', 'Anya'); insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${KID}', 'child', 'Anya') returning id;`, options);

@@ -26,7 +26,7 @@ An audit compared every claim in `docs/hometalk-homesend-design.md` with the cod
 - **14-045, HomeTalk-filed items get HomeSend's decision.** A `file_with_homesend` item that needs no question is added on its own where the household pre-approved it and it clears the bar. Otherwise it waits, as before.
 - **14-046, a bare list on WhatsApp.**
   - "milk, eggs and bread" goes to HomeTalk as "Add milk, eggs, bread to the shopping list", and HomeTalk asks "How much of each…" once.
-  - Each name must match an everyday catalog item by whole words (`groceryListNames`, `namesTheSameThing`). The catalog search matches substrings, and "asmi" finds "Rice, Jasmine", so a list of people stays HomeSend content.
+  - Each name must match an everyday catalog item by whole words (`groceryListNames`, `namesTheSameThing`). The catalog search matches substrings, and a short name finds "Rice, Jasmine", so a list of people stays HomeSend content.
 - **14-047, WhatsApp words in the member's language.**
   - There is a new catalog area, `whatsapp.*`, in all eight languages.
   - It covers acknowledgements, "added on its own", the question reply, unsupported and too-large messages, and HomeTalk's first question about something just sent (`questionIn`).
@@ -49,7 +49,7 @@ Help: Connections ¶3 (WhatsApp) in all eight languages, covering the bare list,
 - Unit tests for WhatsApp, HomeTalk, conversation, HomeSend, i18n, notifications, and the new platform-key-alert and auto-add-repository tests.
 - Eval cases HS-29–35, HT-143–150 and HT-155.
 - `npm run eval -- --utterance "Add milk, eggs, bread to the shopping list"` → "How much of each should I add? …".
-- On the live database, the catalog search was checked: it matches "milk", "bread" and "eggs" as items, and "asmi" only inside "Jasmine".
+- On the live database, the catalog search was checked: it matches "milk", "bread" and "eggs" as items, and the name only inside "Jasmine".
 
 ## Acceptance tests
 

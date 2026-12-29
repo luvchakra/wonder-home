@@ -67,10 +67,10 @@ the last third of `design/HOMESEND-2.0-WAVE-3.md`.
 - **Fixes found on the way:**
   - Duplicate and conflict messages said "A child has event: Science
     Exhibition…" (the generic Wave 1 sentence, read without the household's
-    people). They now use the named form: "I found Asmi's existing Science
+    people). They now use the named form: "I found Avni's existing Science
     Exhibition for 28 Sep. This looks like the same one — keep the existing
     one, or add this as new?"
-  - A bill no longer reads as "Kunal's electricity bill". A possessive is kept
+  - A bill no longer reads as "Rajat's electricity bill". A possessive is kept
     for school items and health documents, whose person is whose they are.
   - "Keep existing" reads back as "Kept existing", not "Dismissed".
 

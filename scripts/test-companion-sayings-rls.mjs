@@ -29,9 +29,9 @@ let teen = "";
 
 before(() => {
   buildTestDatabase(DB);
-  psql(`insert into auth.users (id, email) values ('${HEAD}', 'kunal@example.test'), ('${KID}', 'anaya@example.test'), ('${TEEN}', 'rohan@example.test');`, options);
+  psql(`insert into auth.users (id, email) values ('${HEAD}', 'rajat@example.test'), ('${KID}', 'anaya@example.test'), ('${TEEN}', 'rohan@example.test');`, options);
   let headMember = "";
-  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Chakraborty Home', 'Kunal');`, options).split(" ");
+  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Sengupta Home', 'Rajat');`, options).split(" ");
   psql(`insert into public.profiles (id, display_name) values ('${KID}', 'Anaya'), ('${TEEN}', 'Rohan');`, options);
   // Anaya is six, Rohan fifteen.
   child = asProfile(HEAD, `select wh.create_child_member('${household}', 'Anaya', (current_date - interval '6 years 2 months')::date, array['${headMember}']::uuid[]);`, options);

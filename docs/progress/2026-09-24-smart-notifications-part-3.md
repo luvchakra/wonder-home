@@ -25,7 +25,7 @@ suggests and never decides.
   3 hours, school after 1 hour, pets after 2 hours. When the responsible
   person's last reminder has been delivered, and not acted on, dismissed or
   snoozed for that long, the responsibility's backup gets one reminder.
-  - It names who has not answered: "Kunal has not marked it done yet."
+  - It names who has not answered: "Rajat has not marked it done yet."
   - It follows the backup's own settings and quiet hours.
   - It is never sent again once the backup dismisses it.
   - It is recorded as `escalated` on the reminder that went unanswered.

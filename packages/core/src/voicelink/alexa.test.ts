@@ -160,8 +160,8 @@ describe("what Alexa asked, in HomeTalk's terms", () => {
 
 describe("Alexa says what HomeTalk decided — and nothing it did not", () => {
   it("a question or a proposal keeps the session open for the answer", () => {
-    const asking = alexaResponseFor({ requestId: "r", status: "clarification_required", speech: "Do you mean Asmi or Manan?", displayText: "" });
-    expect(asking.response).toMatchObject({ shouldEndSession: false, outputSpeech: { text: "Do you mean Asmi or Manan?" } });
+    const asking = alexaResponseFor({ requestId: "r", status: "clarification_required", speech: "Do you mean Avni or Mihir?", displayText: "" });
+    expect(asking.response).toMatchObject({ shouldEndSession: false, outputSpeech: { text: "Do you mean Avni or Mihir?" } });
     const approval = alexaResponseFor({ requestId: "r", status: "approval_required", speech: "The electricity bill is ready to pay. Shall I go ahead?", displayText: "" });
     expect(approval.response.shouldEndSession).toBe(false);
     expect(approval.response.reprompt?.outputSpeech.text).toMatch(/yes or no/);

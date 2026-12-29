@@ -4,11 +4,11 @@
 
 From a real conversation:
 
-> **Kunal:** I want you to add 3 egg for order and packet of milk for order
+> **Owner:** I want you to add 3 egg for order and packet of milk for order
 > **WonderHome:** What would you like me to order?
-> **Kunal:** I just said 3 eggs and packet of milk for order
+> **Owner:** I just said 3 eggs and packet of milk for order
 > **WonderHome:** What would you like me to order?
-> **Kunal:** I just said order 3 X and packet of…
+> **Owner:** I just said order 3 X and packet of…
 
 Two separate failures stacked on each other.
 

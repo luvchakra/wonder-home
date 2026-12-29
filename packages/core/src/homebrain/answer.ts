@@ -108,14 +108,14 @@ export function composeFromFacts(facts: readonly GroundedFact[], reading: BrainR
       ? [...ordered.filter(noticed), ...ordered.filter((fact) => !noticed(fact))]
       : [...ordered.filter((fact) => !noticed(fact)).slice(0, limit - Math.min(2, ordered.filter(noticed).length)), ...ordered.filter(noticed).slice(0, 2)];
 
-  // "For Kunal" would undersell an answer that also carries his children's plans.
+  // "For Rajat" would undersell an answer that also carries his children's plans.
   const who = (reading.dependants ?? []).length > 0 ? "" : reading.people.map((person) => person.displayName.split(/\s+/)[0]).join(" and ");
   const plainLead = answering.every(isTripFact)
     ? "Here is when the family calendar is free:"
     : who && reading.time ? `Here is what is on record for ${who} ${reading.time.label}:` : who ? `Here is what is on record for ${who}:` : reading.time ? `Here is what is on record ${reading.time.label}:` : "Here is what WonderHome has on record:";
   // Yes or no first, then the evidence; and what decides it, said as that.
   // "Yes" only where a fact's being there is the answer ("is there anything on
-  // Thursday?"); "did Kunal pay it?" or "do we have milk?" is answered by
+  // Thursday?"); "did Rajat pay it?" or "do we have milk?" is answered by
   // what the fact says, which the reader sees for themselves.
   const lead = reading.goal === "check" && /\b(?:is there anything|are there any|is anything|anything (?:on|due|planned|happening))\b/i.test(reading.retrievalText) ? `Yes. ${plainLead}` : reading.goal === "decide" ? `Here is what WonderHome has on record that bears on it${reading.time ? ` ${reading.time.label}` : ""}:` : plainLead;
   // Each fact as a person reads it, with where to see it (say.ts): never a

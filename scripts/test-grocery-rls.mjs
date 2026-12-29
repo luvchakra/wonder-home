@@ -50,7 +50,7 @@ before(() => {
   );
   household = asProfile(
     OWNER,
-    `select household_id from wh.create_household('Sharma Home', 'Kunal');`,
+    `select household_id from wh.create_household('Sharma Home', 'Rajat');`,
     options,
   );
   asProfile(
@@ -58,7 +58,7 @@ before(() => {
     `select wh.create_household('Other Home', 'Olu');`,
     options,
   );
-  member(CHILD, "Asmi", "child");
+  member(CHILD, "Avni", "child");
   member(HELPER, "Rita", "helper");
   eggs = asProfile(
     OWNER,

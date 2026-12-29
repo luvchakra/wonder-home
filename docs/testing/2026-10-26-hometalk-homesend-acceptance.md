@@ -104,7 +104,7 @@ No product code changed because of these runs. The product behaved as the design
 
 - **Live grocery catalog** (`search_grocery_catalog_kind`, project `kqxndableyysxqhxiorz`):
   - "milk", "bread" and "eggs" match everyday items;
-  - "asmi" matches only inside "Rice, Jasmine", and "karate" and "sunday" match nothing.
+  - the name matches only inside "Rice, Jasmine", and "karate" and "sunday" match nothing.
   - This is why AT-D17 requires whole-word matches.
 - **HomeTalk's question for a list:** `npm run eval -- --utterance "Add milk, eggs, bread to the shopping list"` → "How much of each should I add? Milk, Eggs, Bread. …".
 
@@ -311,7 +311,7 @@ File: `packages/core/src/evaluation/hometalk-homesend-acceptance.test.ts` · 17/
 | AT-D02 "What are upcoming events" → HomeTalk | ✅ pass |
 | AT-D03 "add milk to the list" → HomeTalk | ✅ pass |
 | AT-D04 "remind me to call the plumber at 5" → HomeTalk | ✅ pass |
-| AT-D05 "remember Asmi likes paneer" → HomeTalk | ✅ pass |
+| AT-D05 "remember Avni likes paneer" → HomeTalk | ✅ pass |
 | AT-D06 "undo" → HomeTalk | ✅ pass |
 | AT-D07 "take it back" → HomeTalk | ✅ pass |
 | AT-D08 "yes" → HomeTalk | ✅ pass |
@@ -322,7 +322,7 @@ File: `packages/core/src/evaluation/hometalk-homesend-acceptance.test.ts` · 17/
 | AT-D13 "Dear parents, exam time is 9.30 morning" → HomeSend | ✅ pass |
 | AT-D14 "https://school.example/circular.pdf" → HomeSend | ✅ pass |
 | AT-D15 "2 litres mustard oil" → HomeSend | ✅ pass |
-| AT-D16 "Asmi Karate Sunday" → HomeSend | ✅ pass |
+| AT-D16 "Avni Karate Sunday" → HomeSend | ✅ pass |
 | AT-D17 a list goes to HomeTalk only when every name is an everyday grocery, by whole words | ✅ pass |
 
 ### AT-E: Second asks and the closing line

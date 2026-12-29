@@ -43,7 +43,7 @@ export function isRosterQuestion(utterance: string): boolean {
 
 /**
  * "What do you know about the family?", "tell me about us" — the family as a
- * whole, the way "what do you know about Asmi?" is about her (the owner's
+ * whole, the way "what do you know about Avni?" is about her (the owner's
  * report, 2026-10-21: it was read as "what's going on?" and answered with the
  * overdue bills). Answered by the roster, each person at a glance. A bare
  * "about us" is the same question: normalise.ts takes "tell me" off first.

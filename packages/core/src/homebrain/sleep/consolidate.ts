@@ -14,8 +14,8 @@ import { editDistance, normaliseThing, partsOfThing } from "./similarity";
  * 2. Every memory's importance is tagged again (salience).
  * 3. A memory about a time that has passed ("this week", "tomorrow") expires.
  * 4. Each memory is read into atoms — one person, one stance, one thing:
- *    "Kunal likes North Indian food; Upasna likes Italian and French food"
- *    is three atoms. A name said slightly differently ("Upasna") is the
+ *    "Rajat likes North Indian food; Vandna likes Italian and French food"
+ *    is three atoms. A name said slightly differently ("Vandna") is the
  *    family member it plainly means; two who could fit are left alone.
  * 5. The same atom kept twice is merged into the best-kept one.
  * 6. A memory of several atoms is split, and the parts already known are not

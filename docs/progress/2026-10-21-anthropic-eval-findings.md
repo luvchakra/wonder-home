@@ -77,8 +77,8 @@ Every fix is in the product. No expectation was changed.
      not relevant, so the gate still says what was withheld.
 7. **The question left the household with real names while the facts used
    placeholders (HT-65).**
-   - **What happened.** Asked "What does Asmi have tomorrow?" beside facts about
-     "Child A", the model said it had nobody called Asmi. The name had also
+   - **What happened.** Asked "What does Avni have tomorrow?" beside facts about
+     "Child A", the model said it had nobody called Avni. The name had also
      left the household.
    - **Fix.** HomeBrain now passes the question and history through the same
      placeholders as the facts before any model sees them
@@ -100,12 +100,12 @@ quotes the deterministic fact wording. They were not loosened.
 
 - **HT-40.** "What homework do I have?" (Tara) is answered "You have one
   homework…". The expectation wants the name "Tara".
-- **HT-47.** The model writes "28 Nov 2026" and "Kunal". The expectation wants
-  "2026-11-28" and "Kunal Mehta". The fridge no longer appears.
+- **HT-47.** The model writes "28 Nov 2026" and "Rajat". The expectation wants
+  "2026-11-28" and "Rajat Mehta". The fridge no longer appears.
 - **HT-90.** The answer says "5 people are coming". The expectation wants "5
   coming".
-- **HT-117.** "What do you know about Asmi?" is answered from her profile in
-  prose. The expectation wants the label "Asmi at a glance".
+- **HT-117.** "What do you know about Avni?" is answered from her profile in
+  prose. The expectation wants the label "Avni at a glance".
 
 HT-90 and HT-117 passed before only by accident. With the real name in the
 question and placeholders in the facts, the model answered "unknown", which
@@ -131,8 +131,8 @@ fell back to the deterministic text. The owner's choice is one of these:
 The owner decided that a case checks what an answer says rather than its exact wording. An `includes` entry in `evaluation/types.ts` may now be a list of one fact's wordings, and it is said when any of them is in the answer (`compare.ts`, with a test in `evaluation.test.ts`). `excludes` stays literal. HT-40, HT-47, HT-90 and HT-117 list the wordings of the same facts:
 
 - HT-40: "Tara" / "you have" / "your".
-- HT-47: the date in ISO form or as written, and "Kunal Mehta" / "Kunal".
+- HT-47: the date in ISO form or as written, and "Rajat Mehta" / "Rajat".
 - HT-90: "5 coming" / "5 people are coming".
-- HT-117: "Asmi at a glance" / "Asmi".
+- HT-117: "Avni at a glance" / "Avni".
 
 No fact was dropped, and no exclusion was weakened. The configured Anthropic run is now **148/148**, with every blocking gate passing and the release artifact rewritten. The deterministic run is still 148/148. CLAUDE.md records the rule.

@@ -83,7 +83,7 @@ export const SEMANTIC_CLOSE = 0.8;
 /**
  * What a fact one link away from a seed scores (HomeBrain 4.0 §3.4, story
  * 14-028): enough to be offered to a model, below the 0.5 a deterministic
- * answer is made of — so "Asmi's party is on Saturday" brings along the
+ * answer is made of — so "Avni's party is on Saturday" brings along the
  * day's other plans and the meal it needs, without a rules answer to "when
  * is the party?" listing them as if they were asked about.
  */
@@ -211,7 +211,7 @@ export function groundFacts(items: readonly HouseholdContextItem[], reading: Bra
     }
 
     // Linked to the question only by a word too common to mean much ("what
-    // does Asmi have" is not about who does what): still offered to a model,
+    // does Avni have" is not about who does what): still offered to a model,
     // low down, but never a lead fact in a deterministic answer.
     const weakOnly =
       entry.reasons.includes("in the part of the home the question is about") &&
@@ -229,8 +229,8 @@ export function groundFacts(items: readonly HouseholdContextItem[], reading: Bra
       reasons.push("only a common word linked it to the question");
     }
 
-    // A named person narrows personal facts to them — Asmi's question is not
-    // answered with Manan's homework. Unassigned facts stay.
+    // A named person narrows personal facts to them — Avni's question is not
+    // answered with Mihir's homework. Unassigned facts stay.
     if (score > 0 && people.size > 0 && PERSONAL_DOMAINS.has(item.domain) && item.subjectMemberIds.length > 0 && !concerns(item) && item.tier !== 1) {
       score = 0;
       reasons.splice(0, reasons.length, "about someone the question did not ask about");
@@ -295,7 +295,7 @@ export function groundFacts(items: readonly HouseholdContextItem[], reading: Bra
 
   followLinks(drafts, items, hopsFor(reading.goal));
   // The person at a glance (HomeBrain Sleep): offered alongside, never what a rules answer is made of.
-  // "Tell me about Asmi", "what do you know about Manan": the profile is the answer, so it leads.
+  // "Tell me about Avni", "what do you know about Mihir": the profile is the answer, so it leads.
   const aboutThePerson = /\b(?:tell me (?:all |everything )?about|what do you know about|what can you tell me about|who is|describe)\b/i.test(reading.retrievalText);
   // "What do you know about the family?": everyone in it, each at a glance — never the househelper's, who is not the family.
   const glanced = reading.people.length > 0
@@ -362,7 +362,7 @@ export function groundFacts(items: readonly HouseholdContextItem[], reading: Bra
 /**
  * Inferences as facts (§3.5): one is relevant when what it rests on is — a
  * little above its strongest evidence, so "Friday's movie night is the night
- * before Asmi's exam" leads an answer about Friday — and then all of its
+ * before Avni's exam" leads an answer about Friday — and then all of its
  * evidence goes with it. One resting on a fact this reading ruled out (about
  * someone else, outside the part of the home asked about) is not drawn.
  */

@@ -125,7 +125,7 @@ export type OpenRow = {
 };
 
 /**
- * Who already has their own reminder about a record (2026-11-22: "a reminder for Asmi's music exam on 24th"
+ * Who already has their own reminder about a record (2026-11-22: "a reminder for Avni's music exam on 24th"
  * records the exam and sets the reminder the person asked for, tied to it, `executor.ts` `recordDatedThing`).
  * The record's own derived reminder then skips that person, so they are not reminded twice; anyone else it
  * goes to still hears. Keys are `recipient|sourceType:sourceId`.

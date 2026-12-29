@@ -39,13 +39,13 @@ before(() => {
     `insert into auth.users (id, email) values ('${OWNER}', 'o@example.test'), ('${ASHA}', 'a@example.test'), ('${RAVI}', 'r@example.test'), ('${KID}', 'k@example.test'), ('${HELPER}', 'h@example.test'), ('${OUTSIDER}', 'x@example.test');`,
     options,
   );
-  [household, ownerMember] = asProfile(OWNER, `select household_id || ' ' || member_id from wh.create_household('Sharma Home', 'Kunal');`, options).split(" ");
+  [household, ownerMember] = asProfile(OWNER, `select household_id || ' ' || member_id from wh.create_household('Sharma Home', 'Rajat');`, options).split(" ");
   asProfile(OUTSIDER, `select wh.create_household('Other Home', 'Olu');`, options);
-  psql(`insert into public.profiles (id, display_name) values ('${ASHA}', 'Asha'), ('${RAVI}', 'Ravi'), ('${KID}', 'Anya'), ('${HELPER}', 'Rekha');`, options);
+  psql(`insert into public.profiles (id, display_name) values ('${ASHA}', 'Asha'), ('${RAVI}', 'Ravi'), ('${KID}', 'Anya'), ('${HELPER}', 'Lekha');`, options);
   ashaMember = psql(`insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${ASHA}', 'adult', 'Asha') returning id;`, options);
   raviMember = psql(`insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${RAVI}', 'adult', 'Ravi') returning id;`, options);
   kidMember = psql(`insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${KID}', 'child', 'Anya') returning id;`, options);
-  const helperMember = psql(`insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${HELPER}', 'helper', 'Rekha') returning id;`, options);
+  const helperMember = psql(`insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${HELPER}', 'helper', 'Lekha') returning id;`, options);
   psql(
     `insert into public.household_roles (household_id, member_id, role) values ('${household}', '${ashaMember}', 'adult'), ('${household}', '${raviMember}', 'adult'), ('${household}', '${kidMember}', 'child'), ('${household}', '${helperMember}', 'helper');`,
     options,

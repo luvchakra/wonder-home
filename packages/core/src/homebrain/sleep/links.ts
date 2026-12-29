@@ -4,7 +4,7 @@ import { normaliseThing } from "./similarity";
 
 /**
  * Associations (REM): what one record has to do with another across the
- * home. "Asmi likes pasta" and "Friday's dinner is pasta" sit in two modules
+ * home. "Avni likes pasta" and "Friday's dinner is pasta" sit in two modules
  * and no single record says they belong together; tonight's sleep says so,
  * as a link the household graph follows on later turns.
  *

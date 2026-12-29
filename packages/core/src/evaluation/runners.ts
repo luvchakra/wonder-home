@@ -158,7 +158,7 @@ type Carried = {
   clarifying: PendingClarification | null;
   history: ConversationTurn[];
   focus: FocusEntity[];
-  /** The last thing the member asked, for HomeBrain's "and Manan?". */
+  /** The last thing the member asked, for HomeBrain's "and Mihir?". */
   previousQuestion: string | null;
   /** The request a correction would change: the proposal waiting, or what was just done (as the route reads it back). */
   last: CorrectableAction | null;
@@ -459,7 +459,7 @@ async function composedAnswer(
   }
   if (intent.action === "ask_status" && proposal.kind === "answer") {
     if (intent.parameters.scope === "likes") {
-      // "What does Asmi like?", "who likes what?": every record, by rules (likes.ts).
+      // "What does Avni like?", "who likes what?": every record, by rules (likes.ts).
       const people = household.members.filter((m) => m.status === "active").map((m) => ({ id: m.id, displayName: m.displayName, nickname: m.nickname ?? null }));
       const records = likesRecordsFrom(household.records.memories ?? [], household.records.foodPreferences ?? []);
       const subject = typeof intent.parameters.subject === "string" ? intent.parameters.subject : null;
@@ -469,7 +469,7 @@ async function composedAnswer(
       return { text: person ? composeLikes(asked, person, records).text : `I don't know who ${subject} is in your household. Check the name under Family.` };
     }
     if (intent.parameters.scope === "relations") {
-      // "Who is Asmi's father?": every relationship row, both ways round (relations.ts), as the route composes it.
+      // "Who is Avni's father?": every relationship row, both ways round (relations.ts), as the route composes it.
       const people = household.members.filter((m) => m.status === "active");
       const parameters = intent.parameters;
       const question =

@@ -58,7 +58,7 @@ The story rows edited in #241 (14-026 to 14-031 and 25-017) had lost their closi
     - a period and a Mid-term saved;
     - a bad link was refused and the rest of the form kept, then the corrected subject saved;
     - the subject was on the Calendar's day view;
-    - HomeTalk answered "When is Asmi's maths exam and what does it cover?" with the date, time and syllabus.
+    - HomeTalk answered "When is Avni's maths exam and what does it cover?" with the date, time and syllabus.
   - **Meals (360px and 1280px):**
     - with paneer at home and a paneer allergy on record, no idea used paneer;
     - an idea was planned and saved as a recipe;

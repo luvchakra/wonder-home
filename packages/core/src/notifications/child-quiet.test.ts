@@ -39,7 +39,7 @@ function delivery(over: { dob?: string | null; type?: string; quiet?: { quiet_fr
     push_subscriptions: [],
     notification_events: [],
   });
-  (db.client as unknown as { auth: unknown }).auth = { admin: { getUserById: async () => ({ data: { user: { email: "asmi@example.com", email_confirmed_at: "2026-01-01" } } }) } };
+  (db.client as unknown as { auth: unknown }).auth = { admin: { getUserById: async () => ({ data: { user: { email: "avni@example.com", email_confirmed_at: "2026-01-01" } } }) } };
   return db;
 }
 const input = (hourUtc: number) => ({ householdId: "h1", notificationId: "n1", recipientMemberId: "m1", notification: { title: "Homework", body: "Due", priority: "high" as const }, reason: "reminder" as const, now: new Date(`2026-10-20T${String(hourUtc).padStart(2, "0")}:00:00Z`) });

@@ -26,10 +26,10 @@ const send = (who, home, message, as = who) =>
 
 before(() => {
   buildTestDatabase(DB);
-  psql(`insert into auth.users (id, email) values ('${HEAD}', 'kunal@example.test'), ('${CHILD}', 'asmi@example.test'), ('${OUTSIDER}', 'olu@example.test');`, options);
-  [household] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Chakraborty Home', 'Kunal');`, options).split(" ");
-  psql(`insert into public.profiles (id, display_name) values ('${CHILD}', 'Asmi') on conflict (id) do nothing;`, options);
-  psql(`insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${CHILD}', 'child', 'Asmi');`, options);
+  psql(`insert into auth.users (id, email) values ('${HEAD}', 'rajat@example.test'), ('${CHILD}', 'avni@example.test'), ('${OUTSIDER}', 'olu@example.test');`, options);
+  [household] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Sengupta Home', 'Rajat');`, options).split(" ");
+  psql(`insert into public.profiles (id, display_name) values ('${CHILD}', 'Avni') on conflict (id) do nothing;`, options);
+  psql(`insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${CHILD}', 'child', 'Avni');`, options);
   asProfile(OUTSIDER, `select household_id from wh.create_household('Other Home', 'Olu');`, options);
   mine = send(CHILD, household, 'A cat that purrs');
 });

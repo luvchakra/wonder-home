@@ -1,6 +1,6 @@
 /**
  * Responsibilities set up for one child or one pet carry that name in their
- * key: `school.homework_done.asmi`, `pets.fed.rowdy`. Setup writes them and
+ * key: `school.homework_done.avni`, `pets.fed.rusty`. Setup writes them and
  * reminders look them up (02-012), so both read the shape from here.
  */
 

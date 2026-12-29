@@ -98,8 +98,8 @@ export function toHomeTalkResponse(requestId: string, reply: TurnReply): HomeTal
 
 /**
  * A heading with its list under it is one sentence when heard (HomeBrain
- * Sleep, the owner's "only Asmi's preferences" report): "**Asmi**" then
- * "- Asmi likes pasta", "- Asmi likes pizza" is read "Asmi likes pasta and
+ * Sleep, the owner's "only Avni's preferences" report): "**Avni**" then
+ * "- Avni likes pasta", "- Avni likes pizza" is read "Avni likes pasta and
  * pizza." — so the whole family fits in what a voice surface reads out,
  * instead of the first person's lines and "and 10 more".
  */
@@ -124,7 +124,7 @@ export function groupedForSpeech(text: string): string {
   return out.join("\n");
 }
 
-/** "Asmi" + ["Asmi likes pasta", "Asmi likes pizza", "Asmi doesn't like okra"] → "Asmi likes pasta and pizza; doesn't like okra". */
+/** "Avni" + ["Avni likes pasta", "Avni likes pizza", "Avni doesn't like okra"] → "Avni likes pasta and pizza; doesn't like okra". */
 function spokenGroup(name: string, items: readonly string[]): string {
   const first = name.split(/\s+/)[0]!;
   const rest = items.map((item) => item.replace(new RegExp(`^(?:${[name, first].map((entry) => entry.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\s+`, "i"), "").replace(/\s*\([^)]*\)$/, ""));

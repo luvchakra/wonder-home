@@ -30,10 +30,10 @@ let outsiderHousehold = "";
 before(() => {
   buildTestDatabase(DB);
   psql(
-    `insert into auth.users (id, email) values ('${HEAD}', 'kunal@example.test'), ('${ADULT}', 'priya@example.test'), ('${OUTSIDER}', 'olu@example.test');`,
+    `insert into auth.users (id, email) values ('${HEAD}', 'rajat@example.test'), ('${ADULT}', 'priya@example.test'), ('${OUTSIDER}', 'olu@example.test');`,
     options,
   );
-  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Chakraborty Home', 'Kunal');`, options).split(" ");
+  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Sengupta Home', 'Rajat');`, options).split(" ");
   psql(`insert into public.profiles (id, display_name) values ('${ADULT}', 'Priya');`, options);
   adultMember = psql(
     `insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${ADULT}', 'adult', 'Priya') returning id;`,
@@ -50,7 +50,7 @@ before(() => {
 test("an Admin stores a sign-in", () => {
   const id = asProfile(
     HEAD,
-    `insert into public.school_portal_credentials (household_id, integration_id, portal_url, username, password, set_by_member_id) values ('${household}', '${integration}', 'https://www.looplearning.com', 'upasanaa@example.test', 'the-secret', '${headMember}') returning id;`,
+    `insert into public.school_portal_credentials (household_id, integration_id, portal_url, username, password, set_by_member_id) values ('${household}', '${integration}', 'https://www.looplearning.com', 'vandanaa@example.test', 'the-secret', '${headMember}') returning id;`,
     options,
   );
   assert.match(id, /[0-9a-f-]{36}/);
@@ -65,7 +65,7 @@ test("nobody reads the row back — not even the Admin who set it", () => {
 
 test("the status function tells an Admin it is connected and as whom, never the password", () => {
   const row = asProfile(HEAD, `select username || '|' || portal_url from public.school_portal_credential_status('${household}');`, options);
-  assert.match(row, /upasanaa@example\.test\|https:\/\/www\.looplearning\.com/);
+  assert.match(row, /vandanaa@example\.test\|https:\/\/www\.looplearning\.com/);
   // No column named password is returned by the function.
   assert.throws(() => asProfile(HEAD, `select password from public.school_portal_credential_status('${household}');`, options), /does not exist|column/i);
 });

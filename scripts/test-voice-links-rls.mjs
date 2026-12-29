@@ -41,11 +41,11 @@ const link = (householdId, memberId, scopes = "{household.read,groceries.write}"
 
 before(() => {
   buildTestDatabase(DB);
-  psql(`insert into auth.users (id, email) values ('${HEAD}', 'kunal@example.test'), ('${PARTNER}', 'upasana@example.test'), ('${OUTSIDER}', 'arjun@example.test');`, options);
-  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Mehta Home', 'Kunal');`, options).split(" ");
+  psql(`insert into auth.users (id, email) values ('${HEAD}', 'rajat@example.test'), ('${PARTNER}', 'vandana@example.test'), ('${OUTSIDER}', 'arjun@example.test');`, options);
+  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Mehta Home', 'Rajat');`, options).split(" ");
   [otherHousehold, outsiderMember] = asProfile(OUTSIDER, `select household_id || ' ' || member_id from wh.create_household('Arjun Home', 'Arjun');`, options).split(" ");
-  psql(`insert into public.profiles (id, display_name) values ('${PARTNER}', 'Upasana');`, options);
-  partnerMember = psql(`insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${PARTNER}', 'adult', 'Upasana') returning id;`, options);
+  psql(`insert into public.profiles (id, display_name) values ('${PARTNER}', 'Vandana');`, options);
+  partnerMember = psql(`insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${PARTNER}', 'adult', 'Vandana') returning id;`, options);
   psql(`insert into public.household_roles (household_id, member_id, role) values ('${household}', '${partnerMember}', 'adult');`, options);
 
   // As the server writes them: after consent, with the service role.

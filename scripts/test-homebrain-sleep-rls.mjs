@@ -31,16 +31,16 @@ let otherMemory = "";
 
 before(() => {
   buildTestDatabase(DB);
-  psql(`insert into auth.users (id, email) values ('${HEAD}', 'kunal@example.test'), ('${ADULT}', 'upasana@example.test'), ('${OUTSIDER}', 'olu@example.test');`, options);
-  [household] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Chakraborty Home', 'Kunal');`, options).split(" ");
-  psql(`insert into public.profiles (id, display_name) values ('${ADULT}', 'Upasana');`, options);
-  const adultMember = psql(`insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${ADULT}', 'adult', 'Upasana') returning id;`, options);
+  psql(`insert into auth.users (id, email) values ('${HEAD}', 'rajat@example.test'), ('${ADULT}', 'vandana@example.test'), ('${OUTSIDER}', 'olu@example.test');`, options);
+  [household] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Sengupta Home', 'Rajat');`, options).split(" ");
+  psql(`insert into public.profiles (id, display_name) values ('${ADULT}', 'Vandana');`, options);
+  const adultMember = psql(`insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${ADULT}', 'adult', 'Vandana') returning id;`, options);
   psql(`insert into public.household_roles (household_id, member_id, role) values ('${household}', '${adultMember}', 'adult');`, options);
   [other] = asProfile(OUTSIDER, `select household_id || ' ' || member_id from wh.create_household('Other Home', 'Olu');`, options).split(" ");
-  memory = psql(`insert into public.memories (household_id, scope, category, key, value, source_type) values ('${household}', 'household', 'preference', 'pref.asmi.pasta', '{"statement":"Asmi likes pasta"}', 'conversation') returning id;`, options);
+  memory = psql(`insert into public.memories (household_id, scope, category, key, value, source_type) values ('${household}', 'household', 'preference', 'pref.avni.pasta', '{"statement":"Avni likes pasta"}', 'conversation') returning id;`, options);
   otherMemory = psql(`insert into public.memories (household_id, scope, category, key, value, source_type) values ('${other}', 'household', 'preference', 'pref.olu.rice', '{"statement":"Olu likes rice"}', 'conversation') returning id;`, options);
   const run = psql(`insert into public.homebrain_runs (household_id, local_date, outcome) values ('${household}', '2026-10-19', 'done') returning id;`, options);
-  psql(`insert into public.homebrain_consolidations (household_id, run_id, kind, memory_ids, statement) values ('${household}', '${run}', 'merged', array['${memory}']::uuid[], 'Asmi likes pasta');`, options);
+  psql(`insert into public.homebrain_consolidations (household_id, run_id, kind, memory_ids, statement) values ('${household}', '${run}', 'merged', array['${memory}']::uuid[], 'Avni likes pasta');`, options);
   psql(`insert into public.household_context (household_id, built_at) values ('${household}', now() - interval '1 minute');`, options);
 });
 
@@ -80,7 +80,7 @@ test("an answer's recall counts only this household's own memories, and again ea
 });
 
 test("a new link marks the household's stored context behind", () => {
-  psql(`insert into public.homebrain_links (household_id, from_item, to_item, kind, reason) values ('${household}', 'memory:${memory}', 'meal:x', 'likes_what_is_planned', 'Asmi likes pasta; pasta is planned');`, options);
+  psql(`insert into public.homebrain_links (household_id, from_item, to_item, kind, reason) values ('${household}', 'memory:${memory}', 'meal:x', 'likes_what_is_planned', 'Avni likes pasta; pasta is planned');`, options);
   assert.equal(psql(`select (stale_since >= built_at) from public.household_context where household_id = '${household}';`, options), "t");
   assert.equal(asProfile(HEAD, `select count(*) from public.homebrain_links;`, options), "1");
   assert.equal(asProfile(ADULT, `select count(*) from public.homebrain_links;`, options), "0");

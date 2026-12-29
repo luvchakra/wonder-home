@@ -66,7 +66,7 @@ Migrations `20261023160000_context_stale_everywhere` (25 tables) and `2026102318
 
 A new table is tested the moment it is registered.
 
-The golden evaluation (`npm run eval`) has HT-141: "Who is Asmi's class teacher?" is answered from `school_teachers`, a table no builder reads.
+The golden evaluation (`npm run eval`) has HT-141: "Who is Avni's class teacher?" is answered from `school_teachers`, a table no builder reads.
 
 ## 4. Phase 2: facts written when records are written (14-037)
 

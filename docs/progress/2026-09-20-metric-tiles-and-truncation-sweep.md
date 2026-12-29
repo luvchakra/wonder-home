@@ -7,13 +7,12 @@ tiles ("Need you", "Live work", "Checked") each cut to "Nee…", "Live …",
 "Che…" because `MetricGrid` forced them into three columns
 (`grid-cols-3`, no mobile override) on a 360–390px screen with no room for
 the label. They asked for the fix, a new standing rule in `CLAUDE.md`, and
-a wider check of the app for the same failure — checking the account for
-`kunalc.iit@gmail.com` (an early, since-corrected guess at the user's own
+a wider check of the app for the same failure — checking one
+account (an early, since-corrected guess at the user's own
 email from earlier in this session; that address has no account in
 production) against real data. The real seeded household is
-`luvchakra@gmail.com`'s "Asmi Family": Kunal Chakrabarty (head), Asmi
-Chakraborty (child), Rekha (helper), Upasana Chakraborty (administrator,
-added in the previous activity) — used as the realistic-name yardstick for
+the owner's own: a head, a child, a helper and an administrator
+(added in the previous activity), two of them with long full names — used as the realistic-name yardstick for
 this sweep.
 
 ### The MetricGrid fix
@@ -60,7 +59,7 @@ truncation:
 - `settings/page.tsx` (the signed-in user's own email; each
   preferences/privacy row's `meta`)
 - `_components/pending-invitations.tsx` (an invitee's name and email —
-  directly the shape of the invitation just approved for Upasana)
+  directly the shape of the invitation just approved for Vandana)
 - `meals/page.tsx` (a recipe's name in the recipe grid, a planned meal's
   name)
 

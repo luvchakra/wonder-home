@@ -287,7 +287,7 @@ export async function converse(raw: TurnInput): Promise<TurnResult> {
       // (what is on record about it, and one question) stands over any change the model would make.
       intent = rules;
     } else if (intent.action === "file_with_homesend" && rules.action === "set_reminder") {
-      // "Add a reminder for Asmi's music exam on 24th" asks for a reminder. A real model sometimes files the exam and
+      // "Add a reminder for Avni's music exam on 24th" asks for a reminder. A real model sometimes files the exam and
       // drops the reminder (live run, 2026-12-24, HU-101); set as a reminder, the exam is recorded with it (`withDatedThing`).
       intent = rules;
     } else if (rulesAnswerItself(rules) && !sameRuleReading(rules, intent) && intent.confidence < CLARIFY_BELOW_CONFIDENCE) {
@@ -315,16 +315,16 @@ export async function converse(raw: TurnInput): Promise<TurnResult> {
       const target = intent.target.kind === "unspecified" && !intent.target.reference ? rules.target : intent.target;
       intent = { ...intent, target, parameters: filled, confidence: Math.max(intent.confidence, rules.confidence) };
     }
-    // "What does Asmi like?" read by the model names her as the target; the likes answer reads her as the subject.
+    // "What does Avni like?" read by the model names her as the target; the likes answer reads her as the subject.
     if (intent.action === "ask_status" && intent.parameters.scope === "likes" && typeof intent.parameters.subject !== "string" && intent.target.kind === "member" && intent.target.reference) {
       intent = { ...intent, parameters: { ...intent.parameters, subject: intent.target.reference } };
     }
-    // "Who is Asmi's class teacher?" asks about someone outside the family: read as how the family is related (live
+    // "Who is Avni's class teacher?" asks about someone outside the family: read as how the family is related (live
     // run, 2026-12-24, HT-141) it listed everyone but the teacher.
     if (intent.action === "ask_status" && intent.parameters.scope === "relations" && rules.parameters.scope !== "relations" && /\b(?:teacher|tutor|coach|principal|doctor|dentist)\b/i.test(input.utterance)) {
       intent = { ...intent, parameters: { ...intent.parameters, scope: "home" } };
     }
-    // "What do you know about Asmi?" is about her, not who the household is: a real model (live run,
+    // "What do you know about Avni?" is about her, not who the household is: a real model (live run,
     // 2026-12-12, HT-117) read it as the "people" scope and the turn listed the whole family. A "people" reading
     // that names one member, when the words ask neither who the household is nor about the family as a whole,
     // is answered about that person (HomeBrain's at-a-glance answer).
@@ -338,7 +338,7 @@ export async function converse(raw: TurnInput): Promise<TurnResult> {
   // A doctor's appointment said as a reminder is the appointment, recorded where appointments live (2026-11-20).
   if (!answered || answered.action === "set_reminder") intent = appointmentFromReminder(intent);
   intent = settleAppointment(intent);
-  // A reminder for a dated thing ("a reminder for Asmi's music exam on 24th") records the thing too (2026-11-22):
+  // A reminder for a dated thing ("a reminder for Avni's music exam on 24th") records the thing too (2026-11-22):
   // HomeBrain reads whether it names one; the executor files it through HomeSend and ties the reminder to it.
   if (input.alreadyOnRecord !== true) intent = withDatedThing(intent);
 
@@ -543,7 +543,7 @@ export function missingForRecording(intent: HouseholdIntent): string {
   return "I couldn't write that down as I read it. Could you say it once more, with what it is and when?";
 }
 
-/** A lone thing asked about: "milk?", "school fees??", "Asmi's bus?". One to three words, a question mark, no verb of a request. */
+/** A lone thing asked about: "milk?", "school fees??", "Avni's bus?". One to three words, a question mark, no verb of a request. */
 export function asksAboutAThing(utterance: string): boolean {
   const line = utterance.trim();
   return /^[\p{L}][\p{L}'’ -]{0,40}\?+$/u.test(line) && line.replace(/\?+$/, "").trim().split(/\s+/).length <= 3 && !/^(?:add|buy|get|order|pay|remind|remove|cancel|book|plan|put|set)\b/i.test(line);

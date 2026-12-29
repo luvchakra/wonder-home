@@ -18,16 +18,16 @@ describe("pcmToWav", () => {
 
 describe("transcriptionVocabulary", () => {
   it("names the household's people, full and first names, and WonderHome's own words", () => {
-    expect(transcriptionVocabulary(["Asmi Chakraborty", "Manan", "  "])).toEqual(["WonderHome", "HomeTalk", "Asmi Chakraborty", "Asmi", "Manan"]);
+    expect(transcriptionVocabulary(["Avni Sengupta", "Mihir", "  "])).toEqual(["WonderHome", "HomeTalk", "Avni Sengupta", "Avni", "Mihir"]);
   });
 });
 
 describe("transcriptionInstruction", () => {
   it("asks for the words as said, in the listening language, with the names spelt right", () => {
-    const text = transcriptionInstruction({ languageCode: "en-IN", vocabulary: ["Asmi", "Manan"] });
+    const text = transcriptionInstruction({ languageCode: "en-IN", vocabulary: ["Avni", "Mihir"] });
     expect(text).toContain("word for word");
     expect(text).toContain("en-IN");
-    expect(text).toContain("Asmi, Manan");
+    expect(text).toContain("Avni, Mihir");
     expect(text).toContain("Do not answer, translate");
   });
 });

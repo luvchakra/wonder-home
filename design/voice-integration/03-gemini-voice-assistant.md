@@ -222,7 +222,7 @@ Assistant:
 
 If ambiguity:
 
-> "Which child do you mean, Asmi or Manan?"
+> "Which child do you mean, Avni or Mihir?"
 
 If approval:
 

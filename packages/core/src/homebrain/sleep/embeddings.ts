@@ -92,7 +92,7 @@ export async function embedderFor(householdId: string, env: Record<string, strin
   return null;
 }
 
-/** Every name a family member goes by, longest first, so "Asmi Mehta" goes before "Asmi". */
+/** Every name a family member goes by, longest first, so "Avni Mehta" goes before "Avni". */
 export function namesIn(items: readonly HouseholdContextItem[]): string[] {
   const names = new Set<string>();
   for (const item of items) {

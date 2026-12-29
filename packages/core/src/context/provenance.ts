@@ -53,7 +53,7 @@ export function sourcesOf(item: HouseholdContextItem): SourceRef[] {
 /**
  * The provenance block, in the shape the council asked for:
  *
- *   Fact: Asmi has Mathematics homework due tomorrow.
+ *   Fact: Avni has Mathematics homework due tomorrow.
  *   Sources: school_items/123, HomeSend intake/987
  *   Confirmation: 23 Sep 2026
  */

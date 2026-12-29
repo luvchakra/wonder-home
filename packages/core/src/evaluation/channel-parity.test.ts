@@ -26,9 +26,9 @@ const MESSAGES = [
   "add 2 litres milk to the list",
   "remind me tomorrow at 1 to call the bank",
   "add a reminder for tomorrow doctor appointment at 1 o'clock",
-  "add a reminder for asmis music exam on 24th",
-  "set reminder for Asmi's PTM tomorrow",
-  "reminder kal Asmi ka music exam",
+  "add a reminder for avnis music exam on 24th",
+  "set reminder for Avni's PTM tomorrow",
+  "reminder kal Avni ka music exam",
   "we prefer dinner at 8",
   "Sunita is off tomorrow",
   "what's for dinner?",
@@ -38,7 +38,7 @@ const MESSAGES = [
 ];
 
 const caseFor = (utterance: string, channel: "whatsapp" | "app", index: number): HomeTalkCase => ({
-  id: `PAR-${channel}-${index}`, surface: "hometalk", household: "A", category: "cross_domain", actor: "a-kunal",
+  id: `PAR-${channel}-${index}`, surface: "hometalk", household: "A", category: "cross_domain", actor: "a-rajat",
   description: "parity", utterance, door: { channel }, expected: {},
 });
 
@@ -57,7 +57,7 @@ describe("one decision, one answer, on WhatsApp and in the app", () => {
 
   it("records the dated thing a reminder names, at both doors (the owner, 2026-11-22)", async () => {
     for (const channel of ["whatsapp", "app"] as const) {
-      const [observed] = await observeConversation(caseFor("add a reminder for asmis music exam on 24th", channel, 99));
+      const [observed] = await observeConversation(caseFor("add a reminder for avnis music exam on 24th", channel, 99));
       expect(observed!.interpretation).toBe("set_reminder");
       expect(observed!.kept).toContain('"recordsThing":true');
       expect(observed!.answer).toMatch(/calendar/i);
