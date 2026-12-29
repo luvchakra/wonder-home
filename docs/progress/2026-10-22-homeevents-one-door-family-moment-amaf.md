@@ -66,11 +66,11 @@ eight languages), never with the family heart.
 
 ## 04-031 — Ask me about family saves what is said about someone else
 
-"Upasana birthday is 24 June 1986", said while Manan's school hours were
+"Vandana birthday is 17 March 1988", said while Mihir's school hours were
 asked, got "I couldn't save that just now". The conversation rows and the
 database log showed two causes:
 1. **Read against the wrong question.** The sentence was read only against the
-   waiting question. On its second try it became a note on Manan's school
+   waiting question. On its second try it became a note on Mihir's school
    hours.
 2. **Every person note was refused.** The note failed with
    `memories_key_check`: `amafMemoryKey` put the member's full uuid in the
@@ -82,7 +82,7 @@ Fix (`amaf/session.ts`, `amaf/facts.ts`, `_lib/hometalk-amaf.ts`):
   sentence naming another household member is read against those for that
   person, saved for them, and the waiting question asked again.
 - **Never the wrong subject.** A sentence naming someone else is never saved
-  to the question's subject ("Manan's birthday is…" while Upasana's was
+  to the question's subject ("Mihir's birthday is…" while Vandana's was
   asked), and never kept as a note on it.
 - **The note key fits.** It keeps 12 hex characters of the member id. A test
   holds every fact's key to the constraint.
@@ -90,7 +90,7 @@ Fix (`amaf/session.ts`, `amaf/facts.ts`, `_lib/hometalk-amaf.ts`):
   service, within the hour and only if nothing was saved since.
 - **Help ¶17** says both, in eight languages.
 
-Upasana's birthday is still empty in the owner's household. Saying it again in
+Vandana's birthday is still empty in the owner's household. Saying it again in
 HomeTalk after this deploys saves it, with its own undo.
 
 ## Verified

@@ -38,10 +38,10 @@ How a question is answered:
 
 ## Also in this change: a second child mixed up with the first
 
-**What was reported.** After a second child (Manan) was added, HomeTalk gave him the first child's food preference. "Who are the family members?" also named three people and left him out.
+**What was reported.** After a second child (Mihir) was added, HomeTalk gave him the first child's food preference. "Who are the family members?" also named three people and left him out.
 
 **Root causes, found in the household's own data:**
-1. **Placeholders were stored.** A model reads names as placeholders ("Child A", "Adult B"). Its reading came back as "Child A likes pink pasta" and was stored as is. Placeholders are given in member-id order, so adding Manan made him "Child A", and Asmi's stored preference read back as his.
+1. **Placeholders were stored.** A model reads names as placeholders ("Child A", "Adult B"). Its reading came back as "Child A likes pink pasta" and was stored as is. Placeholders are given in member-id order, so adding Mihir made him "Child A", and Avni's stored preference read back as his.
 2. **Same key, different person.** An earlier memory was matched by its key alone, so the same key about two people could replace one another.
 3. **The roster depended on the model.** A model only sees the facts sent to it. A child with nothing else on record was missing from its answer.
 

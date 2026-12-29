@@ -24,7 +24,7 @@
   - Pure derivations live in `packages/core/src/evaluation/evidence.ts`.
     Rows are written from three places:
     - **HomeTalk:** the conversation route, when a correction ("not milk,
-      almond milk", "no, I meant Manan", "make that Friday") changed the
+      almond milk", "no, I meant Mihir", "make that Friday") changed the
       request.
     - **HomeSend:** `routeHomeSendItemAction`, for each field the person
       changed on the review form.

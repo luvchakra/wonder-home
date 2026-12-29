@@ -48,7 +48,7 @@ export function extractMemory(
 
   const { corrects: _corrects, ...value } = intent.parameters;
   // A statement about someone's likes keeps one key per person and thing, so
-  // "Asmi doesn't like mushrooms" and, later, "actually Asmi is okay with
+  // "Avni doesn't like mushrooms" and, later, "actually Avni is okay with
   // mushrooms now" are the same belief — and the second replaces the first
   // (Wave 2 §8) — whether the rules or a model read the sentence.
   const parsed = typeof value.statement === "string" ? parsePreference(value.statement) : null;
@@ -168,7 +168,7 @@ function sameValue(a: unknown, b: unknown): boolean {
 export type PreferenceStance = "likes" | "dislikes" | "okay_with" | "allergic" | "avoids" | "prefers";
 
 export type ParsedPreference = {
-  /** Who it is about, in the words used: "Asmi", "Dad". */
+  /** Who it is about, in the words used: "Avni", "Dad". */
   subject: string;
   /** What about: "mushrooms", "spicy food". */
   object: string;
@@ -192,7 +192,7 @@ const STANCES: readonly { pattern: string; stance: PreferenceStance }[] = [
 const NOT_A_SUBJECT = new Set(["i", "we", "you", "it", "this", "that", "he", "she", "they", "someone", "somebody", "everyone", "everybody", "nobody", "the", "family", "kids", "children"]);
 
 /**
- * "Asmi doesn't like mushrooms" → { subject: "Asmi", object: "mushrooms", stance: "dislikes", key: "pref.asmi.mushrooms" }.
+ * "Avni doesn't like mushrooms" → { subject: "Avni", object: "mushrooms", stance: "dislikes", key: "pref.avni.mushrooms" }.
  * Null for anything that is not one person's stance on one thing.
  */
 export function parsePreference(statement: string): ParsedPreference | null {

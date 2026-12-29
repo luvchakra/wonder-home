@@ -52,7 +52,7 @@
 - **Test data.** Nine test households from earlier sessions were deleted, with their HomeSend files. These were left in place pending the owner:
   - five leftover test households with no linked account;
   - "Family" (Aarav);
-  - an older "Asmi Family" (`bc5c99ff`, linked accounts).
+  - an older "Avni Family" (`bc5c99ff`, linked accounts).
 
 ## Gates
 - typecheck passes.

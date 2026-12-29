@@ -43,7 +43,7 @@ export function deepReadTargets(reading: BrainReading, items: readonly Household
     if (!NEVER_TARGETS.has(domain) && !ordered.includes(domain)) ordered.push(domain);
   };
   for (const domain of reading.focus) add(domain);
-  // A person named ("what does Asmi have on Friday?") is answered from her school, calendar and preferences.
+  // A person named ("what does Avni have on Friday?") is answered from her school, calendar and preferences.
   const named = new Set(reading.people.map((person) => person.memberId));
   if (named.size > 0 && reading.focus.size === 0) for (const domain of ["calendar", "school", "preferences"] as const) add(domain);
   for (const item of items) {

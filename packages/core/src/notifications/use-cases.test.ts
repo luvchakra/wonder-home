@@ -61,7 +61,7 @@ import {
  * it ends — asserted against the code that decides it.
  *
  * Fixed household: Asia/Kolkata (UTC+5:30), "today" is Thursday 22 Oct 2026.
- * Rajat is the head, Priya an Admin, Rekha a helper, Asmi a child who signs
+ * Rajat is the head, Priya an Admin, Lekha a helper, Avni a child who signs
  * in, Dadi an adult with no account (never reminded).
  */
 
@@ -77,15 +77,15 @@ const ist = (local: string) => new Date(`${local}+05:30`);
 const members = [
   { id: "rajat", profile_id: "p-rajat", member_type: "adult" as const, status: "active" },
   { id: "priya", profile_id: "p-priya", member_type: "adult" as const, status: "active" },
-  { id: "rekha", profile_id: "p-rekha", member_type: "helper" as const, status: "active" },
-  { id: "asmi", profile_id: "p-asmi", member_type: "child" as const, status: "active" },
+  { id: "lekha", profile_id: "p-lekha", member_type: "helper" as const, status: "active" },
+  { id: "avni", profile_id: "p-avni", member_type: "child" as const, status: "active" },
   { id: "dadi", profile_id: null, member_type: "adult" as const, status: "active" },
 ];
 const roles = [
   { member_id: "rajat", role: "head" },
   { member_id: "priya", role: "administrator" },
 ];
-const guardians = [{ child_member_id: "asmi", guardian_member_id: "priya" }];
+const guardians = [{ child_member_id: "avni", guardian_member_id: "priya" }];
 type Duty = { outcome_key: string; primary_member_id: string | null; backup_member_id: string | null };
 const household = (responsibilities: Duty[] = [], who = members) => buildDirectory(who, roles, responsibilities, guardians);
 
@@ -193,8 +193,8 @@ describe("R01 — A bill is due", () => {
 });
 
 describe("R02 — School work due", () => {
-  const homework: SchoolItemRow = { id: "s1", child_member_id: "asmi", kind: "homework", title: "Maths worksheet", due_at: ist("2026-10-23T08:00:00").toISOString(), due_time_known: true, status: "pending" };
-  const subject = schoolSubject(homework, "Asmi", context)!;
+  const homework: SchoolItemRow = { id: "s1", child_member_id: "avni", kind: "homework", title: "Maths worksheet", due_at: ist("2026-10-23T08:00:00").toISOString(), due_time_known: true, status: "pending" };
+  const subject = schoolSubject(homework, "Avni", context)!;
 
   it("lands the evening before at 18:30 and the morning of at 07:00", () => {
     expect(stagesOf("school", null, subject)).toEqual([
@@ -217,7 +217,7 @@ describe("R02 — School work due", () => {
   });
 
   it("never asks the child herself", () => {
-    expect(chooseReminderRecipient(subject, household([{ outcome_key: "school.homework_done", primary_member_id: "asmi", backup_member_id: null }]))?.memberId).toBe("priya");
+    expect(chooseReminderRecipient(subject, household([{ outcome_key: "school.homework_done", primary_member_id: "avni", backup_member_id: null }]))?.memberId).toBe("priya");
   });
 
   it("is Normal at both stages, so it may push and email", () => {
@@ -232,15 +232,15 @@ describe("R02 — School work due", () => {
   });
 
   it("ends when marked done, or when its moment passes", () => {
-    expect(schoolSubject({ ...homework, status: "done" }, "Asmi", context)).toBeNull();
+    expect(schoolSubject({ ...homework, status: "done" }, "Avni", context)).toBeNull();
     expect(subject.expiresAt.toISOString()).toBe(homework.due_at);
     expect(plan(subject, ist("2026-10-23T08:00:00"))).toBeNull();
   });
 });
 
 describe("R03 — School event", () => {
-  const trip: SchoolItemRow = { id: "s2", child_member_id: "asmi", kind: "event", title: "Field trip to Bounce", due_at: ist("2026-10-23T07:30:00").toISOString(), due_time_known: true, status: "pending" };
-  const subject = schoolSubject(trip, "Asmi", context)!;
+  const trip: SchoolItemRow = { id: "s2", child_member_id: "avni", kind: "event", title: "Field trip to Bounce", due_at: ist("2026-10-23T07:30:00").toISOString(), due_time_known: true, status: "pending" };
+  const subject = schoolSubject(trip, "Avni", context)!;
 
   it("is a quiet in-app heads-up the evening before, and pushes and emails only on the day", () => {
     const evening = plan(subject, ist("2026-10-22T18:31:00"))!;
@@ -263,15 +263,15 @@ describe("R03 — School event", () => {
 });
 
 describe("R04 — A child's school day in one message", () => {
-  const item = (id: string, kind: string, time: string): SchoolItemRow => ({ id, child_member_id: "asmi", kind, title: `Thing ${id}`, due_at: ist(`2026-10-23T${time}`).toISOString(), due_time_known: true, status: "pending" });
+  const item = (id: string, kind: string, time: string): SchoolItemRow => ({ id, child_member_id: "avni", kind, title: `Thing ${id}`, due_at: ist(`2026-10-23T${time}`).toISOString(), due_time_known: true, status: "pending" });
   const rows = [item("a", "homework", "08:00:00"), item("b", "event", "09:00:00"), item("c", "exam", "10:00:00")];
-  const routed = rows.map((row) => ({ subject: schoolSubject(row, "Asmi", context)!, recipient: { memberId: "priya", role: "primary" as const } }));
+  const routed = rows.map((row) => ({ subject: schoolSubject(row, "Avni", context)!, recipient: { memberId: "priya", role: "primary" as const } }));
   const schoolRows = new Map(routed.map((entry, index) => [entry.subject, rows[index]!]));
-  const grouped = batchSchoolDays(routed, schoolRows, new Map([["asmi", "Asmi"]]), context);
+  const grouped = batchSchoolDays(routed, schoolRows, new Map([["avni", "Avni"]]), context);
 
   it("groups two or more things for the same child, day and person into one reminder", () => {
     expect(grouped).toHaveLength(1);
-    expect(grouped[0]!.subject.threadKey).toBe("school_day:asmi:2026-10-23");
+    expect(grouped[0]!.subject.threadKey).toBe("school_day:avni:2026-10-23");
     expect(grouped[0]!.subject.items).toEqual(["a", "b", "c"]);
   });
 
@@ -280,7 +280,7 @@ describe("R04 — A child's school day in one message", () => {
     // Homework is Normal the evening before, the event alone would be Low.
     expect(evening.priority).toBe("medium");
     const onlyEvents = [item("x", "event", "09:00:00"), item("y", "event", "10:00:00")];
-    const eventsRouted = onlyEvents.map((row) => ({ subject: schoolSubject(row, "Asmi", context)!, recipient: { memberId: "priya", role: "primary" as const } }));
+    const eventsRouted = onlyEvents.map((row) => ({ subject: schoolSubject(row, "Avni", context)!, recipient: { memberId: "priya", role: "primary" as const } }));
     const eventsGrouped = batchSchoolDays(eventsRouted, new Map(eventsRouted.map((entry, index) => [entry.subject, onlyEvents[index]!])), new Map(), context);
     expect(eventsGrouped[0]!.subject.text("tonight", NOW).priority).toBe("low");
     expect(eventsGrouped[0]!.subject.text("this_morning", NOW).priority).toBe("medium");
@@ -295,7 +295,7 @@ describe("R04 — A child's school day in one message", () => {
 });
 
 describe("R05 — Time to start cooking", () => {
-  const dinner = { id: "m1", name: "Dal makhani", slot: "dinner", ready_by: ist("2026-10-22T20:00:00").toISOString(), status: "planned", cook_member_id: "rekha", recipe_total_minutes: 60 };
+  const dinner = { id: "m1", name: "Dal makhani", slot: "dinner", ready_by: ist("2026-10-22T20:00:00").toISOString(), status: "planned", cook_member_id: "lekha", recipe_total_minutes: 60 };
 
   it("lands when cooking has to start: ready-by minus the recipe's time, or 45 minutes when unknown", () => {
     expect(stagesOf("meals", null, mealSubject(dinner, context)!)[0]!.at).toBe(ist("2026-10-22T19:00:00").toISOString());
@@ -309,7 +309,7 @@ describe("R05 — Time to start cooking", () => {
   });
 
   it("goes to the cook, then the meal's duty, then the Admin", () => {
-    expect(chooseReminderRecipient(mealSubject(dinner, context)!, household())?.memberId).toBe("rekha");
+    expect(chooseReminderRecipient(mealSubject(dinner, context)!, household())?.memberId).toBe("lekha");
     const nobody = mealSubject({ ...dinner, cook_member_id: null }, context)!;
     expect(chooseReminderRecipient(nobody, household([{ outcome_key: "meals.dinner_ready", primary_member_id: "priya", backup_member_id: null }]))?.memberId).toBe("priya");
     expect(chooseReminderRecipient(nobody, household())).toEqual({ memberId: "rajat", role: "administrator" });
@@ -506,8 +506,8 @@ describe("N01 — What you sent needs your OK, or could not be read (one grouped
 
   it("goes to the sender when they may confirm it, else an Admin", () => {
     expect(homesendNotices([row()], household(), NOW)[0]).toMatchObject({ recipientMemberId: "priya", priority: "normal", threadKey: "homesend:waiting" });
-    expect(homesendNotices([row({ created_by_member_id: "asmi" })], household(), NOW)[0]!.recipientMemberId).toBe("rajat");
-    expect(homesendNotices([row({ created_by_member_id: "rekha" })], household(), NOW)[0]!.recipientMemberId).toBe("rajat");
+    expect(homesendNotices([row({ created_by_member_id: "avni" })], household(), NOW)[0]!.recipientMemberId).toBe("rajat");
+    expect(homesendNotices([row({ created_by_member_id: "lekha" })], household(), NOW)[0]!.recipientMemberId).toBe("rajat");
   });
 
   it("says when it failed safely, and ends once it is confirmed, undone or dismissed", () => {
@@ -518,7 +518,7 @@ describe("N01 — What you sent needs your OK, or could not be read (one grouped
 });
 
 describe("N02 — Guests replied to your invitation", () => {
-  const event = { id: "e1", title: "Asmi's birthday", owner_member_id: "rajat", starts_at: ist("2026-10-25T17:00:00").toISOString(), status: "planned" };
+  const event = { id: "e1", title: "Avni's birthday", owner_member_id: "rajat", starts_at: ist("2026-10-25T17:00:00").toISOString(), status: "planned" };
   const guests = [
     { event_id: "e1", response: "yes", party_size: 3 },
     { event_id: "e1", response: "no", party_size: 1 },
@@ -538,11 +538,11 @@ describe("N02 — Guests replied to your invitation", () => {
 });
 
 describe("N03 — A helper is away", () => {
-  const absence = { id: "a1", member_id: "rekha", on_date: "2026-10-24" };
-  const helpers = [{ member_id: "rekha", name: "Rekha" }];
+  const absence = { id: "a1", member_id: "lekha", on_date: "2026-10-24" };
+  const helpers = [{ member_id: "lekha", name: "Lekha" }];
 
   it("goes to the backups of the helper's duties, else an Admin", () => {
-    const duties = [{ outcome_key: "meals.dinner_ready", primary_member_id: "rekha", backup_member_id: "priya" }];
+    const duties = [{ outcome_key: "meals.dinner_ready", primary_member_id: "lekha", backup_member_id: "priya" }];
     expect(helperAbsenceNotices([absence], helpers, household(duties), NOW, IST).map((notice) => notice.recipientMemberId)).toEqual(["priya"]);
     expect(helperAbsenceNotices([absence], helpers, household(), NOW, IST).map((notice) => notice.recipientMemberId)).toEqual(["rajat"]);
   });
@@ -575,13 +575,13 @@ describe("N05 — An event was moved or cancelled by someone else", () => {
   const change = { id: "c1", event_id: "e1", kind: "cancelled" as const, changed_by_member_id: "priya", new_starts_at: null, created_at: NOW.toISOString() };
   const participants = [
     { event_id: "e1", member_id: "priya", response: "yes" },
-    { event_id: "e1", member_id: "asmi", response: "yes" },
+    { event_id: "e1", member_id: "avni", response: "yes" },
     { event_id: "e1", member_id: "dadi", response: "yes" },
   ];
 
   it("goes to the owner and those going, never to whoever changed it, never to someone without an account", () => {
     const told = eventChangeNotices([change], [event], participants, household(), new Map([["priya", "Priya"]]), NOW, IST).map((notice) => notice.recipientMemberId);
-    expect(told.sort()).toEqual(["asmi", "rajat"]);
+    expect(told.sort()).toEqual(["avni", "rajat"]);
   });
 
   it("ends once the event has passed, or the change was put back", () => {
@@ -606,7 +606,7 @@ describe("N06 and N07 — Weather that changes a plan", () => {
   });
 
   it("N07: washing that won't dry goes to whoever holds 'laundry ready'", () => {
-    const need: LaundryNeed = { id: "l1", label: "School uniforms", forMemberId: "asmi", state: "in_wash", stateAsOf: null, requiresOutdoorDrying: true, neededBy: ist("2026-10-22T18:00:00"), dryingHours: 6 };
+    const need: LaundryNeed = { id: "l1", label: "School uniforms", forMemberId: "avni", state: "in_wash", stateAsOf: null, requiresOutdoorDrying: true, neededBy: ist("2026-10-22T18:00:00"), dryingHours: 6 };
     const duty = household([{ outcome_key: "laundry.ready", primary_member_id: "priya", backup_member_id: null }]);
     const notices = weatherNotices(windows, [], [need], duty, NOW, IST);
     expect(notices).toHaveLength(1);
@@ -618,11 +618,11 @@ describe("N06 and N07 — Weather that changes a plan", () => {
 });
 
 describe("N08 — A child's goal check-in waits for a grown-up", () => {
-  const row = { id: "g1", goal_id: "goal1", child_member_id: "asmi", on_day: "2026-10-22", verified_at: null };
+  const row = { id: "g1", goal_id: "goal1", child_member_id: "avni", on_day: "2026-10-22", verified_at: null };
 
   it("goes to the child's guardian, else the Admin, and ends once verified", () => {
     const titles = new Map([["goal1", "Read 20 minutes"]]);
-    expect(goalCheckInNotices([row], titles, household(), new Map([["asmi", "Asmi"]]), NOW)[0]!.recipientMemberId).toBe("priya");
+    expect(goalCheckInNotices([row], titles, household(), new Map([["avni", "Avni"]]), NOW)[0]!.recipientMemberId).toBe("priya");
     expect(goalCheckInNotices([row], titles, buildDirectory(members, roles, [], []), new Map(), NOW)[0]!.recipientMemberId).toBe("rajat");
     expect(goalCheckInNotices([{ ...row, verified_at: NOW.toISOString() }], titles, household(), new Map(), NOW)).toEqual([]);
   });
@@ -631,23 +631,23 @@ describe("N08 — A child's goal check-in waits for a grown-up", () => {
 describe("N09 — Unread chat messages, or a mention", () => {
   const threads = [{ id: "t1", kind: "household" as const, title: null }];
   const participants = [{ thread_id: "t1", member_id: "rajat", left_at: null, last_read_at: null }];
-  const names = new Map([["rajat", "Rajat"], ["priya", "Priya"], ["asmi", "Asmi"], ["rekha", "Rekha"]]);
+  const names = new Map([["rajat", "Rajat"], ["priya", "Priya"], ["avni", "Avni"], ["lekha", "Lekha"]]);
   const message = (body: string) => ({ thread_id: "t1", author_member_id: "priya", created_at: NOW.toISOString(), body });
 
   it("goes to each family reader with something unread, never the writer, never a helper", () => {
     const readers = chatNotices(threads, participants, [message("Dinner at 8")], household(), names, NOW).map((notice) => notice.recipientMemberId);
-    expect(readers.sort()).toEqual(["asmi", "rajat"]);
+    expect(readers.sort()).toEqual(["avni", "rajat"]);
   });
 
   it("is Normal, and High for the person mentioned", () => {
     const notices = chatNotices(threads, participants, [message("@Rajat can you pick up milk?")], household(), names, NOW);
     expect(notices.find((notice) => notice.recipientMemberId === "rajat")!.priority).toBe("high");
-    expect(notices.find((notice) => notice.recipientMemberId === "asmi")!.priority).toBe("normal");
+    expect(notices.find((notice) => notice.recipientMemberId === "avni")!.priority).toBe("normal");
   });
 
   it("ends once the messages are read", () => {
     const read = [{ ...participants[0]!, last_read_at: new Date(NOW.getTime() + 1000).toISOString() }];
-    expect(chatNotices(threads, read, [message("Dinner at 8")], household(), names, NOW).map((notice) => notice.recipientMemberId)).toEqual(["asmi"]);
+    expect(chatNotices(threads, read, [message("Dinner at 8")], household(), names, NOW).map((notice) => notice.recipientMemberId)).toEqual(["avni"]);
   });
 });
 
@@ -674,7 +674,7 @@ describe("D01 — Your own reminder", () => {
 describe("D02 — A child or helper is asking for your OK", () => {
   it("is a decision for the adult who may approve", () => {
     const decision = decideNotification(
-      { threadKey: "approval:a1", outcomeKey: "hometalk.request", kind: "approval_needed", aiResolvable: false, riskLevel: "medium", dueAt: null, impact: "Asmi asks: add chocolate", recommendedAction: { action: "approve" } },
+      { threadKey: "approval:a1", outcomeKey: "hometalk.request", kind: "approval_needed", aiResolvable: false, riskLevel: "medium", dueAt: null, impact: "Avni asks: add chocolate", recommendedAction: { action: "approve" } },
       { candidates: [{ memberId: "priya", role: "administrator", canAct: true, availability: null }], openThreadKeys: [], now: NOW },
     );
     expect(decision).toMatchObject({ kind: "notify", type: "decision", recipientMemberId: "priya" });

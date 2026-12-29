@@ -59,7 +59,7 @@ truncation:
 - `settings/page.tsx` (the signed-in user's own email; each
   preferences/privacy row's `meta`)
 - `_components/pending-invitations.tsx` (an invitee's name and email —
-  directly the shape of the invitation just approved for Upasana)
+  directly the shape of the invitation just approved for Vandana)
 - `meals/page.tsx` (a recipe's name in the recipe grid, a planned meal's
   name)
 

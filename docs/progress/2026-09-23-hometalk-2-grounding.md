@@ -29,7 +29,7 @@ deterministic code and the Wave 1 resolver, never by the model.
   That covers names, relationships ("my daughter") and age comparisons
   ("the younger one").
   - Two people fit: one focused question — "Which person did you mean —
-    Asmi or Manan?"
+    Avni or Mihir?"
   - Nobody fits: "I do not know anyone called … in your household."
   - A model-supplied id is used only if it belongs to someone in this
     household.
@@ -77,9 +77,9 @@ executable from HomeTalk.
   - No migration was needed. Focus is stored in the existing
     `conversation_messages.metadata`.
 - **Live QA** through the real signed-in conversation route, on a synthetic
-  QA household (Priya; children Asmi and Manan; helper Sunita):
-  - "Kid is away tomorrow" → "Which person did you mean — Asmi or Manan?";
-    "Manan" → a proposal for Manan, tomorrow.
+  QA household (Priya; children Avni and Mihir; helper Sunita):
+  - "Kid is away tomorrow" → "Which person did you mean — Avni or Mihir?";
+    "Mihir" → a proposal for Mihir, tomorrow.
   - "Zorawar is away tomorrow" → "I do not know anyone called "zorawar" in
     your household."
   - "Sunita is away next friday" → "record that Sunita is away on Fri 2

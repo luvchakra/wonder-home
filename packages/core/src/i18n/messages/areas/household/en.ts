@@ -553,7 +553,7 @@ export const householdEn = {
   "review.add": "Tell WonderHome something",
   "review.addLede": "A fact, a preference, a rule for the house — say it plainly and it's registered straight away, since your household is the one saying so.",
   "review.addClaim": "What’s true?",
-  "review.addClaimPlaceholder": "We prefer dinner at 8. Grandma is allergic to peanuts. Rekha has Sundays off.",
+  "review.addClaimPlaceholder": "We prefer dinner at 8. Grandma is allergic to peanuts. Lekha has Sundays off.",
   "review.addCategory": "Category",
   "review.addSubmit": "Add",
   "review.bulk.select": "Select",

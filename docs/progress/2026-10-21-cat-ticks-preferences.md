@@ -9,7 +9,7 @@ Four owner asks from one morning:
   - The cat strolls up and down its column (`wh-cat-wander` in `ui-theme.css`), and stands still under reduced motion.
   - The left arrow goes back the way the child came this visit. The right arrow goes forward again. Tell me another always finds a new line (rule 14: one job each).
   - The controls sit across the card under the cat, so both arrows fit at 360 px.
-- **08-024, the lost star.** Asmi showed 1 star and a 1-day streak yesterday and 0 today. The API log shows the cause:
+- **08-024, the lost star.** Avni showed 1 star and a 1-day streak yesterday and 0 today. The API log shows the cause:
 
   | Time (UTC, 20 Oct) | Request | What it was |
   |---|---|---|
@@ -18,7 +18,7 @@ Four owner asks from one morning:
 
   The delete has no `verified_at=is.null` filter, so it was not a grown-up's "Not yet". The fix:
   - A done tick now takes two taps to take back. The first shows "Tap again to take it back", and that question lapses after 4 s.
-  - Asmi's 20 Oct tick was restored on the live project (`child_goal_checkins`, verified at the original time).
+  - Avni's 20 Oct tick was restored on the live project (`child_goal_checkins`, verified at the original time).
 - **10-015.** Add preference left the Meals header for the Preferences list's own heading (rule 12: it is still one tap away).
 
 Help: `school` ¶10 (arrows, two taps to take back, the list going round in full) in all eight languages. The `updated` date is 2026-10-21.

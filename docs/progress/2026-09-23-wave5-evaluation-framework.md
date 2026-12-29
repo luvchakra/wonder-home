@@ -76,7 +76,7 @@
 These defects were fixed in the product. No expectation was loosened to make a
 case pass.
 
-1. "Upasana won't be home for dinner", "Manan is off sick" and "Rajat isn't home
+1. "Vandana won't be home for dinner", "Mihir is off sick" and "Rajat isn't home
    tonight" were not read as absences. The absence rule in
    `conversation/rules.ts` now covers these phrasings.
 2. A parent asking "what does my day look like" got only their own items.

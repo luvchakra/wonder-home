@@ -34,7 +34,7 @@ function database(tables: { guardians?: Row[]; admins?: Row[]; holdError?: boole
   return { admin, hold, queries };
 }
 
-const child = { memberId: "asmi", name: "Asmi Sharma" };
+const child = { memberId: "avni", name: "Avni Sharma" };
 const tell = (admin: SupabaseClient, said: string) => tellParents(admin, { householdId: "h", child, danger: readDanger(said)!, region: "IN", now: new Date("2026-12-24T17:00:00Z") });
 const priya = { guardian_member_id: "priya", household_members: adult("Priya Sharma") };
 
@@ -47,7 +47,7 @@ describe("telling a parent", () => {
     expect(createNotification).toHaveBeenCalledTimes(1);
     const sent = createNotification.mock.calls[0]![1];
     expect(sent.decision).toMatchObject({ recipientMemberId: "priya", factors: { riskLevel: "critical" } });
-    expect(sent.title).toBe("Asmi may need you right now");
+    expect(sent.title).toBe("Avni may need you right now");
     expect(sent.body).toContain("112");
     expect(JSON.stringify(sent)).not.toMatch(/kill|die|suicid|self/i);
   });
@@ -57,7 +57,7 @@ describe("telling a parent", () => {
     expect(await tell(admin, "Dadi has fainted and won't wake up")).toEqual({ names: ["Priya"] });
     const sent = createNotification.mock.calls[0]![1];
     expect(sent.body).toContain("someone may need medical help");
-    expect(sent.decision.threadKey ?? "check-in:asmi:medical").toContain("medical");
+    expect(sent.decision.threadKey ?? "check-in:avni:medical").toContain("medical");
     expect(JSON.stringify(sent)).not.toMatch(/dadi|faint/i);
   });
 

@@ -15,8 +15,8 @@ import { titlesFor, waitingForDetails } from "./intake-questions";
 const HOUSEHOLD = "h-1";
 const NOW = new Date("2026-10-26T10:00:00Z");
 const PEOPLE = [
-  { id: "kid-asmi", displayName: "Asmi Sengupta", nickname: null, memberType: "child" },
-  { id: "kid-manan", displayName: "Manan", nickname: null, memberType: "child" },
+  { id: "kid-avni", displayName: "Avni Sengupta", nickname: null, memberType: "child" },
+  { id: "kid-mihir", displayName: "Mihir", nickname: null, memberType: "child" },
   { id: "adult-rajat", displayName: "Rajat Sengupta", nickname: null, memberType: "adult" },
 ];
 const recent = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toISOString();
@@ -25,7 +25,7 @@ const recent = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toI
 function household() {
   return fakeSupabase({
     home_send_items: [
-      { id: "i-worksheet", household_id: HOUSEHOLD, status: "classified", classified_kind: "school_item", extracted: { title: "Maths worksheet", people: ["Asmi"], dueDate: null }, understanding: { references: [] }, created_at: recent(1) },
+      { id: "i-worksheet", household_id: HOUSEHOLD, status: "classified", classified_kind: "school_item", extracted: { title: "Maths worksheet", people: ["Avni"], dueDate: null }, understanding: { references: [] }, created_at: recent(1) },
       { id: "i-dinner", household_id: HOUSEHOLD, status: "classified", classified_kind: "event", extracted: { title: "Diwali dinner", dueDate: null }, understanding: { references: [] }, created_at: recent(2) },
       { id: "i-oil", household_id: HOUSEHOLD, status: "classified", classified_kind: "grocery_item", extracted: { title: "Mustard oil", quantity: 2, unit: "l" }, understanding: { references: [] }, created_at: recent(1) },
       { id: "i-old", household_id: HOUSEHOLD, status: "classified", classified_kind: "event", extracted: { title: "Old party", dueDate: null }, understanding: { references: [] }, created_at: recent(30) },

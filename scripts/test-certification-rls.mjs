@@ -50,7 +50,7 @@ before(() => {
     `insert into auth.users (id, email) values
        ('${HEAD}', 'rajat@example.test'),
        ('${SUBJECT}', 'priya@example.test'),
-       ('${BYSTANDER}', 'rekha@example.test'),
+       ('${BYSTANDER}', 'lekha@example.test'),
        ('${OUTSIDER}', 'outsider@example.test');`,
     options,
   );
@@ -66,7 +66,7 @@ before(() => {
   // to it at all beyond living in the same home.
   psql(
     `insert into public.profiles (id, display_name) values
-       ('${SUBJECT}', 'Priya'), ('${BYSTANDER}', 'Rekha');`,
+       ('${SUBJECT}', 'Priya'), ('${BYSTANDER}', 'Lekha');`,
     options,
   );
   subjectMember = psql(
@@ -76,7 +76,7 @@ before(() => {
   );
   psql(
     `insert into public.household_members (household_id, profile_id, member_type, display_name)
-     values ('${household}', '${BYSTANDER}', 'adult', 'Rekha');`,
+     values ('${household}', '${BYSTANDER}', 'adult', 'Lekha');`,
     options,
   );
 

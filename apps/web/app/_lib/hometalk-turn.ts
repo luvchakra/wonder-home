@@ -663,7 +663,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
   // Several requests in one message: the parts the model read (checked word by word), or the rules' split.
   const parts = !keep && shape.kind === "several" ? shape.parts : [body.utterance];
 
-  // Corrections (Wave 4 §9): "No, I meant Manan", "actually make that
+  // Corrections (Wave 4 §9): "No, I meant Mihir", "actually make that
   // Friday", "not milk, almond milk" — read against what this conversation
   // was just doing: the proposal still waiting for a yes and what HomeTalk
   // did here in the last half hour, newest first. The first of those the
@@ -720,7 +720,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     };
   }
 
-  // Grounding (Wave 4): the household's people for "Asmi", "Dad", "the
+  // Grounding (Wave 4): the household's people for "Avni", "Dad", "the
   // older one"; and — only if a turn says "that" or "him" — what the
   // conversation, the waiting proposal and recent HomeSend were about.
   const turnStartedAt = new Date();
@@ -1163,7 +1163,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     result.intent.parameters.scope === "likes" &&
     (!limits || (limits.scopes as readonly string[]).includes("household.read"))
   ) {
-    // "What does Upasana like in food?": every record about her, by rules
+    // "What does Vandana like in food?": every record about her, by rules
     // (likes.ts) — what HomeTalk was told and the Meals screen's preferences.
     // "What does the family like?" is everyone's, person by person.
     const subject = typeof result.intent.parameters.subject === "string" ? result.intent.parameters.subject : null;
@@ -1192,7 +1192,7 @@ async function turnInEnglish(input: HomeTalkInput, speaking: Speaking) {
     result.intent.parameters.scope === "relations" &&
     (!limits || (limits.scopes as readonly string[]).includes("household.read"))
   ) {
-    // "Who is Asmi's father?": every row on Members & roles' Relationships, both ways round, by rules (relations.ts).
+    // "Who is Avni's father?": every row on Members & roles' Relationships, both ways round, by rules (relations.ts).
     const parameters = result.intent.parameters;
     const question =
       typeof parameters.relationOf === "string" && typeof parameters.word === "string"

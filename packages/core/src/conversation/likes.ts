@@ -1,8 +1,8 @@
 /**
- * "What does Upasana like in food?" — answered from what the household told
+ * "What does Vandana like in food?" — answered from what the household told
  * WonderHome, by rules (the owner, 2026-10-18).
  *
- * HomeTalk said "Remembered: Upasana likes Italian food", and minutes later
+ * HomeTalk said "Remembered: Vandana likes Italian food", and minutes later
  * that it had no record of her food preferences. The belief was stored; the
  * answer was left to whichever facts a model was shown, and a summary of the
  * home did not include it. So, like "who is in the family" (`roster.ts`), a
@@ -27,15 +27,15 @@ const NAME = String.raw`([\p{L}][\p{L}'-]*(?:\s+[\p{L}][\p{L}'-]*)?)`;
 const FOOD = /\b(food|eat|eating|dish|dishes|cuisine|meals?|tastes?)\b/i;
 
 const PATTERNS: RegExp[] = [
-  // "What Upasana likes (to eat)", "what Asmi doesn't like" — after "tell me" was taken off
+  // "What Vandana likes (to eat)", "what Avni doesn't like" — after "tell me" was taken off
   new RegExp(String.raw`^what (?!(?:are|is|do|does|did|all|about)\b)${NAME} (?:really )?(?:likes|loves|enjoys|prefers|dislikes|hates|doesn't like|does not like)\b`, "iu"),
-  // "What do you know / remember about Asmi's food preferences?", "what have I told you about Manan's likes"
+  // "What do you know / remember about Avni's food preferences?", "what have I told you about Mihir's likes"
   new RegExp(String.raw`^what (?:do you (?:know|remember|have(?: on record)?)|have (?:i|we) told you|is on record) about ${NAME}(?:'s|s') (?:food )?(?:likes|dislikes|preferences|tastes?|favou?rites?|likes and dislikes)\b`, "iu"),
-  // "What does Upasana like (to eat / in food)?", "what does Asmi not like", "what does Manan dislike"
+  // "What does Vandana like (to eat / in food)?", "what does Avni not like", "what does Mihir dislike"
   new RegExp(String.raw`^what (?:all )?(?:food |foods |dishes |things )?(?:does|do) ${NAME} (?:really )?(?:like|love|enjoy|prefer|dislike|hate|not like|don't like|doesn't like)\b`, "iu"),
-  // "What are Upasana's likes / food preferences / tastes / favourites"
+  // "What are Vandana's likes / food preferences / tastes / favourites"
   new RegExp(String.raw`^what (?:are|is) ${NAME}(?:'s|s') (?:food )?(?:likes|dislikes|preferences|tastes?|favou?rites?|favou?rite food|likes and dislikes)\b`, "iu"),
-  // "Tell me what Upasana likes", "tell me about Upasana's food preferences"
+  // "Tell me what Vandana likes", "tell me about Vandana's food preferences"
   new RegExp(String.raw`^tell me (?:what|about) ${NAME}(?:'s|s')? (?:likes|food preferences|preferences|tastes?|favou?rites?)\b`, "iu"),
 ];
 
@@ -75,7 +75,7 @@ export function readLikesQuestion(utterance: string): LikesQuestion | null {
   for (const pattern of PATTERNS) {
     const match = pattern.exec(said);
     if (!match) continue;
-    // A two-word name never ends in the verb: "Asmi not" is Asmi.
+    // A two-word name never ends in the verb: "Avni not" is Avni.
     const name = match[1]!.replace(/\s+(?:not|really|like|likes|love|loves|enjoy|enjoys|prefer|prefers|dislike|hate|doesn't|does)$/i, "").trim();
     if (NOT_A_PERSON.test(name)) return null;
     if (GROUP.test(name)) return { name: null, food: FOOD.test(said) };
@@ -172,7 +172,7 @@ const CLOSING = "You can correct any of this under HomeBrain, or tell me what's 
 /**
  * The reply, from the records alone. A thing HomeTalk was told and nobody
  * confirmed yet says so; a statement about the person kept under someone
- * else ("Rajat likes North Indian food; Upasana likes Italian food") counts
+ * else ("Rajat likes North Indian food; Vandana likes Italian food") counts
  * when it names them.
  */
 export function composeLikes(question: LikesQuestion, person: LikesPerson, records: readonly LikesRecord[]): { text: string; count: number; health: boolean } {
@@ -237,7 +237,7 @@ export function composeFamilyLikes(question: LikesQuestion, people: readonly Lik
 
   const what = `what the family likes${question.food ? " to eat" : ""}`;
   if (count === 0) {
-    const example = people.find((person) => person.id)?.displayName.split(/\s+/)[0] ?? "Asmi";
+    const example = people.find((person) => person.id)?.displayName.split(/\s+/)[0] ?? "Avni";
     return { text: `Nothing about ${what} is on record yet. Tell me — "${example} likes Italian food" — and I'll remember it, or add it under Meals → Preferences.`, count: 0, health, memberIds };
   }
   return { text: [`Here's what's on record about ${what}:`, ...sections, CLOSING].join("\n\n"), count, health, memberIds };

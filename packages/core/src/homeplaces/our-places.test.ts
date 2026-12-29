@@ -4,9 +4,9 @@ import { ourPlaces } from "./our-places";
 
 const names = new Map([
   ["anya", "Anya"],
-  ["manan", "Manan"],
+  ["mihir", "Mihir"],
   ["rajat", "Rajat"],
-  ["upasana", "Upasana"],
+  ["vandana", "Vandana"],
 ]);
 const enrolment = (child: string, schoolName: string, placeId: string | null, schoolAddress: string | null = null) => ({
   childMemberId: child, schoolName, grade: null, placeId, schoolAddress, location: null, hours: null,
@@ -35,13 +35,13 @@ describe("ourPlaces", () => {
   it("shows siblings at one school, and two adults at one office, as one place", () => {
     const places = ourPlaces({
       address: null,
-      enrolments: [enrolment("anya", "Greenwood High", "school-1"), enrolment("manan", "Greenwood High", "school-1")],
-      workPlaces: [office("rajat", "office-1", "Embassy Tech Village"), office("upasana", "office-1", "Embassy Tech Village")],
+      enrolments: [enrolment("anya", "Greenwood High", "school-1"), enrolment("mihir", "Greenwood High", "school-1")],
+      workPlaces: [office("rajat", "office-1", "Embassy Tech Village"), office("vandana", "office-1", "Embassy Tech Village")],
       names,
     });
     expect(places.map((place) => [place.name, place.people, place.memberIds])).toEqual([
-      ["Greenwood High", ["Anya", "Manan"], ["anya", "manan"]],
-      ["Embassy Tech Village", ["Rajat", "Upasana"], ["rajat", "upasana"]],
+      ["Greenwood High", ["Anya", "Mihir"], ["anya", "mihir"]],
+      ["Embassy Tech Village", ["Rajat", "Vandana"], ["rajat", "vandana"]],
     ]);
   });
 

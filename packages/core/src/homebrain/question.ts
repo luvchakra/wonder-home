@@ -20,7 +20,7 @@ import { tomorrowIn } from "../conversation/temporal";
  *  - who "the older one", "my son" or "me" is, resolved through the context
  *    engine and never guessed: an ambiguous reference becomes one focused
  *    question instead of an answer about the wrong child;
- *  - what a follow-up ("and Manan?", "is she free then?") inherits from the
+ *  - what a follow-up ("and Mihir?", "is she free then?") inherits from the
  *    question before it.
  *
  * Pure: nothing is read, and the same question over the same facts always
@@ -72,7 +72,7 @@ export type BrainReading = {
   /**
    * "What do you know about the family?", "tell me about us": the family
    * itself is the answer — its people, each at a glance — the way "what do
-   * you know about Asmi?" is answered by Asmi. Absent means no.
+   * you know about Avni?" is answered by Avni. Absent means no.
    */
   aboutFamily?: boolean;
   /**
@@ -85,7 +85,7 @@ export type BrainReading = {
 
 /**
  * A question about the family as a whole, the way "what do you know about
- * Asmi?" is about her: its people lead. Not "the family's calendar" or "the
+ * Avni?" is about her: its people lead. Not "the family's calendar" or "the
  * family dinner" — those name a part of the home.
  */
 export const ABOUT_FAMILY =
@@ -122,7 +122,7 @@ const PERSON_PHRASES = [
 ];
 /**
  * Words in Wave 1's domain lists that are too common to say what a question
- * is about on their own — "what does Asmi have" is not a question about
+ * is about on their own — "what does Avni have" is not a question about
  * responsibilities. They still count toward relevance; they only never set
  * the focus.
  */
@@ -151,7 +151,7 @@ export function readBrainQuestion(question: string, items: readonly HouseholdCon
   const own = readQuestion(question, items);
   const ownPeople = namedPeople(own.mentioned);
 
-  // A follow-up inherits: "And Manan?" keeps the previous question's day and
+  // A follow-up inherits: "And Mihir?" keeps the previous question's day and
   // domain but swaps the person; "is she free then?" keeps all of it.
   let text = question;
   let followUp = false;
@@ -370,7 +370,7 @@ function isFollowUp(question: string, own: ReturnType<typeof readQuestion>): boo
   const words = normalizeText(question).split(" ").filter(Boolean);
   if (words.length === 0 || words.length > 9) return false;
   if (FOLLOW_UP_OPENERS.test(question.trim())) return true;
-  // "Asmi." — a name on its own answers "which one did you mean?".
+  // "Avni." — a name on its own answers "which one did you mean?".
   const people = own.mentioned.filter((item) => item.entityType === "member");
   if (words.length <= 3 && people.length > 0 && own.domains.size === 0) return true;
   // A short question with a pronoun and nothing of its own to be about.

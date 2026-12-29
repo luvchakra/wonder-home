@@ -75,7 +75,7 @@ describe("resolving a reference, in the spec's priority order (Wave 4 §8)", () 
   });
 
   it("only things of the kinds asked for are candidates — \"put that on the list\" never means a person", () => {
-    const state = { ...NO_REFERENCES, conversation: [{ entityType: "member", entityId: "m-1", label: "Asmi", source: "mention" as const, at: minutesAgo(1) }] };
+    const state = { ...NO_REFERENCES, conversation: [{ entityType: "member", entityId: "m-1", label: "Avni", source: "mention" as const, at: minutesAgo(1) }] };
     expect(resolveAnaphor("singular", state, { kinds: ["thing", "consumable"], now: NOW }).kind).toBe("none");
   });
 });

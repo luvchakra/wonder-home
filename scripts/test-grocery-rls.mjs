@@ -58,7 +58,7 @@ before(() => {
     `select wh.create_household('Other Home', 'Olu');`,
     options,
   );
-  member(CHILD, "Asmi", "child");
+  member(CHILD, "Avni", "child");
   member(HELPER, "Rita", "helper");
   eggs = asProfile(
     OWNER,

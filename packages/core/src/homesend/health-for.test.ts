@@ -16,7 +16,7 @@ function seed(extracted: Record<string, unknown>) {
     households: [{ id: "h1", timezone: "Asia/Kolkata", owner_member_id: "m1" }],
     household_members: [
       { id: "m1", household_id: "h1", member_type: "adult", status: "active", profile_id: "u1", display_name: "Rajat Mehta" },
-      { id: "m2", household_id: "h1", member_type: "adult", status: "active", profile_id: "u2", display_name: "Upasana Mehta" },
+      { id: "m2", household_id: "h1", member_type: "adult", status: "active", profile_id: "u2", display_name: "Vandana Mehta" },
     ],
     health_provenance: [],
     health_records: [],
@@ -30,14 +30,14 @@ describe("Who is this for? (2026-11-20)", () => {
   const item = { householdId: "h1", subjectId: "lab" };
 
   it("files it privately for the sender on their own \"It's mine\"", async () => {
-    const { client, tables } = seed({ subjectMemberName: "Upasana", people: ["Upasana"] });
+    const { client, tables } = seed({ subjectMemberName: "Vandana", people: ["Vandana"] });
     expect(await applyHomeSendAnswer(client, { ...item, source: "homesend_health_for" }, "for_me", { byDefault: false, memberId: "m1", now: NOW })).toBe("done");
     expect(tables.health_records![0]).toMatchObject({ member_id: "m1", privacy_scope: "private" });
     expect(tables.homesend_changes!.map((row) => row.confirmation_state)).toEqual(["unconfirmed"]);
   });
 
   it("never files it on someone else's tap, or by any default", async () => {
-    const { client, tables } = seed({ subjectMemberName: "Upasana", people: ["Upasana"] });
+    const { client, tables } = seed({ subjectMemberName: "Vandana", people: ["Vandana"] });
     expect(await applyHomeSendAnswer(client, { ...item, source: "homesend_health_for" }, "for_me", { byDefault: false, memberId: "m2", now: NOW })).toBe("settled");
     expect(await applyHomeSendAnswer(client, { ...item, source: "homesend_health_for" }, "for_me", { byDefault: true, memberId: null, now: NOW })).toBe("settled");
     // An "Add this health document?" asked before this change: its default no longer files it under the sender.

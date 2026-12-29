@@ -9,7 +9,7 @@ describe("eventShape", () => {
     expect(eventShape({ title: "Cousin's wedding reception" })).toEqual({ kind: "special_occasion", category: "family" });
     expect(eventShape({ title: "Goa trip" })).toEqual({ kind: "travel", category: "family" });
     expect(eventShape({ title: "Society AGM" })).toEqual({ kind: "gathering", category: "household" });
-    expect(eventShape({ title: "PTM for Asmi" })).toEqual({ kind: "school_event", category: "school" });
+    expect(eventShape({ title: "PTM for Avni" })).toEqual({ kind: "school_event", category: "school" });
   });
 
   it("reads the notes too, and is a family gathering when nothing says otherwise", () => {

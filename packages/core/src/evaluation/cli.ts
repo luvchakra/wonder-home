@@ -17,7 +17,7 @@ import { modelsFor, runEvaluation, type RunTarget } from "./run";
  *   npm run eval -- --provider configured   the provider WONDERHOME_AI_KEY is for
  *   npm run eval -- --write             also write the release artifact to docs/ai-releases/
  *   npm run eval -- --cases HT-117,HS-24 [--runs 3]   only those cases, each run that many times
- *   npm run eval -- --utterance "Asmi has a test on Friday"   how one HomeTalk sentence is read
+ *   npm run eval -- --utterance "Avni has a test on Friday"   how one HomeTalk sentence is read
  *   npm run eval -- --set understanding [--verbose]   the wide understanding set, measured (2026-11-20)
  *   npm run eval -- --set learning       only the unseen-kind (HS-L*) and replay measures (2026-11-22)
  *

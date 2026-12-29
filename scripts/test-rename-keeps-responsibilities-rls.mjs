@@ -23,8 +23,8 @@ before(() => {
   psql(`insert into auth.users (id, email) values ('${HEAD}', 'rajat@example.test');`, options);
   const [household, member] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Home', 'Rajat');`, options).split(" ");
   head = member;
-  child = psql(`insert into public.household_members (household_id, member_type, display_name) values ('${household}', 'child', 'Asmi') returning id;`, options);
-  pet = psql(`insert into public.pets (household_id, name, species) values ('${household}', 'Rowdy', 'dog') returning id;`, options);
+  child = psql(`insert into public.household_members (household_id, member_type, display_name) values ('${household}', 'child', 'Avni') returning id;`, options);
+  pet = psql(`insert into public.pets (household_id, name, species) values ('${household}', 'Rusty', 'dog') returning id;`, options);
 });
 
 const setupName = (table, id) => psql(`select coalesce(setup_name, '-') from public.${table} where id = '${id}';`, options);
@@ -35,10 +35,10 @@ test("nothing is kept until the name changes", () => {
 });
 
 test("the first name is kept through one rename after another", () => {
-  for (const name of ["Asmita", "Asmi C"]) asProfile(HEAD, `update public.household_members set display_name = '${name}' where id = '${child}';`, options);
+  for (const name of ["Avnita", "Avni C"]) asProfile(HEAD, `update public.household_members set display_name = '${name}' where id = '${child}';`, options);
   for (const name of ["Raja", "Tiger"]) asProfile(HEAD, `update public.pets set name = '${name}' where id = '${pet}';`, options);
-  assert.equal(setupName("household_members", child), "Asmi");
-  assert.equal(setupName("pets", pet), "Rowdy");
+  assert.equal(setupName("household_members", child), "Avni");
+  assert.equal(setupName("pets", pet), "Rusty");
 });
 
 test("an adult's old name is not kept: no key carries it", () => {

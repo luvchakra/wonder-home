@@ -23,7 +23,7 @@ function member(id: string, displayName: string, memberType: HouseholdMember["me
   };
 }
 
-const MEMBERS = [member("rajat", "Rajat Mehta", "adult"), member("asmi", "Asmi", "child"), member("manan", "Manan", "child"), member("sunita", "Sunita", "helper")];
+const MEMBERS = [member("rajat", "Rajat Mehta", "adult"), member("avni", "Avni", "child"), member("mihir", "Mihir", "child"), member("sunita", "Sunita", "helper")];
 const NAMES = new Map(MEMBERS.map((m) => [m.id, m.displayName]));
 
 function schoolItem(id: string, childMemberId: string, title: string, dueAt: string, extra: Partial<SchoolItem> = {}): SchoolItem {
@@ -54,42 +54,42 @@ function reconcile(records: ContextRecords, candidate: HomeSendCandidate) {
 }
 
 describe("HomeSend reconciliation (Wave 3 §10)", () => {
-  const exhibition = schoolItem("s-sci", "asmi", "Science Exhibition", "2026-09-28T04:30:00Z");
+  const exhibition = schoolItem("s-sci", "avni", "Science Exhibition", "2026-09-28T04:30:00Z");
 
   it("proposes the spec's own update: the Science Exhibition moved from 28 to 29 Sep", () => {
-    const found = reconcile({ schoolItems: [exhibition] }, { kind: "school_item", title: "Science Exhibition", date: "2026-09-29", subjectMemberId: "asmi", change: "update" });
+    const found = reconcile({ schoolItems: [exhibition] }, { kind: "school_item", title: "Science Exhibition", date: "2026-09-29", subjectMemberId: "avni", change: "update" });
     expect(found?.proposal).toEqual({ type: "update", changes: [{ field: "date", from: "2026-09-28", to: "2026-09-29" }] });
     expect(found?.existingId).toBe("s-sci");
-    expect(found?.message).toBe("I found Asmi's existing Science Exhibition for 28 Sep. This message says it moved to 29 Sep. Update the existing event?");
+    expect(found?.message).toBe("I found Avni's existing Science Exhibition for 28 Sep. This message says it moved to 29 Sep. Update the existing event?");
   });
 
   it("calls an exact repeat a duplicate, not an update", () => {
-    const found = reconcile({ schoolItems: [exhibition] }, { kind: "school_item", title: "Science Exhibition", date: "2026-09-28", subjectMemberId: "asmi" });
+    const found = reconcile({ schoolItems: [exhibition] }, { kind: "school_item", title: "Science Exhibition", date: "2026-09-28", subjectMemberId: "avni" });
     expect(found?.proposal).toEqual({ type: "duplicate" });
   });
 
   it("proposes cancelling the existing record when the content says it is called off", () => {
-    const found = reconcile({ schoolItems: [exhibition] }, { kind: "school_item", title: "Science Exhibition", subjectMemberId: "asmi", change: "cancellation" });
+    const found = reconcile({ schoolItems: [exhibition] }, { kind: "school_item", title: "Science Exhibition", subjectMemberId: "avni", change: "cancellation" });
     expect(found?.proposal).toEqual({ type: "cancellation" });
     expect(found?.message).toMatch(/This message says it is cancelled\. Cancel the existing event\?$/);
   });
 
   it("calls the record by its own kind", () => {
-    const exam = schoolItem("s-exam", "asmi", "Maths exam", "2026-09-28T04:30:00Z", { kind: "exam" });
-    const found = reconcile({ schoolItems: [exam] }, { kind: "school_item", title: "Maths exam", date: "2026-09-30", subjectMemberId: "asmi", change: "update" });
+    const exam = schoolItem("s-exam", "avni", "Maths exam", "2026-09-28T04:30:00Z", { kind: "exam" });
+    const found = reconcile({ schoolItems: [exam] }, { kind: "school_item", title: "Maths exam", date: "2026-09-30", subjectMemberId: "avni", change: "update" });
     expect(found?.message).toMatch(/Update the existing exam\?$/);
   });
 
   it("never proposes cancelling a record that is already cancelled", () => {
-    const found = reconcile({ schoolItems: [{ ...exhibition, status: "cancelled" }] }, { kind: "school_item", title: "Science Exhibition", subjectMemberId: "asmi", change: "cancellation" });
+    const found = reconcile({ schoolItems: [{ ...exhibition, status: "cancelled" }] }, { kind: "school_item", title: "Science Exhibition", subjectMemberId: "avni", change: "cancellation" });
     expect(found?.proposal.type).not.toBe("cancellation");
   });
 
   it("does not touch the other child's similar record (two children with similar records)", () => {
-    const records = { schoolItems: [exhibition, schoolItem("s-sci-m", "manan", "Science Exhibition", "2026-09-28T04:30:00Z")] };
-    const found = reconcile(records, { kind: "school_item", title: "Science Exhibition", date: "2026-09-29", subjectMemberId: "manan", change: "update" });
+    const records = { schoolItems: [exhibition, schoolItem("s-sci-m", "mihir", "Science Exhibition", "2026-09-28T04:30:00Z")] };
+    const found = reconcile(records, { kind: "school_item", title: "Science Exhibition", date: "2026-09-29", subjectMemberId: "mihir", change: "update" });
     expect(found?.existingId).toBe("s-sci-m");
-    expect(found?.message).toMatch(/^I found Manan's existing/);
+    expect(found?.message).toMatch(/^I found Mihir's existing/);
   });
 
   it("proposes a revised bill amount and due date together", () => {
@@ -108,13 +108,13 @@ describe("HomeSend reconciliation (Wave 3 §10)", () => {
     const run = (records: ContextRecords, candidate: HomeSendCandidate) => reconcileAgainstRecords(records, "hh", candidate, { timezone: TZ, now: NOW, memberNames: NAMES });
 
     it("the same name, the same child, only the day changed, nothing else like it: clear", () => {
-      const found = run({ schoolItems: [exhibition] }, { kind: "school_item", title: "Science Exhibition", date: "2026-09-29", subjectMemberId: "asmi", change: "update" });
+      const found = run({ schoolItems: [exhibition] }, { kind: "school_item", title: "Science Exhibition", date: "2026-09-29", subjectMemberId: "avni", change: "update" });
       expect(found?.proposal).toEqual({ type: "update", changes: [{ field: "date", from: "2026-09-28", to: "2026-09-29" }], clear: true });
     });
 
     it("the same work titled with whose it is is the same name; another child's name never is", () => {
-      const titled = (title: string) => run({ schoolItems: [exhibition] }, { kind: "school_item", title, date: "2026-09-29", subjectMemberId: "asmi", change: "update" })?.proposal;
-      expect(titled("Asmi's Science Exhibition")).toMatchObject({ type: "update", clear: true });
+      const titled = (title: string) => run({ schoolItems: [exhibition] }, { kind: "school_item", title, date: "2026-09-29", subjectMemberId: "avni", change: "update" })?.proposal;
+      expect(titled("Avni's Science Exhibition")).toMatchObject({ type: "update", clear: true });
       expect(titled("Zoya's Science Exhibition")).not.toMatchObject({ clear: true });
     });
 
@@ -130,20 +130,20 @@ describe("HomeSend reconciliation (Wave 3 §10)", () => {
     });
 
     it("two records it could be: offered, never guessed", () => {
-      const twin = schoolItem("s-sci-2", "asmi", "Science Exhibition", "2026-09-30T04:30:00Z");
-      const found = run({ schoolItems: [exhibition, twin] }, { kind: "school_item", title: "Science Exhibition", date: "2026-10-02", subjectMemberId: "asmi", change: "update" });
+      const twin = schoolItem("s-sci-2", "avni", "Science Exhibition", "2026-09-30T04:30:00Z");
+      const found = run({ schoolItems: [exhibition, twin] }, { kind: "school_item", title: "Science Exhibition", date: "2026-10-02", subjectMemberId: "avni", change: "update" });
       expect(found?.proposal.type).toBe("update");
       expect(found?.proposal).not.toHaveProperty("clear");
     });
 
     it("a name only somewhat alike is offered, not changed", () => {
-      const found = run({ schoolItems: [exhibition] }, { kind: "school_item", title: "Science Exhibition day", date: "2026-09-29", subjectMemberId: "asmi", change: "update" });
+      const found = run({ schoolItems: [exhibition] }, { kind: "school_item", title: "Science Exhibition day", date: "2026-09-29", subjectMemberId: "avni", change: "update" });
       if (found?.proposal.type === "update") expect(found.proposal).not.toHaveProperty("clear");
     });
   });
 
   it("finds nothing for something genuinely new", () => {
-    expect(reconcile({ schoolItems: [exhibition] }, { kind: "school_item", title: "Annual Day rehearsal", date: "2026-10-02", subjectMemberId: "asmi" })).toBeNull();
+    expect(reconcile({ schoolItems: [exhibition] }, { kind: "school_item", title: "Annual Day rehearsal", date: "2026-10-02", subjectMemberId: "avni" })).toBeNull();
   });
 
   it("says it could not check, when asked to be strict, instead of calling an unread item new", async () => {
@@ -169,18 +169,18 @@ describe("HomeSend entity resolution (Wave 3 §9)", () => {
   });
 
   it("resolves a named child to their member record", () => {
-    const { subject, references } = resolveIntakePeople(understanding("school_item", ["Asmi"]), people, { viewerMemberId: "rajat" });
-    expect(subject.selected).toEqual({ memberId: "asmi", displayName: "Asmi", memberType: "child" });
+    const { subject, references } = resolveIntakePeople(understanding("school_item", ["Avni"]), people, { viewerMemberId: "rajat" });
+    expect(subject.selected).toEqual({ memberId: "avni", displayName: "Avni", memberType: "child" });
     expect(subject.question).toBeNull();
-    expect(references[0]).toMatchObject({ text: "Asmi", candidates: ["Asmi"] });
+    expect(references[0]).toMatchObject({ text: "Avni", candidates: ["Avni"] });
     expect(references[0]?.confidence).toBeGreaterThanOrEqual(0.9);
   });
 
   it("asks one question when no name is given and there are two children — never guesses", () => {
     const { subject } = resolveIntakePeople(understanding("school_item", []), people, { viewerMemberId: "rajat" });
     expect(subject.selected).toBeNull();
-    expect(subject.question).toBe("Who is this for — Asmi or Manan?");
-    expect(subject.candidates.map((person) => person.displayName)).toEqual(["Asmi", "Manan"]);
+    expect(subject.question).toBe("Who is this for — Avni or Mihir?");
+    expect(subject.candidates.map((person) => person.displayName)).toEqual(["Avni", "Mihir"]);
   });
 
   it("asks rather than guessing when a name fits two children", () => {
@@ -196,14 +196,14 @@ describe("HomeSend entity resolution (Wave 3 §9)", () => {
   });
 
   it("does not ask who a bill is for", () => {
-    const { subject } = resolveIntakePeople(understanding("bill", ["Asmi"]), people, { viewerMemberId: "rajat" });
+    const { subject } = resolveIntakePeople(understanding("bill", ["Avni"]), people, { viewerMemberId: "rajat" });
     expect(subject).toEqual({ said: null, selected: null, candidates: [], question: null });
   });
 
   it("selects the only child when nothing is named — the one person it can be for", () => {
     const one = items({ members: [MEMBERS[0]!, MEMBERS[1]!] });
     const { subject } = resolveIntakePeople(understanding("school_item", []), one, { viewerMemberId: "rajat" });
-    expect(subject.selected?.displayName).toBe("Asmi");
+    expect(subject.selected?.displayName).toBe("Avni");
   });
 });
 

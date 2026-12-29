@@ -67,6 +67,6 @@ describe("one list of recipes", () => {
   });
 
   it("says who a dish does not suit, by their own diet", () => {
-    expect(dietNotes(dishes[0]!, [{ name: "Asmi", diet: "vegan" }, { name: "Rajat", diet: "non_vegetarian" }])).toEqual([{ name: "Asmi", diet: "vegan", clash: "dairy" }]);
+    expect(dietNotes(dishes[0]!, [{ name: "Avni", diet: "vegan" }, { name: "Rajat", diet: "non_vegetarian" }])).toEqual([{ name: "Avni", diet: "vegan", clash: "dairy" }]);
   });
 });

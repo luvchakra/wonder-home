@@ -595,7 +595,7 @@ export const householdAr: AreaCatalog<typeof householdEn> = {
   "review.add": "أخبر WonderHome بشيء",
   "review.addLede": "حقيقة أو تفضيل أو قاعدة للبيت — قلها بوضوح فتُسجَّل فورًا، لأن بيتك هو من يقولها.",
   "review.addClaim": "ما الصحيح؟",
-  "review.addClaimPlaceholder": "نفضّل العشاء في الثامنة. جدتي لديها حساسية من الفول السوداني. ريخا في إجازة يوم الأحد.",
+  "review.addClaimPlaceholder": "نفضّل العشاء في الثامنة. جدتي لديها حساسية من الفول السوداني. ليخا في إجازة يوم الأحد.",
   "review.addCategory": "الفئة",
   "review.addSubmit": "إضافة",
   "review.bulk.select": "تحديد",

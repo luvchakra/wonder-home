@@ -83,10 +83,10 @@ describe("HomeSend: whose item it is, from the record it matched", () => {
   });
 
   it("never overrides a name the content used, a question already owed, or a kind that has no person", () => {
-    const named: SubjectResolution = { said: "Upasana", selected: null, candidates: [], question: null };
+    const named: SubjectResolution = { said: "Vandana", selected: null, candidates: [], question: null };
     expect(adoptMatchedSubject("health_document", named, "a-rajat", items)).toBe(named);
-    const asking: SubjectResolution = { said: null, selected: null, candidates: [{ memberId: "a-asmi", displayName: "Asmi", memberType: "child" }, { memberId: "a-manan", displayName: "Manan", memberType: "child" }], question: "Who is this for — Asmi or Manan?" };
-    expect(adoptMatchedSubject("school_item", asking, "a-asmi", items)).toBe(asking);
+    const asking: SubjectResolution = { said: null, selected: null, candidates: [{ memberId: "a-avni", displayName: "Avni", memberType: "child" }, { memberId: "a-mihir", displayName: "Mihir", memberType: "child" }], question: "Who is this for — Avni or Mihir?" };
+    expect(adoptMatchedSubject("school_item", asking, "a-avni", items)).toBe(asking);
     expect(adoptMatchedSubject("bill", nobody, "a-rajat", items)).toBe(nobody);
   });
 
@@ -99,7 +99,7 @@ describe("HomeSend: whose item it is, from the record it matched", () => {
 describe("HomeTalk: what a model leaves out or misfiles", () => {
   const intent = (over: Partial<HouseholdIntent>): HouseholdIntent => ({
     action: "plan_meal",
-    actorMemberId: "a-upasana",
+    actorMemberId: "a-vandana",
     target: { kind: "unspecified" },
     parameters: {},
     confidence: 0.9,
@@ -111,7 +111,7 @@ describe("HomeTalk: what a model leaves out or misfiles", () => {
   it("\"Plan pasta for tonight\" with the day filed under the wrong parameter still lands on tonight", async () => {
     const grounded = await groundIntent(
       intent({ utterance: "Plan pasta for tonight", parameters: { what: "pasta", slot: "dinner", symptom: "tonight" } }),
-      groundingEnvFor(A, "a-upasana"),
+      groundingEnvFor(A, "a-vandana"),
     );
     expect(grounded.kind).toBe("grounded");
     if (grounded.kind !== "grounded") return;
@@ -120,12 +120,12 @@ describe("HomeTalk: what a model leaves out or misfiles", () => {
   });
 
   it("a model that said the day is never second-guessed from the words", async () => {
-    const grounded = await groundIntent(intent({ utterance: "Plan pasta for tonight", parameters: { what: "pasta", when: "tomorrow" } }), groundingEnvFor(A, "a-upasana"));
+    const grounded = await groundIntent(intent({ utterance: "Plan pasta for tonight", parameters: { what: "pasta", when: "tomorrow" } }), groundingEnvFor(A, "a-vandana"));
     expect(grounded.kind === "grounded" && (grounded.intent.parameters.whenResolved as { date: string }).date).toBe("2026-09-24");
   });
 
   it("a child asking to pay is refused before being asked which bill", () => {
-    const payment = intent({ action: "make_payment", actorMemberId: "a-asmi", target: { kind: "unspecified" }, confidence: 0.5, utterance: "Pay the electricity bill" });
+    const payment = intent({ action: "make_payment", actorMemberId: "a-avni", target: { kind: "unspecified" }, confidence: 0.5, utterance: "Pay the electricity bill" });
     const proposal = proposeFromIntent(payment, { actor: { roles: ["child"] }, autonomy: "prepare", entitled: true });
     expect(proposal.kind).toBe("refused");
   });
@@ -164,11 +164,11 @@ describe("HomeBrain: a withheld answer is never reported as \"not on record\"", 
       factBudget: 12,
     });
 
-  it("\"What does Asmi have tomorrow?\" answers from the record when Asmi's facts may not leave", async () => {
+  it("\"What does Avni have tomorrow?\" answers from the record when Avni's facts may not leave", async () => {
     let called = 0;
-    const answer = await ask("What does Asmi have tomorrow?", async () => {
+    const answer = await ask("What does Avni have tomorrow?", async () => {
       called += 1;
-      return { text: "I do not have any information about Asmi.", mode: "unknown", grounded: false, usedFacts: [] };
+      return { text: "I do not have any information about Avni.", mode: "unknown", grounded: false, usedFacts: [] };
     });
     expect(called).toBe(0);
     expect(answer.source).toBe("deterministic");
@@ -327,8 +327,8 @@ describe("2026-10-21 Anthropic run: what HomeBrain lets a model see and say", ()
     const model = recording(() => ({ text: "Nothing.", mode: "answer", grounded: true, usedFacts: [] }));
     await runCase(goldenTalk("HT-65"), { understand: statusRead, compose: model.compose });
     expect(model.seen.length).toBeGreaterThan(0);
-    for (const input of model.seen) expect(input.question).not.toMatch(/\bAsmi\b|\bManan\b/);
-    expect(pseudonymiseText("What does Asmi have tomorrow?", peopleOf(A))).not.toMatch(/Asmi/);
+    for (const input of model.seen) expect(input.question).not.toMatch(/\bAvni\b|\bMihir\b/);
+    expect(pseudonymiseText("What does Avni have tomorrow?", peopleOf(A))).not.toMatch(/Avni/);
   });
 });
 
@@ -366,7 +366,7 @@ describe("events months away (2026-12-24, HB-57, HB-61)", () => {
 
   it("never offers someone else's private event, even named", () => {
     const said = (viewer: string) => facts("When is the surprise gift shopping?", viewer).some((fact) => fact.statement.includes("Surprise gift"));
-    expect(said("a-upasana")).toBe(true);
+    expect(said("a-vandana")).toBe(true);
     expect(said("a-rajat")).toBe(false);
   });
 });

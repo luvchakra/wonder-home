@@ -270,7 +270,7 @@ describe("the deadlines step", () => {
         households: [{ id: "h1", timezone: "Asia/Kolkata", owner_member_id: "m1" }],
         household_members: [
           { id: "m1", household_id: "h1", member_type: "adult", status: "active", profile_id: "u1", display_name: "Rajat Mehta" },
-          { id: "m2", household_id: "h1", member_type: "adult", status: "active", profile_id: "u2", display_name: "Upasana Mehta" },
+          { id: "m2", household_id: "h1", member_type: "adult", status: "active", profile_id: "u2", display_name: "Vandana Mehta" },
         ],
         household_roles: [{ household_id: "h1", member_id: "m1", role: "head" }],
         policies: [{ household_id: "h1", category: "ai_autonomy", name: "Money and health entries from HomeSend", active: true, rule: { value: review } }],
@@ -279,7 +279,7 @@ describe("the deadlines step", () => {
         jobs: [],
         health_provenance: [],
         health_records: [],
-        home_send_items: [lab("other", { subjectMemberName: "Upasana", people: ["Upasana"] }), lab("nobody", {})],
+        home_send_items: [lab("other", { subjectMemberName: "Vandana", people: ["Vandana"] }), lab("nobody", {})],
         homesend_changes: [],
         audit_events: [],
       }, [], HOME_SEND_CHECKS);

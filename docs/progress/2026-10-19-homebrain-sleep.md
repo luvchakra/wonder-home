@@ -49,7 +49,7 @@ One night does the following, in order:
 What the plan does:
 - **Lets go** of a note that says nothing, and of one whose time has passed ("this week", "tomorrow").
 - **Merges** the same person–stance–thing kept twice into the best-kept note.
-- **Splits** a sentence about several people. "Rajat likes North Indian food; Upasna likes Italian and French food" is three facts, and only the new ones are written. "Upasna" resolves to Upasana; a name two members could fit is left alone.
+- **Splits** a sentence about several people. "Rajat likes North Indian food; Vandna likes Italian and French food" is three facts, and only the new ones are written. "Vandna" resolves to Vandana; a name two members could fit is left alone.
 - **Keeps "mac and cheese" whole.** A thing joined by "and" is split only when every part is already known on its own.
 - **Files** a household note under the family member it names.
 - **Sends contradictions to a person.** The same thing liked and disliked goes to Needs review. This is the only thing that asks anyone.
@@ -70,9 +70,9 @@ What the plan does:
 
 - **Meaning.** `meaningForTurn` starts alongside the context read. It gets at most 900 ms, and is awaited only when grounding needs it. A record close in meaning is lifted ("close in meaning to the question"), and is never allowed to override the person or the part of the home the question named.
 - **Profiles.** A person at a glance is offered beside the facts. It leads when the question is about the person, and then the facts it already says step back.
-- **New rule.** "What do you know about Asmi?" was read as unknown before. It now reaches HomeBrain, profile first (golden HT-117).
+- **New rule.** "What do you know about Avni?" was read as unknown before. It now reaches HomeBrain, profile first (golden HT-117).
 - **Recall.** The memories an answer used are counted after the response. They are kept apart from `memories`, so a turn never marks the store stale.
-- **Spoken lists fit.** `speechFrom` now reads a heading and its bullets as one sentence: "Asmi likes Indian food, pasta, pink pasta, pizza and garlic bread; doesn't like Assamese food." This was the root of the earlier "only Asmi's preferences" report: voice used to run out after the first person.
+- **Spoken lists fit.** `speechFrom` now reads a heading and its bullets as one sentence: "Avni likes Indian food, pasta, pink pasta, pizza and garlic bread; doesn't like Assamese food." This was the root of the earlier "only Avni's preferences" report: voice used to run out after the first person.
 - **Wording.** Memory summaries say "(registered)", and "checked 1 thing" is singular.
 
 ### Kept small on screen
@@ -122,13 +122,13 @@ Migration `20261019160000_homebrain_sleep.sql` is additive and applied live:
   - Undo on the sushi merge put both notes back.
   - Household understanding read Family & roles 3/3 for a QA family with two members and a relationship.
   - There was no sideways scroll and no page errors.
-- **HomeTalk on a production build:** "What do you know about Rajat?" answered with his likes and "husband of Upasana". "Is there anything Rajat would enjoy this week?" connected his liking with the planned dal makhani. "What does the family like to eat?" listed everyone.
+- **HomeTalk on a production build:** "What do you know about Rajat?" answered with his likes and "husband of Vandana". "Is there anything Rajat would enjoy this week?" connected his liking with the planned dal makhani. "What does the family like to eat?" listed everyone.
 - **Turn times on that build:** about 4 s, including a Gemini call; 12 s for the first turn, which also rebuilt the store.
 
 ## Notes and what is open
 
 - **Stale wording until deploy:** until this deploys, the live app's keep-warm rebuilds stores with the old builders, so "(confirmed)" can still appear in a stored context. It goes away with the deploy.
-- **The owner's household:** it sleeps for the first time on the first night after deploy, between 2 and 5 am IST. Its assistant key is Anthropic, which has no embeddings, so meaning uses its Gemini key. Its data-use agreement already allows children's information, so Asmi's notes go to the model and the meaning search like everyone else's. Since `2026-10-19-children-on-by-default.md`, that is also the default for a household that has not chosen.
+- **The owner's household:** it sleeps for the first time on the first night after deploy, between 2 and 5 am IST. Its assistant key is Anthropic, which has no embeddings, so meaning uses its Gemini key. Its data-use agreement already allows children's information, so Avni's notes go to the model and the meaning search like everyone else's. Since `2026-10-19-children-on-by-default.md`, that is also the default for a household that has not chosen.
 - **Turn speed:** turn speed with the model is the provider's. The HomeBrain parts added here are bounded (900 ms for meaning) or run after the response.
 
 ## Where the code lives

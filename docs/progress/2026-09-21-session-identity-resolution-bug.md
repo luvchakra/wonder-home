@@ -3,7 +3,7 @@
 ## What happened
 
 Reported live: signing in as the owner (the household's own
-head of family) showed the child-focused Home screen — "Hi Asmi!",
+head of family) showed the child-focused Home screen — "Hi Avni!",
 homework tabs — instead of his own. Confirmed at the database level this
 was not a data problem: the account is correctly tied to the owner's own
 `profiles`/`household_members` row, and the household's real data (4

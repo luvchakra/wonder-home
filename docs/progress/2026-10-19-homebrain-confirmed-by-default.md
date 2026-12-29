@@ -9,7 +9,7 @@
 - **What was on record moved too.** The migration moved 18 learned memories and their 18 HomeBrain items to `confirmed`, leaving 20 confirmed items. The 4 corrected items and 5 superseded memories were untouched.
 - **What still waits for a person.** A statement that contradicts something already confirmed (`needs_review`) still waits under Needs review. That rule is unchanged in `reconcileMemory`.
 - **Admins still decide.** Review offers Confirm, Remove, Later and Correct on every live item. Remove sets the memory to rejected, so HomeTalk stops using it.
-- **Replies are cleaner.** "(you told me; not confirmed yet)" no longer appears, because items are confirmed. Voice answers are shorter as a result, which leaves more room under the 420-character spoken limit for the rest of the family. That limit is the cause of the "only Asmi's preferences" voice answer; it is reported to the owner and not changed here.
+- **Replies are cleaner.** "(you told me; not confirmed yet)" no longer appears, because items are confirmed. Voice answers are shorter as a result, which leaves more room under the 420-character spoken limit for the rest of the family. That limit is the cause of the "only Avni's preferences" voice answer; it is reported to the owner and not changed here.
 - **Help.** HomeBrain ¶1 says this in all eight languages, using each catalog's own tab name. The section is dated 2026-10-19.
 - **Also in this PR:** a "Performance: what every change keeps" section in CLAUDE.md, drawn from the performance pass (2026-10-19).
 
@@ -19,7 +19,7 @@
 - Gates: `npm test` 3603 + 64; `test:db` 674/674; typecheck; `npm run eval` 133/133; migration lint.
 - Live: the migration was applied through the Supabase MCP. Row counts were checked before and after, and both defaults read `'confirmed'`. `verify:live` passed 305/305. The household's stored context was marked stale by the update and rebuilt after it.
 - Browser at 360px on a QA household:
-  - "Asmi likes pasta" was remembered, and "What does Asmi like?" answered "Asmi likes pasta" with no "not confirmed yet".
+  - "Avni likes pasta" was remembered, and "What does Avni like?" answered "Avni likes pasta" with no "not confirmed yet".
   - Needs review reads "You're all caught up".
   - The like shows under Confirmed with Confirm, Remove, Later and Correct.
   - Remove took it off.

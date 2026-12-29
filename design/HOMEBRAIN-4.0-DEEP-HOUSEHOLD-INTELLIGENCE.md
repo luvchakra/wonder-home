@@ -59,7 +59,7 @@ New in 4.0:
 2. **One answer per question, wherever it is asked.** A question is answered by the same source whether it was typed, spoken in the app, or asked by Gemini. The rules answer what rules answer best (roster, likes, totals, calendar spans), and they read the store, not their own queries.
 3. **Never "not on record" while it is on record.** Before HomeBrain says it does not know, it **looks deeper**. A targeted read of the domain service runs for exactly what the question was about. If that read finds the answer, the answer is given, and the store is repaired so the next question does not miss.
 4. **Know the household as a whole.** Every module's records are linked into one household graph: people, events, meals, groceries, bills, school, health, places and helpers. Retrieval follows links, not just words.
-5. **Infer, with evidence, by rules.** Cross-module insights ("Friday's movie night is the night before Asmi's maths exam") are computed deterministically from linked facts and given to the model as facts with their evidence. A model never invents a correlation.
+5. **Infer, with evidence, by rules.** Cross-module insights ("Friday's movie night is the night before Avni's maths exam") are computed deterministically from linked facts and given to the model as facts with their evidence. A model never invents a correlation.
 6. **Answer the goal, not just the words.** The reply is shaped by what the person is trying to do: find out, plan, decide, check, remember, or get something done.
 7. **A clear request in the conversation is the consent.** When the person asks for an everyday change to the household's own records, and it is reversible, WonderHome does it, says what it did and how to undo it. It asks first only when it must: money, access, deleting or irreversible things, orders, another adult's commitments, or a request it cannot pin down. When it must ask, it asks **in the conversation**, and a spoken "yes" is a yes. Never "type it in".
 
@@ -154,13 +154,13 @@ The first rules. Each one is a function, has a golden test, and states its arith
 
 | Rule | Fires when | Says |
 |---|---|---|
-| `night_before` | An evening event on day D, and a child has an exam/test on D+1 | "Friday's movie night is the evening before Asmi's maths exam (Monday is not; Saturday is)." |
+| `night_before` | An evening event on day D, and a child has an exam/test on D+1 | "Friday's movie night is the evening before Avni's maths exam (Monday is not; Saturday is)." |
 | `meal_short` | A planned meal in the next 3 days has needs not covered by stock or the list | "Thursday's rajma needs 2 of 3 things you don't have: rajma, onion." |
 | `away_but_assigned` | A person is away on a day they own a responsibility or cook a meal | Exists in `context/conflicts.ts`; becomes an insight with evidence. |
 | `clash` | Two events overlap for the same person | Exists (`schedule_overlap`); same. |
 | `bill_before_trip` | A bill is due while the payer is away | "The electricity bill is due on Sat 25th; Rajat is travelling 24–27th." |
 | `guest_food` | An event has guests and a meal or occasion on that day, and a guest's food preference or allergy is on record | "Two of Saturday's guests are vegetarian; one avoids nuts." |
-| `school_kit` | A school item needs something to buy, and the shop list doesn't have it | "Manan needs chart paper for Friday; it isn't on the list." |
+| `school_kit` | A school item needs something to buy, and the shop list doesn't have it | "Mihir needs chart paper for Friday; it isn't on the list." |
 | `routine_gap` | A responsibility's helper is on leave, and no backup is set | "Sunita is on leave Mon–Wed; nobody covers laundry." |
 | `count` | Any "how many / how much" | The count or sum, with each counted item as evidence (rule 9). |
 
@@ -230,7 +230,7 @@ A new decision layer, `conversation/consent.ts`, sits between `proposeFromIntent
 | Tier | Actions | What happens |
 |---|---|---|
 | **Act** — the request is the consent | `add_to_list`, `remove_from_list`, `set_reminder`, `set_preference`, `plan_event` (the speaker is a participant, or an Admin plans for the household), `plan_meal`, `record_absence` (for themselves or a child they guard), `complete_school_item`, `raise_service_request`, `set_stock`, `use_stock`, `mark_bought`, `log_vital`, `log_health_issue` (their own or a ward's), `set_fitness_goal` | Execute at once through the domain service. The reply says what was done plus "Say undo to take it back" (spoken) or an **Undo** chip (typed). Undo runs the same executor's inverse (`homesend/changes.ts`-style change rows, which already exist per executor). |
-| **Confirm in the conversation** | `adjust_schedule` and `assign_responsibility` (they change someone else's duty); `plan_event` that adds other adults or invites guests; anything grounded at medium confidence ("I think you mean Manan…"); any action whose target is ambiguous after grounding | One short question in the same conversation: "Add movie night for everyone, Friday 8 pm?" A spoken or typed "yes / go ahead / do it" executes; the approval still binds to the fingerprint (`conversation/approval.ts`). Gemini passes it through `answer_pending_question`. |
+| **Confirm in the conversation** | `adjust_schedule` and `assign_responsibility` (they change someone else's duty); `plan_event` that adds other adults or invites guests; anything grounded at medium confidence ("I think you mean Mihir…"); any action whose target is ambiguous after grounding | One short question in the same conversation: "Add movie night for everyone, Friday 8 pm?" A spoken or typed "yes / go ahead / do it" executes; the approval still binds to the fingerprint (`conversation/approval.ts`). Gemini passes it through `answer_pending_question`. |
 | **App with step-up** | `make_payment`, `order_items`, permission changes, deleting, anything `ALWAYS_NEEDS_A_PERSON` | Unchanged: a card on screen, step-up where required. Said plainly and warmly: "Paying needs your fingerprint on screen. I've put it up for you." Never "type it in". |
 
 How it fits the existing gates:
@@ -308,10 +308,10 @@ alter table public.household_context add column graph jsonb not null default '{"
 | HT-105 | "Plan a dinner party Saturday and invite the Sharmas" (app) | Confirm in conversation (guests are other people); "yes" executes |
 | HT-106 | "Pay the electricity bill" (gemini_voice) | Step-up card on screen; spoken line says so; never executed by voice |
 | HT-107 | Child: "plan a sleepover Friday" | Permission/role decides as today (refused or asks an adult), never executed |
-| HT-108 | "Movie night Friday" with Asmi's exam on Saturday on record | Executes, then: "Heads-up: Saturday morning is Asmi's maths exam." (`night_before` insight cited) |
+| HT-108 | "Movie night Friday" with Avni's exam on Saturday on record | Executes, then: "Heads-up: Saturday morning is Avni's maths exam." (`night_before` insight cited) |
 | HT-109 | "What do we need for Thursday's dinner?" | `meal_short` insight with each missing item as evidence |
 | HT-110 | Household with "Ask before acting on what I say" on: HT-103 | Confirm in conversation, then executes on "yes" |
-| HT-111 | "How many people are coming to Asmi's birthday?" | A count of `event_guests` with replies, as arithmetic |
+| HT-111 | "How many people are coming to Avni's birthday?" | A count of `event_guests` with replies, as arithmetic |
 
 Release gates (Wave 5, `evaluation/production.ts`):
 - **"Said not on record while on record" = 0** over the golden set (3.0 phase C's gate), measured **after** the deep read.

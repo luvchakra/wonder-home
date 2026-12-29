@@ -245,7 +245,7 @@ export const VOICE_CAPABILITIES: readonly Capability[] = [
     note: "Changing the plan happens in the WonderHome app, where you can see what else it moves.",
   },
   {
-    // "Manan likes home-cooked food": what a person tells WonderHome about the
+    // "Mihir likes home-cooked food": what a person tells WonderHome about the
     // family. It is kept as confirmed (the owner, 2026-10-19) and can be
     // corrected or removed in HomeBrain Review at any time, so it is as safe
     // by voice as it is typed. Changing who does what stays app-only, below.

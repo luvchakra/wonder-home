@@ -1,7 +1,7 @@
 import type { AutonomyMode } from "../household/autonomy";
 
 /**
- * "Make Upasana responsible for groceries" — which of the household's
+ * "Make Vandana responsible for groceries" — which of the household's
  * responsibilities is meant (2026-12-24: HomeTalk offered the change, then
  * said it could not do it). Pure; the change itself is `saveResponsibility`,
  * the same write the Responsibilities screen makes, after an Admin's yes.

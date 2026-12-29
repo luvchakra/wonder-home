@@ -5,7 +5,7 @@ import type { HouseholdIntent } from "./intent";
 /**
  * HomeTalk's grounding with the household's model deciding "which one" (plan
  * "AI for every decision", phase 3, T1). The rules ground the turn as before;
- * where they would ask "Which person did you mean — Asmi or Manan?" or "Which
+ * where they would ask "Which person did you mean — Avni or Mihir?" or "Which
  * one do you mean — …?", the model first picks among those same candidates,
  * from what was said and the conversation so far. Its pick goes through the
  * very path a person's tap on that question takes (`answerClarification`)

@@ -61,15 +61,15 @@ describe("the safety reply", () => {
 
   it("the parent's alert carries the same numbers as the reply, and says nothing of the child's words", async () => {
     for (const language of LANGUAGE_CODES) {
-      const body = (await translatorFor(language))("reminder.safety.body", { name: "Asmi" });
+      const body = (await translatorFor(language))("reminder.safety.body", { name: "Avni" });
       expect(body).toContain(INDIA_HELPLINES.emergency);
       expect(body).toContain(INDIA_HELPLINES.talk);
       expect(body.length).toBeLessThanOrEqual(500);
-      expect((await translatorFor(language))("reminder.safety.bodyLocal", { name: "Asmi" })).not.toMatch(/14416|112/);
-      const medical = (await translatorFor(language))("reminder.safety.medical", { name: "Asmi" });
+      expect((await translatorFor(language))("reminder.safety.bodyLocal", { name: "Avni" })).not.toMatch(/14416|112/);
+      const medical = (await translatorFor(language))("reminder.safety.medical", { name: "Avni" });
       expect(medical).toContain(INDIA_HELPLINES.emergency);
       expect(medical.length).toBeLessThanOrEqual(500);
-      expect((await translatorFor(language))("reminder.safety.medicalLocal", { name: "Asmi" })).not.toMatch(/112/);
+      expect((await translatorFor(language))("reminder.safety.medicalLocal", { name: "Avni" })).not.toMatch(/112/);
     }
   });
 });

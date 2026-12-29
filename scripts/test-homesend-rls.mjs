@@ -1167,7 +1167,7 @@ test("a non-Admin adult can delete their own archived item, and removed_by_perso
 
 test("learned defaults stay in the household, are written as yourself, and only an Admin forgets them", () => {
   const child = psql(
-    `insert into public.household_members (household_id, member_type, display_name) values ('${household}', 'child', 'Asmi') returning id;`,
+    `insert into public.household_members (household_id, member_type, display_name) values ('${household}', 'child', 'Avni') returning id;`,
     options,
   );
   const outsiderMember = psql(`select id from public.household_members where household_id = '${otherHousehold}' limit 1;`, options);

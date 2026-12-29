@@ -7,7 +7,7 @@ import { amafStep, isAmafRedo, isAmafStart, isAmafUndo, type AmafPending } from 
 
 const RAJAT = "11111111-1111-1111-1111-111111111111";
 const PRIYA = "22222222-2222-2222-2222-222222222222";
-const ASMI = "33333333-3333-3333-3333-333333333333";
+const AVNI = "33333333-3333-3333-3333-333333333333";
 const RAMU = "44444444-4444-4444-4444-444444444444";
 
 const person = (id: string, name: string, memberType: AmafPerson["memberType"], over: Partial<AmafSnapshot["people"][number]> = {}): AmafSnapshot["people"][number] => ({
@@ -27,7 +27,7 @@ const person = (id: string, name: string, memberType: AmafPerson["memberType"], 
 const snapshot = (over: Partial<AmafSnapshot> = {}): AmafSnapshot => ({
   today: "2026-10-20",
   speaker: { memberId: RAJAT, isAdmin: true, memberType: "adult" },
-  people: [person(RAJAT, "Rajat", "adult"), person(PRIYA, "Priya", "adult"), person(ASMI, "Asmi", "child"), person(RAMU, "Ramu", "helper")],
+  people: [person(RAJAT, "Rajat", "adult"), person(PRIYA, "Priya", "adult"), person(AVNI, "Avni", "child"), person(RAMU, "Ramu", "helper")],
   relationships: [],
   enrolments: [],
   teachers: [],
@@ -47,7 +47,7 @@ const snapshot = (over: Partial<AmafSnapshot> = {}): AmafSnapshot => ({
 const everyone: AmafPerson[] = [
   { id: RAJAT, name: "Rajat", memberType: "adult" },
   { id: PRIYA, name: "Priya Sharma", memberType: "adult" },
-  { id: ASMI, name: "Asmi", memberType: "child" },
+  { id: AVNI, name: "Avni", memberType: "child" },
   { id: RAMU, name: "Ramu", memberType: "helper" },
 ];
 
@@ -72,12 +72,12 @@ describe("which question comes next", () => {
     expect(adult.map((choice) => choice.fact.key)).not.toContain("bill.electricity");
     // Not an Admin: someone else's birthday as an adult is theirs to give, a child's is fine.
     const birthdays = adult.filter((choice) => choice.fact.key === "member.birthday").map((choice) => choice.subject.id);
-    expect(birthdays).toEqual(expect.arrayContaining([PRIYA, ASMI]));
+    expect(birthdays).toEqual(expect.arrayContaining([PRIYA, AVNI]));
     expect(birthdays).not.toContain(RAJAT);
   });
 
   it("never asks a child or a helper", () => {
-    expect(candidates(snapshot({ speaker: { memberId: ASMI, isAdmin: false, memberType: "child" } }))).toEqual([]);
+    expect(candidates(snapshot({ speaker: { memberId: AVNI, isAdmin: false, memberType: "child" } }))).toEqual([]);
     expect(candidates(snapshot({ speaker: { memberId: RAMU, isAdmin: false, memberType: "helper" } }))).toEqual([]);
   });
 
@@ -91,10 +91,10 @@ describe("which question comes next", () => {
   });
 
   it("checks a known school and grade again after six months, openly, and counts only gaps as left", () => {
-    const enrolled = snapshot({ enrolments: [{ childId: ASMI, schoolName: "Delhi Public School", grade: "3", hours: null, updatedAt: "2026-03-01T00:00:00Z" }] });
+    const enrolled = snapshot({ enrolments: [{ childId: AVNI, schoolName: "Delhi Public School", grade: "3", hours: null, updatedAt: "2026-03-01T00:00:00Z" }] });
     const school = candidates(enrolled).find((choice) => choice.fact.key === "child.school");
     expect(school?.refresh).toBe(true);
-    const fresh = snapshot({ enrolments: [{ childId: ASMI, schoolName: "Delhi Public School", grade: "3", hours: null, updatedAt: "2026-09-01T00:00:00Z" }] });
+    const fresh = snapshot({ enrolments: [{ childId: AVNI, schoolName: "Delhi Public School", grade: "3", hours: null, updatedAt: "2026-09-01T00:00:00Z" }] });
     expect(candidates(fresh).find((choice) => choice.fact.key === "child.school")).toBeUndefined();
     expect(gapsLeft(enrolled)).toBe(candidates(enrolled).filter((choice) => !choice.refresh).length);
   });
@@ -109,25 +109,25 @@ describe("reading an answer", () => {
   const step = (pending: AmafPending, answer: string, over: Partial<AmafSnapshot> = {}) => amafStep({ pending, answer, snapshot: { ...base, ...over }, people: everyone });
 
   it("saves a birthday, and asks for the year when it was left out", () => {
-    expect(step(ask("member.birthday", ASMI), "14th Feb 2016")).toMatchObject({ kind: "write", outcome: "saved", value: { fact: "member.birthday", date: "2016-02-14" } });
-    const partial = step(ask("member.birthday", ASMI), "14 February");
+    expect(step(ask("member.birthday", AVNI), "14th Feb 2016")).toMatchObject({ kind: "write", outcome: "saved", value: { fact: "member.birthday", date: "2016-02-14" } });
+    const partial = step(ask("member.birthday", AVNI), "14 February");
     expect(partial).toMatchObject({ kind: "follow_up", pending: { slot: "year", partial: { month: 2, day: 14 } } });
     if (partial.kind !== "follow_up") throw new Error("expected a follow-up");
     expect(step(partial.pending, "2016")).toMatchObject({ kind: "write", value: { date: "2016-02-14" } });
-    expect(step(ask("member.birthday", ASMI), "3 May 2030")).toMatchObject({ kind: "retry" });
+    expect(step(ask("member.birthday", AVNI), "3 May 2030")).toMatchObject({ kind: "retry" });
   });
 
   it("says when an answer disagrees with the record, and does not write over it", () => {
-    const enrolled = { enrolments: [{ childId: ASMI, schoolName: "Delhi Public School", grade: "3", hours: null, updatedAt: "2026-03-01T00:00:00Z" }] };
-    expect(step(ask("child.school", ASMI, { refresh: true }), "Delhi Public School, grade 4", enrolled)).toMatchObject({ kind: "conflict", value: { grade: "4" } });
-    expect(step(ask("child.school", ASMI, { refresh: true }), "She's in class 3 at Delhi Public School", enrolled)).toMatchObject({ kind: "confirmed" });
-    const confirm: AmafPending = { step: "confirm_change", fact: "child.school", subjectId: ASMI, value: { fact: "child.school", schoolName: "Delhi Public School", grade: "4" }, stored: "Delhi Public School, 3" };
+    const enrolled = { enrolments: [{ childId: AVNI, schoolName: "Delhi Public School", grade: "3", hours: null, updatedAt: "2026-03-01T00:00:00Z" }] };
+    expect(step(ask("child.school", AVNI, { refresh: true }), "Delhi Public School, grade 4", enrolled)).toMatchObject({ kind: "conflict", value: { grade: "4" } });
+    expect(step(ask("child.school", AVNI, { refresh: true }), "She's in class 3 at Delhi Public School", enrolled)).toMatchObject({ kind: "confirmed" });
+    const confirm: AmafPending = { step: "confirm_change", fact: "child.school", subjectId: AVNI, value: { fact: "child.school", schoolName: "Delhi Public School", grade: "4" }, stored: "Delhi Public School, 3" };
     expect(step(confirm, "yes, change it", enrolled)).toMatchObject({ kind: "write", outcome: "changed", previous: { schoolName: "Delhi Public School", grade: "3" } });
     expect(step(confirm, "no, keep it", enrolled)).toMatchObject({ kind: "kept" });
   });
 
   it("never takes an allergy away because someone said 'nobody', and adds a new one to the rest", () => {
-    const allergic = { foodPreferences: [{ id: "p1", memberId: ASMI, kind: "allergy", subject: "peanuts", updatedAt: "2025-01-01T00:00:00Z" }] };
+    const allergic = { foodPreferences: [{ id: "p1", memberId: AVNI, kind: "allergy", subject: "peanuts", updatedAt: "2025-01-01T00:00:00Z" }] };
     expect(step(ask("household.allergies", null, { refresh: true }), "no, nobody", allergic)).toMatchObject({ kind: "said_back" });
     expect(step(ask("household.allergies", null, { refresh: true }), "Priya is allergic to prawns", allergic)).toMatchObject({ kind: "write", outcome: "saved" });
   });
@@ -140,11 +140,11 @@ describe("reading an answer", () => {
   });
 
   it("moves on, stops, keeps 'I don't know', and keeps unreadable words as a note on the second try", () => {
-    expect(step(ask("member.birthday", ASMI), "skip")).toMatchObject({ kind: "recorded", outcome: "skipped" });
-    expect(step(ask("member.birthday", ASMI), "that's enough for now")).toEqual({ kind: "stop" });
-    expect(step(ask("member.birthday", ASMI), "I don't know")).toMatchObject({ kind: "recorded", outcome: "dont_know" });
-    expect(step(ask("child.school_hours", ASMI), "it depends on the day")).toMatchObject({ kind: "retry" });
-    expect(step(ask("child.school_hours", ASMI, { tries: 1 }), "it depends on the day")).toMatchObject({ kind: "write", outcome: "noted", value: { fact: "note" } });
+    expect(step(ask("member.birthday", AVNI), "skip")).toMatchObject({ kind: "recorded", outcome: "skipped" });
+    expect(step(ask("member.birthday", AVNI), "that's enough for now")).toEqual({ kind: "stop" });
+    expect(step(ask("member.birthday", AVNI), "I don't know")).toMatchObject({ kind: "recorded", outcome: "dont_know" });
+    expect(step(ask("child.school_hours", AVNI), "it depends on the day")).toMatchObject({ kind: "retry" });
+    expect(step(ask("child.school_hours", AVNI, { tries: 1 }), "it depends on the day")).toMatchObject({ kind: "write", outcome: "noted", value: { fact: "note" } });
   });
 
   it("reads work, hours and where", () => {
@@ -165,8 +165,8 @@ describe("reading an answer", () => {
   });
 
   it("reads who has which allergy, by name", () => {
-    expect(readAllergies("Asmi is allergic to peanuts and Priya to prawns", everyone, RAJAT).entries).toEqual([
-      { memberId: ASMI, food: "peanuts" },
+    expect(readAllergies("Avni is allergic to peanuts and Priya to prawns", everyone, RAJAT).entries).toEqual([
+      { memberId: AVNI, food: "peanuts" },
       { memberId: PRIYA, food: "prawns" },
     ]);
     expect(readAllergies("I'm allergic to kiwi", everyone, RAJAT).entries).toEqual([{ memberId: RAJAT, food: "kiwi" }]);
@@ -181,11 +181,11 @@ describe("reading an answer", () => {
   });
 
   it("reads classes, pets, schools, diets and relations", () => {
-    expect(step(ask("child.activity", ASMI), "She does piano on Tuesdays and Thursdays at 5 pm")).toMatchObject({
+    expect(step(ask("child.activity", AVNI), "She does piano on Tuesdays and Thursdays at 5 pm")).toMatchObject({
       kind: "write",
       value: { fact: "child.activity", name: "Piano", kind: "music", days: [2, 4], startsAt: "17:00" },
     });
-    expect(step(ask("child.activity", ASMI), "Karate")).toMatchObject({ kind: "follow_up", pending: { slot: "when", partial: { name: "Karate", kind: "martial_arts" } } });
+    expect(step(ask("child.activity", AVNI), "Karate")).toMatchObject({ kind: "follow_up", pending: { slot: "when", partial: { name: "Karate", kind: "martial_arts" } } });
     expect(readPets("Yes, a dog called Bruno and a cat named Mishti")).toEqual([
       { name: "Bruno", species: "dog" },
       { name: "Mishti", species: "cat" },
@@ -199,8 +199,8 @@ describe("reading an answer", () => {
   });
 
   it("says when an answer clashes with another record", () => {
-    const likes = snapshot({ foodPreferences: [{ id: "like1", memberId: ASMI, kind: "preference", subject: "peanut butter", updatedAt: null }, { id: "like2", memberId: PRIYA, kind: "preference", subject: "chicken biryani", updatedAt: null }] });
-    expect(clashesFor({ fact: "household.allergies", entries: [{ memberId: ASMI, food: "peanut" }] }, { kind: "household", id: null, name: null }, likes)).toMatchObject([{ kind: "allergy_vs_like", subject: "peanut butter" }]);
+    const likes = snapshot({ foodPreferences: [{ id: "like1", memberId: AVNI, kind: "preference", subject: "peanut butter", updatedAt: null }, { id: "like2", memberId: PRIYA, kind: "preference", subject: "chicken biryani", updatedAt: null }] });
+    expect(clashesFor({ fact: "household.allergies", entries: [{ memberId: AVNI, food: "peanut" }] }, { kind: "household", id: null, name: null }, likes)).toMatchObject([{ kind: "allergy_vs_like", subject: "peanut butter" }]);
     expect(clashesFor({ fact: "household.diet", diet: "vegetarian" }, { kind: "household", id: null, name: null }, likes)).toMatchObject([{ kind: "diet_vs_like", subject: "chicken biryani" }]);
   });
 
@@ -235,22 +235,22 @@ describe("where a record came from", () => {
 });
 
 describe("an answer about someone else (the owner, 2026-10-22)", () => {
-  const MANAN = "55555555-5555-5555-5555-555555555555";
-  const base = snapshot({ people: [person(RAJAT, "Rajat", "adult"), person(PRIYA, "Upasana Sengupta", "adult"), person(MANAN, "Manan", "child")] });
+  const MIHIR = "55555555-5555-5555-5555-555555555555";
+  const base = snapshot({ people: [person(RAJAT, "Rajat", "adult"), person(PRIYA, "Vandana Sengupta", "adult"), person(MIHIR, "Mihir", "child")] });
   const people: AmafPerson[] = [
     { id: RAJAT, name: "Rajat", memberType: "adult" },
-    { id: PRIYA, name: "Upasana Sengupta", memberType: "adult" },
-    { id: MANAN, name: "Manan", memberType: "child" },
+    { id: PRIYA, name: "Vandana Sengupta", memberType: "adult" },
+    { id: MIHIR, name: "Mihir", memberType: "child" },
   ];
   const step = (pending: AmafPending, answer: string) => amafStep({ pending, answer, snapshot: base, people });
 
-  it("saves Upasana's birthday when it is said while Manan's school hours are asked, and keeps the question", () => {
+  it("saves Vandana's birthday when it is said while Mihir's school hours are asked, and keeps the question", () => {
     for (const tries of [0, 1]) {
-      expect(step(ask("child.school_hours", MANAN, { tries }), "Upasana birthday is 24 June 1986")).toMatchObject({
+      expect(step(ask("child.school_hours", MIHIR, { tries }), "Vandana birthday is 17 March 1988")).toMatchObject({
         kind: "write",
         fact: "member.birthday",
         subject: { id: PRIYA },
-        value: { fact: "member.birthday", date: "1986-06-24" },
+        value: { fact: "member.birthday", date: "1988-03-17" },
         outcome: "saved",
         aside: true,
       });
@@ -258,18 +258,18 @@ describe("an answer about someone else (the owner, 2026-10-22)", () => {
   });
 
   it("never saves one person's birthday on another's question", () => {
-    expect(step(ask("member.birthday", PRIYA), "Manan's birthday is 16 December 2021")).toMatchObject({
+    expect(step(ask("member.birthday", PRIYA), "Mihir's birthday is 5 October 2020")).toMatchObject({
       kind: "write",
-      subject: { id: MANAN },
-      value: { date: "2021-12-16" },
+      subject: { id: MIHIR },
+      value: { date: "2020-10-05" },
       aside: true,
     });
     // The subject's own answer is still read as theirs.
-    expect(step(ask("member.birthday", PRIYA), "24 June 1986")).toMatchObject({ kind: "write", subject: { id: PRIYA }, value: { date: "1986-06-24" } });
+    expect(step(ask("member.birthday", PRIYA), "17 March 1988")).toMatchObject({ kind: "write", subject: { id: PRIYA }, value: { date: "1988-03-17" } });
   });
 
   it("never files words about someone else as a note on this question's subject", () => {
-    const second = step(ask("child.school_hours", MANAN, { tries: 1 }), "Upasana likes long walks");
+    const second = step(ask("child.school_hours", MIHIR, { tries: 1 }), "Vandana likes long walks");
     expect(second.kind).toBe("retry");
   });
 
@@ -281,9 +281,9 @@ describe("an answer about someone else (the owner, 2026-10-22)", () => {
 
 describe("a note's memory key", () => {
   it("fits memories.key for every fact and every kind of subject, and tells people apart", () => {
-    const people = [person("163e31c9-7083-470a-afab-8e87942f17e7", "Manan", "child"), person("2f534c03-53de-4c31-9300-11f372034ef3", "Upasana", "adult")];
+    const people = [person("163e31c9-7083-470a-afab-8e87942f17e7", "Mihir", "child"), person("2f534c03-53de-4c31-9300-11f372034ef3", "Vandana", "adult")];
     for (const fact of AMAF_FACTS) {
-      for (const subject of [{ kind: "person" as const, id: people[0]!.id, name: "Manan" }, { kind: "household" as const, id: null, name: null }]) {
+      for (const subject of [{ kind: "person" as const, id: people[0]!.id, name: "Mihir" }, { kind: "household" as const, id: null, name: null }]) {
         expect(amafMemoryKey(fact.key, subject), fact.key).toMatch(MEMORY_KEY_PATTERN);
       }
     }

@@ -74,7 +74,7 @@ describe("applying a plan", () => {
   it("a conflict, a no-op and an open question are never written, even if the browser says to include them", async () => {
     const w = writer();
     const receipt = await applyDocumentPlan(
-      plan([entry("r1", "conflict", { existing: { id: "ptm", title: "PTM", date: "2026-10-12" } }), entry("r2", "no_change"), entry("r3", "needs_answer", { question: { text: "Who is the Maths assessment for — Asmi or Manan?", options: [] } })]),
+      plan([entry("r1", "conflict", { existing: { id: "ptm", title: "PTM", date: "2026-10-12" } }), entry("r2", "no_change"), entry("r3", "needs_answer", { question: { text: "Who is the Maths assessment for — Avni or Mihir?", options: [] } })]),
       new Set(["r1", "r2", "r3"]),
       w,
       { intakeId: "intake" },

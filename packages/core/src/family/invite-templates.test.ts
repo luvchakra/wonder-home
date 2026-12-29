@@ -4,7 +4,7 @@ import { cleanInviteMessage, INVITE_TEMPLATES, inviteDesign, isInviteTemplate, s
 
 describe("suggestTemplate", () => {
   it.each([
-    [{ kind: "birthday", title: "Asmi Sengupta's birthday" }, "birthday"],
+    [{ kind: "birthday", title: "Avni Sengupta's birthday" }, "birthday"],
     [{ kind: "gathering", title: "Mummy-Papa's 25th wedding anniversary" }, "anniversary"],
     [{ kind: "special_occasion", title: "Riya's wedding" }, "wedding"],
     [{ kind: "special_occasion", title: "Sangeet night" }, "wedding"],
@@ -26,16 +26,16 @@ describe("suggestTemplate", () => {
   });
 
   it("a birthday kind wins over nothing in the title", () => {
-    expect(suggestTemplate({ kind: "birthday", title: "Asmi turns 9" })).toBe("birthday");
+    expect(suggestTemplate({ kind: "birthday", title: "Avni turns 9" })).toBe("birthday");
   });
 });
 
 describe("templateFor", () => {
   it("keeps the household's own pick", () => {
-    expect(templateFor({ inviteTemplate: "festival", kind: "birthday", title: "Asmi's birthday" })).toBe("festival");
+    expect(templateFor({ inviteTemplate: "festival", kind: "birthday", title: "Avni's birthday" })).toBe("festival");
   });
   it("ignores an unknown stored value and suggests instead", () => {
-    expect(templateFor({ inviteTemplate: "neon", kind: "birthday", title: "Asmi's birthday" })).toBe("birthday");
+    expect(templateFor({ inviteTemplate: "neon", kind: "birthday", title: "Avni's birthday" })).toBe("birthday");
     expect(isInviteTemplate("neon")).toBe(false);
   });
 });

@@ -1,10 +1,10 @@
 import { inverseOf, isRelationshipKind, relationshipSentences, type Relationship, type RelationshipKind, type RelationshipPerson } from "../identity/relationships";
 
 /**
- * "Who is Asmi's father?", "how is Upasana related to Manan?", "how is the
+ * "Who is Avni's father?", "how is Vandana related to Mihir?", "how is the
  * family related?" — answered by rules from every row on Members & roles'
  * Relationships, both ways round (the owner, 2026-10-19), as "who is in the
- * family" (`roster.ts`) and "what does Asmi like" (`likes.ts`) are. Nothing
+ * family" (`roster.ts`) and "what does Avni like" (`likes.ts`) are. Nothing
  * is left out because a model was not shown it, and nothing is said that no
  * row says; what is missing is said to be missing, with where to add it.
  */
@@ -53,19 +53,19 @@ const ASKED_WORDS = Object.keys(ASKED).join("|");
 const NAME = String.raw`([\p{L}][\p{L}'-]*(?:\s+[\p{L}][\p{L}'-]*)?)`;
 
 const OF_PATTERNS: RegExp[] = [
-  // "Who is Asmi's father?", "who are Manan's grandparents"
+  // "Who is Avni's father?", "who are Mihir's grandparents"
   new RegExp(String.raw`^who(?:'s| is| are)\s+${NAME}(?:'s|s'|’s)\s+(${ASKED_WORDS})$`, "iu"),
-  // "Who is the father of Asmi?", "who are the parents of Manan"
+  // "Who is the father of Avni?", "who are the parents of Mihir"
   new RegExp(String.raw`^who(?:'s| is| are)\s+(?:the\s+)?(${ASKED_WORDS})\s+of\s+${NAME}$`, "iu"),
-  // "Does Asmi have a brother?", "does Manan have any cousins"
+  // "Does Avni have a brother?", "does Mihir have any cousins"
   new RegExp(String.raw`^does\s+${NAME}\s+have\s+(?:a|an|any)\s+(${ASKED_WORDS})$`, "iu"),
 ];
 const BETWEEN_PATTERNS: RegExp[] = [
-  // "How is Upasana related to Manan?", "what is Rajat to Asmi", "what relation is Rajat to Asmi"
+  // "How is Vandana related to Mihir?", "what is Rajat to Avni", "what relation is Rajat to Avni"
   new RegExp(String.raw`^(?:how is|how's)\s+${NAME}\s+related\s+to\s+${NAME}$`, "iu"),
   new RegExp(String.raw`^what(?:'s| is)\s+${NAME}\s+to\s+${NAME}$`, "iu"),
   new RegExp(String.raw`^what (?:relation|relationship) is\s+${NAME}\s+to\s+${NAME}$`, "iu"),
-  // "How are Rajat and Asmi related?", "what is the relationship between Rajat and Asmi"
+  // "How are Rajat and Avni related?", "what is the relationship between Rajat and Avni"
   new RegExp(String.raw`^how are\s+${NAME}\s+and\s+${NAME}\s+related$`, "iu"),
   new RegExp(String.raw`^what(?:'s| is) the (?:relation|relationship) between\s+${NAME}\s+and\s+${NAME}$`, "iu"),
 ];

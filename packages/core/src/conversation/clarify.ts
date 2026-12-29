@@ -334,7 +334,7 @@ export function isFreshRequest(utterance: string, awaiting: unknown): boolean {
 
 /**
  * The answer to "When is it due?", "How much should I get?" or "Who is it
- * for — Asmi or Manan?" about a HomeSend item. Taken only when it reads as
+ * for — Avni or Mihir?" about a HomeSend item. Taken only when it reads as
  * that detail (or as "skip"); a new request ("add milk", "what's on
  * tomorrow?") is somebody moving on and is read as that request instead.
  * The executor reads the value again, in the household's own time.
@@ -546,7 +546,7 @@ function candidateNamed(answer: string, candidates: ReturnType<typeof readFocus>
 export function escalatedQuestion(pending: PendingClarification): string {
   switch (pending.parameters.awaiting) {
     case "member":
-      return 'Sorry, I still couldn\'t tell who you mean. Could you say their name as your household has it — for example "Asmi"? I\'ll take it from there.';
+      return 'Sorry, I still couldn\'t tell who you mean. Could you say their name as your household has it — for example "Avni"? I\'ll take it from there.';
     case "time":
       return [
         "Sorry, I still couldn't pin down the time. Could you say it one of these ways?",

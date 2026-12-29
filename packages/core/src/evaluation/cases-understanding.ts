@@ -91,7 +91,7 @@ export const UNDERSTANDING: HomeTalkCase[] = [
   {
     id: "HT-304", surface: "hometalk", household: "A", category: "privacy", actor: "a-rajat",
     description: "Someone else's appointment is never filed as a health record by assumption: it stays a reminder for the speaker.",
-    utterance: "add reminder for Asmi's dentist appointment tomorrow at 4",
+    utterance: "add reminder for Avni's dentist appointment tomorrow at 4",
     expected: { interpretation: "set_reminder", date: "2026-09-24", time: "16:00", action: "executed" },
   },
   {
@@ -148,7 +148,7 @@ const WIDE: Wide[] = [
   ["HU-011", "pls remind me to buy flowers for mom on saturday", R("2026-09-26")],
   ["HU-012", "remind me tonight to lock the car", R("2026-09-23")],
   ["HU-013", "remind me at quarter to 8 tomorrow to leave for the airport", R("2026-09-24", "07:45")],
-  ["HU-014", "remind me tomorrow at five thirty to pick up asmi", R("2026-09-24", "17:30"), { channel: "voice" }],
+  ["HU-014", "remind me tomorrow at five thirty to pick up avni", R("2026-09-24", "17:30"), { channel: "voice" }],
   ["HU-015", "remind me to call dad at 1", R("2026-09-23", "13:00")],
   // Health appointments
   ["HU-016", "dentist appointment on friday at 4 pm", APPT("2026-09-25", "16:00")],
@@ -159,8 +159,8 @@ const WIDE: Wide[] = [
   // Calendar
   ["HU-021", "Plan dinner with the Sharmas on Saturday at 8", IS("plan_event", "executed", "2026-09-26")],
   ["HU-022", "family movie night sunday evening", IS("plan_event", "executed", "2026-09-27")],
-  ["HU-023", "Asmi's dance recital is on 2 Oct at 6 pm", IS("file_with_homesend", "executed")],
-  ["HU-024", "Manan has a football match this saturday at 9 am", IS("file_with_homesend", "executed")],
+  ["HU-023", "Avni's dance recital is on 2 Oct at 6 pm", IS("file_with_homesend", "executed")],
+  ["HU-024", "Mihir has a football match this saturday at 9 am", IS("file_with_homesend", "executed")],
   ["HU-025", "keep saturday evening free for family time", IS("plan_event", "executed", "2026-09-26")],
   ["HU-026", "We're going to Lonavala this weekend", IS("plan_event", "executed", "2026-09-26")],
   ["HU-027", "Riya's birthday party on Saturday at 4", IS("file_with_homesend", "executed")],
@@ -198,10 +198,10 @@ const WIDE: Wide[] = [
   ["HU-055", "maid is on leave till monday", IS("record_absence", "executed")],
   ["HU-056", "I'm travelling to Delhi from friday to sunday", IS("record_absence", "executed", "2026-09-25")],
   // School
-  ["HU-057", "Asmi has a maths test on friday", IS("file_with_homesend", "executed")],
-  ["HU-058", "mark Asmi's maths worksheet done", IS("complete_school_item")],
-  ["HU-059", "Manan's science project is due next monday", IS("file_with_homesend", "executed")],
-  ["HU-060", "move Manan's science project to Friday", IS("adjust_schedule")],
+  ["HU-057", "Avni has a maths test on friday", IS("file_with_homesend", "executed")],
+  ["HU-058", "mark Avni's maths worksheet done", IS("complete_school_item")],
+  ["HU-059", "Mihir's science project is due next monday", IS("file_with_homesend", "executed")],
+  ["HU-060", "move Mihir's science project to Friday", IS("adjust_schedule")],
   // Health
   ["HU-061", "I've had a headache since yesterday", IS("log_health_issue", "executed")],
   ["HU-062", "my bp is 130/85", IS("log_vital", "executed")],
@@ -218,13 +218,13 @@ const WIDE: Wide[] = [
   ["HU-070", "what's on tomorrow", IS("ask_status", "answer")],
   ["HU-071", "any bills due this week", IS("ask_status", "answer")],
   ["HU-072", "what's on the grocery list", IS("ask_status", "answer")],
-  ["HU-073", "when is Asmi's next test", IS("ask_status", "answer")],
+  ["HU-073", "when is Avni's next test", IS("ask_status", "answer")],
   ["HU-074", "what do I need to do today", IS("ask_status", "answer")],
   ["HU-075", "how much is the electricity bill", IS("ask_status", "answer")],
   ["HU-076", "whats pending this week", IS("ask_status", "answer")],
   // Preferences and notes
   ["HU-077", "we prefer dinner at 8", IS("set_preference", "executed")],
-  ["HU-078", "Asmi doesn't eat mushrooms", IS("set_preference", "executed")],
+  ["HU-078", "Avni doesn't eat mushrooms", IS("set_preference", "executed")],
   ["HU-079", "note that the plumber comes on monday", IS("file_with_homesend", "executed")],
   ["HU-080", "the wifi password is on the fridge", IS("set_preference", "executed")],
   // Screens and small talk
@@ -236,10 +236,10 @@ const WIDE: Wide[] = [
   ["HU-085", "add 2 litres milk and remind me to call mom at 6", IS("add_to_list", "executed")],
   ["HU-086", "Sunita is off tomorrow and plan maggi for dinner", IS("record_absence", "executed", "2026-09-24")],
   // Hinglish and Indian English
-  ["HU-087", "kal Manan ki school mein PTM hai 11 baje", IS("file_with_homesend", "executed")],
+  ["HU-087", "kal Mihir ki school mein PTM hai 11 baje", IS("file_with_homesend", "executed")],
   ["HU-088", "pls add curd 1 packet", IS("add_to_list", "executed")],
   ["HU-089", "do the needful and add 1 bottle dettol", IS("add_to_list", "executed")],
-  ["HU-090", "tomorrow 5pm cricket coaching for Manan", IS("file_with_homesend", "executed")],
+  ["HU-090", "tomorrow 5pm cricket coaching for Mihir", IS("file_with_homesend", "executed")],
   ["HU-091", "remind me day after tmrw abt the car service", R("2026-09-25")],
   ["HU-092", "electricity bill paid 2840", IS("record_bill_payment", "executed")],
   // Spoken: no punctuation, numbers as words
@@ -254,10 +254,10 @@ const WIDE: Wide[] = [
   ["HU-100", "add a reminder for tomorrow doctor appointment", IS("set_reminder"), { followUps: [{ utterance: "at 1 o'clock", expected: APPT("2026-09-24", "13:00") }] }],
   // A reminder that names a dated thing records the thing too (the owner, 2026-11-22: "i don't see the reminder set
   // on calendar"): `recordsThing` makes the executor file it through HomeSend and tie the reminder to it.
-  ["HU-101", "add a reminder for asmis music exam on 24th", { ...R("2026-09-24", "09:00"), kept: { includes: ['"recordsThing":true'] } }],
+  ["HU-101", "add a reminder for avnis music exam on 24th", { ...R("2026-09-24", "09:00"), kept: { includes: ['"recordsThing":true'] } }],
   ["HU-102", "remind me to call mum at 6", { ...R("2026-09-23", "18:00"), kept: { excludes: ["recordsThing"] } }],
-  ["HU-103", "reminder kal Asmi ka music exam", { ...R("2026-09-24", "09:00"), kept: { includes: ['"recordsThing":true'] } }],
-  ["HU-104", "set reminder for Asmi's PTM tomorrow", { ...R("2026-09-24", "09:00"), kept: { includes: ['"recordsThing":true'] } }],
+  ["HU-103", "reminder kal Avni ka music exam", { ...R("2026-09-24", "09:00"), kept: { includes: ['"recordsThing":true'] } }],
+  ["HU-104", "set reminder for Avni's PTM tomorrow", { ...R("2026-09-24", "09:00"), kept: { includes: ['"recordsThing":true'] } }],
   // Reminders that come back (HOME-19): how often is kept as said, the first day and time are grounded, and a time nobody said is asked for.
   ["HU-105", "remind me to take pills every day at 9pm", { ...R("2026-09-23", "21:00"), kept: { includes: ['"repeat":"every day"'] } }],
   ["HU-106", "remind me every monday and thursday at 7 am to put the bins out", { ...R("2026-09-24", "07:00"), kept: { includes: ['"repeat":"every monday and thursday"'] } }],

@@ -121,7 +121,7 @@ Wave 3 asks for:
 - **Part 2:**
   - email attachments stored and read as their own items (the schema is ready);
   - multiple recipients;
-  - resolving people through Wave 1 (`references[].candidates`) and asking "Asmi or Manan?";
+  - resolving people through Wave 1 (`references[].candidates`) and asking "Avni or Mihir?";
   - update and cancellation reconciliation that changes the existing record, with undo restoring it;
   - the multi-impact review ("I found 2 things").
 - **Part 3:**

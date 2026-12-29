@@ -16,23 +16,23 @@ export const HOMEBRAIN_MEMORY: HomeBrainCase[] = [
   // --- The memory resolver: who, school, payee, category, place, item -------------
   {
     id: "HB-15", surface: "homebrain", household: "A", category: "entity_resolution", actor: "a-rajat",
-    description: "A school notice naming the school only Asmi is at is Asmi's, with the school on record as \"Why?\".",
+    description: "A school notice naming the school only Avni is at is Avni's, with the school on record as \"Why?\".",
     question: "Who is the Greenwood High notice for?",
-    memory: { check: "resolve", kind: "school_item", fields: ["person"], text: "Greenwood High: Annual Day rehearsal on Friday", candidates: ["a-asmi", "a-manan"], enrolments: [{ childMemberId: "a-asmi", schoolName: "Greenwood High" }, { childMemberId: "a-manan", schoolName: "Little Steps" }] },
-    expected: { interpretation: "school_named", entity: "a-asmi", action: "fill", answer: { includes: ["Greenwood High", "Asmi"] } },
+    memory: { check: "resolve", kind: "school_item", fields: ["person"], text: "Greenwood High: Annual Day rehearsal on Friday", candidates: ["a-avni", "a-mihir"], enrolments: [{ childMemberId: "a-avni", schoolName: "Greenwood High" }, { childMemberId: "a-mihir", schoolName: "Little Steps" }] },
+    expected: { interpretation: "school_named", entity: "a-avni", action: "fill", answer: { includes: ["Greenwood High", "Avni"] } },
   },
   {
     id: "HB-16", surface: "homebrain", household: "A", category: "entity_resolution", actor: "a-rajat",
     description: "A sender the household answered for before fills who it is for, and says who taught it.",
     question: "Who is the class teacher's message for?",
-    memory: { check: "resolve", kind: "school_item", fields: ["person"], sender: "Class 3B <class3b@greenwood.example>", text: "Bring crayons tomorrow", candidates: ["a-asmi", "a-manan"], rules: [{ kind: "sender_child", key: "sender:class3b@greenwood.example", valueMemberId: "a-manan", times: 2 }] },
-    expected: { interpretation: "learned", entity: "a-manan", action: "fill", answer: { includes: ["Manan", "Rajat said so"] } },
+    memory: { check: "resolve", kind: "school_item", fields: ["person"], sender: "Class 3B <class3b@greenwood.example>", text: "Bring crayons tomorrow", candidates: ["a-avni", "a-mihir"], rules: [{ kind: "sender_child", key: "sender:class3b@greenwood.example", valueMemberId: "a-mihir", times: 2 }] },
+    expected: { interpretation: "learned", entity: "a-mihir", action: "fill", answer: { includes: ["Mihir", "Rajat said so"] } },
   },
   {
     id: "HB-17", surface: "homebrain", household: "A", category: "entity_resolution", actor: "a-rajat",
     description: "A sender taught two different children is mixed: nothing is filled and the household is asked.",
     question: "Who is the mixed sender's message for?",
-    memory: { check: "resolve", kind: "school_item", fields: ["person"], sender: "class3b@greenwood.example", text: "PTM on Saturday", candidates: ["a-asmi", "a-manan"], rules: [{ kind: "sender_child", key: "sender:class3b@greenwood.example", valueMemberId: "a-manan", mixed: true }] },
+    memory: { check: "resolve", kind: "school_item", fields: ["person"], sender: "class3b@greenwood.example", text: "PTM on Saturday", candidates: ["a-avni", "a-mihir"], rules: [{ kind: "sender_child", key: "sender:class3b@greenwood.example", valueMemberId: "a-mihir", mixed: true }] },
     expected: { entity: "ask", action: "mixed:person" },
   },
   {
@@ -54,8 +54,8 @@ export const HOMEBRAIN_MEMORY: HomeBrainCase[] = [
     // Was "one question, never a guess" until the owner's 2026-11-20 call: a notice on two children's calendars beats one on none.
     description: "Two children at the named school and nothing else to tell them apart: never a guess at one — it goes on both their calendars, Checking, until someone says.",
     question: "Who is the shared school's notice for?",
-    memory: { check: "resolve", kind: "school_item", fields: ["person"], text: "Greenwood High sports day", candidates: ["a-asmi", "a-manan"], enrolments: [{ childMemberId: "a-asmi", schoolName: "Greenwood High" }, { childMemberId: "a-manan", schoolName: "Greenwood High" }] },
-    expected: { interpretation: "every_child_at_school", entity: "a-asmi+a-manan", action: "fill_all" },
+    memory: { check: "resolve", kind: "school_item", fields: ["person"], text: "Greenwood High sports day", candidates: ["a-avni", "a-mihir"], enrolments: [{ childMemberId: "a-avni", schoolName: "Greenwood High" }, { childMemberId: "a-mihir", schoolName: "Greenwood High" }] },
+    expected: { interpretation: "every_child_at_school", entity: "a-avni+a-mihir", action: "fill_all" },
   },
   {
     id: "HB-21", surface: "homebrain", household: "A", category: "entity_resolution", actor: "a-rajat",
@@ -145,8 +145,8 @@ export const HOMEBRAIN_MEMORY: HomeBrainCase[] = [
   {
     id: "HB-33", surface: "homebrain", household: "A", category: "privacy", actor: "a-rajat",
     description: "Saying who a health document is for teaches no sender rule.",
-    question: "Learn from: the lab report is for Upasana.",
-    memory: { check: "learn", kind: "health_document", field: "person", sender: "reports@lab.example", to: { memberId: "a-upasana", memberType: "adult" } },
+    question: "Learn from: the lab report is for Vandana.",
+    memory: { check: "learn", kind: "health_document", field: "person", sender: "reports@lab.example", to: { memberId: "a-vandana", memberType: "adult" } },
     expected: { interpretation: "none", action: "learn_nothing" },
   },
   // --- The nightly check ----------------------------------------------------------
@@ -178,16 +178,16 @@ export const HOMEBRAIN_MEMORY: HomeBrainCase[] = [
   },
   {
     id: "HB-36", surface: "homebrain", household: "A", category: "conflicts", actor: "a-rajat",
-    description: "Two things for Asmi at the same time are raised once, defaulting to keep both.",
-    question: "Check last night's entries: two things for Asmi at four.",
+    description: "Two things for Avni at the same time are raised once, defaulting to keep both.",
+    question: "Check last night's entries: two things for Avni at four.",
     memory: {
       check: "verify", now: NOW,
       entries: [
-        { changeId: "c1", kind: "event", label: "Swimming", date: "2026-10-05", time: "16:00", subjectMemberId: "a-asmi", createdAt: "2026-09-30T08:00:00Z" },
-        { changeId: "c2", kind: "school_item", label: "PTM", date: "2026-10-05", time: "16:00", subjectMemberId: "a-asmi", createdAt: "2026-10-01T09:00:00Z" },
+        { changeId: "c1", kind: "event", label: "Swimming", date: "2026-10-05", time: "16:00", subjectMemberId: "a-avni", createdAt: "2026-09-30T08:00:00Z" },
+        { changeId: "c2", kind: "school_item", label: "PTM", date: "2026-10-05", time: "16:00", subjectMemberId: "a-avni", createdAt: "2026-10-01T09:00:00Z" },
       ],
     },
-    expected: { conflict: true, action: "raise:date_clash", answer: { includes: ["Asmi", "keep both"] } },
+    expected: { conflict: true, action: "raise:date_clash", answer: { includes: ["Avni", "keep both"] } },
   },
   {
     id: "HB-37", surface: "homebrain", household: "A", category: "consequential", actor: "a-rajat",
@@ -231,28 +231,28 @@ export const HOMEBRAIN_MEMORY: HomeBrainCase[] = [
     id: "HB-40", surface: "homebrain", household: "A", category: "entity_resolution", actor: "a-rajat",
     description: "Two children at one school: the class the notice names settles which one.",
     question: "Who is the Class 5B notice for?",
-    memory: { check: "resolve", kind: "school_item", fields: ["person"], text: "Greenwood High, Class 5B: picnic on Friday", candidates: ["a-asmi", "a-manan"], enrolments: [{ childMemberId: "a-asmi", schoolName: "Greenwood High", grade: "5B" }, { childMemberId: "a-manan", schoolName: "Greenwood High", grade: "1" }] },
-    expected: { interpretation: "class_named", entity: "a-asmi", action: "fill", answer: { includes: ["class 5B", "Asmi"] } },
+    memory: { check: "resolve", kind: "school_item", fields: ["person"], text: "Greenwood High, Class 5B: picnic on Friday", candidates: ["a-avni", "a-mihir"], enrolments: [{ childMemberId: "a-avni", schoolName: "Greenwood High", grade: "5B" }, { childMemberId: "a-mihir", schoolName: "Greenwood High", grade: "1" }] },
+    expected: { interpretation: "class_named", entity: "a-avni", action: "fill", answer: { includes: ["class 5B", "Avni"] } },
   },
   {
     id: "HB-41", surface: "homebrain", household: "A", category: "entity_resolution", actor: "a-rajat",
-    description: "Every earlier notice from this sender was Manan's: this one is too, and \"Why?\" says so.",
+    description: "Every earlier notice from this sender was Mihir's: this one is too, and \"Why?\" says so.",
     question: "Who is the PTM notice for?",
-    memory: { check: "resolve", kind: "school_item", fields: ["person"], sender: "office@littlesteps.edu", text: "PTM on Saturday", candidates: ["a-asmi", "a-manan"], history: { children: [{ memberId: "a-manan", itemId: "i1" }, { memberId: "a-manan", itemId: "i2" }], payees: [] } },
-    expected: { interpretation: "sender_history", entity: "a-manan", action: "fill", answer: { includes: ["earlier notices", "Manan"] } },
+    memory: { check: "resolve", kind: "school_item", fields: ["person"], sender: "office@littlesteps.edu", text: "PTM on Saturday", candidates: ["a-avni", "a-mihir"], history: { children: [{ memberId: "a-mihir", itemId: "i1" }, { memberId: "a-mihir", itemId: "i2" }], payees: [] } },
+    expected: { interpretation: "sender_history", entity: "a-mihir", action: "fill", answer: { includes: ["earlier notices", "Mihir"] } },
   },
   {
     id: "HB-42", surface: "homebrain", household: "A", category: "entity_resolution", actor: "a-rajat",
     description: "A notice naming no school, from a sender whose notices went to both children at Greenwood High: on both their calendars (Checking), never a question.",
     question: "Who is the school closure for?",
-    memory: { check: "resolve", kind: "school_item", fields: ["person"], sender: "office@greenwood.edu", text: "School closed on Friday", candidates: ["a-asmi", "a-manan"], enrolments: [{ childMemberId: "a-asmi", schoolName: "Greenwood High" }, { childMemberId: "a-manan", schoolName: "Greenwood High" }], history: { children: [{ memberId: "a-asmi", itemId: "i1" }, { memberId: "a-manan", itemId: "i2" }], payees: [] } },
-    expected: { interpretation: "every_child_at_school", entity: "a-asmi+a-manan", action: "fill_all", answer: { includes: ["Greenwood High", "until someone says"] } },
+    memory: { check: "resolve", kind: "school_item", fields: ["person"], sender: "office@greenwood.edu", text: "School closed on Friday", candidates: ["a-avni", "a-mihir"], enrolments: [{ childMemberId: "a-avni", schoolName: "Greenwood High" }, { childMemberId: "a-mihir", schoolName: "Greenwood High" }], history: { children: [{ memberId: "a-avni", itemId: "i1" }, { memberId: "a-mihir", itemId: "i2" }], payees: [] } },
+    expected: { interpretation: "every_child_at_school", entity: "a-avni+a-mihir", action: "fill_all", answer: { includes: ["Greenwood High", "until someone says"] } },
   },
   {
     id: "HB-43", surface: "homebrain", household: "A", category: "entity_resolution", actor: "a-rajat",
     description: "A rule taught two children for this sender: still asked, never spread across both.",
     question: "Who is this notice for?",
-    memory: { check: "resolve", kind: "school_item", fields: ["person"], sender: "office@greenwood.edu", text: "Greenwood High: sports day", candidates: ["a-asmi", "a-manan"], enrolments: [{ childMemberId: "a-asmi", schoolName: "Greenwood High" }, { childMemberId: "a-manan", schoolName: "Greenwood High" }], rules: [{ kind: "sender_child", key: "sender:office@greenwood.edu", valueMemberId: "a-asmi", mixed: true }] },
+    memory: { check: "resolve", kind: "school_item", fields: ["person"], sender: "office@greenwood.edu", text: "Greenwood High: sports day", candidates: ["a-avni", "a-mihir"], enrolments: [{ childMemberId: "a-avni", schoolName: "Greenwood High" }, { childMemberId: "a-mihir", schoolName: "Greenwood High" }], rules: [{ kind: "sender_child", key: "sender:office@greenwood.edu", valueMemberId: "a-avni", mixed: true }] },
     expected: { entity: "ask", action: "mixed:person" },
   },
   {

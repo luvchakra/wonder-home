@@ -37,13 +37,13 @@ const member = (profile, type, name) => {
 before(() => {
   buildTestDatabase(DB);
   psql(
-    `insert into auth.users (id, email) values ('${HEAD}', 'rajat@example.test'), ('${GUARDIAN}', 'priya@example.test'), ('${OTHER_ADULT}', 'ravi@example.test'), ('${CHILD}', 'asmi@example.test'), ('${OUTSIDER}', 'olu@example.test');`,
+    `insert into auth.users (id, email) values ('${HEAD}', 'rajat@example.test'), ('${GUARDIAN}', 'priya@example.test'), ('${OTHER_ADULT}', 'ravi@example.test'), ('${CHILD}', 'avni@example.test'), ('${OUTSIDER}', 'olu@example.test');`,
     options,
   );
   [household] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Sengupta Home', 'Rajat');`, options).split(" ");
   const guardian = member(GUARDIAN, "adult", "Priya");
   member(OTHER_ADULT, "adult", "Ravi");
-  child = member(CHILD, "child", "Asmi");
+  child = member(CHILD, "child", "Avni");
   psql(`insert into public.member_guardians (household_id, child_member_id, guardian_member_id) values ('${household}', '${child}', '${guardian}');`, options);
   asProfile(OUTSIDER, `select household_id from wh.create_household('Other Home', 'Olu');`, options);
   // What the server writes after its checks.

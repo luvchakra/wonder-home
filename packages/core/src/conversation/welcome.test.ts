@@ -5,13 +5,13 @@ import { translator } from "../i18n/translate";
 import { answerWelcome, isNothing, isSkip, nextTopic, welcomeMemory, welcomeOpening, welcomeQuestion } from "./welcome";
 
 const t = translator("en", en);
-const household = { name: "Rajat", people: ["Rajat", "Upasana", "Asmi", "Manan"], helpers: ["Rita"], pets: ["Bruno"] };
+const household = { name: "Rajat", people: ["Rajat", "Vandana", "Avni", "Mihir"], helpers: ["Rita"], pets: ["Bruno"] };
 
 describe("the welcome's opening", () => {
   it("welcomes by name, says who is home, how to talk, then asks one question", () => {
     const [about, howTo, question] = welcomeOpening(t, "en", household);
     expect(about).toContain("Welcome to the WonderHome family, Rajat!");
-    expect(about).toContain("Rajat, Upasana, Asmi, and Manan");
+    expect(about).toContain("Rajat, Vandana, Avni, and Mihir");
     expect(about).toContain("And Bruno, of course.");
     expect(about).toContain("Rita helps around the home.");
     expect(howTo).toMatch(/type a message here, tap the mic to say one thing, or start a live conversation/);

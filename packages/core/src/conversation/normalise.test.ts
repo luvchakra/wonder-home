@@ -24,7 +24,7 @@ describe("normaliseUtterance", () => {
   it("unwraps a polite wrapper when a question follows it", () => {
     expect(canon("Can you tell me who is in my family?")).toBe("Who is in my family?");
     expect(canon("I want to know what bills are due")).toBe("What bills are due");
-    expect(canon("Do you know when Asmi's exam is?")).toBe("When Asmi's exam is?");
+    expect(canon("Do you know when Avni's exam is?")).toBe("When Avni's exam is?");
   });
 
   it("drops a polite tail but keeps the question mark", () => {

@@ -43,7 +43,7 @@ const notice = (title: string, body: string): NotifyInput =>
   }) as NotifyInput;
 
 describe("rewriting an open notice (the owner's review, 2026-10-22: one chat message rewrote its notice three times)", () => {
-  const open = { id: "n1", title: "New in Family chat", body: "1 new message from Asmi", status: "delivered" };
+  const open = { id: "n1", title: "New in Family chat", body: "1 new message from Avni", status: "delivered" };
 
   it("leaves a notice alone when it already says this", async () => {
     const { admin, updates } = fakeAdmin(open);
@@ -53,14 +53,14 @@ describe("rewriting an open notice (the owner's review, 2026-10-22: one chat mes
 
   it("rewrites it only over the words it read, and brings it back unread", async () => {
     const { admin, updates } = fakeAdmin(open);
-    expect(await createNotification(admin, notice(open.title, "2 new messages from Asmi"))).toEqual({ id: "n1" });
+    expect(await createNotification(admin, notice(open.title, "2 new messages from Avni"))).toEqual({ id: "n1" });
     expect(updates).toHaveLength(1);
     expect(updates[0]!.filters).toEqual(["id=n1", `title=${open.title}`, `body=${open.body}`]);
-    expect(updates[0]!.patch).toMatchObject({ body: "2 new messages from Asmi", status: "delivered", seen_at: null });
+    expect(updates[0]!.patch).toMatchObject({ body: "2 new messages from Avni", status: "delivered", seen_at: null });
   });
 
   it("changes nothing when a concurrent writer got there first", async () => {
     const { admin } = fakeAdmin(open, 0);
-    expect(await createNotification(admin, notice(open.title, "2 new messages from Asmi"))).toBeNull();
+    expect(await createNotification(admin, notice(open.title, "2 new messages from Avni"))).toBeNull();
   });
 });

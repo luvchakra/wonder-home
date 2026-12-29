@@ -23,7 +23,7 @@ const context: ChoiceContext = {
   t,
   now: MONDAY,
   timezone: "Asia/Kolkata",
-  people: ["Asmi", "Manan", "Rajat"],
+  people: ["Avni", "Mihir", "Rajat"],
   amounts: { "coconut oil": [{ quantity: 500, unit: "ml" }, { quantity: 1, unit: "l" }, { quantity: 2, unit: "l" }] },
 };
 const actor = { actorMemberId: "m-1", channel: "text" as const };
@@ -79,19 +79,19 @@ describe("the choice set for each kind of question", () => {
   });
 
   it("who it is for: the household's names (the candidates when grounding narrowed them)", () => {
-    expect(says(choicesFor(pending({ action: "assign_responsibility", parameters: { awaiting: "member" } }), context))).toEqual(["Asmi", "Manan", "Rajat"]);
+    expect(says(choicesFor(pending({ action: "assign_responsibility", parameters: { awaiting: "member" } }), context))).toEqual(["Avni", "Mihir", "Rajat"]);
     const narrowed = pending({
       action: "assign_responsibility",
       parameters: {
         awaiting: "member",
         candidates: [
-          { entityType: "member", entityId: "a", label: "Asmi Sharma", source: "clarification", at: "2026-10-26T00:00:00Z" },
-          { entityType: "member", entityId: "b", label: "Asmi Rao", source: "clarification", at: "2026-10-26T00:00:00Z" },
+          { entityType: "member", entityId: "a", label: "Avni Sharma", source: "clarification", at: "2026-10-26T00:00:00Z" },
+          { entityType: "member", entityId: "b", label: "Avni Rao", source: "clarification", at: "2026-10-26T00:00:00Z" },
         ],
       },
     });
-    expect(says(choicesFor(narrowed, context))).toEqual(["Asmi Sharma", "Asmi Rao"]);
-    expect(says(choicesFor(intake("child", "school_item", { choices: [{ id: "c1", displayName: "Asmi Sharma" }, { id: "c2", displayName: "Manan Sharma" }] }), context))).toEqual(["Asmi", "Manan", "skip"]);
+    expect(says(choicesFor(narrowed, context))).toEqual(["Avni Sharma", "Avni Rao"]);
+    expect(says(choicesFor(intake("child", "school_item", { choices: [{ id: "c1", displayName: "Avni Sharma" }, { id: "c2", displayName: "Mihir Sharma" }] }), context))).toEqual(["Avni", "Mihir", "skip"]);
   });
 
   it("a day ahead: Today, Tomorrow, the next weekend day, Another day…", () => {
@@ -116,7 +116,7 @@ describe("the choice set for each kind of question", () => {
     const set = choicesFor(intake("recordType", "health_document"), context);
     expect(labels(set)).toEqual(["Prescription", "Lab report", "Scan", "Vaccination", "Something else", "Skip"]);
     expect(set?.health).toBe(true);
-    expect(choicesFor(intake("person", "health_document", { choices: [{ id: "a", displayName: "Asmi" }, { id: "b", displayName: "Rajat" }] }), context)?.health).toBe(true);
+    expect(choicesFor(intake("person", "health_document", { choices: [{ id: "a", displayName: "Avni" }, { id: "b", displayName: "Rajat" }] }), context)?.health).toBe(true);
   });
 
   it("a yes-or-no offer: Yes, Not now", () => {
@@ -172,7 +172,7 @@ describe("every choice reads back as the same answer (answerClarification)", () 
 
   it("a name, a day and a candidate are each taken as that answer", () => {
     const who = pending({ action: "assign_responsibility", parameters: { awaiting: "member" } });
-    expect(answerClarification(who, "Manan", actor)?.target).toEqual({ kind: "member", reference: "manan" });
+    expect(answerClarification(who, "Mihir", actor)?.target).toEqual({ kind: "member", reference: "mihir" });
     const when = pending({ action: "set_reminder", parameters: { awaiting: "day", what: "call the plumber" } });
     for (const say of ["today", "tomorrow", "saturday", "sunday"]) expect(answerClarification(when, say, actor)?.parameters.when).toBe(say);
     const which = pending({
@@ -208,7 +208,7 @@ describe("every choice reads back as the same answer (answerClarification)", () 
   });
 
   it("a name picked for who an item is for is that person", () => {
-    const people = [{ id: "c1", displayName: "Asmi Sharma" }, { id: "c2", displayName: "Manan Sharma" }];
+    const people = [{ id: "c1", displayName: "Avni Sharma" }, { id: "c2", displayName: "Mihir Sharma" }];
     const asked = intake("child", "school_item", { choices: people });
     for (const choice of choicesFor(asked, context)!.choices) {
       if (choice.say === "skip") continue;
@@ -310,7 +310,7 @@ describe("every choice set's say round-trips through its own question", () => {
     { entityType: "consumable", entityId: "1", label: "Coconut oil", source: "clarification", at: "2026-10-26T00:00:00Z" },
     { entityType: "consumable", entityId: "2", label: "Mustard oil", source: "clarification", at: "2026-10-26T00:00:00Z" },
   ];
-  const people = [{ id: "c1", displayName: "Asmi Sharma" }, { id: "c2", displayName: "Manan Sharma" }];
+  const people = [{ id: "c1", displayName: "Avni Sharma" }, { id: "c2", displayName: "Mihir Sharma" }];
   const sets: [string, PendingClarification][] = [
     ["amount, one item", quantity],
     ["amount, an item not in the catalog", pending({ action: "add_to_list", target: { kind: "list", reference: "groceries" }, parameters: { item: "maps link", awaiting: "quantity", quantityFor: ["maps link"] }, question: "How much maps link should I add? For example 1 litre, 1 kg or 2 packets." })],

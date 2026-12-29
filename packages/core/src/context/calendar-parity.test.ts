@@ -7,7 +7,7 @@ import { ACTIVITY_SESSION_DAYS, buildContextItems, CALENDAR_SOURCE_RECORDS } fro
 
 /**
  * HomeTalk and the Calendar read the same household (the owner's report,
- * 2026-10-23: "what is happening tomorrow" left out Asmi's Vocal and Piano
+ * 2026-10-23: "what is happening tomorrow" left out Avni's Vocal and Piano
  * classes the Calendar showed for the day).
  */
 
@@ -15,9 +15,9 @@ const TZ = "Asia/Kolkata";
 // Fri 23 Oct 2026, 8:28 pm in Kolkata.
 const NOW = new Date("2026-10-23T14:58:00Z");
 
-const ASMI: HouseholdMember = {
-  id: "asmi",
-  displayName: "Asmi Sengupta",
+const AVNI: HouseholdMember = {
+  id: "avni",
+  displayName: "Avni Sengupta",
   memberType: "child",
   status: "active",
   roles: [],
@@ -37,7 +37,7 @@ const ASMI: HouseholdMember = {
 function activity(id: string, name: string, days: number[], startsAt: string, endsAt: string, place: string, extra: Partial<Activity> = {}): Activity {
   return {
     id,
-    childMemberId: "asmi",
+    childMemberId: "avni",
     name,
     kind: "music",
     description: null,
@@ -56,7 +56,7 @@ function activity(id: string, name: string, days: number[], startsAt: string, en
 }
 
 const build = (activities: Activity[]) =>
-  buildContextItems({ members: [ASMI], activities }, { householdId: "hh", householdName: "Sengupta Home", timezone: TZ, now: NOW, viewerMemberId: "asmi", limitLists: false });
+  buildContextItems({ members: [AVNI], activities }, { householdId: "hh", householdName: "Sengupta Home", timezone: TZ, now: NOW, viewerMemberId: "avni", limitLists: false });
 
 describe("every calendar source is something HomeBrain reads", () => {
   it("maps each source the Calendar shows to HomeBrain records", () => {
@@ -80,14 +80,14 @@ describe("a person's own reminder is a HomeBrain fact on the day the Calendar sh
     ...partial,
   });
   const read = (notifications: ReturnType<typeof notice>[]) =>
-    buildContextItems({ members: [ASMI], notifications }, { householdId: "hh", householdName: "Sengupta Home", timezone: TZ, now: NOW, viewerMemberId: "asmi", limitLists: false });
+    buildContextItems({ members: [AVNI], notifications }, { householdId: "hh", householdName: "Sengupta Home", timezone: TZ, now: NOW, viewerMemberId: "avni", limitLists: false });
 
   it("says what and when, for the person who set it", () => {
     const item = read([notice({})]).find((entry) => entry.entityId === "r1");
     expect(item?.attributes).toMatchObject({ title: "Call mum", date: "2026-10-24" });
     expect(item?.summary).toContain("Call mum");
     expect(item?.summary).toContain("6:00pm");
-    expect(item?.subjectMemberIds).toEqual(["asmi"]);
+    expect(item?.subjectMemberIds).toEqual(["avni"]);
   });
 
   it("is an earlier notice once dismissed, as it leaves the Calendar", () => {
@@ -106,13 +106,13 @@ describe("a child's classes outside school are HomeBrain facts", () => {
 
   it("says what each class is and when it meets", () => {
     const vocal = items.find((item) => item.entityType === "activity" && item.entityId === "vocal");
-    expect(vocal?.summary).toBe("Asmi Sengupta has Vocal (music) on Saturdays 10:00am to 11:00am at Solus building.");
+    expect(vocal?.summary).toBe("Avni Sengupta has Vocal (music) on Saturdays 10:00am to 11:00am at Solus building.");
   });
 
   it("puts tomorrow's sessions on tomorrow, as the Calendar does", () => {
     const tomorrow = items.filter((item) => item.entityType === "activity_session" && item.attributes.date === "2026-10-24");
     expect(tomorrow.map((item) => item.attributes.title).sort()).toEqual(["Piano", "Vocal"]);
-    expect(tomorrow.every((item) => item.subjectMemberIds.includes("asmi") && item.privacyClass === "child")).toBe(true);
+    expect(tomorrow.every((item) => item.subjectMemberIds.includes("avni") && item.privacyClass === "child")).toBe(true);
   });
 
   it("keeps sessions to the fortnight ahead", () => {

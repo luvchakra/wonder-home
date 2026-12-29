@@ -36,16 +36,16 @@ before(() => {
   buildTestDatabase(DB);
   psql(
     `insert into auth.users (id, email) values
-       ('${HEAD}', 'rajat@example.test'), ('${PARTNER}', 'upasana@example.test'), ('${OUTSIDER}', 'arjun@example.test');`,
+       ('${HEAD}', 'rajat@example.test'), ('${PARTNER}', 'vandana@example.test'), ('${OUTSIDER}', 'arjun@example.test');`,
     options,
   );
   [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Mehta Home', 'Rajat');`, options).split(" ");
   otherHousehold = asProfile(OUTSIDER, `select household_id from wh.create_household('Arjun Home', 'Arjun');`, options);
 
-  psql(`insert into public.profiles (id, display_name) values ('${PARTNER}', 'Upasana');`, options);
+  psql(`insert into public.profiles (id, display_name) values ('${PARTNER}', 'Vandana');`, options);
   const partnerMember = psql(
     `insert into public.household_members (household_id, profile_id, member_type, display_name)
-     values ('${household}', '${PARTNER}', 'adult', 'Upasana') returning id;`,
+     values ('${household}', '${PARTNER}', 'adult', 'Vandana') returning id;`,
     options,
   );
   psql(`insert into public.household_roles (household_id, member_id, role) values ('${household}', '${partnerMember}', 'adult');`, options);
@@ -53,7 +53,7 @@ before(() => {
   // Written as the server writes it: the service role, after its own checks.
   correction = psql(
     `insert into public.ai_corrections (household_id, surface, source_type, error_type, field, model_value, human_value, understanding_source, prompt_version, corrected_by_member_id)
-     values ('${household}', 'hometalk', 'conversation_action', 'false_entity_match', 'memberName', 'Asmi', 'Manan', 'model', 'p-fbca759c77b2', '${headMember}') returning id;`,
+     values ('${household}', 'hometalk', 'conversation_action', 'false_entity_match', 'memberName', 'Avni', 'Mihir', 'model', 'p-fbca759c77b2', '${headMember}') returning id;`,
     options,
   );
 });
@@ -63,7 +63,7 @@ after(() => {
 });
 
 test("the household's admin can read its correction evidence", () => {
-  assert.equal(asProfile(HEAD, `select human_value from public.ai_corrections where id = '${correction}';`, options), "Manan");
+  assert.equal(asProfile(HEAD, `select human_value from public.ai_corrections where id = '${correction}';`, options), "Mihir");
 });
 
 test("another adult in the household who is not an admin cannot", () => {
@@ -94,13 +94,13 @@ test("no member can write evidence — only the server records it", () => {
 });
 
 test("no member can change or remove evidence", () => {
-  assert.ok(deniedForProfile(HEAD, `update public.ai_corrections set human_value = 'Asmi' where id = '${correction}';`, options));
+  assert.ok(deniedForProfile(HEAD, `update public.ai_corrections set human_value = 'Avni' where id = '${correction}';`, options));
   assert.ok(deniedForProfile(HEAD, `delete from public.ai_corrections where id = '${correction}';`, options));
-  assert.equal(psql(`select human_value from public.ai_corrections where id = '${correction}';`, options), "Manan");
+  assert.equal(psql(`select human_value from public.ai_corrections where id = '${correction}';`, options), "Mihir");
 });
 
 test("evidence is append-only even for the server", () => {
-  assert.throws(() => psql(`update public.ai_corrections set human_value = 'Asmi' where id = '${correction}';`, options), /append-only/);
+  assert.throws(() => psql(`update public.ai_corrections set human_value = 'Avni' where id = '${correction}';`, options), /append-only/);
 });
 
 test("only closed words are accepted for what kind of mistake it was", () => {

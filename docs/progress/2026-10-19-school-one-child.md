@@ -11,7 +11,7 @@
 ## Verified
 
 - Typecheck, `npm run lint`, i18n and help tests 106/106, `lint:help-links`.
-- Browser on a QA household with two children, 360px and 1280px: no Everyone chip, the first child selected on arrival, tapping Manan shows only Manan and Homework keeps him; a child's details in Family open with no classes section while Kids & School still shows it; no horizontal scroll, no page errors.
+- Browser on a QA household with two children, 360px and 1280px: no Everyone chip, the first child selected on arrival, tapping Mihir shows only Mihir and Homework keeps him; a child's details in Family open with no classes section while Kids & School still shows it; no horizontal scroll, no page errors.
 
 ## QA cleanup
 

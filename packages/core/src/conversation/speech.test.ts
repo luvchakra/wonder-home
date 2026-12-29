@@ -43,8 +43,8 @@ describe("choosing a browser voice", () => {
 
 describe("speechChunks", () => {
   it("speaks the first sentence on its own, then the rest in whole sentences", () => {
-    const reply = "You have three things today. Asmi has a maths test at 10 am. The electricity bill is due. Dinner is pasta.";
-    expect(speechChunks(reply)).toEqual(["You have three things today.", "Asmi has a maths test at 10 am. The electricity bill is due. Dinner is pasta."]);
+    const reply = "You have three things today. Avni has a maths test at 10 am. The electricity bill is due. Dinner is pasta.";
+    expect(speechChunks(reply)).toEqual(["You have three things today.", "Avni has a maths test at 10 am. The electricity bill is due. Dinner is pasta."]);
   });
 
   it("joins a first sentence too short to be worth a request with the next one", () => {
@@ -66,19 +66,19 @@ describe("speechChunks", () => {
 
 describe("a long reply is heard as a short summary", () => {
   const long = [
-    "Here is what I know about Asmi. She goes to Podar International Thane (school day 08:00 to 14:30).",
+    "Here is what I know about Avni. She goes to Podar International Thane (school day 08:00 to 14:30).",
     "",
     "- **Today** — Science paper of the Unit test, 10:00am to 11:00am, covering Chapter 1-4 → [School](/school)",
     "- **Thu 22 Oct** — Bounce School Trip at 8:00am, protected family time → [Family](/family)",
     "- **Food** — eats vegetarian; likes Indian food, pink pasta, pasta, garlic bread and pizza → [Meals](/meals)",
-    "- **Birthday** — 9 December, next on Wed, 9 Dec 2026 → [Family](/family)",
-    "- **Routines** — morning routine, room tidy, school bag and homework are looked after by Asmi",
+    "- **Birthday** — 15 December, next on Tue, 15 Dec 2026 → [Family](/family)",
+    "- **Routines** — morning routine, room tidy, school bag and homework are looked after by Avni",
     "- **Classes** — piano on Saturdays",
   ].join("\n");
 
   it("says the opening sentence, names what the list covers and points to the screen", () => {
     expect(spokenSummary(long, { language: "en", tail: "The rest is on screen.", more: (count) => `${count} more` })).toBe(
-      "Here is what I know about Asmi. Today, Thu 22 Oct, Food, Birthday, Routines, and 1 more. The rest is on screen.",
+      "Here is what I know about Avni. Today, Thu 22 Oct, Food, Birthday, Routines, and 1 more. The rest is on screen.",
     );
   });
 
@@ -94,7 +94,7 @@ describe("a long reply is heard as a short summary", () => {
 
 describe("the opening sentence, said while the rest is written (14-057)", () => {
   const short = "🧾 You have two bills due this month.\n\n- **Water**, ₹450\n- **Power**, ₹2,430";
-  const long = `Here is what I know about Asmi. She goes to school.\n\n${Array.from({ length: 12 }, (_, i) => `- **Thing ${i}** — some words about it here`).join("\n")}`;
+  const long = `Here is what I know about Avni. She goes to school.\n\n${Array.from({ length: 12 }, (_, i) => `- **Thing ${i}** — some words about it here`).join("\n")}`;
 
   it("is where both the whole reading and the summary begin, so nothing is said twice or lost", () => {
     for (const reply of [short, long]) {
@@ -118,8 +118,8 @@ describe("the opening sentence, said while the rest is written (14-057)", () => 
   });
 
   it("waits for a whole sentence of some length, and never stops at a title", () => {
-    for (const partial of ["", "You have two bills", "Yes.", "On Monday Asmi sees Dr.", "- **Water**, ₹450", `${"word ".repeat(40)}end.`]) expect(openingToSay(partial)).toBeNull();
-    expect(openingToSay("On Monday Asmi sees Dr. Sharma at 4:30pm.")).toBeNull();
+    for (const partial of ["", "You have two bills", "Yes.", "On Monday Avni sees Dr.", "- **Water**, ₹450", `${"word ".repeat(40)}end.`]) expect(openingToSay(partial)).toBeNull();
+    expect(openingToSay("On Monday Avni sees Dr. Sharma at 4:30pm.")).toBeNull();
     expect(openingToSay("इस महीने दो बिल बाकी हैं।")).toBe("इस महीने दो बिल बाकी हैं।");
   });
 

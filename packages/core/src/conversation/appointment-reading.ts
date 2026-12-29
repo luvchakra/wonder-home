@@ -13,7 +13,7 @@ import { TIME_PHRASE } from "./time-of-day";
  * off at the appointment's own time, or a question.
  *
  * Only a health appointment of the speaker's own with a day and a time: one
- * for someone else named ("Asmi's dentist", "for mom") stays a reminder (who a
+ * for someone else named ("Avni's dentist", "for mom") stays a reminder (who a
  * health record is for is never assumed), and a reminder to do something about
  * an appointment ("remind me to book the dentist") stays a reminder.
  *

@@ -144,45 +144,45 @@ describe("corrections", () => {
 
 describe("someone's likes and dislikes (Wave 2 §8)", () => {
   it("keys every way of saying it to the same belief", () => {
-    const first = parsePreference("Asmi doesn't like mushrooms");
-    const later = parsePreference("Actually Asmi is okay with mushrooms now");
-    expect(first).toMatchObject({ subject: "Asmi", object: "mushrooms", stance: "dislikes", key: "pref.asmi.mushroom", corrects: false });
-    expect(later).toMatchObject({ subject: "Asmi", stance: "okay_with", key: "pref.asmi.mushroom", corrects: true });
+    const first = parsePreference("Avni doesn't like mushrooms");
+    const later = parsePreference("Actually Avni is okay with mushrooms now");
+    expect(first).toMatchObject({ subject: "Avni", object: "mushrooms", stance: "dislikes", key: "pref.avni.mushroom", corrects: false });
+    expect(later).toMatchObject({ subject: "Avni", stance: "okay_with", key: "pref.avni.mushroom", corrects: true });
   });
 
   it.each([
     ["Dad is allergic to peanuts", "allergic", "pref.dad.peanut"],
-    ["Manan loves pasta", "likes", "pref.manan.pasta"],
-    ["Asmi really likes the spicy chicken", "likes", "pref.asmi.spicy.chicken"],
+    ["Mihir loves pasta", "likes", "pref.mihir.pasta"],
+    ["Avni really likes the spicy chicken", "likes", "pref.avni.spicy.chicken"],
     ["Mum can't eat gluten", "avoids", "pref.mum.gluten"],
-    ["Asmi no longer likes broccoli", "dislikes", "pref.asmi.broccoli"],
+    ["Avni no longer likes broccoli", "dislikes", "pref.avni.broccoli"],
     ["Rajat prefers tea", "prefers", "pref.rajat.tea"],
   ])("reads %j", (statement, stance, key) => {
     expect(parsePreference(statement)).toMatchObject({ stance, key });
   });
 
-  it.each(["We like pasta", "It doesn't like the rain", "What does Asmi like?", "Add milk"])("leaves %j alone", (statement) => {
+  it.each(["We like pasta", "It doesn't like the rain", "What does Avni like?", "Add milk"])("leaves %j alone", (statement) => {
     expect(parsePreference(statement)).toBeNull();
   });
 
   it("puts a named person's preference on that person, and an allergy under safety", () => {
     const memory = extractMemory(
-      { action: "set_preference", actorMemberId: "rajat", target: { kind: "outcome", reference: "pref.asmi.peanut" }, parameters: { statement: "Asmi is allergic to peanuts" }, confidence: 0.88, channel: "text", utterance: "Asmi is allergic to peanuts" },
+      { action: "set_preference", actorMemberId: "rajat", target: { kind: "outcome", reference: "pref.avni.peanut" }, parameters: { statement: "Avni is allergic to peanuts" }, confidence: 0.88, channel: "text", utterance: "Avni is allergic to peanuts" },
       { sessionId: "s-1" },
     )!;
-    expect(memory.key).toBe("pref.asmi.peanut");
-    const attributed = attributeMemory(memory, [{ id: "asmi", displayName: "Asmi" }, { id: "rajat", displayName: "Rajat Mehta" }]);
-    expect(attributed).toMatchObject({ scope: "member", memberId: "asmi" });
-    expect(claimFor(attributed)).toBe("Asmi is allergic to peanuts.");
+    expect(memory.key).toBe("pref.avni.peanut");
+    const attributed = attributeMemory(memory, [{ id: "avni", displayName: "Avni" }, { id: "rajat", displayName: "Rajat Mehta" }]);
+    expect(attributed).toMatchObject({ scope: "member", memberId: "avni" });
+    expect(claimFor(attributed)).toBe("Avni is allergic to peanuts.");
     expect(reviewPlacementFor(attributed)).toEqual({ category: "safety", risk: "high" });
   });
 
   it("keys a model's reading of the same sentence the same way as the rules'", () => {
     const fromModel = extractMemory(
-      { action: "set_preference", actorMemberId: "rajat", target: { kind: "outcome", reference: "asmi_food_likes" }, parameters: { statement: "Asmi doesn't like mushrooms" }, confidence: 0.8, channel: "text", utterance: "Asmi doesn't like mushrooms" },
+      { action: "set_preference", actorMemberId: "rajat", target: { kind: "outcome", reference: "avni_food_likes" }, parameters: { statement: "Avni doesn't like mushrooms" }, confidence: 0.8, channel: "text", utterance: "Avni doesn't like mushrooms" },
       { sessionId: "s-1" },
     )!;
-    expect(fromModel.key).toBe("pref.asmi.mushroom");
+    expect(fromModel.key).toBe("pref.avni.mushroom");
   });
 });
 
@@ -196,18 +196,18 @@ describe("what is worth putting up for review", () => {
 
 describe("attributeMemory: a member already resolved", () => {
   it("keeps a preference with the member the request named, not the household", () => {
-    const memory: Memory = { scope: "household", memberId: null, category: "preference", key: "asmi", value: { statement: "Asmi likes pink pasta", memberId: "asmi" }, sourceType: "conversation", sourceId: "s", confidence: 0.8, status: "learned" };
-    expect(attributeMemory(memory, [{ id: "manan", displayName: "Manan" }, { id: "asmi", displayName: "Asmi" }])).toMatchObject({ scope: "member", memberId: "asmi" });
+    const memory: Memory = { scope: "household", memberId: null, category: "preference", key: "avni", value: { statement: "Avni likes pink pasta", memberId: "avni" }, sourceType: "conversation", sourceId: "s", confidence: 0.8, status: "learned" };
+    expect(attributeMemory(memory, [{ id: "mihir", displayName: "Mihir" }, { id: "avni", displayName: "Avni" }])).toMatchObject({ scope: "member", memberId: "avni" });
   });
 });
 
 
 describe("what an approved statement keeps (2026-12-24)", () => {
-  const said = { action: "set_preference" as const, actorMemberId: "asmi", target: { kind: "outcome" as const, reference: "pref.asmi.mushrooms" }, confidence: 1, channel: "text" as const, utterance: "Remember that Asmi doesn't like mushrooms" };
+  const said = { action: "set_preference" as const, actorMemberId: "avni", target: { kind: "outcome" as const, reference: "pref.avni.mushrooms" }, confidence: 1, channel: "text" as const, utterance: "Remember that Avni doesn't like mushrooms" };
 
   it("is the statement as it was said, once it has its yes", () => {
-    const memory = approvedMemory({ intent: { ...said, parameters: { statement: "Asmi doesn't like mushrooms" } } }, { sessionId: "s-1" });
-    expect(memory).toMatchObject({ key: "pref.asmi.mushroom", status: "confirmed", sourceId: "s-1", value: { subject: "Asmi", stance: "dislikes" } });
+    const memory = approvedMemory({ intent: { ...said, parameters: { statement: "Avni doesn't like mushrooms" } } }, { sessionId: "s-1" });
+    expect(memory).toMatchObject({ key: "pref.avni.mushroom", status: "confirmed", sourceId: "s-1", value: { subject: "Avni", stance: "dislikes" } });
   });
 
   it("falls back to the summary that was approved", () => {

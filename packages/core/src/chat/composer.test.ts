@@ -6,7 +6,7 @@ describe("activeTrigger", () => {
   it("finds a /, @ or # that starts a word, and what was typed after it", () => {
     expect(activeTrigger("Pay /ele", 8)).toEqual({ char: "/", query: "ele", start: 4, end: 8 });
     expect(activeTrigger("@", 1)).toEqual({ char: "@", query: "", start: 0, end: 1 });
-    expect(activeTrigger("hi @Upasana Ch", 14)).toEqual({ char: "@", query: "Upasana Ch", start: 3, end: 14 });
+    expect(activeTrigger("hi @Vandana Se", 14)).toEqual({ char: "@", query: "Vandana Se", start: 3, end: 14 });
     expect(activeTrigger("so #diw", 7)).toEqual({ char: "#", query: "diw", start: 3, end: 7 });
   });
 
@@ -15,15 +15,15 @@ describe("activeTrigger", () => {
     expect(activeTrigger("1/2 cup", 3)).toBeNull();
     expect(activeTrigger("#diwali is", 10)).toBeNull();
     expect(activeTrigger("/bills now", 10)).toBeNull();
-    expect(activeTrigger("@Asmi\nok", 8)).toBeNull();
+    expect(activeTrigger("@Avni\nok", 8)).toBeNull();
   });
 });
 
 describe("replaceTrigger", () => {
   it("puts the pick where the trigger was, with one space after it", () => {
-    const text = "Ask @Asm about it";
+    const text = "Ask @Avn about it";
     const trigger = activeTrigger(text, 8)!;
-    expect(replaceTrigger(text, trigger, "@Asmi")).toEqual({ text: "Ask @Asmi about it", caret: 10 });
+    expect(replaceTrigger(text, trigger, "@Avni")).toEqual({ text: "Ask @Avni about it", caret: 10 });
     const slash = "Pay /ele";
     expect(replaceTrigger(slash, activeTrigger(slash, 8)!, "")).toEqual({ text: "Pay ", caret: 4 });
   });
@@ -51,13 +51,13 @@ describe("tags", () => {
 
 describe("piecesOf", () => {
   it("marks the household's own names and tags, the longest name first", () => {
-    expect(piecesOf("@Upasana Sengupta and @Rowdy, see #diwali", ["Upasana", "Upasana Sengupta", "Rowdy"])).toEqual([
-      { kind: "mention", text: "@Upasana Sengupta" },
+    expect(piecesOf("@Vandana Sengupta and @Rusty, see #diwali", ["Vandana", "Vandana Sengupta", "Rusty"])).toEqual([
+      { kind: "mention", text: "@Vandana Sengupta" },
       { kind: "text", text: " and " },
-      { kind: "mention", text: "@Rowdy" },
+      { kind: "mention", text: "@Rusty" },
       { kind: "text", text: ", see " },
       { kind: "tag", text: "#diwali" },
     ]);
-    expect(piecesOf("mail me@Asmi.com", ["Asmi"])).toEqual([{ kind: "text", text: "mail me" }, { kind: "mention", text: "@Asmi" }, { kind: "text", text: ".com" }]);
+    expect(piecesOf("mail me@Avni.com", ["Avni"])).toEqual([{ kind: "text", text: "mail me" }, { kind: "mention", text: "@Avni" }, { kind: "text", text: ".com" }]);
   });
 });

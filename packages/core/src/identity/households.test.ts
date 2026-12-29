@@ -172,7 +172,7 @@ describe("siblingOrder", () => {
     expect(siblingOrder(anaya, [anaya, parent])).toBeNull();
   });
 
-  // The owner's report, 2026-10-19: Rajat, the father, was shown as "Older sibling of Asmi, Manan".
+  // The owner's report, 2026-10-19: Rajat, the father, was shown as "Older sibling of Avni, Mihir".
   it("never gives an adult siblings among the children", () => {
     expect(siblingOrder(parent, [anaya, kabir, parent])).toBeNull();
   });

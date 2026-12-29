@@ -28,9 +28,9 @@ function item(id: string, attributes: Record<string, unknown>, overrides: Partia
   } as HouseholdContextItem;
 }
 
-const asmi = item("member:asmi", { displayName: "Asmi Mehta", memberType: "child" }, { domain: "people" });
+const avni = item("member:avni", { displayName: "Avni Mehta", memberType: "child" }, { domain: "people" });
 const party = item("event:diwali", { title: "Diwali party", date: "2026-10-31", startsAt: "2026-10-31T13:30:00Z", endsAt: "2026-10-31T17:30:00Z", status: "confirmed" });
-const maths = item("exam_paper:p1", { title: "Maths Unit test", kind: "exam", subject: "Maths", examType: "Unit test", date: "2026-10-26", childMemberId: "asmi" }, { domain: "school", privacyClass: "child", subjectMemberIds: ["asmi"] });
+const maths = item("exam_paper:p1", { title: "Maths Unit test", kind: "exam", subject: "Maths", examType: "Unit test", date: "2026-10-26", childMemberId: "avni" }, { domain: "school", privacyClass: "child", subjectMemberIds: ["avni"] });
 
 describe("when to go away", () => {
   it("reads the question: when, for how many days", () => {
@@ -62,10 +62,10 @@ describe("when to go away", () => {
   });
 
   it("names the free weekends, and says what is on the others — an exam the day after included", () => {
-    const insights = householdInsights([asmi, party, maths], { timezone: TZ, today: "2026-10-19", question: "what best time for 2 day getaway" }).filter((entry) => entry.rule === "free_window");
+    const insights = householdInsights([avni, party, maths], { timezone: TZ, today: "2026-10-19", question: "what best time for 2 day getaway" }).filter((entry) => entry.rule === "free_window");
     expect(insights[0]!.statement).toBe("For a 2-day getaway, nothing is on the family calendar on Sat 7 Nov to Sun 8 Nov, Sat 14 Nov to Sun 15 Nov or Sat 21 Nov to Sun 22 Nov, or 3 later weekends (the next 8 weekends checked).");
     expect(insights.slice(1).map((entry) => entry.statement)).toEqual([
-      "Sat 24 Oct to Sun 25 Oct is less free: Asmi's Maths paper of the Unit test the day after (Mon 26 Oct).",
+      "Sat 24 Oct to Sun 25 Oct is less free: Avni's Maths paper of the Unit test the day after (Mon 26 Oct).",
       "Sat 31 Oct to Sun 1 Nov is less free: Diwali party (Sat 31 Oct).",
     ]);
     expect(insights[1]).toMatchObject({ evidence: ["exam_paper:p1"], privacyClass: "child" });
@@ -108,7 +108,7 @@ describe("when to go away", () => {
   });
 
   it("is not drawn for any other question", () => {
-    expect(householdInsights([asmi, party, maths], { timezone: TZ, today: "2026-10-19", question: "What is on this weekend?" }).some((entry) => entry.rule === "free_window")).toBe(false);
+    expect(householdInsights([avni, party, maths], { timezone: TZ, today: "2026-10-19", question: "What is on this weekend?" }).some((entry) => entry.rule === "free_window")).toBe(false);
   });
 });
 

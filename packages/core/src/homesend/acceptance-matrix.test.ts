@@ -69,7 +69,7 @@ function member(id: string, displayName: string, memberType: HouseholdMember["me
     occupation: null, schoolOrWorkLocation: null, specialOccasionLabel: null, specialOccasionDate: null, gender: null, notes: null, avatarUrl: null,
   };
 }
-const MEMBERS = [member("rajat", "Rajat Mehta", "adult"), member("asmi", "Asmi", "child"), member("manan", "Manan", "child")];
+const MEMBERS = [member("rajat", "Rajat Mehta", "adult"), member("avni", "Avni", "child"), member("mihir", "Mihir", "child")];
 const NAMES = new Map(MEMBERS.map((m) => [m.id, m.displayName]));
 
 function schoolItem(id: string, childMemberId: string, title: string, dueAt: string, extra: Partial<SchoolItem> = {}): SchoolItem {
@@ -134,11 +134,11 @@ const fetchLink: IngestDeps["fetchLink"] = (url) => fetchLinkSafely(url, { resol
 describe("§20 acceptance matrix — Text", () => {
   it("school message", async () => {
     const db = fakeSupabase();
-    const { classify } = model(reading({ kind: "school_item", title: "Sports Day", schoolKind: "event", dueDate: "2026-09-26", people: ["Asmi"] }));
-    const outcome = await ingestText(db.client, actor, { text: "Asmi's Sports Day is on Saturday 26 September." }, { classify });
+    const { classify } = model(reading({ kind: "school_item", title: "Sports Day", schoolKind: "event", dueDate: "2026-09-26", people: ["Avni"] }));
+    const outcome = await ingestText(db.client, actor, { text: "Avni's Sports Day is on Saturday 26 September." }, { classify });
     expect(outcome.state).toBe("needs_review");
     expect(outcome.item.classifiedKind).toBe("school_item");
-    expect(subjectFor("school_item", ["Asmi"]).selected?.displayName).toBe("Asmi");
+    expect(subjectFor("school_item", ["Avni"]).selected?.displayName).toBe("Avni");
   });
 
   it("grocery request", async () => {
@@ -160,15 +160,15 @@ describe("§20 acceptance matrix — Text", () => {
 
   it("appointment message", async () => {
     const db = fakeSupabase();
-    const { classify } = model(reading({ kind: "health_document", title: "Dentist appointment", healthRecordType: "visit_summary", documentDate: "2026-09-30", people: ["Manan"] }));
-    const outcome = await ingestText(db.client, actor, { text: "Reminder: Manan's dentist appointment is Wednesday 30 Sep at 4pm." }, { classify });
+    const { classify } = model(reading({ kind: "health_document", title: "Dentist appointment", healthRecordType: "visit_summary", documentDate: "2026-09-30", people: ["Mihir"] }));
+    const outcome = await ingestText(db.client, actor, { text: "Reminder: Mihir's dentist appointment is Wednesday 30 Sep at 4pm." }, { classify });
     expect(outcome.item.classifiedKind).toBe("health_document");
     expect(decideConfirmation({ kind: "health_document", extracted: outcome.item.extracted, understanding: outcome.item.understanding ?? null, reconciliation: null, subject: null, memberInitiated: true, autonomy: "execute" }).mode).toBe("govern");
   });
 
   it("ambiguous person", () => {
     const subject = subjectFor("school_item", []);
-    expect(subject).toMatchObject({ selected: null, question: "Who is this for — Asmi or Manan?" });
+    expect(subject).toMatchObject({ selected: null, question: "Who is this for — Avni or Mihir?" });
     expect(decideConfirmation({ kind: "school_item", extracted: { title: "Book fair", needs: [], confidence: "high" }, understanding: null, reconciliation: null, subject, memberInitiated: true, autonomy: "execute" }).mode).toBe("ask");
   });
 
@@ -281,7 +281,7 @@ describe("§20 acceptance matrix — Audio", () => {
     const { run } = voice("Book fair on Friday for my kid", 0.93, reading({ kind: "school_item", title: "Book fair", people: [] }));
     const outcome = await run();
     expect(outcome.state).toBe("needs_review");
-    expect(subjectFor("school_item", []).question).toBe("Who is this for — Asmi or Manan?");
+    expect(subjectFor("school_item", []).question).toBe("Who is this for — Avni or Mihir?");
   });
 
   it("low transcript confidence", async () => {
@@ -477,16 +477,16 @@ describe("§20 acceptance matrix — Email", () => {
 });
 
 describe("§20 acceptance matrix — Reconciliation", () => {
-  const exhibition = schoolItem("s-sci", "asmi", "Science Exhibition", "2026-09-28T04:30:00Z");
+  const exhibition = schoolItem("s-sci", "avni", "Science Exhibition", "2026-09-28T04:30:00Z");
 
   it("exact match", () => {
-    const found = reconcile(contextItems({ schoolItems: [exhibition] }), { kind: "school_item", title: "Science Exhibition", date: "2026-09-28", subjectMemberId: "asmi" });
+    const found = reconcile(contextItems({ schoolItems: [exhibition] }), { kind: "school_item", title: "Science Exhibition", date: "2026-09-28", subjectMemberId: "avni" });
     expect(found).toMatchObject({ verdict: "exact_match", proposal: { type: "duplicate" }, existingId: "s-sci" });
-    expect(found?.message).toBe("I found Asmi's existing Science Exhibition for 28 Sep. This looks like the same one — keep the existing one, or add this as new?");
+    expect(found?.message).toBe("I found Avni's existing Science Exhibition for 28 Sep. This looks like the same one — keep the existing one, or add this as new?");
   });
 
   it("near match", () => {
-    const found = reconcile(contextItems({ schoolItems: [exhibition] }), { kind: "school_item", title: "Science exhibition", date: "2026-09-29", subjectMemberId: "asmi" });
+    const found = reconcile(contextItems({ schoolItems: [exhibition] }), { kind: "school_item", title: "Science exhibition", date: "2026-09-29", subjectMemberId: "avni" });
     expect(found?.existingId).toBe("s-sci");
     expect(found?.proposal.type).toBe("duplicate");
   });
@@ -497,12 +497,12 @@ describe("§20 acceptance matrix — Reconciliation", () => {
   });
 
   it("update", () => {
-    const found = reconcile(contextItems({ schoolItems: [exhibition] }), { kind: "school_item", title: "Science Exhibition", date: "2026-09-29", subjectMemberId: "asmi", change: "update" });
-    expect(found?.message).toBe("I found Asmi's existing Science Exhibition for 28 Sep. This message says it moved to 29 Sep. Update the existing event?");
+    const found = reconcile(contextItems({ schoolItems: [exhibition] }), { kind: "school_item", title: "Science Exhibition", date: "2026-09-29", subjectMemberId: "avni", change: "update" });
+    expect(found?.message).toBe("I found Avni's existing Science Exhibition for 28 Sep. This message says it moved to 29 Sep. Update the existing event?");
   });
 
   it("cancellation", () => {
-    const found = reconcile(contextItems({ schoolItems: [exhibition] }), { kind: "school_item", title: "Science Exhibition", subjectMemberId: "asmi", change: "cancellation" });
+    const found = reconcile(contextItems({ schoolItems: [exhibition] }), { kind: "school_item", title: "Science Exhibition", subjectMemberId: "avni", change: "cancellation" });
     expect(found?.proposal).toEqual({ type: "cancellation" });
   });
 
@@ -518,9 +518,9 @@ describe("§20 acceptance matrix — Reconciliation", () => {
   });
 
   it("two children with similar records", () => {
-    const items = contextItems({ schoolItems: [exhibition, schoolItem("s-sci-m", "manan", "Science Exhibition", "2026-09-28T04:30:00Z")] });
-    const found = reconcile(items, { kind: "school_item", title: "Science Exhibition", date: "2026-09-29", subjectMemberId: "manan", change: "update" });
+    const items = contextItems({ schoolItems: [exhibition, schoolItem("s-sci-m", "mihir", "Science Exhibition", "2026-09-28T04:30:00Z")] });
+    const found = reconcile(items, { kind: "school_item", title: "Science Exhibition", date: "2026-09-29", subjectMemberId: "mihir", change: "update" });
     expect(found?.existingId).toBe("s-sci-m");
-    expect(found?.message).toMatch(/^I found Manan's existing/);
+    expect(found?.message).toMatch(/^I found Mihir's existing/);
   });
 });

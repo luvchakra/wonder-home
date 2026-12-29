@@ -94,7 +94,7 @@ function personOf(item: HouseholdContextItem): PersonRef {
   return { kind: memberType === "helper" ? "helper" : "family", memberId: item.entityId, displayName: String(item.attributes.displayName), memberType };
 }
 
-/** "Asmi", "asmi's", "Dad", "my daughter", "the older one", "the helper", "me". */
+/** "Avni", "avni's", "Dad", "my daughter", "the older one", "the helper", "me". */
 export function resolvePerson(
   reference: string,
   items: readonly HouseholdContextItem[],

@@ -5,7 +5,7 @@ import { markHomeSendUndone } from "./repository";
 /**
  * Takes back the dated thing a HomeTalk reminder recorded through HomeSend
  * (2026-11-22, `homebrain/dated-reminder.ts`): "undo" after "a reminder for
- * Asmi's music exam on 24th" removes the exam or event as well as the
+ * Avni's music exam on 24th" removes the exam or event as well as the
  * reminder. Only the kinds that path records — a calendar event, a school
  * item, an exam, a class note — each through the same service HomeSend's own
  * Undo uses (`home-send-actions.ts` `reverseChange`); anything else it made is

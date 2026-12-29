@@ -8,7 +8,7 @@ import type { IntentAction } from "./intent";
  * Ask me about family and the welcome both take the next turn as the answer
  * to their question. A question back already went to the ordinary turn; a
  * request did not, so "remind me to call the plumber in 10 minutes" was read
- * as how Manan is related to you, failed, and the question was asked again
+ * as how Mihir is related to you, failed, and the question was asked again
  * (the owner, 2026-10-23). A request goes to the ordinary turn instead, and
  * the waiting question rests until it is asked for again.
  *

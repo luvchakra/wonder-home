@@ -23,7 +23,7 @@ describe("what kind of turn this is", () => {
     // The rules would read "actually make that Friday" as a correction; the model said it is a request, and leads.
     expect(turnShape(read({}, { source: "model", shape: "request" }), "actually make that Friday")).toEqual({ kind: "request", by: "model" });
     expect(turnShape(read({}, { source: "model", shape: "undo" }), "forget the last thing you did")).toEqual({ kind: "undo", by: "model" });
-    expect(turnShape(read({}, { source: "model", shape: "correction" }), "hmm, Manan rather")).toEqual({ kind: "correction", by: "model" });
+    expect(turnShape(read({}, { source: "model", shape: "correction" }), "hmm, Mihir rather")).toEqual({ kind: "correction", by: "model" });
   });
 
   it("never lets a correction carry a payment: the parts are each carried out (live run, 2026-12-12, HT-194)", () => {
@@ -37,17 +37,17 @@ describe("what kind of turn this is", () => {
 
   it("is the rules' reading when no model read it, it failed, or it gave no shape", () => {
     expect(turnShape(null, "undo")).toEqual({ kind: "undo", by: "rules" });
-    expect(turnShape(read({}, { source: "model", failure: "provider_error", shape: "request" }), "No, I meant Manan")).toEqual({ kind: "correction", by: "rules" });
+    expect(turnShape(read({}, { source: "model", failure: "provider_error", shape: "request" }), "No, I meant Mihir")).toEqual({ kind: "correction", by: "rules" });
     expect(turnShape(read({}, { source: "model" }), "Add milk and bananas, and remind me to buy them tomorrow")).toMatchObject({ kind: "several", by: "rules" });
     expect(turnShape(read({}, { source: "rules", shape: "undo" }), "add milk")).toEqual({ kind: "request", by: "rules" });
   });
 
   it("keeps the model's parts only when every word was said, a household name excepted", () => {
-    const said = "Add milk and bananas, and remind Asmi to buy them tomorrow";
-    const parts = ["Add milk and bananas", "remind Asmi to buy them tomorrow"];
+    const said = "Add milk and bananas, and remind Avni to buy them tomorrow";
+    const parts = ["Add milk and bananas", "remind Avni to buy them tomorrow"];
     expect(turnShape(read({}, { source: "model", shape: "several", parts }), said)).toEqual({ kind: "several", parts, by: "model" });
     // The model saw "Child A" and the name came back as the first name: a name is not a word nobody said.
-    expect(checkedParts(["add milk", "remind Asmi to call"], "add milk and remind her to call", ["Asmi Sharma"])).toEqual(["add milk", "remind Asmi to call"]);
+    expect(checkedParts(["add milk", "remind Avni to call"], "add milk and remind her to call", ["Avni Sharma"])).toEqual(["add milk", "remind Avni to call"]);
     // "eggs" was never said: the rules split instead.
     expect(turnShape(read({}, { source: "model", shape: "several", parts: ["Add milk and eggs", "remind me tomorrow"] }), "Add milk and bananas, and remind me to buy them tomorrow")).toMatchObject({ kind: "several", by: "rules" });
     // Nothing the rules can split either: one request.
@@ -80,7 +80,7 @@ describe("questions the records answer, picked out by the model", () => {
 
   it("leaves long weekends and one child not named to HomeBrain, and reads a bare \"whats the plan\" as what is on (live run, 2026-12-24)", () => {
     const agenda = read({ parameters: { scope: "agenda", when: "next few months" } });
-    for (const said of ["which are the next long weekends coming up", "What does the kid have tomorrow?", "What does Asmi have tomorrow?"]) {
+    for (const said of ["which are the next long weekends coming up", "What does the kid have tomorrow?", "What does Avni have tomorrow?"]) {
       expect(asksAgenda(agenda, said), said).toBe(false);
       expect(asksCalendar(agenda, said), said).toBe(false);
       expect(lookAheadOf(agenda, said), said).toBeNull();
@@ -108,7 +108,7 @@ describe("what there is to eat (2026-12-23)", () => {
 describe("a head start for HomeBrain (14-056)", () => {
   const starts = (said: string) => mayBeForHomeBrain(said, resolveDeterministicIntent(said, { actorMemberId: "priya", channel: "text" }));
 
-  it.each(["What do the children need to bring on Saturday?", "Which bills are due this month?", "What does Asmi have tomorrow?", "When is Paati's birthday?", "Who is Asmi's class teacher?"])("%s starts it", (said) => {
+  it.each(["What do the children need to bring on Saturday?", "Which bills are due this month?", "What does Avni have tomorrow?", "When is Paati's birthday?", "Who is Avni's class teacher?"])("%s starts it", (said) => {
     expect(starts(said)).toBe(true);
   });
 

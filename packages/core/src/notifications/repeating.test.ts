@@ -116,7 +116,7 @@ describe("stopping a reminder by saying so (HOME-38)", () => {
     const db = world();
     await executeIntent(pills(), context(db, "2026-12-24T23:00"));
     await tick(db, "2026-12-25T09:00");
-    db.tables.notifications!.push({ ...rows(db)[0]!, id: "hers", recipient_member_id: "upasana", decision_factors: { series: "other", continueAt: "2026-12-27T03:30:00Z" } });
+    db.tables.notifications!.push({ ...rows(db)[0]!, id: "hers", recipient_member_id: "vandana", decision_factors: { series: "other", continueAt: "2026-12-27T03:30:00Z" } });
     expect(rows(db)).toHaveLength(3);
     expect(await mine(db)).toMatchObject([{ what: "take pills", when: "every day at 9am" }]);
   });

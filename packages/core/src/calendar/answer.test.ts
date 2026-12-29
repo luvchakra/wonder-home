@@ -16,14 +16,14 @@ describe("calendarSpanReply", () => {
       eventEntries(
         [
           {
-            id: "e1", title: "Asmi's Birthday party", kind: "birthday", category: null, startsAt: atLocal("2026-12-08", 18 * 60 + 30, TZ), endsAt: atLocal("2026-12-08", 21 * 60, TZ),
+            id: "e1", title: "Avni's Birthday party", kind: "birthday", category: null, startsAt: atLocal("2026-12-08", 18 * 60 + 30, TZ), endsAt: atLocal("2026-12-08", 21 * 60, TZ),
             allDay: false, timeZone: null, visibility: "household", recurrence: null, status: "proposed", ownerMemberId: "m1", protected: false, location: null, participantMemberIds: [], exceptions: [],
           },
         ],
         viewer,
         range,
       ),
-      occasionEntries([{ id: "m2", displayName: "Manan", dateOfBirth: "2019-12-16", specialOccasionDate: null, specialOccasionLabel: null }], viewer, range, {
+      occasionEntries([{ id: "m2", displayName: "Mihir", dateOfBirth: "2018-12-19", specialOccasionDate: null, specialOccasionLabel: null }], viewer, range, {
         birthday: (name) => `${name}'s birthday`,
         occasion: (name) => name,
       }),
@@ -31,7 +31,7 @@ describe("calendarSpanReply", () => {
     );
     const text = calendarSpanReply({ span: december, entries, failedSources: [], timeZone: TZ });
     expect(text).toBe(
-      "Here's what's on the calendar for December 2026:\n\n- Tue 8 Dec, 6:30 pm — Asmi's Birthday party (proposed)\n- Wed 16 Dec — Manan's birthday\n- Fri 25 Dec — Christmas Day (public holiday)",
+      "Here's what's on the calendar for December 2026:\n\n- Tue 8 Dec, 6:30 pm — Avni's Birthday party (proposed)\n- Sat 19 Dec — Mihir's birthday\n- Fri 25 Dec — Christmas Day (public holiday)",
     );
   });
 
@@ -56,7 +56,7 @@ describe("calendarSpanReply", () => {
   });
 
   // The owner's voice conversation, 2026-11-22: December cut at 7 Dec hid
-  // Asmi's birthday on the 9th and Rajat's on the 11th, and "none" was said.
+  // two birthdays later in the month, and "none" was said.
   const busyDecember = () =>
     mergeEntries(
       eventEntries(
@@ -70,8 +70,8 @@ describe("calendarSpanReply", () => {
       ),
       occasionEntries(
         [
-          { id: "m2", displayName: "Asmi Sengupta", dateOfBirth: "2016-12-09", specialOccasionDate: null, specialOccasionLabel: null },
-          { id: "m3", displayName: "Rajat Sengupta", dateOfBirth: "1985-12-11", specialOccasionDate: null, specialOccasionLabel: null },
+          { id: "m2", displayName: "Avni Sengupta", dateOfBirth: "2015-12-15", specialOccasionDate: null, specialOccasionLabel: null },
+          { id: "m3", displayName: "Rajat Sengupta", dateOfBirth: "1984-12-18", specialOccasionDate: null, specialOccasionLabel: null },
         ],
         viewer,
         range,
@@ -83,15 +83,15 @@ describe("calendarSpanReply", () => {
   it("never cuts a birthday or a holiday from a long month", () => {
     const text = calendarSpanReply({ span: december, entries: busyDecember(), failedSources: [], timeZone: TZ });
     expect(text).toContain("Also in December 2026:");
-    expect(text).toContain("Fri 11 Dec — Rajat Sengupta's birthday");
+    expect(text).toContain("Fri 18 Dec — Rajat Sengupta's birthday");
     expect(text).toContain("Fri 25 Dec — Christmas Day (public holiday)");
-    expect(text).toContain("Asmi Sengupta's birthday");
+    expect(text).toContain("Avni Sengupta's birthday");
   });
 
   it("answers only the kind asked: birthdays, never a holiday called a birthday", () => {
     const withGuruNanak = mergeEntries(busyDecember(), holidayEntries([{ id: "h2", onDate: "2026-12-01", name: "Guru Nanak's Birthday", source: "x" }], viewer));
     const text = calendarSpanReply({ span: december, entries: withGuruNanak, failedSources: [], timeZone: TZ, only: calendarKindIn("Which birthdays are in December?") });
-    expect(text).toBe("Birthdays on the calendar for December 2026:\n\n- Wed 9 Dec — Asmi Sengupta's birthday\n- Fri 11 Dec — Rajat Sengupta's birthday");
+    expect(text).toBe("Birthdays on the calendar for December 2026:\n\n- Tue 15 Dec — Avni Sengupta's birthday\n- Fri 18 Dec — Rajat Sengupta's birthday");
     expect(calendarSpanReply({ span: december, entries: [], failedSources: [], timeZone: TZ, only: "birthday" })).toContain("No birthdays are on the calendar for December 2026.");
   });
 
@@ -135,8 +135,8 @@ describe("looking ahead", () => {
   });
 
   it("leaves who is coming to an event to the event itself (the owner's report, 2026-10-18)", () => {
-    expect(readLookAhead("Check Asmi's birthday event, a few people are coming. Do you know?")).toBeNull();
-    expect(readLookAhead("Who is coming to Asmi's birthday party?")).toBeNull();
+    expect(readLookAhead("Check Avni's birthday event, a few people are coming. Do you know?")).toBeNull();
+    expect(readLookAhead("Who is coming to Avni's birthday party?")).toBeNull();
     expect(readLookAhead("Which guests replied for the next birthday party?")).toBeNull();
     expect(readLookAhead("Who's invited to the upcoming party?")).toBeNull();
     // Still the look-ahead: nothing about who is coming.

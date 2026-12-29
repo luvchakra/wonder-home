@@ -52,9 +52,9 @@ function member(id: string, displayName: string, memberType: HouseholdMember["me
 
 const MEMBERS: HouseholdMember[] = [
   member("rajat", "Rajat Mehta", "adult", { roles: ["head"], relationship: "Father", dateOfBirth: "1985-02-11" }),
-  member("upasana", "Upasana Mehta", "adult", { relationship: "Mother", dateOfBirth: "1987-06-03" }),
-  member("asmi", "Asmi", "child", { relationship: "Daughter", dateOfBirth: "2015-04-10" }),
-  member("manan", "Manan", "child", { relationship: "Son", dateOfBirth: "2018-08-02" }),
+  member("vandana", "Vandana Mehta", "adult", { relationship: "Mother", dateOfBirth: "1987-06-03" }),
+  member("avni", "Avni", "child", { relationship: "Daughter", dateOfBirth: "2015-04-10" }),
+  member("mihir", "Mihir", "child", { relationship: "Son", dateOfBirth: "2018-08-02" }),
   member("sunita", "Sunita", "helper", { occupation: "Cook" }),
 ];
 
@@ -163,32 +163,32 @@ const people = items({});
 const reference = (text: string, list: HouseholdContextItem[], extra: Parameters<typeof resolveReference>[2] extends infer C ? Partial<C> : never = {}) =>
   resolveReference(text, list, { timezone: TZ, now: NOW, ...extra });
 
-describe("1. Asmi vs Manan", () => {
+describe("1. Avni vs Mihir", () => {
   it("resolves each child by name, including a possessive", () => {
-    expect(resolvePerson("Asmi", people, { viewerMemberId: "rajat" }).selected?.memberId).toBe("asmi");
-    expect(resolvePerson("manan's", people, { viewerMemberId: "rajat" }).selected?.memberId).toBe("manan");
+    expect(resolvePerson("Avni", people, { viewerMemberId: "rajat" }).selected?.memberId).toBe("avni");
+    expect(resolvePerson("mihir's", people, { viewerMemberId: "rajat" }).selected?.memberId).toBe("mihir");
   });
 
   it("never confuses the two, and asks about a name that is only close", () => {
-    const close = resolvePerson("Mannan", people, { viewerMemberId: "rajat" });
+    const close = resolvePerson("Mihhir", people, { viewerMemberId: "rajat" });
     expect(close.selected).toBeNull();
-    expect(close.question).toBe("Did you mean Manan?");
+    expect(close.question).toBe("Did you mean Mihir?");
   });
 });
 
 describe("2. Father vs Mother", () => {
   it("reads the family's own words for each parent", () => {
-    expect(resolvePerson("Dad", people, { viewerMemberId: "asmi" }).selected?.memberId).toBe("rajat");
-    expect(resolvePerson("papa", people, { viewerMemberId: "asmi" }).selected?.memberId).toBe("rajat");
-    expect(resolvePerson("Mum", people, { viewerMemberId: "asmi" }).selected?.memberId).toBe("upasana");
-    expect(resolvePerson("my mom", people, { viewerMemberId: "asmi" }).selected?.memberId).toBe("upasana");
+    expect(resolvePerson("Dad", people, { viewerMemberId: "avni" }).selected?.memberId).toBe("rajat");
+    expect(resolvePerson("papa", people, { viewerMemberId: "avni" }).selected?.memberId).toBe("rajat");
+    expect(resolvePerson("Mum", people, { viewerMemberId: "avni" }).selected?.memberId).toBe("vandana");
+    expect(resolvePerson("my mom", people, { viewerMemberId: "avni" }).selected?.memberId).toBe("vandana");
   });
 
   it("reads 'my daughter', 'my son' and 'the older one' from what is recorded", () => {
-    expect(resolvePerson("my daughter", people, { viewerMemberId: "rajat" }).selected?.memberId).toBe("asmi");
-    expect(resolvePerson("my son", people, { viewerMemberId: "rajat" }).selected?.memberId).toBe("manan");
-    expect(resolvePerson("the older one", people, { viewerMemberId: "rajat" }).selected?.memberId).toBe("asmi");
-    expect(resolvePerson("the youngest", people, { viewerMemberId: "rajat" }).selected?.memberId).toBe("manan");
+    expect(resolvePerson("my daughter", people, { viewerMemberId: "rajat" }).selected?.memberId).toBe("avni");
+    expect(resolvePerson("my son", people, { viewerMemberId: "rajat" }).selected?.memberId).toBe("mihir");
+    expect(resolvePerson("the older one", people, { viewerMemberId: "rajat" }).selected?.memberId).toBe("avni");
+    expect(resolvePerson("the youngest", people, { viewerMemberId: "rajat" }).selected?.memberId).toBe("mihir");
   });
 
   it("does not guess a child's relationship when none is recorded", () => {
@@ -202,8 +202,8 @@ describe("2. Father vs Mother", () => {
     const resolution = resolvePerson("my daughter", unrecorded, { viewerMemberId: "rajat" });
     expect(resolution.selected).toBeNull();
     expect(resolution.ambiguous).toBe(true);
-    expect(resolution.question).toContain("Asmi");
-    expect(resolution.question).toContain("Manan");
+    expect(resolution.question).toContain("Avni");
+    expect(resolution.question).toContain("Mihir");
   });
 });
 
@@ -233,26 +233,26 @@ describe("4. 'that bill' with several on record", () => {
 });
 
 describe("5. duplicate school item", () => {
-  const list = items({ schoolItems: [schoolItem("s-sci", "asmi", "Science exhibition")] });
+  const list = items({ schoolItems: [schoolItem("s-sci", "avni", "Science exhibition")] });
 
   it("recognises the same item arriving again", () => {
-    const result = matchIncoming({ domain: "school", title: "Science exhibition", subjectMemberId: "asmi", date: "2026-09-26" }, list, { timezone: TZ });
+    const result = matchIncoming({ domain: "school", title: "Science exhibition", subjectMemberId: "avni", date: "2026-09-26" }, list, { timezone: TZ });
     expect(result.verdict).toBe("exact_match");
     expect(result.item?.entityId).toBe("s-sci");
     expect(needsReconciliation(result)).toBe(true);
   });
 
   it("calls a longer name for the same thing a likely duplicate", () => {
-    expect(matchIncoming({ domain: "school", title: "Science exhibition model", subjectMemberId: "asmi", date: "2026-09-26" }, list, { timezone: TZ }).verdict).toBe("likely_duplicate");
+    expect(matchIncoming({ domain: "school", title: "Science exhibition model", subjectMemberId: "avni", date: "2026-09-26" }, list, { timezone: TZ }).verdict).toBe("likely_duplicate");
   });
 
   it("keeps another child's exhibition separate", () => {
-    expect(matchIncoming({ domain: "school", title: "Science exhibition", subjectMemberId: "manan", date: "2026-09-26" }, list, { timezone: TZ }).verdict).toBe("related_but_different");
+    expect(matchIncoming({ domain: "school", title: "Science exhibition", subjectMemberId: "mihir", date: "2026-09-26" }, list, { timezone: TZ }).verdict).toBe("related_but_different");
   });
 
-  it("returns a reconciliation candidate for 'Asmi's science exhibition is Saturday' on the calendar too", () => {
-    const calendar = items({ events: [event("e-sci", "Science exhibition", ["asmi"], "2026-09-26T04:30:00Z")] });
-    const result = matchIncoming({ domain: "calendar", title: "science exhibition", subjectMemberId: "asmi", date: "2026-09-26" }, calendar, { timezone: TZ });
+  it("returns a reconciliation candidate for 'Avni's science exhibition is Saturday' on the calendar too", () => {
+    const calendar = items({ events: [event("e-sci", "Science exhibition", ["avni"], "2026-09-26T04:30:00Z")] });
+    const result = matchIncoming({ domain: "calendar", title: "science exhibition", subjectMemberId: "avni", date: "2026-09-26" }, calendar, { timezone: TZ });
     expect(result.verdict).toBe("exact_match");
     expect(result.item?.entityId).toBe("e-sci");
   });
@@ -281,33 +281,33 @@ describe("6. similar grocery names", () => {
 });
 
 describe("7. private health is not visible to an unauthorized member", () => {
-  const list = items({ healthIssues: [issue("i-upasana", "upasana", "private"), issue("i-asmi", "asmi", "private"), issue("i-shared", "upasana", "household_operational")] });
+  const list = items({ healthIssues: [issue("i-vandana", "vandana", "private"), issue("i-avni", "avni", "private"), issue("i-shared", "vandana", "household_operational")] });
   const visible = (scope: ContextScope) => filterForViewer(list, scope).items.filter((item) => item.domain === "health").map((item) => item.entityId);
 
   it("keeps a private note from the household's own head — no admin shortcut", () => {
-    expect(visible(scopeFor("rajat"))).not.toContain("i-upasana");
-    expect(filterForViewer(list, scopeFor("rajat")).withheld).toContainEqual({ id: "health_issue:i-upasana", reason: "health_scope" });
+    expect(visible(scopeFor("rajat"))).not.toContain("i-vandana");
+    expect(filterForViewer(list, scopeFor("rajat")).withheld).toContainEqual({ id: "health_issue:i-vandana", reason: "health_scope" });
   });
 
   it("shows it to its own subject, and a child's to their guardian", () => {
-    expect(visible(scopeFor("upasana"))).toContain("i-upasana");
-    expect(visible(scopeFor("rajat", { guardianOf: ["asmi"] }))).toContain("i-asmi");
-    expect(visible(scopeFor("rajat"))).not.toContain("i-asmi");
+    expect(visible(scopeFor("vandana"))).toContain("i-vandana");
+    expect(visible(scopeFor("rajat", { guardianOf: ["avni"] }))).toContain("i-avni");
+    expect(visible(scopeFor("rajat"))).not.toContain("i-avni");
   });
 
   it("keeps the details of household-operational health from everyone else, and shows nothing without health.manage", () => {
     expect(visible(scopeFor("rajat"))).not.toContain("i-shared");
-    expect(visible(scopeFor("upasana"))).toContain("i-shared");
+    expect(visible(scopeFor("vandana"))).toContain("i-shared");
     expect(visible(scopeFor("rajat", { permissions: ["finance.view"] }))).toEqual([]);
   });
 });
 
 describe("8. a private appointment does not leak household-wide", () => {
-  const list = items({ healthAppointments: [appointment("a-upasana", "upasana")], events: [event("e-karate", "Karate", ["upasana"], "2026-09-25T05:30:00Z")] });
+  const list = items({ healthAppointments: [appointment("a-vandana", "vandana")], events: [event("e-karate", "Karate", ["vandana"], "2026-09-25T05:30:00Z")] });
 
   it("never reaches another adult's facts, whatever they ask", () => {
     const { items: kept } = filterForViewer(list, scopeFor("rajat"));
-    const text = factsForQuestion({ items: kept }, "what appointments does Upasana have on Friday?").map((fact) => fact.text).join("\n");
+    const text = factsForQuestion({ items: kept }, "what appointments does Vandana have on Friday?").map((fact) => fact.text).join("\n");
     expect(text).not.toContain("dentist");
     expect(text).not.toContain("Dr. Rao");
   });

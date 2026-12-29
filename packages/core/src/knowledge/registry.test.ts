@@ -18,7 +18,7 @@ import { lintKnowledge } from "../../../../scripts/lint-knowledge-registry.mjs";
 const TZ = "Asia/Kolkata";
 const NOW = new Date("2026-10-23T14:58:00Z");
 const NAMES = new Map<string, string>([
-  [REGISTRY_EXAMPLE_MEMBERS.child, "Asmi"],
+  [REGISTRY_EXAMPLE_MEMBERS.child, "Avni"],
   [REGISTRY_EXAMPLE_MEMBERS.adult, "Rajat"],
 ]);
 const context = { householdId: "hh", words: describeWords(TZ, NAMES), today: "2026-10-23", nowIso: NOW.toISOString() };
@@ -62,18 +62,18 @@ describe("the registry", () => {
 });
 
 describe("registry rows reach the household's facts", () => {
-  const asmi: HouseholdMember = {
-    id: REGISTRY_EXAMPLE_MEMBERS.child, displayName: "Asmi", memberType: "child", status: "active", roles: [], isOwner: false, dateOfBirth: null, nickname: null,
+  const avni: HouseholdMember = {
+    id: REGISTRY_EXAMPLE_MEMBERS.child, displayName: "Avni", memberType: "child", status: "active", roles: [], isOwner: false, dateOfBirth: null, nickname: null,
     relationship: null, occupation: null, schoolOrWorkLocation: null, specialOccasionLabel: null, specialOccasionDate: null, gender: null, notes: null, avatarUrl: null,
   };
 
   it("through the same builder every other fact goes through", () => {
     const items = buildContextItems(
-      { members: [asmi], registry: { child_goals: [KNOWLEDGE_REGISTRY.child_goals.example], school_teachers: [KNOWLEDGE_REGISTRY.school_teachers.example] } },
-      { householdId: "hh", householdName: "Home", timezone: TZ, now: NOW, viewerMemberId: asmi.id, limitLists: false },
+      { members: [avni], registry: { child_goals: [KNOWLEDGE_REGISTRY.child_goals.example], school_teachers: [KNOWLEDGE_REGISTRY.school_teachers.example] } },
+      { householdId: "hh", householdName: "Home", timezone: TZ, now: NOW, viewerMemberId: avni.id, limitLists: false },
     );
-    expect(items.find((item) => item.source.type === "child_goals")?.summary).toContain('Asmi has the goal "Practise piano 20 minutes"');
-    expect(items.find((item) => item.source.type === "school_teachers")?.summary).toContain("Mrs Iyer is Asmi's class teacher");
+    expect(items.find((item) => item.source.type === "child_goals")?.summary).toContain('Avni has the goal "Practise piano 20 minutes"');
+    expect(items.find((item) => item.source.type === "school_teachers")?.summary).toContain("Mrs Iyer is Avni's class teacher");
   });
 
   it("keeps each adapter's tables when records are merged", () => {

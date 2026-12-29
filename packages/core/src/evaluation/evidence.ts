@@ -11,7 +11,7 @@ import { promptVersion } from "./prompt-version";
  * becomes one row of evidence: what was believed, what the person said, and
  * what kind of mistake that was. Examples:
  *
- *   - "No, I meant Manan" — `memberName`, Asmi → Manan, false_entity_match.
+ *   - "No, I meant Mihir" — `memberName`, Avni → Mihir, false_entity_match.
  *   - "Not milk, almond milk" — `item`, milk → almond milk, wrong_item.
  *   - A HomeSend bill whose amount the person fixed — `amount`, wrong_amount.
  *

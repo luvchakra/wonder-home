@@ -32,8 +32,8 @@ before(() => {
   psql(`insert into auth.users (id, email) values ('${OWNER}', 'owner@example.test'), ('${CHILD}', 'child@example.test'), ('${OUTSIDER}', 'outsider@example.test');`, options);
   household = asProfile(OWNER, `select household_id from wh.create_household('Sharma Home', 'Rajat');`, options);
   asProfile(OUTSIDER, `select wh.create_household('Other Home', 'Olu');`, options);
-  psql(`insert into public.profiles (id, display_name) values ('${CHILD}', 'Asmi');`, options);
-  const child = psql(`insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${CHILD}', 'child', 'Asmi') returning id;`, options);
+  psql(`insert into public.profiles (id, display_name) values ('${CHILD}', 'Avni');`, options);
+  const child = psql(`insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${CHILD}', 'child', 'Avni') returning id;`, options);
   psql(`insert into public.household_roles (household_id, member_id, role) values ('${household}', '${child}', 'child');`, options);
   pasta = asProfile(OWNER, `insert into public.consumables (household_id, name, category, unit, step) values ('${household}', 'Pasta', 'grocery', 'pcs', 2) returning id;`, options);
   rice = asProfile(OWNER, `insert into public.consumables (household_id, name, category, unit, step) values ('${household}', 'Rice', 'grocery', 'g', 500) returning id;`, options);

@@ -18,12 +18,12 @@ function member(id: string, displayName: string, memberType: HouseholdMember["me
   } as HouseholdMember;
 }
 
-const MEMBERS = [member("m-rajat", "Rajat Sharma", "adult"), member("m-upasana", "Upasana Sharma", "adult"), member("m-asmi", "Asmi", "child")];
+const MEMBERS = [member("m-rajat", "Rajat Sharma", "adult"), member("m-vandana", "Vandana Sharma", "adult"), member("m-avni", "Avni", "child")];
 
 const birthday: FamilyEvent = {
-  id: "e-birthday", title: "Asmi's birthday party", kind: "birthday", startsAt: new Date("2026-12-09T11:30:00Z"), endsAt: new Date("2026-12-09T14:30:00Z"),
-  protected: false, ownerMemberId: "m-upasana", status: "planned", actionState: null, actionDueAt: null,
-  participants: [{ memberId: "m-asmi", response: "yes", required: true }, { memberId: "m-upasana", response: "yes", required: true }],
+  id: "e-birthday", title: "Avni's birthday party", kind: "birthday", startsAt: new Date("2026-12-15T11:30:00Z"), endsAt: new Date("2026-12-15T14:30:00Z"),
+  protected: false, ownerMemberId: "m-vandana", status: "planned", actionState: null, actionDueAt: null,
+  participants: [{ memberId: "m-avni", response: "yes", required: true }, { memberId: "m-vandana", response: "yes", required: true }],
 };
 
 describe("the store is whole (HomeBrain 3.0 phase A)", () => {
@@ -36,7 +36,7 @@ describe("the store is whole (HomeBrain 3.0 phase A)", () => {
         { eventId: "e-birthday", name: "Dev", response: "maybe", partySize: 1, note: null },
       ],
       memories: Array.from({ length: 40 }, (_, index) => ({ id: `mem-${index}`, scope: "household" as const, memberId: null, category: "routine", key: `routine.thing${index}`, value: `thing ${index}`, status: "learned" })),
-      foodPreferences: [{ id: "fp-1", memberId: "m-upasana", kind: "preference", subject: "Italian food" }],
+      foodPreferences: [{ id: "fp-1", memberId: "m-vandana", kind: "preference", subject: "Italian food" }],
       places: [{ id: "p-1", placeId: "gp-1", name: "Cafe Goodluck", address: "FC Road, Pune", kind: "cafe", location: null, mapsUri: null, status: "saved", note: "Kids love the bun maska" }],
       address: { unitLine: null, formattedAddress: "12 Lane 5, Koregaon Park, Pune", placeId: null, location: null },
     },
@@ -47,8 +47,8 @@ describe("the store is whole (HomeBrain 3.0 phase A)", () => {
 
   it("says who is coming to an event two months out, by name, with a count", () => {
     const event = byId("event:e-birthday")!;
-    expect(event.summary).toContain("Asmi's birthday party");
-    expect(event.summary).toContain("with Asmi, Upasana Sharma");
+    expect(event.summary).toContain("Avni's birthday party");
+    expect(event.summary).toContain("with Avni, Vandana Sharma");
     expect(event.summary).toContain("Riya (3 people) said yes");
     expect(event.summary).toContain("Dev said maybe");
     expect(event.summary).toContain("3 coming so far");
@@ -61,14 +61,14 @@ describe("the store is whole (HomeBrain 3.0 phase A)", () => {
   });
 
   it("holds the Meals screen's food preferences, the place book and home", () => {
-    expect(byId("food_preference:fp-1")!.summary).toBe("Upasana Sharma likes Italian food (from the Meals screen).");
+    expect(byId("food_preference:fp-1")!.summary).toBe("Vandana Sharma likes Italian food (from the Meals screen).");
     expect(byId("place:p-1")!.summary).toContain("Cafe Goodluck (cafe) is a place the family saved, at FC Road, Pune; note: Kids love the bun maska.");
     expect(byId(`home_address:${HOUSEHOLD}`)!.summary).toBe("Home is at 12 Lane 5, Koregaon Park, Pune.");
     expect(byId(`home_address:${HOUSEHOLD}`)!.privacyClass).toBe("location");
   });
 
   it("an allergy is health, which only a member who may read health is given", () => {
-    const allergy = buildStoreItems({ members: MEMBERS, foodPreferences: [{ id: "fp-2", memberId: "m-asmi", kind: "allergy", subject: "peanuts" }] }, [], SCOPE).find((item) => item.id === "food_preference:fp-2")!;
+    const allergy = buildStoreItems({ members: MEMBERS, foodPreferences: [{ id: "fp-2", memberId: "m-avni", kind: "allergy", subject: "peanuts" }] }, [], SCOPE).find((item) => item.id === "food_preference:fp-2")!;
     expect(allergy.privacyClass).toBe("health");
   });
 });
@@ -134,27 +134,27 @@ describe("the size cap lets history go first", () => {
   });
 });
 
-const adult: ContextViewer = { memberId: "m-rajat", permissions: ["finance.view", "school.manage", "health.manage"], tone: "adult", guardianOf: ["m-asmi"] };
-const child: ContextViewer = { memberId: "m-asmi", permissions: ["school.view_own"], tone: "child", guardianOf: [] };
+const adult: ContextViewer = { memberId: "m-rajat", permissions: ["finance.view", "school.manage", "health.manage"], tone: "adult", guardianOf: ["m-avni"] };
+const child: ContextViewer = { memberId: "m-avni", permissions: ["school.view_own"], tone: "child", guardianOf: [] };
 
 describe("a viewer's gates over stored items", () => {
   const stored = [
     item("household:h", { domain: "household", entityType: "household" }),
     item("bill:1", { domain: "bills", entityType: "bill", privacyClass: "financial" }),
     item("meal:1", { domain: "meals", entityType: "meal" }),
-    item("school_item:asmi", { domain: "school", entityType: "school_item", subjectMemberIds: ["m-asmi"] }),
-    item("school_item:manan", { domain: "school", entityType: "school_item", subjectMemberIds: ["m-manan"] }),
-    item("school_communication:1", { domain: "school", entityType: "school_communication", subjectMemberIds: ["m-asmi"] }),
+    item("school_item:avni", { domain: "school", entityType: "school_item", subjectMemberIds: ["m-avni"] }),
+    item("school_item:mihir", { domain: "school", entityType: "school_item", subjectMemberIds: ["m-mihir"] }),
+    item("school_communication:1", { domain: "school", entityType: "school_communication", subjectMemberIds: ["m-avni"] }),
     item("member:m-rajat", { domain: "people", entityType: "member" }),
     item("event:1"),
   ];
 
   it("an adult sees the household's records; people and the household come from the live read", () => {
-    expect(storedItemsForViewer(stored, adult, null).map((entry) => entry.id)).toEqual(["bill:1", "meal:1", "school_item:asmi", "school_item:manan", "school_communication:1", "event:1"]);
+    expect(storedItemsForViewer(stored, adult, null).map((entry) => entry.id)).toEqual(["bill:1", "meal:1", "school_item:avni", "school_item:mihir", "school_communication:1", "event:1"]);
   });
 
   it("a child sees her own school items, no bills, no meals, no school notes", () => {
-    expect(storedItemsForViewer(stored, child, null).map((entry) => entry.id)).toEqual(["school_item:asmi", "event:1"]);
+    expect(storedItemsForViewer(stored, child, null).map((entry) => entry.id)).toEqual(["school_item:avni", "event:1"]);
   });
 
   it("only the domains a caller asked for", () => {
@@ -225,7 +225,7 @@ describe("keeping the stores warm (HomeBrain 4.0 §3.8, story 14-031)", () => {
 });
 
 describe("a private event stays private in the store (2026-12-24)", () => {
-  const surprise: FamilyEvent = { ...birthday, id: "e-surprise", title: "Surprise gift shopping", ownerMemberId: "m-upasana", participants: [], visibility: "private" };
+  const surprise: FamilyEvent = { ...birthday, id: "e-surprise", title: "Surprise gift shopping", ownerMemberId: "m-vandana", participants: [], visibility: "private" };
   const evening: FamilyEvent = { ...birthday, id: "e-evening", title: "Parents' evening out", participants: [{ memberId: "m-rajat", response: "yes", required: true }], visibility: "participants" };
   const items = buildStoreItems({ members: MEMBERS, events: [{ ...birthday, visibility: "household" }, surprise, evening] }, [], SCOPE);
   const seenBy = (memberId: string) => {
@@ -234,9 +234,9 @@ describe("a private event stays private in the store (2026-12-24)", () => {
   };
 
   it("gives it to its owner alone, an Admin included, and a shared one to those taking part", () => {
-    expect(seenBy("m-upasana")).toEqual(["e-birthday", "e-evening", "e-surprise"]);
+    expect(seenBy("m-vandana")).toEqual(["e-birthday", "e-evening", "e-surprise"]);
     expect(seenBy("m-rajat")).toEqual(["e-birthday", "e-evening"]);
-    expect(seenBy("m-asmi")).toEqual(["e-birthday"]);
+    expect(seenBy("m-avni")).toEqual(["e-birthday"]);
   });
 
   it("does not trust a row built before events said who may see them", () => {
@@ -261,8 +261,8 @@ describe("what was sent to HomeSend stays with grown-ups and its sender (HOME-25
   };
 
   it("shows it to any adult, and to a helper or a child only when they sent it", () => {
-    expect(seen("m-upasana", "adult")).toBe(1);
-    expect(seen("m-asmi", "child")).toBe(0);
+    expect(seen("m-vandana", "adult")).toBe(1);
+    expect(seen("m-avni", "child")).toBe(0);
     expect(seen("m-helper", "helper")).toBe(0);
     expect(seen("m-rajat", "helper")).toBe(1);
   });

@@ -14,8 +14,8 @@ function item(over: Partial<TidyItem> = {}): TidyItem {
     kind: "school_item",
     extracted: { title: "Sports day", dueDate: null },
     understanding: { contentSummary: "", change: "new" },
-    sender: "member:upasana",
-    memberId: "upasana",
+    sender: "member:vandana",
+    memberId: "vandana",
     createdAt: "2026-10-20T05:00:00Z",
     updatedAt: "2026-10-20T05:00:00Z",
     failureReason: null,
@@ -111,7 +111,7 @@ describe("bills, receipts and health documents: only past AND already recorded",
 });
 
 describe("entries added as Checking whose questions ended", () => {
-  const ended = { version: 1, recipientMemberId: "upasana", base: 0.9, percent: 95, planned: [], answered: [], open: null, done: "please_check" };
+  const ended = { version: 1, recipientMemberId: "vandana", base: 0.9, percent: 95, planned: [], answered: [], open: null, done: "please_check" };
   const routed = (over: Partial<TidyItem> = {}) => item({ status: "routed", unconfirmed: true, checking: ended, extracted: { title: "Sports day", dueDate: "2026-10-30" }, ...over });
 
   it("archives the source item once its day has passed", () => {

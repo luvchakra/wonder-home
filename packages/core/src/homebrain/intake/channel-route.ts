@@ -24,7 +24,7 @@ const QUESTION_OPENING =
   /^(?:what|what's|whats|wat|when|when's|where|where's|who|who's|whose|which|how|how's|why|is|are|am|was|were|do|does|did|can|could|should|shall|will|would|has|have|any|anything|anyone|anybody|upcoming|tell me|show me|give me)\b/i;
 
 /** An everyday request HomeTalk does on its own: the list, a reminder, something to remember. */
-// "set reminder for Asmi's PTM tomorrow", "reminder kal Asmi ka music exam" are reminders too (2026-11-22): HomeTalk
+// "set reminder for Avni's PTM tomorrow", "reminder kal Avni ka music exam" are reminders too (2026-11-22): HomeTalk
 // sets them (and records the dated thing they name), on WhatsApp as in the app.
 const REQUEST_OPENING = /^(?:add|remove|put|take|remind me|(?:set|create|make)(?: me)?(?: an?)? reminder|reminder|remember)\b/i;
 
@@ -139,7 +139,7 @@ export function isForHomeTalk(text: string): boolean {
  * The names in a bare shopping list sent on its own ("milk, eggs and bread"):
  * two to eight short names split by commas, "and" or "&", nothing else on the
  * line. Null for anything else. Whether each is really a grocery is checked
- * against the catalog (`intake.ts`), so "Asmi, Manan and Rajat" stays content.
+ * against the catalog (`intake.ts`), so "Avni, Mihir and Rajat" stays content.
  */
 export function groceryListNames(text: string): string[] | null {
   const line = shortLine(text);
@@ -153,7 +153,7 @@ export function groceryListNames(text: string): string[] | null {
   return names.every((name) => /^[\p{L}][\p{L}' -]*$/u.test(name) && name.split(/\s+/).length <= 3) ? names : null;
 }
 
-/** Whether a catalog entry's name holds every word of what was typed, as whole words ("eggs" in "Eggs, Brown"; never "asmi" in "Jasmine"). */
+/** Whether a catalog entry's name holds every word of what was typed, as whole words ("eggs" in "Eggs, Brown"; never "jas" in "Jasmine"). */
 export function namesTheSameThing(typed: string, catalogName: string): boolean {
   const words = (value: string) => value.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean).map((word) => word.replace(/(?:es|s)$/, ""));
   const have = new Set(words(catalogName));
@@ -161,7 +161,7 @@ export function namesTheSameThing(typed: string, catalogName: string): boolean {
   return want.length > 0 && want.every((word) => have.has(word));
 }
 
-/** The longest a note on the message before it is ("it's for Asmi on Sunday"). */
+/** The longest a note on the message before it is ("it's for Avni on Sunday"). */
 export const NOTE_MAX_WORDS = 6;
 const NOTE_DAY_OR_TIME =
   /\b(?:today|tonight|tomorrow|tmrw|yesterday|morning|afternoon|evening|night|noon|midnight|weekend|week|month|due|am|pm|(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:day)?|jan(?:uary)?|feb(?:ruary)?|april|apr|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/i;
@@ -170,7 +170,7 @@ const NOTE_AMOUNT = /\d|\b(?:litres?|liters?|kgs?|grams?|ml|dozen|packets?|packs
 /**
  * A short note on the message sent just before it: up to six words naming a
  * household member, a day or time, or an amount, with no request or question
- * of its own ("for Manan", "Asmi Sunday", "due Friday", "2 litres"). Pure.
+ * of its own ("for Mihir", "Avni Sunday", "due Friday", "2 litres"). Pure.
  */
 export function isShortNote(text: string, names: readonly string[]): boolean {
   const line = text.trim();
@@ -185,8 +185,8 @@ export function isShortNote(text: string, names: readonly string[]): boolean {
 const NOTE_FILLER = /^(?:for|it|its|it's|is|this|that|that's|on|at|by|the|a|an|and|&|next|of|to|in)$/i;
 
 /**
- * Whether a short note says nothing but who, when or how much ("for Manan",
- * "Asmi Sunday", "due Friday"): alone, it is about something not sent, never
+ * Whether a short note says nothing but who, when or how much ("for Mihir",
+ * "Avni Sunday", "due Friday"): alone, it is about something not sent, never
  * content of its own ("2 litres mustard oil" is content). Pure.
  */
 export function isBareDetail(text: string, names: readonly string[]): boolean {

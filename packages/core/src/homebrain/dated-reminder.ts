@@ -1,11 +1,11 @@
 /**
- * "Add a reminder for Asmi's music exam on 24th" names a dated thing — the
+ * "Add a reminder for Avni's music exam on 24th" names a dated thing — the
  * exam — and asks to be reminded of it (the owner, 2026-11-22: "i don't see
  * the reminder set on calendar"). The thing itself is recorded where the
  * household keeps such things (a school exam, an event on the Calendar), the
  * same way being told about it is (`file_with_homesend` → `ingestText`), and
  * the reminder the person asked for is set and tied to it. A reminder to do
- * something ("remind me to call mum at 6", "remind me to pack Asmi's bag for
+ * something ("remind me to call mum at 6", "remind me to pack Avni's bag for
  * the exam") stays a reminder: there is nothing dated to record.
  *
  * HomeBrain's reading, pure: it only says what the dated thing is called. The
@@ -34,14 +34,14 @@ const A_TIME = "\\d{1,2}(?:[:.]\\d{2})?\\s*(?:am|pm|a\\.m\\.|p\\.m\\.|o'?clock|b
 const SAID_WHEN = new RegExp(`\\s*\\b(?:(?:on|for|at|by|this|next|coming)\\s+)?(?:${A_DAY}|${A_TIME})\\b(?:\\s+(?:ko|hai))?`, "gi");
 
 export type DatedThing = {
-  /** How the thing is named in the reply and filed: "Asmi's music exam". */
+  /** How the thing is named in the reply and filed: "Avni's music exam". */
   title: string;
 };
 
 /**
  * The dated thing a reminder request names, or null when it is a plain
- * reminder. `names` are the household's first names, so "asmis" and "Asmi ka"
- * read as "Asmi's".
+ * reminder. `names` are the household's first names, so "avnis" and "Avni ka"
+ * read as "Avni's".
  */
 export function datedThingInReminder(input: { what: string; when: string | null; utterance: string }, names: readonly string[] = []): DatedThing | null {
   const what = input.what.trim().replace(/[.!?]+$/, "");
@@ -51,7 +51,7 @@ export function datedThingInReminder(input: { what: string; when: string | null;
   return title ? { title } : null;
 }
 
-/** "the asmis music exam on 24th" → "Asmi's music exam"; "Asmi ka music exam" → "Asmi's music exam". */
+/** "the avnis music exam on 24th" → "Avni's music exam"; "Avni ka music exam" → "Avni's music exam". */
 export function titleOf(what: string, names: readonly string[] = []): string {
   let text = ` ${what} `
     .replace(/^\s*(?:about|for|of|that|the)\s+/i, " ")
@@ -63,7 +63,7 @@ export function titleOf(what: string, names: readonly string[] = []): string {
     const first = name.trim().split(/\s+/)[0];
     if (!first || first.length < 2) continue;
     const escaped = first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    // "asmis", "asmi's", "Asmi ka/ki/ke" → "Asmi's"; "asmi" → "Asmi".
+    // "avnis", "avni's", "Avni ka/ki/ke" → "Avni's"; "avni" → "Avni".
     text = text
       .replace(new RegExp(`\\b${escaped}(?:'s|’s|s)(?![\\w'’])`, "gi"), `${first}'s`)
       .replace(new RegExp(`\\b${escaped}\\s+k[aie]\\b`, "gi"), `${first}'s`)
@@ -75,7 +75,7 @@ export function titleOf(what: string, names: readonly string[] = []): string {
 
 /**
  * The sentence HomeSend reads, said the way the household tells HomeTalk about
- * a dated thing ("Asmi's music exam is on Tuesday 24 November"), so the one
+ * a dated thing ("Avni's music exam is on Tuesday 24 November"), so the one
  * reading decides whether it is a school exam, an event or something else.
  */
 export function datedThingSentence(thing: DatedThing, day: string, time: string | null): string {

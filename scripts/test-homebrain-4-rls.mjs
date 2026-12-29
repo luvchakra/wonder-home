@@ -55,7 +55,7 @@ test("a miss holds closed words only", () => {
 test("a write to a domain table marks only that household's stored context stale", () => {
   psql(`update public.household_context set stale_since = null, built_at = now() - interval '1 minute';`, options);
   // Straight into the table, the way a write that bypasses a service would.
-  psql(`insert into public.pets (household_id, name, species) values ('${household}', 'Rowdy', 'cat');`, options);
+  psql(`insert into public.pets (household_id, name, species) values ('${household}', 'Rusty', 'cat');`, options);
   assert.equal(psql(`select (stale_since is not null and stale_since >= built_at)::text from public.household_context where household_id = '${household}';`, options), "true");
   assert.equal(psql(`select (stale_since is null)::text from public.household_context where household_id = '${other}';`, options), "true");
 });

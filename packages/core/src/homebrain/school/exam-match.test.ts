@@ -7,7 +7,7 @@ const PAPERS = ["Science", "Humanities", "Mathematics", "English", "Computing Th
   subject,
   onDate: `2026-12-${String(3 + index).padStart(2, "0")}`,
 }));
-const asmi = { memberId: "asmi", name: "Asmi", grade: "5", school: "PODAR Innovation Centre, Cambridge Schools" };
+const avni = { memberId: "avni", name: "Avni", grade: "5", school: "PODAR Innovation Centre, Cambridge Schools" };
 const brother = { memberId: "ved", name: "Ved", grade: "3", school: "PODAR Innovation Centre, Cambridge Schools" };
 const mtut2 = (id: string, childMemberId: string): ExamCandidate => ({ id, childMemberId, examType: "Mid-term", title: "Mid-Term Unit Test 2", papers: PAPERS });
 const SYLLABUS = { title: "Mid Term Unit Test 2 -2026-27 / Grade 5: Syllabus", school: "PODAR INTERNATIONAL SCHOOL (CAMBRIDGE)", grade: "Grade 5" };
@@ -23,8 +23,8 @@ describe("examKey", () => {
 });
 
 describe("matchExam", () => {
-  it("finds Asmi's Mid-Term Unit Test 2 from the Grade 5 syllabus, with its evidence", () => {
-    const found = matchExam(SYLLABUS, [mtut2("e1", "asmi"), mtut2("e2", "ved")], [asmi, brother], "2026-11-21");
+  it("finds Avni's Mid-Term Unit Test 2 from the Grade 5 syllabus, with its evidence", () => {
+    const found = matchExam(SYLLABUS, [mtut2("e1", "avni"), mtut2("e2", "ved")], [avni, brother], "2026-11-21");
     expect(found.kind).toBe("match");
     if (found.kind !== "match") return;
     expect(found.exams.map((fit) => fit.exam.id)).toEqual(["e1"]);
@@ -32,19 +32,19 @@ describe("matchExam", () => {
   });
 
   it("never updates a child of another grade", () => {
-    expect(matchExam({ ...SYLLABUS, grade: "Grade 6" }, [mtut2("e1", "asmi")], [asmi], "2026-11-21").kind).toBe("none");
+    expect(matchExam({ ...SYLLABUS, grade: "Grade 6" }, [mtut2("e1", "avni")], [avni], "2026-11-21").kind).toBe("none");
   });
 
   it("asks when two exams of one child both fit", () => {
-    expect(matchExam(SYLLABUS, [mtut2("e1", "asmi"), mtut2("e3", "asmi")], [asmi], "2026-11-21").kind).toBe("ambiguous");
+    expect(matchExam(SYLLABUS, [mtut2("e1", "avni"), mtut2("e3", "avni")], [avni], "2026-11-21").kind).toBe("ambiguous");
   });
 
   it("leaves last year's exam alone", () => {
-    expect(matchExam(SYLLABUS, [mtut2("e1", "asmi")], [asmi], "2027-06-01").kind).toBe("none");
+    expect(matchExam(SYLLABUS, [mtut2("e1", "avni")], [avni], "2027-06-01").kind).toBe("none");
   });
 
   it("never matches another school", () => {
-    expect(matchExam({ ...SYLLABUS, school: "Delhi Public School" }, [mtut2("e1", "asmi")], [asmi], "2026-11-21").kind).toBe("none");
+    expect(matchExam({ ...SYLLABUS, school: "Delhi Public School" }, [mtut2("e1", "avni")], [avni], "2026-11-21").kind).toBe("none");
   });
 });
 

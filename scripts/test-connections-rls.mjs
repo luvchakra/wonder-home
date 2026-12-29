@@ -30,18 +30,18 @@ let childMember = "";
 before(() => {
   buildTestDatabase(DB);
   psql(
-    `insert into auth.users (id, email) values ('${HEAD}', 'rajat@example.test'), ('${ADULT}', 'priya@example.test'), ('${CHILD}', 'asmi@example.test'), ('${OUTSIDER}', 'olu@example.test');`,
+    `insert into auth.users (id, email) values ('${HEAD}', 'rajat@example.test'), ('${ADULT}', 'priya@example.test'), ('${CHILD}', 'avni@example.test'), ('${OUTSIDER}', 'olu@example.test');`,
     options,
   );
   [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Sengupta Home', 'Rajat');`, options).split(" ");
-  psql(`insert into public.profiles (id, display_name) values ('${ADULT}', 'Priya'), ('${CHILD}', 'Asmi');`, options);
+  psql(`insert into public.profiles (id, display_name) values ('${ADULT}', 'Priya'), ('${CHILD}', 'Avni');`, options);
   adultMember = psql(
     `insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${ADULT}', 'adult', 'Priya') returning id;`,
     options,
   );
   psql(`insert into public.household_roles (household_id, member_id, role) values ('${household}', '${adultMember}', 'adult');`, options);
   childMember = psql(
-    `insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${CHILD}', 'child', 'Asmi') returning id;`,
+    `insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${CHILD}', 'child', 'Avni') returning id;`,
     options,
   );
   asProfile(OUTSIDER, `select household_id from wh.create_household('Other Home', 'Olu');`, options);

@@ -19,7 +19,7 @@ claude-sonnet-5-5), prompt `p-fb1c87ad2e3d`.
    a yes: such a message is carried out part by part. 3/3 live.
 2. **HU-089.** "do the needful and add 1 bottle dettol": the rules' split asked about "do the needful". The split is
    now made after the lead-in words are taken off (`normaliseUtterance`), in the route too.
-3. **HT-117.** "What do you know about Asmi?" listed the whole family: a model's "people" reading naming one member
+3. **HT-117.** "What do you know about Avni?" listed the whole family: a model's "people" reading naming one member
    is answered about that person (`conversation/engine.ts`), and the prompt says "people" is never one person.
 4. **HT-199.** "What is happening soon?" answered with an empty today: "soon" is a look-ahead, not a span
    (`calendar/answer.ts` `scheduleSpanOf`).

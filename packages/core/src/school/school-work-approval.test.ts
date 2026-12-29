@@ -28,29 +28,29 @@ function table(row: Row) {
   return { from } as unknown as SupabaseClient;
 }
 
-const work = (status = "pending", extra: Row = {}): Row => ({ id: "w1", household_id: "h1", child_member_id: "asmi", status, completed_at: null, completion_source: null, ...extra });
+const work = (status = "pending", extra: Row = {}): Row => ({ id: "w1", household_id: "h1", child_member_id: "avni", status, completed_at: null, completion_source: null, ...extra });
 const by = (byMemberId: string) => ({ householdId: "h1", itemId: "w1", byMemberId });
 const SENT = { completed_at: "2026-12-20T10:00:00Z", completion_source: "member_confirmed" };
 
 describe("school work a child marks done waits for a grown-up (08-037)", () => {
   it("keeps the child's own Done as waiting, and a second one changes nothing", async () => {
     const row = work();
-    expect(await completeSchoolItem(table(row), by("asmi"))).toBe("waiting");
+    expect(await completeSchoolItem(table(row), by("avni"))).toBe("waiting");
     expect(row).toMatchObject({ status: "submitted", completion_source: "member_confirmed" });
     const sentAt = row.completed_at;
-    expect(await completeSchoolItem(table(row), by("asmi"))).toBe("waiting");
+    expect(await completeSchoolItem(table(row), by("avni"))).toBe("waiting");
     expect(row).toMatchObject({ status: "submitted", completed_at: sentAt });
   });
 
   it("counts a grown-up's own Done at once", async () => {
     const row = work();
-    expect(await completeSchoolItem(table(row), by("upasana"))).toBe("done");
+    expect(await completeSchoolItem(table(row), by("vandana"))).toBe("done");
     expect(row.status).toBe("done");
   });
 
   it("takes a grown-up marking sent work done as their yes, keeping the day the child did it", async () => {
     const row = work("submitted", SENT);
-    expect(await completeSchoolItem(table(row), by("upasana"))).toBe("done");
+    expect(await completeSchoolItem(table(row), by("vandana"))).toBe("done");
     expect(row).toMatchObject({ status: "done", completed_at: SENT.completed_at });
   });
 
@@ -68,13 +68,13 @@ describe("school work a child marks done waits for a grown-up (08-037)", () => {
 
   it("lets the child take back only what still waits, and a grown-up either", async () => {
     const waiting = work("submitted", SENT);
-    await reopenSchoolItem(table(waiting), by("asmi"));
+    await reopenSchoolItem(table(waiting), by("avni"));
     expect(waiting.status).toBe("pending");
 
     const agreed = work("done", SENT);
-    await expect(reopenSchoolItem(table(agreed), by("asmi"))).rejects.toThrow("can't be taken back");
+    await expect(reopenSchoolItem(table(agreed), by("avni"))).rejects.toThrow("can't be taken back");
     expect(agreed.status).toBe("done");
-    await reopenSchoolItem(table(agreed), by("upasana"));
+    await reopenSchoolItem(table(agreed), by("vandana"));
     expect(agreed.status).toBe("pending");
   });
 });

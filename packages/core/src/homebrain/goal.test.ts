@@ -5,7 +5,7 @@ import { hopsFor, readGoal } from "./goal";
 describe("readGoal (HomeBrain 4.0 §3.10)", () => {
   it.each([
     ["When is movie night?", "find_out"],
-    ["How many people are coming to Asmi's birthday?", "find_out"],
+    ["How many people are coming to Avni's birthday?", "find_out"],
     ["Okay, so who are the family members?", "find_out"],
     ["Should we do movie night on Thursday?", "decide"],
     ["Is it a good idea to go out on Friday?", "decide"],
@@ -16,7 +16,7 @@ describe("readGoal (HomeBrain 4.0 §3.10)", () => {
     ["Is there anything on Thursday?", "check"],
     ["Did Rajat pay the electricity bill?", "check"],
     ["Do we have milk?", "check"],
-    ["Remember that Asmi likes paneer", "remember"],
+    ["Remember that Avni likes paneer", "remember"],
     ["Add milk to the list", "do"],
   ] as const)("%s → %s", (question, goal) => {
     expect(readGoal(question)).toBe(goal);

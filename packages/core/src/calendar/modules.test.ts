@@ -16,12 +16,12 @@ import {
 
 const TZ = "Asia/Kolkata";
 const range = { from: "2026-10-01", to: "2026-10-31" };
-const adult: ModuleViewer = { memberId: "rajat", isAdmin: true, timeZone: TZ, financeView: true, adult: true, guardianOf: ["asmi"] };
-const child: ModuleViewer = { memberId: "asmi", isAdmin: false, timeZone: TZ, financeView: false, adult: false, guardianOf: [] };
+const adult: ModuleViewer = { memberId: "rajat", isAdmin: true, timeZone: TZ, financeView: true, adult: true, guardianOf: ["avni"] };
+const child: ModuleViewer = { memberId: "avni", isAdmin: false, timeZone: TZ, financeView: false, adult: false, guardianOf: [] };
 const words = { appointment: (type: string) => (type === "dentist" ? "Dentist" : type), busy: "Busy", helperAway: (name: string) => `${name} away`, delivery: (provider: string) => `Delivery · ${provider}` };
 
 describe("school items", () => {
-  const item = { id: "s1", childMemberId: "asmi", title: "Maths worksheet", subject: "Maths", status: "pending", dueTimeKnown: true, endsAt: null };
+  const item = { id: "s1", childMemberId: "avni", title: "Maths worksheet", subject: "Maths", status: "pending", dueTimeKnown: true, endsAt: null };
 
   it("puts homework due as a Due marker and an exam as a block", () => {
     const [due, exam] = schoolItemEntries(
@@ -32,7 +32,7 @@ describe("school items", () => {
       adult,
       range,
     );
-    expect(due).toMatchObject({ id: "school:s1", kind: "due", end: null, memberIds: ["asmi"], category: "school", href: "/school?child=asmi" });
+    expect(due).toMatchObject({ id: "school:s1", kind: "due", end: null, memberIds: ["avni"], category: "school", href: "/school?child=avni" });
     expect(exam).toMatchObject({ kind: "block", title: "Science test" });
     expect(exam!.end!.getTime() - exam!.start.getTime()).toBe(60 * 60_000);
   });
@@ -61,14 +61,14 @@ describe("meals", () => {
   it("a planned meal is a marker at its ready time; a skipped one is not shown", () => {
     const entries = mealEntries(
       [
-        { id: "m1", name: "Rajma chawal", readyBy: new Date("2026-10-05T14:30:00Z"), cookMemberId: "upasna", status: "planned" },
+        { id: "m1", name: "Rajma chawal", readyBy: new Date("2026-10-05T14:30:00Z"), cookMemberId: "vandna", status: "planned" },
         { id: "m2", name: "Pasta", readyBy: new Date("2026-10-06T14:30:00Z"), cookMemberId: null, status: "skipped" },
       ],
       adult,
       range,
     );
     expect(entries).toHaveLength(1);
-    expect(entries[0]).toMatchObject({ kind: "marker", category: "meals", ownerMemberId: "upasna", href: "/meals", end: null });
+    expect(entries[0]).toMatchObject({ kind: "marker", category: "meals", ownerMemberId: "vandna", href: "/meals", end: null });
   });
 });
 
@@ -92,7 +92,7 @@ describe("bills", () => {
 describe("health appointments", () => {
   const appointment: AppointmentRecord = {
     id: "h1",
-    memberId: "upasna",
+    memberId: "vandna",
     appointmentType: "dentist",
     status: "confirmed",
     startsAt: new Date("2026-10-08T05:00:00Z"),
@@ -104,13 +104,13 @@ describe("health appointments", () => {
 
   it("someone else's appointment reads Busy, with no kind, place or link (D4)", () => {
     const [entry] = appointmentEntries([appointment], adult, range, words);
-    expect(entry).toMatchObject({ title: "Busy", detail: null, href: null, memberIds: ["upasna"], kind: "block", category: "household", visibility: "private" });
+    expect(entry).toMatchObject({ title: "Busy", detail: null, href: null, memberIds: ["vandna"], kind: "block", category: "household", visibility: "private" });
   });
 
   it("only the person themselves and a guardian see what it is", () => {
     expect(appointmentEntries([{ ...appointment, memberId: "rajat" }], adult, range, words)[0]).toMatchObject({ title: "Dentist", detail: "Dr Rao", href: "/health" });
-    expect(seesAppointment({ memberId: "asmi" }, adult)).toBe(true);
-    expect(seesAppointment({ memberId: "upasna" }, child)).toBe(false);
+    expect(seesAppointment({ memberId: "avni" }, adult)).toBe(true);
+    expect(seesAppointment({ memberId: "vandna" }, child)).toBe(false);
   });
 
   it("an appointment already on the calendar as a family event shows once", () => {
@@ -127,13 +127,13 @@ describe("health appointments", () => {
 describe("helpers", () => {
   it("says a helper is away on each day they won't come; a child gets no link", () => {
     const absences = [
-      { memberId: "rekha", onDate: "2026-10-09", available: false },
-      { memberId: "rekha", onDate: "2026-10-10", available: true },
+      { memberId: "lekha", onDate: "2026-10-09", available: false },
+      { memberId: "lekha", onDate: "2026-10-10", available: true },
       { memberId: "rajat", onDate: "2026-10-09", available: false },
     ];
-    const helpers = [{ id: "rekha", displayName: "Rekha" }];
+    const helpers = [{ id: "lekha", displayName: "Lekha" }];
     const entries = helperEntries(absences, helpers, adult, range, words);
-    expect(entries.map((entry) => entry.title)).toEqual(["Rekha away"]);
+    expect(entries.map((entry) => entry.title)).toEqual(["Lekha away"]);
     expect(entries[0]).toMatchObject({ allDay: true, href: "/househelper" });
     expect(helperEntries(absences, helpers, child, range, words)[0]!.href).toBeNull();
   });

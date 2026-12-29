@@ -64,7 +64,7 @@ function problemText(state: RelationshipState, words: RelationshipWords): string
 
 /**
  * How the family is related (the owner, 2026-10-19): rows reading "Rajat is
- * father of Asmi", each with the other way round beneath it. An Admin adds,
+ * father of Avni", each with the other way round beneath it. An Admin adds,
  * changes and removes rows, and adds a suggestion in one tap; everyone else
  * reads them.
  */

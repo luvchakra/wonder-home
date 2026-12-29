@@ -25,17 +25,17 @@ const NO_PROFILE_DETAILS = {
 } as const;
 
 const snapshot: BrainSnapshot = {
-  householdName: "Asmi Family",
+  householdName: "Avni Family",
   timezone: "Asia/Kolkata",
   now,
   viewer: { memberId: "rajat", roleLabel: "Admin", tone: "adult" },
   members: [
     { id: "rajat", displayName: "Rajat Sengupta", memberType: "adult", status: "active", roles: ["head"], isOwner: true, ...NO_PROFILE_DETAILS },
-    { id: "upasana", displayName: "Upasana Sengupta", memberType: "adult", status: "active", roles: [], isOwner: false, ...NO_PROFILE_DETAILS },
+    { id: "vandana", displayName: "Vandana Sengupta", memberType: "adult", status: "active", roles: [], isOwner: false, ...NO_PROFILE_DETAILS },
     { id: "anaya", displayName: "Anaya", memberType: "child", status: "active", roles: [], isOwner: false, ...NO_PROFILE_DETAILS },
     { id: "sunita", displayName: "Sunita", memberType: "helper", status: "active", roles: [], isOwner: false, ...NO_PROFILE_DETAILS },
   ],
-  responsibilities: [{ outcomeKey: "school.run", primaryMemberId: "upasana", backupMemberId: "rajat", aiMode: "prepare", priority: 1 }],
+  responsibilities: [{ outcomeKey: "school.run", primaryMemberId: "vandana", backupMemberId: "rajat", aiMode: "prepare", priority: 1 }],
   events: [
     {
       id: "e1",
@@ -109,7 +109,7 @@ const snapshot: BrainSnapshot = {
     {
       id: "hi1",
       householdId: "hh1",
-      memberId: "upasana",
+      memberId: "vandana",
       label: "Headache",
       description: null,
       status: "active",
@@ -119,7 +119,7 @@ const snapshot: BrainSnapshot = {
       notes: null,
       startedAt: "2026-09-19T00:00:00Z",
       resolvedAt: null,
-      createdByMemberId: "upasana",
+      createdByMemberId: "vandana",
       createdAt: "2026-09-19T00:00:00Z",
       updatedAt: "2026-09-19T00:00:00Z",
     },
@@ -163,7 +163,7 @@ describe("the facts a household's brain holds", () => {
   });
 
   it("covers every domain in the household's own words and dates", () => {
-    expect(text).toContain("School run is looked after by Upasana Sengupta (backup: Rajat Sengupta); WonderHome may act once approved for it.");
+    expect(text).toContain("School run is looked after by Vandana Sengupta (backup: Rajat Sengupta); WonderHome may act once approved for it.");
     expect(text).toContain("Karate (school event) is on Mon 21 Sep at 6:30pm, with Anaya.");
     expect(text).toContain("Dinner on 2026-09-20 is Paneer pulao, ready by 8:00pm, cooked by Sunita; status planned; missing paneer.");
     expect(text).toContain("Milk (grocery): typically 1 litre lasts about 1 day. No purchase has been recorded yet, so when it runs out is unknown.");
@@ -174,7 +174,7 @@ describe("the facts a household's brain holds", () => {
     expect(text).toContain("Needs attention: Electricity — due tomorrow (due 2026-09-21); suggested: Pay.");
     expect(text).toContain("WonderHome checked 14 things across meals and 1 need someone.");
     expect(text).toContain("Rajat Sengupta has a dentist appointment on Wed 23 Sep at 4:00pm with Dr. Rao, confirmed.");
-    expect(text).toContain("Upasana Sengupta has an open health note: Headache (active), since Sat 19 Sep.");
+    expect(text).toContain("Vandana Sengupta has an open health note: Headache (active), since Sat 19 Sep.");
     expect(text).toContain("Rajat Sengupta's Annual physical is overdue (2026-09-01).");
   });
 

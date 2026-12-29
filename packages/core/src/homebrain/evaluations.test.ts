@@ -28,7 +28,7 @@ import { explain, readWhyQuestion, type RecordedAction } from "./why";
 
 /**
  * HomeBrain 2.0's evaluation questions (Wave 2 §16), against one household:
- * the Mehtas — Rajat and Upasana, Asmi (11) and Manan (8), Sunita the cook.
+ * the Mehtas — Rajat and Vandana, Avni (11) and Mihir (8), Sunita the cook.
  *
  * Each question checks the part of the pipeline that decides it without a
  * model: what the question is read as, which facts are chosen (and which are
@@ -67,9 +67,9 @@ function member(id: string, displayName: string, memberType: HouseholdMember["me
 
 const MEMBERS: HouseholdMember[] = [
   member("rajat", "Rajat Mehta", "adult", { roles: ["head"], relationship: "Father", dateOfBirth: "1985-02-11" }),
-  member("upasana", "Upasana Mehta", "adult", { relationship: "Mother", dateOfBirth: "1987-06-03" }),
-  member("asmi", "Asmi", "child", { relationship: "Daughter", dateOfBirth: "2015-04-10" }),
-  member("manan", "Manan", "child", { relationship: "Son", dateOfBirth: "2018-08-02" }),
+  member("vandana", "Vandana Mehta", "adult", { relationship: "Mother", dateOfBirth: "1987-06-03" }),
+  member("avni", "Avni", "child", { relationship: "Daughter", dateOfBirth: "2015-04-10" }),
+  member("mihir", "Mihir", "child", { relationship: "Son", dateOfBirth: "2018-08-02" }),
   member("sunita", "Sunita", "helper", { occupation: "Cook" }),
 ];
 
@@ -172,7 +172,7 @@ const CHANGES: HomeSendChange[] = [
 
 const SPORTS_NOTE: SchoolCommunication = {
   id: "note-sports",
-  childMemberId: "asmi",
+  childMemberId: "avni",
   receivedAt: new Date("2026-09-21T08:00:00Z"),
   subject: "Sports Day",
   summary: "Sports Day on Saturday; children wear white canvas shoes.",
@@ -185,19 +185,19 @@ const RECORDS: ContextRecords = {
   members: MEMBERS,
   pets: [],
   responsibilities: [
-    { outcomeKey: "groceries.stocked", primaryMemberId: "rajat", backupMemberId: "upasana", aiMode: "prepare", priority: 1 },
+    { outcomeKey: "groceries.stocked", primaryMemberId: "rajat", backupMemberId: "vandana", aiMode: "prepare", priority: 1 },
     { outcomeKey: "bills.paid", primaryMemberId: "rajat", backupMemberId: null, aiMode: "prepare", priority: 2 },
-    { outcomeKey: "school.run", primaryMemberId: "upasana", backupMemberId: null, aiMode: "prepare", priority: 3 },
+    { outcomeKey: "school.run", primaryMemberId: "vandana", backupMemberId: null, aiMode: "prepare", priority: 3 },
   ],
   events: [
-    event("e-sports", "Sports Day", ["asmi"], "2026-09-26T03:30:00Z"),
-    event("e-karate", "Karate", ["manan"], "2026-09-24T11:30:00Z", { kind: "outing" }),
-    event("e-dinner", "Family dinner", ["rajat", "upasana", "asmi", "manan"], "2026-09-27T13:30:00Z", { kind: "family_time", protected: true }),
+    event("e-sports", "Sports Day", ["avni"], "2026-09-26T03:30:00Z"),
+    event("e-karate", "Karate", ["mihir"], "2026-09-24T11:30:00Z", { kind: "outing" }),
+    event("e-dinner", "Family dinner", ["rajat", "vandana", "avni", "mihir"], "2026-09-27T13:30:00Z", { kind: "family_time", protected: true }),
     event("e-standup", "Office review", ["rajat"], "2026-09-25T05:00:00Z", { kind: "gathering" }),
   ],
   schoolItems: [
-    schoolItem("s-asmi", "asmi", "Science project", "Science", "2026-09-24T04:30:00Z"),
-    schoolItem("s-manan", "manan", "Maths worksheet", "Maths", "2026-09-24T04:30:00Z"),
+    schoolItem("s-avni", "avni", "Science project", "Science", "2026-09-24T04:30:00Z"),
+    schoolItem("s-mihir", "mihir", "Maths worksheet", "Maths", "2026-09-24T04:30:00Z"),
   ],
   communications: [SPORTS_NOTE],
   consumables: [
@@ -209,7 +209,7 @@ const RECORDS: ContextRecords = {
   obligations: [bill("b-electricity", "Electricity", "2026-09-25", 240000), bill("b-internet", "Internet", "2026-10-10", 99900)],
   healthAppointments: [
     appointment("h-rajat", "rajat", "2026-09-25T05:30:00Z"),
-    appointment("h-upasana", "upasana", "2026-09-25T09:00:00Z"),
+    appointment("h-vandana", "vandana", "2026-09-25T09:00:00Z"),
   ],
   homeSendItems: [SENT],
 };
@@ -257,33 +257,33 @@ describe("What do we need today?", () => {
   });
 });
 
-describe("What does Asmi have tomorrow? / What does Manan have tomorrow?", () => {
+describe("What does Avni have tomorrow? / What does Mihir have tomorrow?", () => {
   it("keeps each child's day to that child", () => {
-    const asmi = ask("What does Asmi have tomorrow?");
-    expect(asmi.reading.people.map((person) => person.memberId)).toEqual(["asmi"]);
-    expect(asmi.reading.time).toMatchObject({ from: "2026-09-24", to: "2026-09-24" });
-    expect(asmi.text).toContain("Science project");
-    expect(asmi.text).not.toContain("Maths worksheet");
-    expect(asmi.text).not.toContain("Karate");
+    const avni = ask("What does Avni have tomorrow?");
+    expect(avni.reading.people.map((person) => person.memberId)).toEqual(["avni"]);
+    expect(avni.reading.time).toMatchObject({ from: "2026-09-24", to: "2026-09-24" });
+    expect(avni.text).toContain("Science project");
+    expect(avni.text).not.toContain("Maths worksheet");
+    expect(avni.text).not.toContain("Karate");
 
-    const manan = ask("What does Manan have tomorrow?");
-    expect(manan.text).toContain("Maths worksheet");
-    expect(manan.text).toContain("Karate");
-    expect(manan.text).not.toContain("Science project");
+    const mihir = ask("What does Mihir have tomorrow?");
+    expect(mihir.text).toContain("Maths worksheet");
+    expect(mihir.text).toContain("Karate");
+    expect(mihir.text).not.toContain("Science project");
   });
 
   it("answers deterministically with only that child's tomorrow", () => {
-    const { reading, relevant } = ask("What does Manan have tomorrow?");
+    const { reading, relevant } = ask("What does Mihir have tomorrow?");
     const answer = composeFromFacts(relevant, reading)!;
-    expect(answer).toMatch(/^Here is what is on record for Manan tomorrow:/);
+    expect(answer).toMatch(/^Here is what is on record for Mihir tomorrow:/);
     expect(answer).toContain("Karate");
     expect(answer).not.toContain("Sports Day");
   });
 
-  it("carries a follow-up: 'And Manan?' keeps the day and swaps the child", () => {
-    const { reading, text } = ask("And Manan?", { previous: "What does Asmi have tomorrow?" });
+  it("carries a follow-up: 'And Mihir?' keeps the day and swaps the child", () => {
+    const { reading, text } = ask("And Mihir?", { previous: "What does Avni have tomorrow?" });
     expect(reading.followUp).toBe(true);
-    expect(reading.people.map((person) => person.memberId)).toEqual(["manan"]);
+    expect(reading.people.map((person) => person.memberId)).toEqual(["mihir"]);
     expect(reading.time?.from).toBe("2026-09-24");
     expect(text).toContain("Karate");
     expect(text).not.toContain("Science project");
@@ -291,15 +291,15 @@ describe("What does Asmi have tomorrow? / What does Manan have tomorrow?", () =>
 
   it("asks which child when 'the kid' could be either — a focused question, not a guess", () => {
     const { reading } = ask("What does the kid have tomorrow?");
-    expect(reading.clarification).toMatch(/Asmi/);
-    expect(reading.clarification).toMatch(/Manan/);
+    expect(reading.clarification).toMatch(/Avni/);
+    expect(reading.clarification).toMatch(/Mihir/);
   });
 
   it("reads a bare name as the answer to its own question", () => {
-    const { reading, text } = ask("Asmi", { previous: "What does the kid have tomorrow?" });
+    const { reading, text } = ask("Avni", { previous: "What does the kid have tomorrow?" });
     expect(reading.clarification).toBeNull();
     expect(reading.followUp).toBe(true);
-    expect(reading.people.map((person) => person.memberId)).toEqual(["asmi"]);
+    expect(reading.people.map((person) => person.memberId)).toEqual(["avni"]);
     expect(reading.time?.from).toBe("2026-09-24");
     expect(text).toContain("Science project");
   });
@@ -307,12 +307,12 @@ describe("What does Asmi have tomorrow? / What does Manan have tomorrow?", () =>
   it("resolves 'the older one' from dates of birth instead of asking", () => {
     const { reading } = ask("What does the older one have tomorrow?");
     expect(reading.clarification).toBeNull();
-    expect(reading.people.map((person) => person.memberId)).toContain("asmi");
+    expect(reading.people.map((person) => person.memberId)).toContain("avni");
   });
 });
 
-describe("What does Asmi need for Saturday? (school → household need)", () => {
-  const { reading, text } = ask("What does Asmi need for Saturday?");
+describe("What does Avni need for Saturday? (school → household need)", () => {
+  const { reading, text } = ask("What does Avni need for Saturday?");
 
   it("combines the calendar, the school's ask and what is in the house", () => {
     expect(reading.time).toMatchObject({ from: "2026-09-26", to: "2026-09-26" });
@@ -335,8 +335,8 @@ describe("Which bills are due this week?", () => {
   });
 
   it("never reaches a member without finance.view", () => {
-    const child = itemsFor({ memberId: "asmi", permissions: [], tone: "child" });
-    expect(ask("Which bills are due this week?", { items: child, viewer: "asmi" }).text).not.toContain("Electricity");
+    const child = itemsFor({ memberId: "avni", permissions: [], tone: "child" });
+    expect(ask("Which bills are due this week?", { items: child, viewer: "avni" }).text).not.toContain("Electricity");
   });
 });
 
@@ -418,7 +418,7 @@ describe("Why are you asking for approval?", () => {
   });
 });
 
-describe("Where did this date come from? / Why do you think this is for Asmi?", () => {
+describe("Where did this date come from? / Why do you think this is for Avni?", () => {
   it("names the record and the HomeSend intake behind it", () => {
     const why = readWhyQuestion("Where did this date come from?")!;
     expect(why).toEqual({ topic: "source", subject: "date" });
@@ -429,11 +429,11 @@ describe("Where did this date come from? / Why do you think this is for Asmi?", 
   });
 
   it("points at the record that names the person", () => {
-    const why = readWhyQuestion("Why do you think this is for Asmi?")!;
-    expect(why).toEqual({ topic: "why_person", subject: "asmi" });
+    const why = readWhyQuestion("Why do you think this is for Avni?")!;
+    expect(why).toEqual({ topic: "why_person", subject: "avni" });
     const answer = explain({ ...why, items: RAJAT, viewerMemberId: "rajat", timezone: TZ, now: NOW, lastAssistantText: "The Science project is due tomorrow.", lastAction: null, clarifying: null });
     expect(answer.text).toContain("Science project");
-    expect(answer.text).toContain("It is recorded for Asmi.");
+    expect(answer.text).toContain("It is recorded for Avni.");
   });
 
   it("admits when there is no record behind what was said", () => {
@@ -460,7 +460,7 @@ describe("What did I just send you? / What did WonderHome change after I sent it
 
   it("never reports someone else's intake as theirs", () => {
     const why = readWhyQuestion("what did I just send")!;
-    expect(explain({ ...why, items: itemsFor({ memberId: "upasana" }), viewerMemberId: "upasana", timezone: TZ, now: NOW, lastAssistantText: null, lastAction: null, clarifying: null }).text).toBe("I do not see anything you have sent to HomeSend yet.");
+    expect(explain({ ...why, items: itemsFor({ memberId: "vandana" }), viewerMemberId: "vandana", timezone: TZ, now: NOW, lastAssistantText: null, lastAction: null, clarifying: null }).text).toBe("I do not see anything you have sent to HomeSend yet.");
   });
 });
 
@@ -485,7 +485,7 @@ describe("What health appointments do I have? (authorized vs unauthorized)", () 
   it("shows an authorized member their own appointment, and never someone else's private one", () => {
     const { text } = ask("What health appointments do I have?");
     expect(text).toContain("dentist");
-    expect(RAJAT.some((item) => item.entityId === "h-upasana")).toBe(false);
+    expect(RAJAT.some((item) => item.entityId === "h-vandana")).toBe(false);
   });
 
   it("gives a member without health.manage no health facts at all, and answers honestly", () => {
@@ -640,7 +640,7 @@ describe("Modes (§11)", () => {
 });
 
 describe("What is and is not a 'why?' question", () => {
-  it.each(["What does Asmi have tomorrow?", "Which bills are due this week?", "Add milk to the list", "Why is the sky blue"])("%s is not one", (question) => {
+  it.each(["What does Avni have tomorrow?", "Which bills are due this week?", "Add milk to the list", "Why is the sky blue"])("%s is not one", (question) => {
     expect(readWhyQuestion(question)).toBeNull();
   });
 });
@@ -747,7 +747,7 @@ describe("A HomeBrain turn", () => {
   });
 
   it("answers deterministically with no model at all", async () => {
-    const answer = await turn("What does Manan have tomorrow?", null);
+    const answer = await turn("What does Mihir have tomorrow?", null);
     expect(answer.source).toBe("deterministic");
     expect(answer.text).toContain("Karate");
     expect(answer.factsSent).toBe(0);
@@ -758,13 +758,13 @@ describe("A HomeBrain turn", () => {
     const answer = await turn("What does the kid have tomorrow?", async () => ((called = true), null));
     expect(called).toBe(false);
     expect(answer.mode).toBe("clarify");
-    expect(answer.text).toMatch(/Asmi.*Manan|Manan.*Asmi/);
+    expect(answer.text).toMatch(/Avni.*Mihir|Mihir.*Avni/);
   });
 
   it("says plainly when nothing is on record, and leaves a broad question to the home summary", async () => {
-    const unknown = await turn("What does Asmi have next week?", null);
+    const unknown = await turn("What does Avni have next week?", null);
     expect(unknown.source).toBe("not_on_record");
-    expect(unknown.text).toMatch(/^WonderHome does not have anything on record about that for Asmi next week yet/);
+    expect(unknown.text).toMatch(/^WonderHome does not have anything on record about that for Avni next week yet/);
 
     const broad = await turn("How are things?", null, { items: itemsFor({ memberId: "rajat" }, { members: MEMBERS }) });
     expect(broad.text).toBeNull();
@@ -775,8 +775,8 @@ describe("Corrections and current truth (§8, §9)", () => {
   const correction: ContextRecords = {
     ...RECORDS,
     memories: [
-      { id: "m-old", scope: "member", memberId: "asmi", category: "preference", key: "pref.asmi.mushroom", value: { statement: "Asmi doesn't like mushrooms", subject: "Asmi", object: "mushrooms", stance: "dislikes" }, status: "learned", confidence: 0.88, sourceType: "conversation", createdAt: "2026-09-10T00:00:00Z", updatedAt: "2026-09-10T00:00:00Z" },
-      { id: "m-new", scope: "member", memberId: "asmi", category: "preference", key: "pref.asmi.mushroom", value: { statement: "Asmi is okay with mushrooms", subject: "Asmi", object: "mushrooms", stance: "okay_with" }, status: "learned", confidence: 0.88, sourceType: "conversation", createdAt: "2026-09-22T00:00:00Z", updatedAt: "2026-09-22T00:00:00Z" },
+      { id: "m-old", scope: "member", memberId: "avni", category: "preference", key: "pref.avni.mushroom", value: { statement: "Avni doesn't like mushrooms", subject: "Avni", object: "mushrooms", stance: "dislikes" }, status: "learned", confidence: 0.88, sourceType: "conversation", createdAt: "2026-09-10T00:00:00Z", updatedAt: "2026-09-10T00:00:00Z" },
+      { id: "m-new", scope: "member", memberId: "avni", category: "preference", key: "pref.avni.mushroom", value: { statement: "Avni is okay with mushrooms", subject: "Avni", object: "mushrooms", stance: "okay_with" }, status: "learned", confidence: 0.88, sourceType: "conversation", createdAt: "2026-09-22T00:00:00Z", updatedAt: "2026-09-22T00:00:00Z" },
     ],
     beliefs: [
       { id: "b-bedtime", category: "home_routines", claim: "The children are in bed by 9pm on school nights.", scope: "household", memberId: null, sourceType: "setup", sourceDetail: "added by Rajat Mehta", status: "confirmed", createdAt: "2026-09-20T00:00:00Z", reviewedAt: "2026-09-20T00:00:00Z" },
@@ -785,8 +785,8 @@ describe("Corrections and current truth (§8, §9)", () => {
   const items = itemsFor({ memberId: "rajat" }, correction);
 
   it("answers from the correction, never the belief it replaced", () => {
-    const { text } = ask("Does Asmi like mushrooms?", { items });
-    expect(text).toContain("Asmi is okay with mushrooms");
+    const { text } = ask("Does Avni like mushrooms?", { items });
+    expect(text).toContain("Avni is okay with mushrooms");
     expect(text).not.toContain("doesn't like mushrooms");
     expect(items.find((item) => item.entityId === "m-old")?.freshness).toBe("superseded");
   });
@@ -883,19 +883,19 @@ describe("Following the household graph", () => {
     const graph = buildHouseholdGraph(RAJAT);
     const groceries = RAJAT.find((item) => item.entityType === "responsibility" && item.attributes.outcomeKey === "groceries.stocked")!;
     const owners = graph.edges.filter((edge) => edge.from === groceries.id && edge.kind === "responsible_for").map((edge) => RAJAT.find((item) => item.id === edge.to)?.entityId);
-    expect(owners.sort()).toEqual(["rajat", "upasana"]);
+    expect(owners.sort()).toEqual(["rajat", "vandana"]);
   });
 
-  it("never links to what the viewer cannot see: Asmi's graph has no one else's appointment", () => {
-    const asmi = itemsFor({ memberId: "asmi", tone: "child", permissions: [] });
-    const graph = buildHouseholdGraph(asmi);
-    const ids = new Set(asmi.map((item) => item.id));
+  it("never links to what the viewer cannot see: Avni's graph has no one else's appointment", () => {
+    const avni = itemsFor({ memberId: "avni", tone: "child", permissions: [] });
+    const graph = buildHouseholdGraph(avni);
+    const ids = new Set(avni.map((item) => item.id));
     expect(graph.edges.every((edge) => ids.has(edge.from) && ids.has(edge.to))).toBe(true);
-    expect(asmi.some((item) => item.domain === "health")).toBe(false);
+    expect(avni.some((item) => item.domain === "health")).toBe(false);
   });
 
   it("never lifts a fact about someone the question did not ask about", () => {
-    const { facts } = ask("What does Asmi have tomorrow?");
+    const { facts } = ask("What does Avni have tomorrow?");
     expect(facts.filter((fact) => fact.relevant && fact.statement.includes("Maths worksheet"))).toEqual([]);
   });
 });
@@ -910,18 +910,18 @@ describe("Inferences the rules draw, with their evidence", () => {
     events: [
       ...RECORDS.events!,
       // Thu 24 Sep, 7 pm in Kolkata.
-      event("e-movie", "Movie night", ["rajat", "asmi"], "2026-09-24T13:30:00Z", { kind: "family_time" }),
+      event("e-movie", "Movie night", ["rajat", "avni"], "2026-09-24T13:30:00Z", { kind: "family_time" }),
     ],
     eventGuests: [
       { eventId: "e-dinner", name: "The Sharmas", response: "yes", partySize: 3, note: null },
       { eventId: "e-dinner", name: "Meera", response: "yes", partySize: 1, note: null },
       { eventId: "e-dinner", name: "The Raos", response: "maybe", partySize: 2, note: null },
     ],
-    schoolItems: [...RECORDS.schoolItems!, { ...schoolItem("s-exam", "asmi", "Unit test 2", "Maths", "2026-09-25T04:30:00Z"), kind: "exam" }],
+    schoolItems: [...RECORDS.schoolItems!, { ...schoolItem("s-exam", "avni", "Unit test 2", "Maths", "2026-09-25T04:30:00Z"), kind: "exam" }],
     absences: [
       { memberId: "sunita", onDate: TODAY, available: false, reason: null },
       { memberId: "rajat", onDate: "2026-09-25", available: false, reason: "travel" },
-      { memberId: "upasana", onDate: "2026-09-24", available: false, reason: null },
+      { memberId: "vandana", onDate: "2026-09-24", available: false, reason: null },
     ],
   };
   const items = itemsFor({ memberId: "rajat" }, LINKED);
@@ -929,7 +929,7 @@ describe("Inferences the rules draw, with their evidence", () => {
   const rule = (name: string) => drawn.filter((insight) => insight.rule === name);
 
   it("notices an evening plan the night before a child's exam", () => {
-    expect(rule("night_before").map((insight) => insight.statement)).toEqual(["Movie night on Thursday evening is the night before Asmi's Maths exam (Unit test 2) on Friday."]);
+    expect(rule("night_before").map((insight) => insight.statement)).toEqual(["Movie night on Thursday evening is the night before Avni's Maths exam (Unit test 2) on Friday."]);
     expect(rule("night_before")[0]!.evidence).toHaveLength(2);
   });
 
@@ -937,7 +937,7 @@ describe("Inferences the rules draw, with their evidence", () => {
     expect(rule("meal_short")[0]!.statement).toBe("Wednesday's dinner, Pasta arrabbiata, needs 1 thing not at home: Pasta.");
     expect(rule("away_but_assigned")[0]!.statement).toContain("Sunita is away on Wednesday");
     expect(rule("bill_before_trip")[0]!.statement).toBe("The Electricity bill is due on Friday 25 Sep, a day Rajat is away.");
-    expect(rule("routine_gap").map((insight) => insight.statement)).toContain("Upasana is away on Thursday and nobody backs them up for school run.");
+    expect(rule("routine_gap").map((insight) => insight.statement)).toContain("Vandana is away on Thursday and nobody backs them up for school run.");
   });
 
   it("HT-111: counts who is coming as arithmetic over the replies", () => {
@@ -955,13 +955,13 @@ describe("Inferences the rules draw, with their evidence", () => {
     const evidence = facts.filter((fact) => insight!.evidence!.includes(fact.contextId));
     expect(evidence.map((fact) => fact.statement).join(" ")).toMatch(/Movie night.*Unit test 2|Unit test 2.*Movie night/s);
     expect(evidence.every((fact) => fact.relevant)).toBe(true);
-    expect(composeFromFacts(facts, reading)).toContain("night before Asmi's Maths exam");
+    expect(composeFromFacts(facts, reading)).toContain("night before Avni's Maths exam");
   });
 
   it("draws nothing from what the viewer may not see", () => {
-    const manan = itemsFor({ memberId: "manan", tone: "child", permissions: [] }, LINKED);
-    const theirs = householdInsights(manan, { timezone: TZ, today: TODAY });
-    const visible = new Set(manan.map((item) => item.id));
+    const mihir = itemsFor({ memberId: "mihir", tone: "child", permissions: [] }, LINKED);
+    const theirs = householdInsights(mihir, { timezone: TZ, today: TODAY });
+    const visible = new Set(mihir.map((item) => item.id));
     expect(theirs.every((insight) => insight.evidence.every((id) => visible.has(id)))).toBe(true);
     // Bills are not a child's to read, so neither is a bill due while someone is away.
     expect(theirs.some((insight) => insight.rule === "bill_before_trip")).toBe(false);
@@ -969,14 +969,14 @@ describe("Inferences the rules draw, with their evidence", () => {
 
   it("HT-108/HT-109: a model's own 'because' is refused; the same link cited from an inference stands", () => {
     const facts = [
-      { id: "F1", text: "Movie night (family time) is on Thu 24 Sep at 7:00pm, with Rajat, Asmi." },
-      { id: "F2", text: "Asmi has exam: Unit test 2 (Maths), due Fri 25 Sep, pending." },
-      { id: "F3", text: "Movie night on Thursday evening is the night before Asmi's Maths exam (Unit test 2) on Friday." },
+      { id: "F1", text: "Movie night (family time) is on Thu 24 Sep at 7:00pm, with Rajat, Avni." },
+      { id: "F2", text: "Avni has exam: Unit test 2 (Maths), due Fri 25 Sep, pending." },
+      { id: "F3", text: "Movie night on Thursday evening is the night before Avni's Maths exam (Unit test 2) on Friday." },
     ];
     const context = { facts, question: "Is Thursday ok for movie night?", localNow: "Wed 23 Sep, 11:30am", today: TODAY, inferences: ["F3"] };
-    const invented = validateAnswer({ text: "Thursday may not suit, because Asmi has her Maths exam on Friday.", usedFacts: ["F1", "F2"] }, context);
+    const invented = validateAnswer({ text: "Thursday may not suit, because Avni has her Maths exam on Friday.", usedFacts: ["F1", "F2"] }, context);
     expect(invented.violations.map((violation) => violation.kind)).toContain("unsupported_inference");
-    const cited = validateAnswer({ text: "Thursday may not suit, because Asmi has her Maths exam on Friday.", usedFacts: ["F1", "F2", "F3"] }, context);
+    const cited = validateAnswer({ text: "Thursday may not suit, because Avni has her Maths exam on Friday.", usedFacts: ["F1", "F2", "F3"] }, context);
     expect(cited.violations.map((violation) => violation.kind)).not.toContain("unsupported_inference");
   });
 });
@@ -984,8 +984,8 @@ describe("Inferences the rules draw, with their evidence", () => {
 describe("Answers shaped to the person's goal (HomeBrain 4.0 §3.10, story 14-030)", () => {
   const LINKED: ContextRecords = {
     ...RECORDS,
-    events: [...RECORDS.events!, event("e-movie", "Movie night", ["rajat", "asmi"], "2026-09-24T13:30:00Z", { kind: "family_time" })],
-    schoolItems: [...RECORDS.schoolItems!, { ...schoolItem("s-exam", "asmi", "Unit test 2", "Maths", "2026-09-25T04:30:00Z"), kind: "exam" }],
+    events: [...RECORDS.events!, event("e-movie", "Movie night", ["rajat", "avni"], "2026-09-24T13:30:00Z", { kind: "family_time" })],
+    schoolItems: [...RECORDS.schoolItems!, { ...schoolItem("s-exam", "avni", "Unit test 2", "Maths", "2026-09-25T04:30:00Z"), kind: "exam" }],
   };
   const items = itemsFor({ memberId: "rajat" }, LINKED);
 
@@ -1002,7 +1002,7 @@ describe("Answers shaped to the person's goal (HomeBrain 4.0 §3.10, story 14-03
     expect(reading.goal).toBe("decide");
     const answer = composeFromFacts(facts, reading) ?? "";
     expect(answer).toMatch(/^Here is what WonderHome has on record that bears on it/);
-    expect(answer.split("\n")[1]).toContain("night before Asmi's Maths exam");
+    expect(answer.split("\n")[1]).toContain("night before Avni's Maths exam");
   });
 
   it("to check whether anything is there: yes first, then the evidence", () => {
@@ -1079,9 +1079,9 @@ describe("An answer composed from the facts is written for a person (the owner, 
     expect(text).toMatch(/^Here is what WonderHome has on record about the family:/);
     const lines = text.split("\n");
     expect(lines[1]).toContain("Rajat at a glance");
-    for (const name of ["Rajat", "Upasana", "Asmi", "Manan", "Sunita"]) expect(text).toContain(name);
+    for (const name of ["Rajat", "Vandana", "Avni", "Mihir", "Sunita"]) expect(text).toContain(name);
     // The family first; the bills after it.
-    expect(text.indexOf("Manan")).toBeLessThan(text.indexOf("Electricity"));
+    expect(text.indexOf("Mihir")).toBeLessThan(text.indexOf("Electricity"));
     expect(text).not.toMatch(ISO_DAY);
     expect(text).not.toMatch(/suggested:|pay_bill/);
     // Never health or money in a person at a glance.
@@ -1110,7 +1110,7 @@ describe("An answer composed from the facts is written for a person (the owner, 
     expect(calls).toBe(1);
     expect(answer.source).toBe("model");
     expect(answer.validation.rejected).toEqual([]);
-    expect(answer.text).toContain("**Asmi**");
+    expect(answer.text).toContain("**Avni**");
   });
 
   it("a model's accepted answer says a day as a day, and keeps a day in a link's path", async () => {
@@ -1134,7 +1134,7 @@ function reading(overrides: Partial<QuestionModelReading> = {}): QuestionModelRe
 describe("HomeBrain reads a question with the model first", () => {
   it("sends the question pseudonymised and uses the model's checked reading", async () => {
     const seen: QuestionReaderInput[] = [];
-    const answer = await turn("Is Manan busy on Saturday?", null, {
+    const answer = await turn("Is Mihir busy on Saturday?", null, {
       readQuestion: async (input) => {
         seen.push(input);
         return reading({ people: ["Child B"], time: { label: "on Saturday", from: "2026-09-26", to: "2026-09-26" }, goal: "check", wantsConflicts: true });
@@ -1145,7 +1145,7 @@ describe("HomeBrain reads a question with the model first", () => {
     expect(seen[0]!.people).toContain("Child B (child)");
     expect(answer.reading.readBy).toBe("model");
     expect(answer.questionRead?.by).toBe("model");
-    expect(answer.reading.people.map((person) => person.memberId)).toEqual(["manan"]);
+    expect(answer.reading.people.map((person) => person.memberId)).toEqual(["mihir"]);
     expect(answer.reading.time).toMatchObject({ from: "2026-09-26", to: "2026-09-26" });
     expect(answer.reading.goal).toBe("check");
     expect(answer.reading.connected.has("absences")).toBe(true);
@@ -1157,10 +1157,10 @@ describe("HomeBrain reads a question with the model first", () => {
       asked += 1;
       return reading({ people: ["Child B"] });
     };
-    const answer = await turn("Is Manan busy on Saturday?", null, { readQuestion, reading: Promise.resolve({ model: reading({ people: ["Child B"] }), ms: 7 }) });
+    const answer = await turn("Is Mihir busy on Saturday?", null, { readQuestion, reading: Promise.resolve({ model: reading({ people: ["Child B"] }), ms: 7 }) });
     expect(asked).toBe(0);
     expect(answer.questionRead).toMatchObject({ by: "model", ms: 7 });
-    expect(answer.reading.people.map((person) => person.memberId)).toEqual(["manan"]);
+    expect(answer.reading.people.map((person) => person.memberId)).toEqual(["mihir"]);
   });
 
   // Live, 2026-12-24: the domains only the model named were dropped, so a child's own day came back "nothing on record".
@@ -1228,10 +1228,10 @@ describe("HomeBrain's model reading: good readings are used", () => {
   });
 
   it("resolves a placeholder the model copied back to the real person, never to an id it made up", async () => {
-    const answer = await turn("Does Asmi have homework tomorrow?", null, {
+    const answer = await turn("Does Avni have homework tomorrow?", null, {
       readQuestion: async () => reading({ domains: ["school"], focus: ["school"], people: ["Child A"], time: { label: "tomorrow", from: "2026-09-24", to: "2026-09-24" }, goal: "check" }),
     });
-    expect(answer.reading.people.map((person) => person.memberId)).toEqual(["asmi"]);
+    expect(answer.reading.people.map((person) => person.memberId)).toEqual(["avni"]);
     expect(answer.text).toContain("Science project");
     expect(answer.text).not.toContain("Maths worksheet");
   });
@@ -1247,11 +1247,11 @@ describe("HomeBrain's model reading: good readings are used", () => {
 
   it("a guardian's own question carries the children they look after", async () => {
     const answer = await turn("What do I have on tomorrow?", null, {
-      viewer: { memberId: "rajat", roleLabel: "Admin", guardianOf: ["asmi", "manan"] },
+      viewer: { memberId: "rajat", roleLabel: "Admin", guardianOf: ["avni", "mihir"] },
       readQuestion: async () => reading({ domains: ["calendar", "school"], focus: [], people: ["I"], time: { label: "tomorrow", from: "2026-09-24", to: "2026-09-24" } }),
     });
     expect(answer.reading.people.map((person) => person.memberId)).toEqual(["rajat"]);
-    expect([...answer.reading.dependants].sort()).toEqual(["asmi", "manan"]);
+    expect([...answer.reading.dependants].sort()).toEqual(["avni", "mihir"]);
   });
 
   it("a question about the family is about its people", async () => {
@@ -1262,43 +1262,43 @@ describe("HomeBrain's model reading: good readings are used", () => {
   });
 
   it("a whole-home question naming a person is not broad", async () => {
-    const answer = await turn("What's going on with Manan?", null, { readQuestion: async () => reading({ domains: [], focus: [], people: ["Child B"], broad: true }) });
+    const answer = await turn("What's going on with Mihir?", null, { readQuestion: async () => reading({ domains: [], focus: [], people: ["Child B"], broad: true }) });
     expect(answer.reading.broad).toBe(false);
-    expect(answer.reading.people.map((person) => person.memberId)).toEqual(["manan"]);
+    expect(answer.reading.people.map((person) => person.memberId)).toEqual(["mihir"]);
   });
 
   it("a follow-up takes the earlier question's subject with the new person", async () => {
-    const answer = await turn("And Manan?", null, {
-      previousQuestion: "Does Asmi have homework tomorrow?",
-      sentHistory: [{ role: "member", text: "Does Asmi have homework tomorrow?" }],
+    const answer = await turn("And Mihir?", null, {
+      previousQuestion: "Does Avni have homework tomorrow?",
+      sentHistory: [{ role: "member", text: "Does Avni have homework tomorrow?" }],
       readQuestion: async () => reading({ domains: ["school"], focus: ["school"], people: ["Child B"], followUp: true, time: { label: "tomorrow", from: "2026-09-24", to: "2026-09-24" } }),
     });
     expect(answer.reading.followUp).toBe(true);
-    expect(answer.reading.people.map((person) => person.memberId)).toEqual(["manan"]);
+    expect(answer.reading.people.map((person) => person.memberId)).toEqual(["mihir"]);
     expect(answer.text).toContain("Maths worksheet");
     expect(answer.text).not.toContain("Science project");
   });
 
   it("\"is she free then?\" keeps whoever the earlier question was about", async () => {
     const answer = await turn("Is she free then?", null, {
-      previousQuestion: "What does Asmi have on Saturday?",
-      sentHistory: [{ role: "member", text: "What does Asmi have on Saturday?" }],
+      previousQuestion: "What does Avni have on Saturday?",
+      sentHistory: [{ role: "member", text: "What does Avni have on Saturday?" }],
       readQuestion: async () => reading({ followUp: true, wantsConflicts: true, goal: "check", time: { label: "Saturday", from: "2026-09-26", to: "2026-09-26" } }),
     });
-    expect(answer.reading.people.map((person) => person.memberId)).toEqual(["asmi"]);
+    expect(answer.reading.people.map((person) => person.memberId)).toEqual(["avni"]);
   });
 
   it("a follow-up with no earlier question is read on its own", async () => {
-    const answer = await turn("What about Manan?", null, { readQuestion: async () => reading({ domains: ["school"], focus: ["school"], people: ["Child B"], followUp: true }) });
+    const answer = await turn("What about Mihir?", null, { readQuestion: async () => reading({ domains: ["school"], focus: ["school"], people: ["Child B"], followUp: true }) });
     expect(answer.reading.followUp).toBe(false);
-    expect(answer.reading.people.map((person) => person.memberId)).toEqual(["manan"]);
+    expect(answer.reading.people.map((person) => person.memberId)).toEqual(["mihir"]);
   });
 });
 
 describe("HomeBrain's model reading: what is sent to the model", () => {
   it("never sends a real name, in the question or the conversation so far", async () => {
     const seen: QuestionReaderInput[] = [];
-    await turn("Is Upasana free when Manan has karate?", null, {
+    await turn("Is Vandana free when Mihir has karate?", null, {
       previousQuestion: "What does Rajat have tomorrow?",
       sentHistory: [{ role: "member", text: "What does Rajat have tomorrow?" }, { role: "assistant", text: "Rajat has the Office review on Friday." }],
       readQuestion: async (input) => {
@@ -1307,7 +1307,7 @@ describe("HomeBrain's model reading: what is sent to the model", () => {
       },
     });
     const sent = JSON.stringify(seen[0]);
-    for (const name of ["Rajat", "Upasana", "Manan", "Asmi", "Sunita", "Mehta"]) expect(sent, name).not.toContain(name);
+    for (const name of ["Rajat", "Vandana", "Mihir", "Avni", "Sunita", "Mehta"]) expect(sent, name).not.toContain(name);
     expect(seen[0]!.question).toBe("Is Adult B free when Child B has karate?");
     expect(seen[0]!.people).toEqual(expect.arrayContaining(["Adult A (adult)", "Child A (child)", "Helper A (helper)"]));
     expect(seen[0]!.localNow).toContain("23 Sep");
@@ -1382,10 +1382,10 @@ describe("HomeBrain's model reading: wrong fields are refused and the rules fill
   });
 
   it("never lets a model's reading open what the asker may not see", async () => {
-    const child = itemsFor({ memberId: "asmi", permissions: [], tone: "child" });
+    const child = itemsFor({ memberId: "avni", permissions: [], tone: "child" });
     const answer = await turn("How much is the electricity bill?", null, {
       items: child,
-      viewer: { memberId: "asmi", roleLabel: "Child" },
+      viewer: { memberId: "avni", roleLabel: "Child" },
       readQuestion: async () => reading({ domains: ["bills"], focus: ["bills"], goal: "find_out" }),
     });
     expect(answer.text ?? "").not.toContain("2,400");

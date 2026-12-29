@@ -46,8 +46,8 @@ describe("nothing on record is said, not covered up", () => {
   it("a thing called by part of its title is the answer, not the week's other things", async () => {
     const items = contextItemsFor(household, "a-rajat").filter((item) => !/sports/i.test(item.summary));
     const homework = items.find((item) => item.entityType === "school_item")!;
-    const sportsDay = { ...homework, id: "sports-day", entityId: "sports-day", summary: "Asmi has event: Annual Sports Day, due Tue 5 Jan 2027, pending.", aliases: ["Annual Sports Day", "event"], identityKey: undefined, attributes: { ...homework.attributes, title: "Annual Sports Day" } };
-    const answer = await ask("a-rajat", "What does Asmi need for sports day?", { items: [...items, sportsDay] });
+    const sportsDay = { ...homework, id: "sports-day", entityId: "sports-day", summary: "Avni has event: Annual Sports Day, due Tue 5 Jan 2027, pending.", aliases: ["Annual Sports Day", "event"], identityKey: undefined, attributes: { ...homework.attributes, title: "Annual Sports Day" } };
+    const answer = await ask("a-rajat", "What does Avni need for sports day?", { items: [...items, sportsDay] });
     expect(answer.text).toContain("Annual Sports Day");
     expect(answer.text).not.toMatch(/Maths|Bharatanatyam/);
   });
@@ -55,10 +55,10 @@ describe("nothing on record is said, not covered up", () => {
   it("the circular a school event was read from is offered with it, so what to bring is known", async () => {
     const all = contextItemsFor(household, "a-rajat").filter((item) => !/sports/i.test(item.summary));
     const homework = all.find((item) => item.entityType === "school_item")!;
-    const sportsDay = { ...homework, id: "sports-day", entityId: "sports-day", summary: "Asmi has event: Annual Sports Day, due Tue 5 Jan 2027, pending.", aliases: ["Annual Sports Day"], identityKey: undefined, attributes: { ...homework.attributes, title: "Annual Sports Day" } };
+    const sportsDay = { ...homework, id: "sports-day", entityId: "sports-day", summary: "Avni has event: Annual Sports Day, due Tue 5 Jan 2027, pending.", aliases: ["Annual Sports Day"], identityKey: undefined, attributes: { ...homework.attributes, title: "Annual Sports Day" } };
     const circular = { ...homework, id: "circular", entityId: "circular", domain: "homesend" as const, entityType: "homesend_item", summary: "Something sent to HomeSend was read as school item: Annual Sports Day, and added. It said: Wear white shoes, be seated by 8:15 am.", aliases: ["Annual Sports Day"], identityKey: undefined, subjectMemberIds: ["a-rajat"], relatedEntityIds: ["sports-day"], freshness: "historical" as const, tier: 3 as const, attributes: { title: "Annual Sports Day", kind: "school_item", status: "routed", routedTable: "school_items", routedId: "sports-day", date: null } };
     let sent: string[] = [];
-    await ask("a-rajat", "What does Asmi need for sports day?", {
+    await ask("a-rajat", "What does Avni need for sports day?", {
       items: [...all, sportsDay, circular],
       compose: async (request) => ((sent = request.facts.map((fact) => fact.text)), unknown()),
     });

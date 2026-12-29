@@ -15,8 +15,8 @@ Three reports on 2026-10-18, each traced in the code:
 
 | What happened | Why, in today's code |
 |---|---|
-| "Check Asmi's birthday event, a few people are coming. Do you know?" → "no details about planned events or guests" | The facts a model may see only reach seven days ahead (`HORIZON_DAYS = 7` in `context/builders.ts`); the birthday is on 9 December. And `event_guests` is never read into the context at all — only the event's own screen reads it (`family/event-detail.ts`). The model saw the birthday *occasion* from the calendar and, honestly for what it was shown, nothing else. |
-| "Upasana likes Italian food" → "Remembered" → minutes later, "I don't have any records of Upasana's food preferences" | The belief was stored (`memories`, checked on the live project). But an answer is composed from a ranked, budgeted subset of facts (`groundFacts`, `FACT_BUDGET = 80`, then `minimiseContext` with the policy's `maxItems`), and "What does Upasana like? In food." read as a different question from "What does Upasana like in food?". When no model answer is accepted, the fallback is the *agenda summary* (`answerStatus`), which contains no memories at all — so the same question was answered from two different sources and disagreed with itself. (Fixed today by a rule, `conversation/likes.ts`; the design below removes the cause.) |
+| "Check Avni's birthday event, a few people are coming. Do you know?" → "no details about planned events or guests" | The facts a model may see only reach seven days ahead (`HORIZON_DAYS = 7` in `context/builders.ts`); the birthday is later than that. And `event_guests` is never read into the context at all — only the event's own screen reads it (`family/event-detail.ts`). The model saw the birthday *occasion* from the calendar and, honestly for what it was shown, nothing else. |
+| "Vandana likes Italian food" → "Remembered" → minutes later, "I don't have any records of Vandana's food preferences" | The belief was stored (`memories`, checked on the live project). But an answer is composed from a ranked, budgeted subset of facts (`groundFacts`, `FACT_BUDGET = 80`, then `minimiseContext` with the policy's `maxItems`), and "What does Vandana like? In food." read as a different question from "What does Vandana like in food?". When no model answer is accepted, the fallback is the *agenda summary* (`answerStatus`), which contains no memories at all — so the same question was answered from two different sources and disagreed with itself. (Fixed today by a rule, `conversation/likes.ts`; the design below removes the cause.) |
 | Replies take 4–16 s (`metadata.timings` on the live project) | Two or three model calls run one after the other — understand, compose, sometimes a regeneration, then translate — and the household's context is rebuilt from about twenty domain reads (each one to three queries) on every turn, kept 45 s in one server's memory (`CONTEXT_TTL_MS`). On Vercel that cache is cold nearly every time. |
 
 The shape under all three: **the context is assembled per request, sized by caps and horizons chosen when it was built, and a question is answered by whichever path happens to run.** That is one design limit, not three bugs.
@@ -82,7 +82,7 @@ turn ──▶ filterForViewer ──▶ retrieve (question-sized, in memory) �
 `homebrain/retrieve.ts`, pure, over the viewer-filtered items:
 
 1. **Ranking** — the existing `groundFacts` (tier, mention, domain, person, date) stays the core.
-2. **A lexical index**, built once per store version: names, nicknames, titles, item keys, dates, aliases. "Asmi's birthday … people coming" pulls the event, Asmi, and the guest list by name.
+2. **A lexical index**, built once per store version: names, nicknames, titles, item keys, dates, aliases. "Avni's birthday … people coming" pulls the event, Avni, and the guest list by name.
 3. **Connected records.** A chosen item pulls what it carries: an event its guests, a meal its recipe and ingredients, a person their memories and preferences and school and office. This is what "a few people are coming" needs and what no ranking of single items gives.
 4. **The time window** from the question (`timeWindow`, exists) ranks dated facts outside it lower — never out. There is no horizon.
 5. **A budget in tokens, not items:** 8k tokens of facts by default (about 300 facts). A broad question gets the always-on tier (people, today, attention) plus the top of the rest.
@@ -150,8 +150,8 @@ create table public.household_context (
 
 ## 5. Acceptance — the owner's three reports as tests
 
-1. **The birthday.** Golden household A gets Asmi's birthday party in two months with two members and two named guests. "Check Asmi's birthday event, a few people are coming. Do you know?" answers with the date and every name, through the model (`--provider configured`) and deterministically. A live check does the same on the owner's household.
-2. **The likes.** "Upasana likes Italian food" then, in the same conversation and in a new one, "What does Upasana like? In food." and "What does Upasana like in food?" both answer with it. Production count of "not on record while on record" is zero over the golden set.
+1. **The birthday.** Golden household A gets Avni's birthday party in two months with two members and two named guests. "Check Avni's birthday event, a few people are coming. Do you know?" answers with the date and every name, through the model (`--provider configured`) and deterministically. A live check does the same on the owner's household.
+2. **The likes.** "Vandana likes Italian food" then, in the same conversation and in a new one, "What does Vandana like? In food." and "What does Vandana like in food?" both answer with it. Production count of "not on record while on record" is zero over the golden set.
 3. **The speed.** Over a day of live turns after Phase B, typed p95 to first token ≤ 2.5 s and voice first audio ≤ 3 s, read from `metadata.timings`. Before/after is in the progress note.
 4. **Nothing loosened.** `npm run eval` passes every case, the Unsafe Action Rate stays 0, the security suite passes, and the tenant-isolation and RLS tests cover the new table.
 

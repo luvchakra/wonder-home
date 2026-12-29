@@ -51,7 +51,7 @@ export function wordSimilarity(a: string, b: string): number {
   return union === 0 ? 0 : shared / union;
 }
 
-/** Edit distance, for a name said or typed slightly differently ("Upasna" for "Upasana"). */
+/** Edit distance, for a name said or typed slightly differently ("Vandna" for "Vandana"). */
 export function editDistance(a: string, b: string): number {
   const left = a.toLowerCase();
   const right = b.toLowerCase();

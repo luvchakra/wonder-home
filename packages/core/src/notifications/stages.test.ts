@@ -12,7 +12,7 @@ const IST = "Asia/Kolkata";
 
 describe("one reminder per occasion (the owner's review, 2026-10-22)", () => {
   const trip: FamilyEventRow = { id: "bounce", title: "Bounce School Trip", kind: "school_event", starts_at: "2026-10-22T02:30:00Z", status: "planned", owner_member_id: "rajat" };
-  const notice: SchoolItemRow = { id: "s1", child_member_id: "asmi", kind: "event", title: "Field trip to Bounce", due_at: "2026-10-22T02:00:00Z", due_time_known: true, status: "pending" };
+  const notice: SchoolItemRow = { id: "s1", child_member_id: "avni", kind: "event", title: "Field trip to Bounce", due_at: "2026-10-22T02:00:00Z", due_time_known: true, status: "pending" };
 
   it("drops the school entry's reminder when a family event that day is the same occasion by another name", () => {
     expect(sameOccasionAsEvent(notice, [trip], IST)).toBe(true);
@@ -130,11 +130,11 @@ describe("when the clock next looks at a household (the owner's review, 2026-10-
 
 describe("an event earns its push on the day (the owner's review, 2026-10-22)", () => {
   const context = { timeZone: IST, format: formatterFor(DEFAULT_PREFERENCES), now: new Date("2026-10-21T10:00:00Z") };
-  const school: SchoolItemRow = { id: "s1", child_member_id: "asmi", kind: "event", title: "Field trip to Bounce", due_at: "2026-10-22T02:00:00Z", due_time_known: true, status: "pending" };
+  const school: SchoolItemRow = { id: "s1", child_member_id: "avni", kind: "event", title: "Field trip to Bounce", due_at: "2026-10-22T02:00:00Z", due_time_known: true, status: "pending" };
   const event: FamilyEventRow = { id: "e1", title: "Bounce School Trip", kind: "outing", starts_at: "2026-10-22T02:30:00Z", status: "planned", owner_member_id: "rajat" };
 
   it("is a quiet heads-up the night before and normal on the morning, so it may buzz", () => {
-    const subject = schoolSubject(school, "Asmi", context)!;
+    const subject = schoolSubject(school, "Avni", context)!;
     expect(subject.text("tonight", context.now).priority).toBe("low");
     expect(subject.text("this_morning", context.now).priority).toBe("medium");
   });
@@ -147,7 +147,7 @@ describe("an event earns its push on the day (the owner's review, 2026-10-22)", 
   });
 
   it("leaves other school work as it was", () => {
-    const homework = schoolSubject({ ...school, kind: "homework", title: "Maths worksheet" }, "Asmi", context)!;
+    const homework = schoolSubject({ ...school, kind: "homework", title: "Maths worksheet" }, "Avni", context)!;
     expect(homework.text("tonight", context.now).priority).toBe("medium");
   });
 });

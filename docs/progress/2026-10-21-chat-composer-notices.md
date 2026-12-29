@@ -20,7 +20,7 @@ for, puts a pick back into the text, reads tags and ranks trending ones.
   `resolveLink`, `linkOptions`). A pick is the message's attachment, rebuilt on
   the server as before. It is never text.
 - **`@`** lists every active member, helper and pet as "@" plus the name they
-  are called. A mention may run over spaces ("@Upasana Ch").
+  are called. A mention may run over spaces ("@Vandana Se").
 - **`#`** lists the tags already used in the writer's chats, or makes a new
   one. A tag is letters (any script, marks included, so Devanagari works),
   digits and underscores, in lower case. Numbers alone are never a tag.

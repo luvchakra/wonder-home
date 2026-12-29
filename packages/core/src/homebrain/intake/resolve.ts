@@ -7,9 +7,9 @@ import type { IntakeUnderstanding, UnderstandingReference } from "./understandin
 /**
  * Entity resolution for HomeSend (Wave 3 §9): the names in something a
  * household sent, matched to the people in the household through the same
- * Wave 1 resolver HomeBrain and HomeTalk use — "Asmi" → Asmi's member
+ * Wave 1 resolver HomeBrain and HomeTalk use — "Avni" → Avni's member
  * record, confidence 0.95, or, when two people fit, one question:
- * "Who is this for — Asmi or Manan?" Never a guess.
+ * "Who is this for — Avni or Mihir?" Never a guess.
  *
  * The model only ever produced the names as written; everything that turns
  * a name into a person happens here, over the household's own records.
