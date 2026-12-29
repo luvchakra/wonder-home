@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@wonderhome/core/ui/quiet-link";
 
-import type { ApplicationStatus } from "@wonderhome/core/careers/wonderjobs";
+import type { ApplicationStatus } from "@wonderhome/core/careers/wonderworks";
 import { Card } from "@wonderhome/core/ui/card";
 
 import { careersConnection } from "../../_lib/careers";
@@ -42,7 +42,7 @@ function ApplicationDetails({ application }: { application: ApplicationStatus })
   );
 }
 
-/** An applicant's own application, found by the token in their email; the token goes to WonderJobs in a request body, never a URL. */
+/** An applicant's own application, found by the token in their email; the token goes to WonderWorks in a request body, never a URL. */
 export default async function ApplicationStatusPage({ searchParams }: Props) {
   const raw = (await searchParams).t;
   const token = typeof raw === "string" ? raw : "";

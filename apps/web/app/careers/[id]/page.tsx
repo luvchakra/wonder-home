@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@wonderhome/core/ui/quiet-link";
 
-import type { CareerJob, CareerSite } from "@wonderhome/core/careers/wonderjobs";
+import type { CareerJob, CareerSite } from "@wonderhome/core/careers/wonderworks";
 import { consentText, descriptionBlocks, jobFacts, jobPostingJsonLd } from "@wonderhome/core/careers/format";
 import { ButtonLink } from "@wonderhome/core/ui/button";
 import { Card } from "@wonderhome/core/ui/card";

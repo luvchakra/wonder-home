@@ -1,16 +1,16 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { log } from "../observability/logger";
-import { CAREERS_KEY_PATTERN, lastFour, maskCareersKey } from "./wonderjobs";
+import { CAREERS_KEY_PATTERN, lastFour, maskCareersKey } from "./wonderworks";
 
 /**
- * Where the WonderJobs career-site key comes from: the one saved in Vault by a
+ * Where the WonderWorks career-site key comes from: the one saved in Vault by a
  * platform admin (`public.careers_key_*`, service role only), and only when
- * there is none, the `WONDERJOBS_CAREERS_KEY` environment variable. Every
+ * there is none, the `WONDERWORKS_CAREERS_KEY` environment variable. Every
  * function here takes the service-role client and is called by the server
  * alone, after its own authorization check.
  *
- * The key never leaves this module except to `createWonderJobsClient`. What
+ * The key never leaves this module except to `createWonderWorksClient`. What
  * any screen is given is `CareersKeyStatus`: a mask and where it came from.
  */
 
@@ -23,11 +23,11 @@ export type CareersKeyStatus =
 type Env = Record<string, string | undefined>;
 
 function envKey(env: Env): string | null {
-  const key = env.WONDERJOBS_CAREERS_KEY?.trim();
+  const key = env.WONDERWORKS_CAREERS_KEY?.trim();
   return key && CAREERS_KEY_PATTERN.test(key) ? key : null;
 }
 
-/** The key to call WonderJobs with, or null when careers isn't set up. */
+/** The key to call WonderWorks with, or null when careers isn't set up. */
 export async function readCareersKey(admin: SupabaseClient, env: Env = process.env): Promise<{ key: string; source: CareersKeySource } | null> {
   try {
     const { data, error } = await admin.rpc("careers_key_read");

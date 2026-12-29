@@ -126,16 +126,16 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   console.log(`No AI prompt text in client chunks (${prompts.length} phrases checked).`);
 
-  // The WonderJobs client is server-only: its endpoint and its key's names never reach a browser.
-  const careers = ["/api/careers/v1", "careers_key_read", "WONDERJOBS_CAREERS_KEY"];
+  // The WonderWorks client is server-only: its endpoint and its key's names never reach a browser.
+  const careers = ["/api/careers/v1", "careers_key_read", "WONDERWORKS_CAREERS_KEY"];
   const careersHits = leaks(staticDir, careers);
   if (careersHits.length > 0) {
-    console.error("The WonderJobs client is in client JavaScript; it must stay on the server:");
+    console.error("The WonderWorks client is in client JavaScript; it must stay on the server:");
     for (const { path, phrase } of careersHits.slice(0, 20)) console.error(`  ${path.replace(`${ROOT}/`, "")}: "${phrase}"`);
-    console.error("Call WonderJobs only from server code (apps/web/app/_lib/careers.ts, which is server-only).");
+    console.error("Call WonderWorks only from server code (apps/web/app/_lib/careers.ts, which is server-only).");
     process.exit(1);
   }
-  console.log(`No WonderJobs client code in client chunks (${careers.length} markers checked).`);
+  console.log(`No WonderWorks client code in client chunks (${careers.length} markers checked).`);
 
   // The settings store is server-only: its functions and the loader never reach a browser.
   const settings = ["platform_config_read", "platform_config_secret_set", "platform_config_import", "read saved platform settings"];

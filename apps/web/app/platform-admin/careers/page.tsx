@@ -14,7 +14,7 @@ export const metadata = { title: "Careers connection", robots: { index: false, f
 const when = (iso: string | null) => (iso ? dateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(iso)) : null);
 
 /**
- * Where a platform admin sets the WonderJobs career-site key (the owner,
+ * Where a platform admin sets the WonderWorks career-site key (the owner,
  * 2026-10-21). Anyone else sees a 404, as with every platform boundary.
  */
 export default async function CareersConnectionPage() {
@@ -29,7 +29,7 @@ export default async function CareersConnectionPage() {
         <header className="space-y-2">
           <h1 className="text-[length:var(--wh-text-title)] font-bold tracking-tight">Careers connection</h1>
           <p className="text-sm text-[var(--wh-foreground-muted)]">
-            The public careers pages at /careers show the jobs and take the applications that WonderJobs holds. Paste the
+            The public careers pages at /careers show the jobs and take the applications that WonderWorks holds. Paste the
             career site key here; it works at once, with no redeploy.
           </p>
         </header>
@@ -41,7 +41,7 @@ export default async function CareersConnectionPage() {
               <p>
                 <span className="font-mono break-all">{status.masked}</span>
                 <span className="text-[var(--wh-foreground-muted)]">
-                  {" "}· {status.source === "database" ? `saved here${status.updatedAt ? ` on ${when(status.updatedAt)}` : ""}` : "from the WONDERJOBS_CAREERS_KEY environment variable (saving one here replaces it)"}
+                  {" "}· {status.source === "database" ? `saved here${status.updatedAt ? ` on ${when(status.updatedAt)}` : ""}` : "from the WONDERWORKS_CAREERS_KEY environment variable (saving one here replaces it)"}
                 </span>
               </p>
             ) : (

@@ -16,7 +16,7 @@ const BOX = "block w-full rounded-[var(--wh-radius-sm)] border bg-[var(--wh-surf
 
 /**
  * The application, sent through this app's own server (never straight to
- * WonderJobs). "Application sent" shows only after WonderJobs answered 200.
+ * WonderWorks). "Application sent" shows only after WonderWorks answered 200.
  * Submitted by hand, so a refusal keeps what was typed.
  */
 export function ApplyForm({ jobId, consent }: { jobId: string; consent: string }) {

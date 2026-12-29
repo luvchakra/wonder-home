@@ -9,11 +9,11 @@ import { Card } from "@wonderhome/core/ui/card";
 export type CareersProblem = "needs_setup" | "bad_address" | "wrong_key" | "unavailable" | "busy";
 
 const ADMIN_REASON: Record<CareersProblem, string> = {
-  needs_setup: "No WonderJobs career site key is saved, and WONDERJOBS_CAREERS_KEY isn't set.",
-  bad_address: "WONDERJOBS_CAREERS_URL isn't an https address on wonderapps.biz, so no call is made.",
-  wrong_key: "WonderJobs refused the saved key (401). It may be mistyped or revoked.",
-  unavailable: "WonderJobs couldn't be reached or answered with an error.",
-  busy: "WonderJobs answered 429 (busy).",
+  needs_setup: "No WonderWorks career site key is saved, and WONDERWORKS_CAREERS_KEY isn't set.",
+  bad_address: "WONDERWORKS_CAREERS_URL isn't an https address on wonderapps.biz, so no call is made.",
+  wrong_key: "WonderWorks refused the saved key (401). It may be mistyped or revoked.",
+  unavailable: "WonderWorks couldn't be reached or answered with an error.",
+  busy: "WonderWorks answered 429 (busy).",
 };
 
 export function CareersNotice({ problem, isStaff, retryHref }: { problem: CareersProblem; isStaff: boolean; retryHref: string }) {

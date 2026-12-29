@@ -136,7 +136,7 @@ export function smtpMailer(config: MailConfig): Mailer {
         log.warn("email not sent", failure);
         return { ok: false, reason: failure.reason };
       } finally {
-        // Say goodbye to the server after each message, as WonderJobs' mailer does on the same
+        // Say goodbye to the server after each message, as WonderWorks' mailer does on the same
         // GoDaddy mailbox: a serverless function may be frozen before an idle connection is closed.
         transport.close();
       }

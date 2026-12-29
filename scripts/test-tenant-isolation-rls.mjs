@@ -44,7 +44,7 @@ const NON_TENANT_TABLES = new Set([
   "usda_foods", // USDA FoodData Central reference foods; a member reads one only once a curated item links to it
   "ifct_foods", // IFCT 2017 (ICMR-NIN) Indian reference foods, linked from the catalog; every member reads
   "companion_sayings", // the cat's sayings (08-021): WonderHome's own list every member reads and none writes
-  "careers_settings", // the one WonderJobs career-site key setting (17-010); platform-level, service role only
+  "careers_settings", // the one WonderWorks career-site key setting (17-010); platform-level, service role only
   "platform_settings", // non-secret platform switches (landing variant); public read, service-role write
   "platform_setting_events", // append-only audit of those switches; service role only
   "careers_key_events", // every save and clear of that key; platform-level like the setting, service role only

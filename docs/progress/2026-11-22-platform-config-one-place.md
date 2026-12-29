@@ -32,7 +32,7 @@
 | WONDERHOME_LINK_SECRET | notifications/unsubscribe.ts | Movable (enter Vercel's exact value) | **Moved** |
 | WONDERHOME_CONTEXT_STORE | homebrain/context-store.ts | Movable | **Moved** |
 | NEXT_PUBLIC_GOOGLE_AUTH_ENABLED, NEXT_PUBLIC_PHONE_AUTH_ENABLED, NEXT_PUBLIC_CONTACT_EMAIL | config/*.ts (server only) | Build-time, convertible | **Moved** as WONDERHOME_GOOGLE_SIGN_IN / _PHONE_SIGN_IN / _CONTACT_EMAIL |
-| WONDERJOBS_CAREERS_KEY | careers/key-store.ts | Already saved at /platform-admin/careers (Vault) | Env is its fallback; delete once saved |
+| WONDERWORKS_CAREERS_KEY | careers/key-store.ts | Already saved at /platform-admin/careers (Vault) | Env is its fallback; delete once saved |
 | AI keys/models, WhatsApp token/number/template, SMTP, VAPID, maps, weather, TMDB, Resend key, malware scan, Instamart, school portals, careers URL, billing providers and keys, flags, developer API | various | Already in the registry | Unchanged |
 | PORTAL_POLL_MS, PORTAL_PROXY_SERVER, PORT (Fly portal worker) | apps/portal-worker | Worker process settings, no secret | Stay on Fly |
 | E2E_*, WH_TEST_DB, PG*, GITHUB_* | tests, scripts, CI | Tooling | Untouched |

@@ -25,7 +25,7 @@ beforeEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the WonderJobs key setting", () => {
+describe("the WonderWorks key setting", () => {
   it("is for platform admins only: anyone else changes nothing", async () => {
     expect(await saveCareersKeyAction({ tone: null, message: null }, form(KEY))).toMatchObject({ tone: "risk", message: "Only a platform admin can change this." });
     expect(await clearCareersKeyAction()).toMatchObject({ tone: "risk" });

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { clearCareersKey, readCareersKey, saveCareersKey } from "@wonderhome/core/careers/key-store";
-import { careersBase, clearCareersCache, testCareersConnection } from "@wonderhome/core/careers/wonderjobs";
+import { careersBase, clearCareersCache, testCareersConnection } from "@wonderhome/core/careers/wonderworks";
 import { adminClientFor, adminGrant } from "@wonderhome/core/db/admin-context";
 import { runtimeEnv } from "@wonderhome/core/platform/settings/runtime-env";
 
@@ -11,7 +11,7 @@ import { careersStaff } from "../../_lib/careers";
 import { formText } from "../../_lib/form-input";
 
 /**
- * The WonderJobs key setting (the owner, 2026-10-21): a platform admin pastes
+ * The WonderWorks key setting (the owner, 2026-10-21): a platform admin pastes
  * the career-site key here, and it works at once, with no redeploy. Stored in
  * Vault; the database records every save and clear with the last four
  * characters only. Nothing here ever returns the key to the browser.
@@ -28,13 +28,13 @@ export async function saveCareersKeyAction(_previous: KeyActionState, formData: 
   const result = await saveCareersKey(adminClientFor(adminGrant.platformAdmin(staff, "save the careers key")), staff.profileId, key);
   if (!result.ok) {
     return result.reason === "invalid"
-      ? { tone: "risk", message: "That isn't a career site key. It starts with wjcs_ and is shown once in WonderJobs → Hiring → Jobs → Career sites." }
+      ? { tone: "risk", message: "That isn't a career site key. It starts with wjcs_ and is shown once in WonderWorks → Hiring → Jobs → Career sites." }
       : { tone: "risk", message: "The key couldn't be saved. Try again." };
   }
   clearCareersCache();
   revalidatePath("/platform-admin/careers");
   revalidatePath("/careers", "layout");
-  return { tone: "info", message: `Saved ${result.masked}. Use Test connection to check it with WonderJobs.` };
+  return { tone: "info", message: `Saved ${result.masked}. Use Test connection to check it with WonderWorks.` };
 }
 
 export async function clearCareersKeyAction(): Promise<KeyActionState> {
@@ -51,12 +51,12 @@ export async function clearCareersKeyAction(): Promise<KeyActionState> {
 export async function testCareersConnectionAction(): Promise<KeyActionState> {
   const staff = await careersStaff();
   if (!staff) return NOT_ALLOWED;
-  const base = careersBase(runtimeEnv().WONDERJOBS_CAREERS_URL);
-  if (!base) return { tone: "risk", message: "Unavailable: WONDERJOBS_CAREERS_URL must be an https address on wonderapps.biz." };
+  const base = careersBase(runtimeEnv().WONDERWORKS_CAREERS_URL);
+  if (!base) return { tone: "risk", message: "Unavailable: WONDERWORKS_CAREERS_URL must be an https address on wonderapps.biz." };
   const key = await readCareersKey(adminClientFor(adminGrant.platformAdmin(staff, "test the careers connection")));
   if (!key) return { tone: "risk", message: "No key is saved yet." };
   const result = await testCareersConnection({ key: key.key, base });
   if (result.state === "connected") return { tone: "info", message: `Connected${result.site ? ` to ${result.site}` : ""}: ${result.jobs === 1 ? "1 open job" : `${result.jobs} open jobs`}.` };
-  if (result.state === "wrong_key") return { tone: "risk", message: "Wrong key: WonderJobs refused it (401). It may be mistyped or revoked." };
-  return { tone: "risk", message: "Unavailable: WonderJobs couldn't be reached. Try again in a minute." };
+  if (result.state === "wrong_key") return { tone: "risk", message: "Wrong key: WonderWorks refused it (401). It may be mistyped or revoked." };
+  return { tone: "risk", message: "Unavailable: WonderWorks couldn't be reached. Try again in a minute." };
 }
