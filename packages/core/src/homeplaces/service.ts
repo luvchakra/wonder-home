@@ -186,7 +186,7 @@ async function anchorFor(reads: PlacesReads, request: PlaceRequest, context: Pla
   return { point: school.location, near: withSchool.length > 1 ? school.schoolName : `${firstName}'s school`, schoolEnds: school.endsMinute ?? null };
 }
 
-/** "Near my office" is the speaker's; "near Kunal's office" is the adult of that first name, if this speaker may see it. */
+/** "Near my office" is the speaker's; "near Rajat's office" is the adult of that first name, if this speaker may see it. */
 function workAnchor(personName: string | null, context: PlacesContext): Anchor | { kind: "needs_work"; personName: string | null } {
   const offices = context.workPlaces ?? [];
   if (!personName) {

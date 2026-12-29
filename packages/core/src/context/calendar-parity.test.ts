@@ -17,7 +17,7 @@ const NOW = new Date("2026-10-23T14:58:00Z");
 
 const ASMI: HouseholdMember = {
   id: "asmi",
-  displayName: "Asmi Chakraborty",
+  displayName: "Asmi Sengupta",
   memberType: "child",
   status: "active",
   roles: [],
@@ -56,7 +56,7 @@ function activity(id: string, name: string, days: number[], startsAt: string, en
 }
 
 const build = (activities: Activity[]) =>
-  buildContextItems({ members: [ASMI], activities }, { householdId: "hh", householdName: "Chakraborty Home", timezone: TZ, now: NOW, viewerMemberId: "asmi", limitLists: false });
+  buildContextItems({ members: [ASMI], activities }, { householdId: "hh", householdName: "Sengupta Home", timezone: TZ, now: NOW, viewerMemberId: "asmi", limitLists: false });
 
 describe("every calendar source is something HomeBrain reads", () => {
   it("maps each source the Calendar shows to HomeBrain records", () => {
@@ -80,7 +80,7 @@ describe("a person's own reminder is a HomeBrain fact on the day the Calendar sh
     ...partial,
   });
   const read = (notifications: ReturnType<typeof notice>[]) =>
-    buildContextItems({ members: [ASMI], notifications }, { householdId: "hh", householdName: "Chakraborty Home", timezone: TZ, now: NOW, viewerMemberId: "asmi", limitLists: false });
+    buildContextItems({ members: [ASMI], notifications }, { householdId: "hh", householdName: "Sengupta Home", timezone: TZ, now: NOW, viewerMemberId: "asmi", limitLists: false });
 
   it("says what and when, for the person who set it", () => {
     const item = read([notice({})]).find((entry) => entry.entityId === "r1");
@@ -106,7 +106,7 @@ describe("a child's classes outside school are HomeBrain facts", () => {
 
   it("says what each class is and when it meets", () => {
     const vocal = items.find((item) => item.entityType === "activity" && item.entityId === "vocal");
-    expect(vocal?.summary).toBe("Asmi Chakraborty has Vocal (music) on Saturdays 10:00am to 11:00am at Solus building.");
+    expect(vocal?.summary).toBe("Asmi Sengupta has Vocal (music) on Saturdays 10:00am to 11:00am at Solus building.");
   });
 
   it("puts tomorrow's sessions on tomorrow, as the Calendar does", () => {

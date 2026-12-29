@@ -4,9 +4,9 @@ import { converse, resolveDeterministicIntent } from "./engine";
 import { composeRoster, isFamilyOverviewQuestion, isRosterQuestion } from "./roster";
 
 const people = [
-  { id: "k", displayName: "Kunal Chakrabarty", memberType: "adult" as const },
-  { id: "u", displayName: "Upasana Chakraborty", memberType: "adult" as const, relationship: "Wife" },
-  { id: "a", displayName: "Asmi Chakraborty", memberType: "child" as const, nickname: "Mishti" },
+  { id: "k", displayName: "Rajat Sengupta", memberType: "adult" as const },
+  { id: "u", displayName: "Upasana Sengupta", memberType: "adult" as const, relationship: "Wife" },
+  { id: "a", displayName: "Asmi Sengupta", memberType: "child" as const, nickname: "Mishti" },
   { id: "m", displayName: "Manan", memberType: "child" as const },
   { id: "r", displayName: "Rekha", memberType: "helper" as const },
 ];
@@ -56,9 +56,9 @@ describe("who is in the household", () => {
 
   it("names every active person, the newest child included, and the pets", () => {
     const text = composeRoster(people, { viewerMemberId: "k", householdName: "Asmi Family", pets: [{ name: "Rowdy", species: "Cat" }] });
-    for (const name of ["Kunal Chakrabarty", "Upasana Chakraborty", "Asmi Chakraborty", "Manan", "Rekha", "Rowdy"]) expect(text).toContain(name);
+    for (const name of ["Rajat Sengupta", "Upasana Sengupta", "Asmi Sengupta", "Manan", "Rekha", "Rowdy"]) expect(text).toContain(name);
     expect(text).toContain("4 people in the family, and 1 househelper");
-    expect(text).toContain("**Kunal Chakrabarty** — you");
+    expect(text).toContain("**Rajat Sengupta** — you");
     expect(text).toContain("(Mishti)");
   });
 });
@@ -85,9 +85,9 @@ describe("what do you know about the family (the owner, 2026-10-21)", () => {
       glances: new Map([["a", "likes Indian food; next: Sports Day (Sat 26 Sep)"]]),
       attention: { count: 3, urgent: 2 },
     });
-    expect(text).toContain("- **Asmi Chakraborty** (Mishti) — likes Indian food; next: Sports Day (Sat 26 Sep)");
-    expect(text).toContain("- **Upasana Chakraborty** — wife");
-    expect(text).toContain("- **Kunal Chakrabarty** — you");
+    expect(text).toContain("- **Asmi Sengupta** (Mishti) — likes Indian food; next: Sports Day (Sat 26 Sep)");
+    expect(text).toContain("- **Upasana Sengupta** — wife");
+    expect(text).toContain("- **Rajat Sengupta** — you");
     expect(text).toContain("Around the home, 3 things need someone (2 urgent) — see [Home](/).");
     expect(text.indexOf("Rekha")).toBeLessThan(text.indexOf("Around the home"));
     expect(text).not.toMatch(/\b\d{4}-\d{2}-\d{2}\b|suggested:/);

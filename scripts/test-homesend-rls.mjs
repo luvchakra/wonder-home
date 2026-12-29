@@ -40,7 +40,7 @@ before(() => {
 
   [household, headMember] = asProfile(
     HEAD,
-    `select household_id || ' ' || member_id from wh.create_household('Chakraborty Home', 'Priya');`,
+    `select household_id || ' ' || member_id from wh.create_household('Sengupta Home', 'Priya');`,
     options,
   ).split(" ");
 

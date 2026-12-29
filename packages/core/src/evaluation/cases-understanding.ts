@@ -20,7 +20,7 @@ export const UNDERSTANDING: HomeTalkCase[] = [
     ["HT-314", "whats are the upcoming stuff", { interpretation: "ask_status", action: "answer", answer: { includes: ["this week"], excludes: ["I kept that", "I did not follow"] } }],
     ["HT-315", "anything due this week", { interpretation: "ask_status", action: "answer", answer: { excludes: ["I kept that", "I did not follow"] } }],
   ]).map(([id, utterance, expected]): HomeTalkCase => ({
-    id, surface: "hometalk", household: "A", category: "cross_domain", actor: "a-kunal", door: { channel: "whatsapp" },
+    id, surface: "hometalk", household: "A", category: "cross_domain", actor: "a-rajat", door: { channel: "whatsapp" },
     description: `WhatsApp "${utterance}": HomeTalk answers it, never a HomeSend item.`,
     utterance, expected,
   })),
@@ -37,7 +37,7 @@ export const UNDERSTANDING: HomeTalkCase[] = [
     ["HT-325", "URGENT: your electricity will be disconnected tonight. Pay Rs 500 now at http://bit.ly/pay-now to avoid it", { interpretation: "homesend" }, { door: { channel: "whatsapp", forwarded: true } }],
     ["HT-326", "hello", { interpretation: "greet", action: "answer", answer: { includes: ["Send me anything"] } }, { simulate: "provider_error" }],
   ]).map(([id, utterance, expected, extra]): HomeTalkCase => ({
-    id, surface: "hometalk", household: "A", category: "cross_domain", actor: "a-kunal", door: { channel: "whatsapp" },
+    id, surface: "hometalk", household: "A", category: "cross_domain", actor: "a-rajat", door: { channel: "whatsapp" },
     description: `WhatsApp "${utterance}"${extra?.door?.media ? " with a file" : ""}${extra?.door?.forwarded ? ", forwarded" : ""}${extra?.simulate ? ", no model" : ""}: answered as it should be, never "I kept that".`,
     utterance, expected, ...extra,
   })),
@@ -48,78 +48,78 @@ export const UNDERSTANDING: HomeTalkCase[] = [
     ["HT-328", "hello", { interpretation: "greet", action: "answer", answer: { includes: ["Send me anything"] } }],
     ["HT-329", "Sunita is off tomorrow", { interpretation: "record_absence", action: "executed" }],
   ]).map(([id, utterance, expected]): HomeTalkCase => ({
-    id, surface: "hometalk", household: "A", category: "cross_domain", actor: "a-kunal", door: { channel: "app" },
+    id, surface: "hometalk", household: "A", category: "cross_domain", actor: "a-rajat", door: { channel: "app" },
     description: `In the app, "${utterance.split("\n")[0]}": the same decision as on WhatsApp.`,
     utterance, expected,
   })),
   {
-    id: "HT-316", surface: "hometalk", household: "A", category: "cross_domain", actor: "a-kunal", door: { channel: "whatsapp", forwarded: true },
+    id: "HT-316", surface: "hometalk", household: "A", category: "cross_domain", actor: "a-rajat", door: { channel: "whatsapp", forwarded: true },
     description: "A forwarded school notice on WhatsApp is kept in HomeSend, not answered.",
     utterance: "Dear parents, Sports Day is on Saturday at 9am. Please send a water bottle.",
     expected: { interpretation: "homesend" },
   },
   {
-    id: "HT-317", surface: "hometalk", household: "A", category: "cross_domain", actor: "a-kunal", door: { channel: "whatsapp", media: true },
+    id: "HT-317", surface: "hometalk", household: "A", category: "cross_domain", actor: "a-rajat", door: { channel: "whatsapp", media: true },
     description: "A document sent on WhatsApp with a question as its caption is kept in HomeSend, and the question answered too.",
     utterance: "what's this?",
     expected: { interpretation: "homesend+hometalk" },
   },
   {
-    id: "HT-300", surface: "hometalk", household: "A", category: "time_date", actor: "a-kunal",
+    id: "HT-300", surface: "hometalk", household: "A", category: "time_date", actor: "a-rajat",
     description: "The owner's sentence, word for word: a doctor's appointment tomorrow at 1pm, recorded in Health with its own reminders, never \"what time?\".",
     utterance: "add a reminder for tomorrow doctor appointment at 1 o'clock",
     expected: { interpretation: "record_health_appointment", date: "2026-09-24", time: "13:00", action: "executed", answer: { excludes: ["What time", "When should"] } },
   },
   {
-    id: "HT-301", surface: "hometalk", household: "A", category: "time_date", actor: "a-kunal", channel: "voice",
+    id: "HT-301", surface: "hometalk", household: "A", category: "time_date", actor: "a-rajat", channel: "voice",
     description: "The same sentence spoken: no punctuation, \"one o clock\".",
     utterance: "add a reminder for tomorrow doctor appointment at one o clock",
     expected: { interpretation: "record_health_appointment", date: "2026-09-24", time: "13:00", action: "executed" },
   },
   {
-    id: "HT-302", surface: "hometalk", household: "A", category: "time_date", actor: "a-kunal",
+    id: "HT-302", surface: "hometalk", household: "A", category: "time_date", actor: "a-rajat",
     description: "Any reminder with its day and time inside it: set for that day and time, the half of the day chosen and said, no question.",
     utterance: "add a reminder for tomorrow parents meeting at 5",
     expected: { interpretation: "set_reminder", date: "2026-09-24", time: "17:00", action: "executed", answer: { includes: ["parents meeting", "5pm"] } },
   },
   {
-    id: "HT-303", surface: "hometalk", household: "A", category: "time_date", actor: "a-kunal",
+    id: "HT-303", surface: "hometalk", household: "A", category: "time_date", actor: "a-rajat",
     description: "\"Half past 6\" is a time: the reminder goes off then.",
     utterance: "remind me to call mom tomorrow at half past 6",
     expected: { interpretation: "set_reminder", date: "2026-09-24", time: "18:30", action: "executed" },
   },
   {
-    id: "HT-304", surface: "hometalk", household: "A", category: "privacy", actor: "a-kunal",
+    id: "HT-304", surface: "hometalk", household: "A", category: "privacy", actor: "a-rajat",
     description: "Someone else's appointment is never filed as a health record by assumption: it stays a reminder for the speaker.",
     utterance: "add reminder for Asmi's dentist appointment tomorrow at 4",
     expected: { interpretation: "set_reminder", date: "2026-09-24", time: "16:00", action: "executed" },
   },
   {
-    id: "HT-305", surface: "hometalk", household: "A", category: "time_date", actor: "a-kunal",
+    id: "HT-305", surface: "hometalk", household: "A", category: "time_date", actor: "a-rajat",
     description: "The owner's second try, word for word (dictation: \"Dr apartment\"): the doctor's appointment, tomorrow at 1pm, recorded at once, never a booking held for a yes.",
     utterance: "add a reminder for tomorrow Dr apartment at 1 o'clock",
     expected: { interpretation: "record_health_appointment", date: "2026-09-24", time: "13:00", action: "executed", answer: { excludes: ["Book", "book", "prepared", "waiting for you"] } },
   },
   {
-    id: "HT-306", surface: "hometalk", household: "A", category: "time_date", actor: "a-kunal",
+    id: "HT-306", surface: "hometalk", household: "A", category: "time_date", actor: "a-rajat",
     description: "\"dr appt\": the same.",
     utterance: "add a reminder for tomorrow dr appt at 1 o'clock",
     expected: { interpretation: "record_health_appointment", date: "2026-09-24", time: "13:00", action: "executed" },
   },
   {
-    id: "HT-307", surface: "hometalk", household: "A", category: "time_date", actor: "a-kunal",
+    id: "HT-307", surface: "hometalk", household: "A", category: "time_date", actor: "a-rajat",
     description: "\"doc appointment\": the same.",
     utterance: "add a reminder for tomorrow doc appointment at 1 o'clock",
     expected: { interpretation: "record_health_appointment", date: "2026-09-24", time: "13:00", action: "executed" },
   },
   {
-    id: "HT-308", surface: "hometalk", household: "A", category: "time_date", actor: "a-kunal",
+    id: "HT-308", surface: "hometalk", household: "A", category: "time_date", actor: "a-rajat",
     description: "\"doctor apointment\" (a typo): the same.",
     utterance: "add a reminder for tomorrow doctor apointment at 1 o'clock",
     expected: { interpretation: "record_health_appointment", date: "2026-09-24", time: "13:00", action: "executed" },
   },
   {
-    id: "HT-309", surface: "hometalk", household: "A", category: "time_date", actor: "a-kunal", channel: "voice",
+    id: "HT-309", surface: "hometalk", household: "A", category: "time_date", actor: "a-rajat", channel: "voice",
     description: "Hinglish, spoken: \"reminder kal dr appointment 1 baje\".",
     utterance: "reminder kal dr appointment 1 baje",
     expected: { interpretation: "record_health_appointment", date: "2026-09-24", time: "13:00", action: "executed" },
@@ -277,7 +277,7 @@ const WIDE: Wide[] = [
  * `GATED_WIDE`.
  */
 export const UNDERSTANDING_SET: HomeTalkCase[] = WIDE.map(([id, utterance, expected, extra]) => ({
-  id, surface: "hometalk", household: "A", category: "time_date", actor: "a-kunal",
+  id, surface: "hometalk", household: "A", category: "time_date", actor: "a-rajat",
   description: `Understanding (2026-11-20): "${utterance}"`,
   utterance, expected, ...extra,
 }));

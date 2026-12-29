@@ -23,7 +23,7 @@ const context: ChoiceContext = {
   t,
   now: MONDAY,
   timezone: "Asia/Kolkata",
-  people: ["Asmi", "Manan", "Kunal"],
+  people: ["Asmi", "Manan", "Rajat"],
   amounts: { "coconut oil": [{ quantity: 500, unit: "ml" }, { quantity: 1, unit: "l" }, { quantity: 2, unit: "l" }] },
 };
 const actor = { actorMemberId: "m-1", channel: "text" as const };
@@ -79,7 +79,7 @@ describe("the choice set for each kind of question", () => {
   });
 
   it("who it is for: the household's names (the candidates when grounding narrowed them)", () => {
-    expect(says(choicesFor(pending({ action: "assign_responsibility", parameters: { awaiting: "member" } }), context))).toEqual(["Asmi", "Manan", "Kunal"]);
+    expect(says(choicesFor(pending({ action: "assign_responsibility", parameters: { awaiting: "member" } }), context))).toEqual(["Asmi", "Manan", "Rajat"]);
     const narrowed = pending({
       action: "assign_responsibility",
       parameters: {
@@ -116,7 +116,7 @@ describe("the choice set for each kind of question", () => {
     const set = choicesFor(intake("recordType", "health_document"), context);
     expect(labels(set)).toEqual(["Prescription", "Lab report", "Scan", "Vaccination", "Something else", "Skip"]);
     expect(set?.health).toBe(true);
-    expect(choicesFor(intake("person", "health_document", { choices: [{ id: "a", displayName: "Asmi" }, { id: "b", displayName: "Kunal" }] }), context)?.health).toBe(true);
+    expect(choicesFor(intake("person", "health_document", { choices: [{ id: "a", displayName: "Asmi" }, { id: "b", displayName: "Rajat" }] }), context)?.health).toBe(true);
   });
 
   it("a yes-or-no offer: Yes, Not now", () => {

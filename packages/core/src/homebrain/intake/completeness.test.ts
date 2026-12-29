@@ -53,7 +53,7 @@ describe("what makes each HomeSend entry complete (the owner, 2026-10-26)", () =
 
   it("a health document: whose and what kind are required, the date is useful", () => {
     expect(fields(missingDetails("health_document", { title: "Report" }))).toEqual(["person", "recordType", "date"]);
-    expect(fields(missingDetails("health_document", { title: "Report", subjectMemberName: "Kunal", healthRecordType: "lab_result", documentDate: "2026-10-20" }))).toEqual([]);
+    expect(fields(missingDetails("health_document", { title: "Report", subjectMemberName: "Rajat", healthRecordType: "lab_result", documentDate: "2026-10-20" }))).toEqual([]);
   });
 
   it("a receipt: the shop and the date are required", () => {

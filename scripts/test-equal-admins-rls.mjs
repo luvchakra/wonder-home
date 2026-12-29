@@ -33,7 +33,7 @@ const revoke = (member, role) => `delete from public.household_roles where membe
 before(() => {
   buildTestDatabase(DB);
   psql(`insert into auth.users (id, email) values ('${OWNER}', 'owner@example.test'), ('${SECOND}', 'second@example.test'), ('${THIRD}', 'third@example.test');`, options);
-  [household, ownerMember] = asProfile(OWNER, `select household_id || ' ' || member_id from wh.create_household('Sharma Home', 'Kunal');`, options).split(" ");
+  [household, ownerMember] = asProfile(OWNER, `select household_id || ' ' || member_id from wh.create_household('Sharma Home', 'Rajat');`, options).split(" ");
   psql(`insert into public.profiles (id, display_name) values ('${SECOND}', 'Upasana'), ('${THIRD}', 'Priya');`, options);
   secondMember = psql(`insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${SECOND}', 'adult', 'Upasana') returning id;`, options);
   thirdMember = psql(`insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${THIRD}', 'adult', 'Priya') returning id;`, options);

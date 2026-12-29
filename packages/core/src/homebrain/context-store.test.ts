@@ -18,7 +18,7 @@ function member(id: string, displayName: string, memberType: HouseholdMember["me
   } as HouseholdMember;
 }
 
-const MEMBERS = [member("m-kunal", "Kunal Sharma", "adult"), member("m-upasana", "Upasana Sharma", "adult"), member("m-asmi", "Asmi", "child")];
+const MEMBERS = [member("m-rajat", "Rajat Sharma", "adult"), member("m-upasana", "Upasana Sharma", "adult"), member("m-asmi", "Asmi", "child")];
 
 const birthday: FamilyEvent = {
   id: "e-birthday", title: "Asmi's birthday party", kind: "birthday", startsAt: new Date("2026-12-09T11:30:00Z"), endsAt: new Date("2026-12-09T14:30:00Z"),
@@ -134,7 +134,7 @@ describe("the size cap lets history go first", () => {
   });
 });
 
-const adult: ContextViewer = { memberId: "m-kunal", permissions: ["finance.view", "school.manage", "health.manage"], tone: "adult", guardianOf: ["m-asmi"] };
+const adult: ContextViewer = { memberId: "m-rajat", permissions: ["finance.view", "school.manage", "health.manage"], tone: "adult", guardianOf: ["m-asmi"] };
 const child: ContextViewer = { memberId: "m-asmi", permissions: ["school.view_own"], tone: "child", guardianOf: [] };
 
 describe("a viewer's gates over stored items", () => {
@@ -145,7 +145,7 @@ describe("a viewer's gates over stored items", () => {
     item("school_item:asmi", { domain: "school", entityType: "school_item", subjectMemberIds: ["m-asmi"] }),
     item("school_item:manan", { domain: "school", entityType: "school_item", subjectMemberIds: ["m-manan"] }),
     item("school_communication:1", { domain: "school", entityType: "school_communication", subjectMemberIds: ["m-asmi"] }),
-    item("member:m-kunal", { domain: "people", entityType: "member" }),
+    item("member:m-rajat", { domain: "people", entityType: "member" }),
     item("event:1"),
   ];
 
@@ -226,7 +226,7 @@ describe("keeping the stores warm (HomeBrain 4.0 §3.8, story 14-031)", () => {
 
 describe("a private event stays private in the store (2026-12-24)", () => {
   const surprise: FamilyEvent = { ...birthday, id: "e-surprise", title: "Surprise gift shopping", ownerMemberId: "m-upasana", participants: [], visibility: "private" };
-  const evening: FamilyEvent = { ...birthday, id: "e-evening", title: "Parents' evening out", participants: [{ memberId: "m-kunal", response: "yes", required: true }], visibility: "participants" };
+  const evening: FamilyEvent = { ...birthday, id: "e-evening", title: "Parents' evening out", participants: [{ memberId: "m-rajat", response: "yes", required: true }], visibility: "participants" };
   const items = buildStoreItems({ members: MEMBERS, events: [{ ...birthday, visibility: "household" }, surprise, evening] }, [], SCOPE);
   const seenBy = (memberId: string) => {
     const viewer: ContextViewer = { memberId, permissions: ["finance.view", "school.manage"], tone: "adult", guardianOf: [] };
@@ -235,7 +235,7 @@ describe("a private event stays private in the store (2026-12-24)", () => {
 
   it("gives it to its owner alone, an Admin included, and a shared one to those taking part", () => {
     expect(seenBy("m-upasana")).toEqual(["e-birthday", "e-evening", "e-surprise"]);
-    expect(seenBy("m-kunal")).toEqual(["e-birthday", "e-evening"]);
+    expect(seenBy("m-rajat")).toEqual(["e-birthday", "e-evening"]);
     expect(seenBy("m-asmi")).toEqual(["e-birthday"]);
   });
 
@@ -254,7 +254,7 @@ describe("a private event stays private in the store (2026-12-24)", () => {
 });
 
 describe("what was sent to HomeSend stays with grown-ups and its sender (HOME-25)", () => {
-  const sent = { ...buildStoreItems({ members: MEMBERS, events: [{ ...birthday, visibility: "household" }] }, [], SCOPE)[0]!, id: "homesend_item:i1", entityType: "homesend_item", entityId: "i1", subjectMemberIds: ["m-kunal"], privacyClass: "general" } as HouseholdContextItem;
+  const sent = { ...buildStoreItems({ members: MEMBERS, events: [{ ...birthday, visibility: "household" }] }, [], SCOPE)[0]!, id: "homesend_item:i1", entityType: "homesend_item", entityId: "i1", subjectMemberIds: ["m-rajat"], privacyClass: "general" } as HouseholdContextItem;
   const seen = (memberId: string, tone: ContextViewer["tone"]) => {
     const viewer: ContextViewer = { memberId, permissions: ["finance.view", "school.manage"], tone, guardianOf: [] };
     return filterForViewer([sent], { ...SCOPE, viewer }).items.length;
@@ -264,6 +264,6 @@ describe("what was sent to HomeSend stays with grown-ups and its sender (HOME-25
     expect(seen("m-upasana", "adult")).toBe(1);
     expect(seen("m-asmi", "child")).toBe(0);
     expect(seen("m-helper", "helper")).toBe(0);
-    expect(seen("m-kunal", "helper")).toBe(1);
+    expect(seen("m-rajat", "helper")).toBe(1);
   });
 });

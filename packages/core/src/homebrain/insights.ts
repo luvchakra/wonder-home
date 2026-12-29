@@ -7,7 +7,7 @@ import { dateTimeFormat } from "../lib/intl";
  *
  * What a family would notice by putting two records side by side — "movie
  * night is the evening before Asmi's maths exam", "the electricity bill is due
- * on a day Kunal is away" — worked out by rules, never by a model. Each one
+ * on a day Rajat is away" — worked out by rules, never by a model. Each one
  * names the records it rests on, so it travels to a model with its evidence
  * and the validator can hold any "because" or "which means" in an answer to
  * an inference that actually says it (`unsupported_inference`).

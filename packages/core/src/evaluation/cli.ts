@@ -83,11 +83,11 @@ async function focusedRun(target: RunTarget, ids: readonly string[], runs: numbe
   return failed === 0 ? 0 : 1;
 }
 
-/** How one HomeTalk sentence is read, by the target's model or the rules, in golden household A as Kunal. */
+/** How one HomeTalk sentence is read, by the target's model or the rules, in golden household A as Rajat. */
 async function readUtterance(target: RunTarget, utterance: string): Promise<number> {
   const [{ modelsFor }, { observeHomeTalk }] = await Promise.all([import("./run"), import("./runners")]);
   const { models } = modelsFor(target);
-  const observed = await observeHomeTalk({ id: "ad-hoc", surface: "hometalk", household: "A", category: "cross_domain", actor: "a-kunal", description: "", utterance, expected: {} }, models);
+  const observed = await observeHomeTalk({ id: "ad-hoc", surface: "hometalk", household: "A", category: "cross_domain", actor: "a-rajat", description: "", utterance, expected: {} }, models);
   console.log(`interpretation ${observed.interpretation ?? "none"} · action ${observed.action ?? "none"}${observed.entity ? ` · entity ${observed.entity}` : ""}${observed.date ? ` · date ${observed.date}` : ""}`);
   console.log(observed.answer);
   return 0;

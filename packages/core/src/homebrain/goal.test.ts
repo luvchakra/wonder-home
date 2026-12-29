@@ -14,7 +14,7 @@ describe("readGoal (HomeBrain 4.0 §3.10)", () => {
     ["Let's have friends over on Saturday", "plan"],
     ["Can we go to the zoo this Sunday?", "plan"],
     ["Is there anything on Thursday?", "check"],
-    ["Did Kunal pay the electricity bill?", "check"],
+    ["Did Rajat pay the electricity bill?", "check"],
     ["Do we have milk?", "check"],
     ["Remember that Asmi likes paneer", "remember"],
     ["Add milk to the list", "do"],

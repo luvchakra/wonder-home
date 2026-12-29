@@ -171,7 +171,7 @@ export function proposalFor(
 ): HomeSendReconciliation | null {
   if (!match.item) return null;
   const existing = existingOf(match.item, names);
-  // "Asmi's Science Exhibition" — but never "Kunal's electricity bill": a
+  // "Asmi's Science Exhibition" — but never "Rajat's electricity bill": a
   // bill's person is who is responsible for it, not whose it is.
   const personal = candidate.kind === "school_item" || candidate.kind === "health_document";
   const owner = personal && existing.subjectName ? `${existing.subjectName}'s ` : "the ";

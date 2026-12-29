@@ -13,7 +13,7 @@ const { executeIntent } = await import("./executor");
 
 const intent: HouseholdIntent = {
   action: "file_with_homesend",
-  actorMemberId: "m-kunal",
+  actorMemberId: "m-rajat",
   target: { kind: "unspecified" },
   parameters: {},
   confidence: 0.9,
@@ -22,7 +22,7 @@ const intent: HouseholdIntent = {
 };
 
 const context = (addFromHomeSend: (itemId: string) => Promise<unknown>) =>
-  ({ supabase: {} as never, householdId: "h-1", actorMemberId: "m-kunal", members: [], timezone: "Asia/Kolkata", addFromHomeSend }) as Parameters<typeof executeIntent>[1];
+  ({ supabase: {} as never, householdId: "h-1", actorMemberId: "m-rajat", members: [], timezone: "Asia/Kolkata", addFromHomeSend }) as Parameters<typeof executeIntent>[1];
 
 const read = (kind: string, extracted: Record<string, unknown>) => ({
   itemId: "i-1",
@@ -104,7 +104,7 @@ describe("AT-J: filed from HomeTalk, under the approval settings", () => {
 describe("I-26: what is filed is the member's own words", () => {
   const said = "Asmi has a karate grading exam next Sunday at 10 am at the Koramangala dojo";
   const people: Person[] = [
-    { id: "m-kunal", displayName: "Kunal Mehta", memberType: "adult" },
+    { id: "m-rajat", displayName: "Rajat Mehta", memberType: "adult" },
     { id: "m-asmi", displayName: "Asmi", memberType: "child" },
     { id: "m-manan", displayName: "Manan", memberType: "child" },
   ];
@@ -124,7 +124,7 @@ describe("I-26: what is filed is the member's own words", () => {
 
     const fromModel = intentFromModelOutput(
       { action: "file_with_homesend", target: { kind: "member", reference: sent.split(" has")[0]! }, parameters: { what: `${sent.split(" has")[0]} karate grading exam` }, confidence: 0.9 } as never,
-      { actorMemberId: "m-kunal", channel: "text", utterance: sent },
+      { actorMemberId: "m-rajat", channel: "text", utterance: sent },
     );
     expect(fromModel.utterance).toBe(sent);
 

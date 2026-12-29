@@ -24,7 +24,7 @@ function member(over: Partial<HouseholdMember> & Pick<HouseholdMember, "id" | "d
 
 const household = {
   id: "h-1",
-  name: "Chakraborty Home",
+  name: "Sengupta Home",
   timezone: "Asia/Kolkata",
   status: "active" as const,
   owner_member_id: "m-1",
@@ -36,7 +36,7 @@ describe("membership mapping", () => {
     expect(
       toMembership({
         id: "m-1",
-        display_name: "Kunal",
+        display_name: "Rajat",
         member_type: "adult",
         households: household,
         household_roles: [{ role: "head" }],
@@ -44,7 +44,7 @@ describe("membership mapping", () => {
     ).toEqual([
       {
         memberId: "m-1",
-        displayName: "Kunal",
+        displayName: "Rajat",
         preferredName: null,
         memberType: "adult",
         dateOfBirth: null,
@@ -54,7 +54,7 @@ describe("membership mapping", () => {
         roles: ["head"],
         household: {
           id: "h-1",
-          name: "Chakraborty Home",
+          name: "Sengupta Home",
           timezone: "Asia/Kolkata",
           status: "active",
           ownerMemberId: "m-1",
@@ -73,7 +73,7 @@ describe("membership mapping", () => {
   it("reads a member's own language and the household's region and currency", () => {
     const [mapped] = toMembership({
       id: "m-1",
-      display_name: "Kunal",
+      display_name: "Rajat",
       member_type: "adult",
       language: "hi",
       time_format: "24h",
@@ -91,7 +91,7 @@ describe("membership mapping", () => {
   it("never passes free text through as a preference", () => {
     const [mapped] = toMembership({
       id: "m-1",
-      display_name: "Kunal",
+      display_name: "Rajat",
       member_type: "adult",
       language: "Hindi",
       households: { ...household, currency: "rupee" },
@@ -104,19 +104,19 @@ describe("membership mapping", () => {
   it("maps the same embed when the client returns it as an array", () => {
     const [mapped] = toMembership({
       id: "m-1",
-      display_name: "Kunal",
+      display_name: "Rajat",
       member_type: "adult",
       households: [household],
       household_roles: [{ role: "head" }],
     });
-    expect(mapped?.household.name).toBe("Chakraborty Home");
+    expect(mapped?.household.name).toBe("Sengupta Home");
   });
 
   it("drops a membership whose household is not readable rather than inventing one", () => {
     expect(
       toMembership({
         id: "m-1",
-        display_name: "Kunal",
+        display_name: "Rajat",
         member_type: "adult",
         households: null,
         household_roles: [{ role: "head" }],
@@ -139,7 +139,7 @@ describe("membership mapping", () => {
 describe("siblingOrder", () => {
   const anaya = member({ id: "anaya", displayName: "Anaya", dateOfBirth: "2015-03-10" });
   const kabir = member({ id: "kabir", displayName: "Kabir", dateOfBirth: "2018-07-04" });
-  const parent = member({ id: "kunal", displayName: "Kunal", memberType: "adult", dateOfBirth: "1985-01-01" });
+  const parent = member({ id: "rajat", displayName: "Rajat", memberType: "adult", dateOfBirth: "1985-01-01" });
 
   it("names the younger sibling for the elder", () => {
     expect(siblingOrder(anaya, [anaya, kabir, parent])).toBe("Older sibling of Kabir");
@@ -172,7 +172,7 @@ describe("siblingOrder", () => {
     expect(siblingOrder(anaya, [anaya, parent])).toBeNull();
   });
 
-  // The owner's report, 2026-10-19: Kunal, the father, was shown as "Older sibling of Asmi, Manan".
+  // The owner's report, 2026-10-19: Rajat, the father, was shown as "Older sibling of Asmi, Manan".
   it("never gives an adult siblings among the children", () => {
     expect(siblingOrder(parent, [anaya, kabir, parent])).toBeNull();
   });

@@ -208,7 +208,7 @@ project.
 **Confirmed:** a count over every `household_id` table in `public` and `wh`
 finds 0 rows for that household, and the auth user no longer exists.
 
-Two "Chakrabarty Family" households are left alone:
+Two leftover test households are left alone:
 `5024f9f5-d6e8-42d8-a5eb-44f42f04b5eb` and
 `4f8bb194-043a-4690-8340-00b9bb5dc076`. Nothing proves this session created
 them. If an owner confirms they are test data, remove each with

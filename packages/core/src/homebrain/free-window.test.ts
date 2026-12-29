@@ -72,7 +72,7 @@ describe("when to go away", () => {
   });
 
   it("keeps an all-day Friday on Friday, and a weekend away on every day it lasts", () => {
-    const birthday = item("event:bday", { title: "Kunal's birthday", date: "2026-10-23", startsAt: "2026-10-22T18:30:00Z", endsAt: "2026-10-23T18:30:00Z", status: "confirmed" });
+    const birthday = item("event:bday", { title: "Rajat's birthday", date: "2026-10-23", startsAt: "2026-10-22T18:30:00Z", endsAt: "2026-10-23T18:30:00Z", status: "confirmed" });
     const camp = item("event:camp", { title: "Scout camp", date: "2026-11-06", startsAt: "2026-11-06T03:30:00Z", endsAt: "2026-11-08T12:30:00Z", status: "confirmed" });
     const [summary, ...others] = householdInsights([birthday, camp], { timezone: TZ, today: "2026-10-19", question: "which weekend is free for a trip" }).filter((entry) => entry.rule === "free_window");
     expect(summary!.statement).toContain("Sat 24 Oct to Sun 25 Oct");
@@ -116,7 +116,7 @@ describe("public holidays in the household's context", () => {
   it("are calendar items anyone may see, and a passed one is history", () => {
     const items = buildContextItems(
       { holidays: [{ id: "x", onDate: "2026-12-25", name: "Christmas Day", source: "test" }, { id: "y", onDate: "2026-10-02", name: "Gandhi Jayanti", source: "test" }] },
-      { householdId: "h", householdName: "Home", timezone: TZ, now: new Date("2026-10-19T06:00:00Z"), viewerMemberId: "kunal" },
+      { householdId: "h", householdName: "Home", timezone: TZ, now: new Date("2026-10-19T06:00:00Z"), viewerMemberId: "rajat" },
     ).filter((entry) => entry.entityType === "holiday");
     expect(items.map((entry) => [entry.summary, entry.domain, entry.privacyClass, entry.freshness, entry.attributes.date])).toEqual([
       [expect.stringMatching(/^Christmas Day is a public holiday on /), "calendar", "general", "current", "2026-12-25"],
@@ -129,14 +129,14 @@ describe("the live question, end to end", () => {
   it("is answered with the free weekends, not the attention summary", async () => {
     const A = GOLDEN_HOUSEHOLDS.A;
     const household = A;
-    const kunal = memberOf(household, "a-kunal");
+    const rajat = memberOf(household, "a-rajat");
     const question = "what best time for 2 day getaway";
-    expect(resolveRuleIntent(question, { actorMemberId: kunal.id, channel: "text" }).action).toBe("ask_status");
-    expect(resolveRuleIntent("Which weekend is free for a trip?", { actorMemberId: kunal.id, channel: "text" }).action).toBe("ask_status");
-    expect(resolveRuleIntent("Suggest a 2 day getaway", { actorMemberId: kunal.id, channel: "text" }).action).toBe("find_places");
+    expect(resolveRuleIntent(question, { actorMemberId: rajat.id, channel: "text" }).action).toBe("ask_status");
+    expect(resolveRuleIntent("Which weekend is free for a trip?", { actorMemberId: rajat.id, channel: "text" }).action).toBe("ask_status");
+    expect(resolveRuleIntent("Suggest a 2 day getaway", { actorMemberId: rajat.id, channel: "text" }).action).toBe("find_places");
     const answer = await answerWithHomeBrain({
       question, sentQuestion: question, previousQuestion: null, sentHistory: [],
-      items: contextItemsFor(household, kunal.id), viewer: { memberId: kunal.id, roleLabel: "Adult", guardianOf: viewerFor(household, kunal.id).guardianOf },
+      items: contextItemsFor(household, rajat.id), viewer: { memberId: rajat.id, roleLabel: "Adult", guardianOf: viewerFor(household, rajat.id).guardianOf },
       timezone: household.timezone, now: household.now, policy: DEFAULT_DATA_USE, people: peopleOf(household), compose: null, factBudget: 12,
     });
     expect(answer.text).toMatch(/For a 2-day getaway, nothing is on the family calendar on Sat/);

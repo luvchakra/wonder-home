@@ -12,14 +12,14 @@ import {
 } from "./relationships";
 
 const people: RelationshipPerson[] = [
-  { id: "kunal", displayName: "Kunal", memberType: "adult", gender: "Male", dateOfBirth: "1985-02-11" },
+  { id: "rajat", displayName: "Rajat", memberType: "adult", gender: "Male", dateOfBirth: "1985-02-11" },
   { id: "upasana", displayName: "Upasana", memberType: "adult", gender: "Female", dateOfBirth: "1987-06-03" },
   { id: "asmi", displayName: "Asmi", memberType: "child", gender: "Girl", dateOfBirth: "2016-12-09" },
   { id: "manan", displayName: "Manan", memberType: "child", gender: null, dateOfBirth: "2019-08-02" },
   { id: "rekha", displayName: "Rekha", memberType: "helper", gender: "Female", dateOfBirth: null },
 ];
-const father: Relationship = { id: "r1", memberId: "kunal", relation: "father", relatedMemberId: "asmi" };
-const wife: Relationship = { id: "r2", memberId: "upasana", relation: "wife", relatedMemberId: "kunal" };
+const father: Relationship = { id: "r1", memberId: "rajat", relation: "father", relatedMemberId: "asmi" };
+const wife: Relationship = { id: "r2", memberId: "upasana", relation: "wife", relatedMemberId: "rajat" };
 
 describe("the other way round", () => {
   it("is worded from the other person's gender, and neutral when it is not on record", () => {
@@ -53,35 +53,35 @@ describe("a row is checked before it is kept", () => {
   });
 
   it("refuses the same person twice, a helper, and a missing or overlong relation", () => {
-    expect(checkRelationship({ memberId: "kunal", relation: "father", relatedMemberId: "kunal" }, people, [])).toEqual({ code: "same_person" });
+    expect(checkRelationship({ memberId: "rajat", relation: "father", relatedMemberId: "rajat" }, people, [])).toEqual({ code: "same_person" });
     expect(checkRelationship({ memberId: "rekha", relation: "aunt", relatedMemberId: "asmi" }, people, [])).toEqual({ code: "not_family", memberId: "rekha" });
-    expect(checkRelationship({ memberId: "kunal", relation: "  ", relatedMemberId: "asmi" }, people, [])).toEqual({ code: "relation_missing" });
-    expect(checkRelationship({ memberId: "kunal", relation: "x".repeat(41), relatedMemberId: "asmi" }, people, [])).toEqual({ code: "relation_too_long" });
+    expect(checkRelationship({ memberId: "rajat", relation: "  ", relatedMemberId: "asmi" }, people, [])).toEqual({ code: "relation_missing" });
+    expect(checkRelationship({ memberId: "rajat", relation: "x".repeat(41), relatedMemberId: "asmi" }, people, [])).toEqual({ code: "relation_too_long" });
   });
 
   it("relates a pair once, whichever way round, but a row may be changed in place", () => {
-    expect(checkRelationship({ memberId: "asmi", relation: "daughter", relatedMemberId: "kunal" }, people, [father])).toEqual({ code: "already_related", existing: father });
-    expect(checkRelationship({ id: "r1", memberId: "kunal", relation: "parent", relatedMemberId: "asmi" }, people, [father])).toBeNull();
+    expect(checkRelationship({ memberId: "asmi", relation: "daughter", relatedMemberId: "rajat" }, people, [father])).toEqual({ code: "already_related", existing: father });
+    expect(checkRelationship({ id: "r1", memberId: "rajat", relation: "parent", relatedMemberId: "asmi" }, people, [father])).toBeNull();
   });
 
   it("never has a parent, grandparent or in-law parent younger than the person, or a child older", () => {
-    // Each refusal names the real elder: Upasana is older than Asmi; Kunal is older than Asmi.
+    // Each refusal names the real elder: Upasana is older than Asmi; Rajat is older than Asmi.
     expect(checkRelationship({ memberId: "asmi", relation: "mother", relatedMemberId: "upasana" }, people, [])).toEqual({ code: "age", elder: "upasana", younger: "asmi" });
-    expect(checkRelationship({ memberId: "kunal", relation: "son", relatedMemberId: "asmi" }, people, [])).toEqual({ code: "age", elder: "kunal", younger: "asmi" });
+    expect(checkRelationship({ memberId: "rajat", relation: "son", relatedMemberId: "asmi" }, people, [])).toEqual({ code: "age", elder: "rajat", younger: "asmi" });
     // A sibling, or the household's own word, has no age rule.
     expect(checkRelationship({ memberId: "manan", relation: "brother", relatedMemberId: "asmi" }, people, [])).toBeNull();
-    expect(checkRelationship({ memberId: "manan", relation: "godparent", relatedMemberId: "kunal" }, people, [])).toBeNull();
+    expect(checkRelationship({ memberId: "manan", relation: "godparent", relatedMemberId: "rajat" }, people, [])).toBeNull();
   });
 });
 
 describe("suggestions are offered, never assumed", () => {
   it("offers a child's guardians as parents and the children as siblings, elder first", () => {
     const suggested = suggestRelationships(people, [], [
-      { guardianMemberId: "kunal", childMemberId: "asmi" },
+      { guardianMemberId: "rajat", childMemberId: "asmi" },
       { guardianMemberId: "upasana", childMemberId: "asmi" },
     ]);
     expect(suggested).toEqual([
-      { memberId: "kunal", relation: "father", relatedMemberId: "asmi", because: "guardian" },
+      { memberId: "rajat", relation: "father", relatedMemberId: "asmi", because: "guardian" },
       { memberId: "upasana", relation: "mother", relatedMemberId: "asmi", because: "guardian" },
       { memberId: "asmi", relation: "sister", relatedMemberId: "manan", because: "children" },
     ]);
@@ -89,7 +89,7 @@ describe("suggestions are offered, never assumed", () => {
 
   it("never offers a pair already related, either way round, or a helper", () => {
     const suggested = suggestRelationships(people, [father, { id: "r3", memberId: "manan", relation: "brother", relatedMemberId: "asmi" }], [
-      { guardianMemberId: "kunal", childMemberId: "asmi" },
+      { guardianMemberId: "rajat", childMemberId: "asmi" },
       { guardianMemberId: "rekha", childMemberId: "manan" },
     ]);
     expect(suggested).toEqual([]);
@@ -98,17 +98,17 @@ describe("suggestions are offered, never assumed", () => {
 
 describe("what one person is to the family", () => {
   it("collects their rows both ways round", () => {
-    expect(relationsOf("kunal", [father, wife], people)).toEqual([
+    expect(relationsOf("rajat", [father, wife], people)).toEqual([
       { relation: "father", otherId: "asmi" },
       { relation: "husband", otherId: "upasana" },
     ]);
-    expect(relationsOf("asmi", [father], people)).toEqual([{ relation: "daughter", otherId: "kunal" }]);
+    expect(relationsOf("asmi", [father], people)).toEqual([{ relation: "daughter", otherId: "rajat" }]);
   });
 
   it("says each row as plain English for HomeBrain's facts", () => {
     expect(relationshipSentences([father, wife, { id: "r4", memberId: "upasana", relation: "godmother", relatedMemberId: "manan" }], people).map((entry) => entry.text)).toEqual([
-      "Kunal is Asmi's father, and Asmi is Kunal's daughter.",
-      "Upasana is Kunal's wife, and Kunal is Upasana's husband.",
+      "Rajat is Asmi's father, and Asmi is Rajat's daughter.",
+      "Upasana is Rajat's wife, and Rajat is Upasana's husband.",
       "Upasana is Manan's godmother.",
     ]);
   });

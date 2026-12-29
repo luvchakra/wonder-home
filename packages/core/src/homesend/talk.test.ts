@@ -30,7 +30,7 @@ describe("Golden scenario 4 — the same file through HomeTalk (§49)", () => {
     const viaHomeSend = buildUnderstanding(extraction(), { channel: "manual_upload", filename: "school_notice.pdf", pageCount: 2, injection });
     const viaHomeTalk = buildUnderstanding(extraction(), { channel: "manual_upload", filename: "school_notice.pdf", subject: "Please add these to our calendar", pageCount: 2, injection });
     expect(viaHomeTalk.document).toEqual(viaHomeSend.document);
-    const options = { householdId: "hh", timezone: "Asia/Kolkata", now: new Date("2026-09-24T06:00:00Z"), viewerMemberId: "kunal", people: [], receivedAt: "2026-09-24T06:00:00Z" };
+    const options = { householdId: "hh", timezone: "Asia/Kolkata", now: new Date("2026-09-24T06:00:00Z"), viewerMemberId: "rajat", people: [], receivedAt: "2026-09-24T06:00:00Z" };
     const planA = buildDocumentPlan(viaHomeSend.document!, { schoolItems: [], obligations: [] }, options);
     const planB = buildDocumentPlan(viaHomeTalk.document!, { schoolItems: [], obligations: [] }, options);
     expect(planB).toEqual(planA);
@@ -40,7 +40,7 @@ describe("Golden scenario 4 — the same file through HomeTalk (§49)", () => {
 async function appliedItem() {
   const understanding = buildUnderstanding(extraction(), { channel: "manual_upload", pageCount: 2, injection });
   const plan = {
-    ...buildDocumentPlan(understanding.document!, { schoolItems: [], obligations: [] }, { householdId: "hh", timezone: "Asia/Kolkata", viewerMemberId: "kunal", people: [] }),
+    ...buildDocumentPlan(understanding.document!, { schoolItems: [], obligations: [] }, { householdId: "hh", timezone: "Asia/Kolkata", viewerMemberId: "rajat", people: [] }),
   };
   // No children on record: the school records wait on an answer; the bill is new.
   const writer: PlanWriter = {

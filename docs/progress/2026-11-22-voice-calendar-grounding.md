@@ -3,7 +3,7 @@
 **Date:** 2026-11-22 · **Story:** 26-026 (`backlogs/26-HomeEvents.md`)
 
 ## What happened
-In a live voice conversation at 10:43 pm IST, the owner asked "which family member's birthday is coming up?" and then "for the next month?". Both times the answer was that there were no birthdays, though Asmi's birthday (Wed 9 Dec) and Kunal's (Fri 11 Dec) were on the calendar.
+In a live voice conversation at 10:43 pm IST, the owner asked "which family member's birthday is coming up?" and then "for the next month?". Both times the answer was that there were no birthdays, though Asmi's birthday (Wed 9 Dec) and the owner's (Fri 11 Dec) were on the calendar.
 
 ## Which engine answered
 Gemini Live answered, not WonderHome's own live loop. Evidence: `hometalk_channel_events` shows a `gemini_voice` session opening at 17:13:22 UTC, followed by four tool calls. The plain replies with no emoji are Gemini's own words; HomeTalk's replies are stored with emoji. The HomeTalk turns stored in `conversation_messages` show what each tool call sent:
@@ -37,8 +37,8 @@ Gemini then said "no birthdays" from those partial lists.
 - The typed app, WhatsApp and voice all use the same reader (`hometalk-turn.ts`) and the eval runner (`evaluation/runners.ts`).
 
 ## Before and after (deterministic, from the stored turns and the new rules)
-- "Which family member's birthday is coming up?" — before: "I don't see any family members' birthdays listed on the calendar right now." After: the tool sends "When is the next birthday?" and the reply is "The next birthday is Asmi Chakraborty's birthday, Wed 9 Dec. After that: Fri 11 Dec — Kunal Chakraborty's birthday …".
-- "For the next month?" — before: "There are no birthdays listed for next month." After: "Are there any birthdays next month?" gets "Birthdays on the calendar for December 2026: Wed 9 Dec — Asmi Chakraborty's birthday; Fri 11 Dec — Kunal Chakraborty's birthday". Even the unfiltered December list now ends with "Also in December 2026" naming both birthdays.
+- "Which family member's birthday is coming up?" — before: "I don't see any family members' birthdays listed on the calendar right now." After: the tool sends "When is the next birthday?" and the reply is "The next birthday is Asmi Sengupta's birthday, Wed 9 Dec. After that: Fri 11 Dec — Rajat Sengupta's birthday …".
+- "For the next month?" — before: "There are no birthdays listed for next month." After: "Are there any birthdays next month?" gets "Birthdays on the calendar for December 2026: Wed 9 Dec — Asmi Sengupta's birthday; Fri 11 Dec — Rajat Sengupta's birthday". Even the unfiltered December list now ends with "Also in December 2026" naming both birthdays.
 - "What is happening this week?" said on a Sunday now covers Sun 22 – Sun 29 Nov.
 
 ## Verified

@@ -69,17 +69,17 @@ function member(id: string, displayName: string, memberType: HouseholdMember["me
     occupation: null, schoolOrWorkLocation: null, specialOccasionLabel: null, specialOccasionDate: null, gender: null, notes: null, avatarUrl: null,
   };
 }
-const MEMBERS = [member("kunal", "Kunal Mehta", "adult"), member("asmi", "Asmi", "child"), member("manan", "Manan", "child")];
+const MEMBERS = [member("rajat", "Rajat Mehta", "adult"), member("asmi", "Asmi", "child"), member("manan", "Manan", "child")];
 const NAMES = new Map(MEMBERS.map((m) => [m.id, m.displayName]));
 
 function schoolItem(id: string, childMemberId: string, title: string, dueAt: string, extra: Partial<SchoolItem> = {}): SchoolItem {
   return { id, childMemberId, kind: "event", title, subject: null, detail: null, dueAt: new Date(dueAt), dueTimeKnown: !dueAt.includes("T00:00:00"), endsAt: null, estimatedMinutes: null, estimateSource: null, status: "pending", completedAt: null, provider: null, externalId: null, ...extra };
 }
 function bill(id: string, name: string, extra: Partial<Obligation> = {}): Obligation {
-  return { id, name, kind: "utility", payee: "City Power", amountMinor: 124050, currency: "INR", dueOn: "2026-10-05", responsibleMemberId: "kunal", status: "received", requiresReview: false, ...extra };
+  return { id, name, kind: "utility", payee: "City Power", amountMinor: 124050, currency: "INR", dueOn: "2026-10-05", responsibleMemberId: "rajat", status: "received", requiresReview: false, ...extra };
 }
 function contextItems(records: ContextRecords): HouseholdContextItem[] {
-  return applyFreshness(buildContextItems({ members: MEMBERS, ...records }, { householdId: HOUSEHOLD, householdName: "Mehta Home", timezone: TZ, now: NOW, viewerMemberId: "kunal" }), NOW);
+  return applyFreshness(buildContextItems({ members: MEMBERS, ...records }, { householdId: HOUSEHOLD, householdName: "Mehta Home", timezone: TZ, now: NOW, viewerMemberId: "rajat" }), NOW);
 }
 function reconcile(items: HouseholdContextItem[], candidate: HomeSendCandidate) {
   const incoming: IncomingFact = {
@@ -96,7 +96,7 @@ function reconcile(items: HouseholdContextItem[], candidate: HomeSendCandidate) 
   return best ? proposalFor(best, candidate, NAMES) : null;
 }
 function subjectFor(kind: "school_item" | "bill" | "health_document", names: string[]) {
-  return resolveIntakePeople({ kind, entities: [], references: names.map((text) => ({ text, candidates: [], confidence: 0 })) }, contextItems({}), { viewerMemberId: "kunal" }).subject;
+  return resolveIntakePeople({ kind, entities: [], references: names.map((text) => ({ text, candidates: [], confidence: 0 })) }, contextItems({}), { viewerMemberId: "rajat" }).subject;
 }
 
 // --- a stand-in web, reached only through the real SSRF-safe fetcher --------

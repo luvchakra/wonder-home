@@ -37,10 +37,10 @@ const member = (profile, type, name) => {
 before(() => {
   buildTestDatabase(DB);
   psql(
-    `insert into auth.users (id, email) values ('${HEAD}', 'kunal@example.test'), ('${GUARDIAN}', 'priya@example.test'), ('${OTHER_ADULT}', 'ravi@example.test'), ('${CHILD}', 'asmi@example.test'), ('${OUTSIDER}', 'olu@example.test');`,
+    `insert into auth.users (id, email) values ('${HEAD}', 'rajat@example.test'), ('${GUARDIAN}', 'priya@example.test'), ('${OTHER_ADULT}', 'ravi@example.test'), ('${CHILD}', 'asmi@example.test'), ('${OUTSIDER}', 'olu@example.test');`,
     options,
   );
-  [household] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Chakraborty Home', 'Kunal');`, options).split(" ");
+  [household] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Sengupta Home', 'Rajat');`, options).split(" ");
   const guardian = member(GUARDIAN, "adult", "Priya");
   member(OTHER_ADULT, "adult", "Ravi");
   child = member(CHILD, "child", "Asmi");

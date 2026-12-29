@@ -21,7 +21,7 @@ const manan = { memberId: "manan", displayName: "Manan", memberType: "child" as 
 const ask: SubjectResolution = { said: null, selected: null, candidates: [asmi, manan], question: "Who is this for — Asmi or Manan?" };
 
 function learned(key: string, valueMemberId: string, mixed = false): LearnedDefault {
-  return { id: `l-${key}`, kind: "sender_child", key, valueMemberId, learnedByMemberId: "kunal", learnedFromItemId: "i1", learnedAt: "2026-11-01T00:00:00Z", mixed };
+  return { id: `l-${key}`, kind: "sender_child", key, valueMemberId, learnedByMemberId: "rajat", learnedFromItemId: "i1", learnedAt: "2026-11-01T00:00:00Z", mixed };
 }
 
 describe("senderKey", () => {
@@ -45,7 +45,7 @@ describe("namesSchool", () => {
 });
 
 describe("inferSubject", () => {
-  const items = [member("asmi", "Asmi", "child", ["Greenwood High"]), member("manan", "Manan", "child", ["Lakeside School"]), member("kunal", "Kunal", "adult")];
+  const items = [member("asmi", "Asmi", "child", ["Greenwood High"]), member("manan", "Manan", "child", ["Lakeside School"]), member("rajat", "Rajat", "adult")];
 
   it("takes the child whose school the notice names", () => {
     const out = inferSubject("school_item", ask, { items, learned: [], sender: null, text: "Lakeside School — Science fair on Friday" });
@@ -102,7 +102,7 @@ describe("learnable", () => {
     expect(learnable("school_item", "3b@greenwood.edu", { memberId: "asmi", memberType: "child" })).toEqual({ kind: "sender_child", key: "sender:3b@greenwood.edu", valueMemberId: "asmi" });
     expect(learnable("bill", "bills@power.in", { memberId: "asmi", memberType: "child" })).toBeNull();
     expect(learnable("health_document", "clinic@x.in", { memberId: "asmi", memberType: "child" })).toBeNull();
-    expect(learnable("school_item", "3b@greenwood.edu", { memberId: "kunal", memberType: "adult" })).toBeNull();
+    expect(learnable("school_item", "3b@greenwood.edu", { memberId: "rajat", memberType: "adult" })).toBeNull();
     expect(learnable("school_item", null, { memberId: "asmi", memberType: "child" })).toBeNull();
   });
 });

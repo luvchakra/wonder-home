@@ -97,9 +97,9 @@ async function post(body: string, deps: Parameters<typeof handleWhatsAppWebhook>
 }
 
 const FAMILY = () => [
-  { id: "kid-asmi", household_id: HOUSEHOLD, display_name: "Asmi Chakraborty", nickname: null, member_type: "child", status: "active" },
+  { id: "kid-asmi", household_id: HOUSEHOLD, display_name: "Asmi Sengupta", nickname: null, member_type: "child", status: "active" },
   { id: "kid-manan", household_id: HOUSEHOLD, display_name: "Manan", nickname: null, member_type: "child", status: "active" },
-  { id: "adult-kunal", household_id: HOUSEHOLD, display_name: "Kunal Chakraborty", nickname: null, member_type: "adult", status: "active" },
+  { id: "adult-rajat", household_id: HOUSEHOLD, display_name: "Rajat Sengupta", nickname: null, member_type: "adult", status: "active" },
 ];
 
 describe("reading what was sent", () => {
@@ -573,11 +573,11 @@ describe("processing into HomeSend", () => {
     ];
     const out = replies();
     const heard: string[] = [];
-    await processWhatsAppMessage(h.client, id, { config: CONFIG, fetch: out.fetchImpl, ingest: { classify }, ask: async ({ text }) => (heard.push(text), "Got it — that's for Asmi Chakraborty. When is it due?") });
+    await processWhatsAppMessage(h.client, id, { config: CONFIG, fetch: out.fetchImpl, ingest: { classify }, ask: async ({ text }) => (heard.push(text), "Got it — that's for Asmi Sengupta. When is it due?") });
     expect(heard).toEqual(["asmi"]);
     expect(h.tables.home_send_items).toHaveLength(1);
     expect(h.tables.home_send_items![0]!.extracted).toEqual({ title: "Exam", people: [] });
-    expect(out.sent[0]!.text).toBe("Got it — that's for Asmi Chakraborty. When is it due?");
+    expect(out.sent[0]!.text).toBe("Got it — that's for Asmi Sengupta. When is it due?");
   });
 
   // Principle 20 on WhatsApp: the answers HomeTalk's next question offers go as buttons; a health record's never do.
@@ -923,7 +923,7 @@ describe("processing into HomeSend", () => {
 
   it("a list of names that aren't groceries stays HomeSend's", async () => {
     const { h, id } = await received("text");
-    h.tables.whatsapp_messages![0]!.text_content = "Asmi, Manan and Kunal";
+    h.tables.whatsapp_messages![0]!.text_content = "Asmi, Manan and Rajat";
     withCatalog(h, CATALOG);
     let asks = 0;
     await processWhatsAppMessage(h.client, id, { config: CONFIG, fetch: replies().fetchImpl, ingest: { classify }, ask: async () => ((asks += 1), "x") });
@@ -1523,7 +1523,7 @@ describe("saying what it found", () => {
 });
 
 describe("a short note on the message before it", () => {
-  const names = ["Asmi", "Manan", "Kunal"];
+  const names = ["Asmi", "Manan", "Rajat"];
   it("names a member, a day or time, or an amount, in up to six words, asking nothing", () => {
     for (const note of ["for Manan", "Asmi Sunday", "it's for Asmi", "due Friday", "2 litres", "Manan's", "at 5 pm"]) expect(isShortNote(note, names), note).toBe(true);
   });
@@ -1563,11 +1563,11 @@ describe("messages sent together", () => {
 
 describe("a reply that names someone", () => {
   const members = [
-    { id: "a", displayName: "Asmi Chakraborty", nickname: null },
+    { id: "a", displayName: "Asmi Sengupta", nickname: null },
     { id: "m", displayName: "Manan", nickname: "Mannu" },
-    { id: "k", displayName: "Kunal Chakraborty", nickname: null },
+    { id: "k", displayName: "Rajat Sengupta", nickname: null },
   ];
-  it.each([["asmi", "a"], ["Asmi Chakraborty", "a"], ["for Manan", "m"], ["mannu", "m"], ["It's for Kunal.", "k"]])("%s", (text, expected) => {
+  it.each([["asmi", "a"], ["Asmi Sengupta", "a"], ["for Manan", "m"], ["mannu", "m"], ["It's for Rajat.", "k"]])("%s", (text, expected) => {
     expect(memberNamedInReply(text, members)?.id).toBe(expected);
   });
 
@@ -1679,7 +1679,7 @@ describe("WonderHome's own WhatsApp words in the member's language (14-047)", ()
   it("asks HomeTalk's first question about something just sent in the member's language", async () => {
     const t = await translatorFor("es");
     const next = intakeQuestion({ itemId: "i1", kind: "school_item", extracted: { title: "Hoja", people: [] }, asked: [], people: [
-      { id: "a", displayName: "Asmi Chakraborty", memberType: "child" },
+      { id: "a", displayName: "Asmi Sengupta", memberType: "child" },
       { id: "m", displayName: "Manan", memberType: "child" },
     ] })!;
     expect(questionIn(t, "school_item", next)).toBe("¿Para quién es: Asmi o Manan?");

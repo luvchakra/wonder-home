@@ -49,11 +49,11 @@ describe("a whole pass", () => {
     return memoryDatabase({
       households: [{ id: H, timezone: "Asia/Kolkata", region: "IN", currency: "INR", measurement_system: "metric", default_language: "en", status: "active" }],
       household_members: [
-        { id: "kunal", household_id: H, profile_id: "p1", member_type: "adult", status: "active", display_name: "Kunal" },
+        { id: "rajat", household_id: H, profile_id: "p1", member_type: "adult", status: "active", display_name: "Rajat" },
         { id: "upasana", household_id: H, profile_id: "p2", member_type: "adult", status: "active", display_name: "Upasana" },
       ],
-      household_roles: [{ household_id: H, member_id: "kunal", role: "head" }],
-      responsibilities: [{ household_id: H, outcome_key: "finance.bills_paid", primary_member_id: "kunal", backup_member_id: "upasana" }],
+      household_roles: [{ household_id: H, member_id: "rajat", role: "head" }],
+      responsibilities: [{ household_id: H, outcome_key: "finance.bills_paid", primary_member_id: "rajat", backup_member_id: "upasana" }],
       obligations: [{ id: "b1", household_id: H, name: "Electricity", kind: "bill", status: "expected", due_on: "2026-12-10", created_at: ist("2026-12-01T09:00").toISOString() }],
       playbook_items: playbook.map((row, index) => ({ id: `i${index}`, household_id: H, active: true, ...row })),
     });
@@ -67,7 +67,7 @@ describe("a whole pass", () => {
       const now = new Date(ist("2026-12-10T10:00").getTime() + minute * 60_000);
       await reconcileHouseholdReminders(db.client, H, { now, force: true, adapters: {} as never });
       if (rows().some((row) => row.recipient_member_id === "upasana")) {
-        const first = Math.max(...rows().filter((row) => row.recipient_member_id === "kunal" && row.delivered_at).map((row) => Date.parse(row.delivered_at!)));
+        const first = Math.max(...rows().filter((row) => row.recipient_member_id === "rajat" && row.delivered_at).map((row) => Date.parse(row.delivered_at!)));
         return (now.getTime() - first) / 60_000;
       }
     }
@@ -95,9 +95,9 @@ describe("set for one child or one pet (02-012)", () => {
     const member = (id: string, type = "adult") => ({ id, household_id: H, profile_id: `p-${id}`, member_type: type, status: "active", display_name: id[0]!.toUpperCase() + id.slice(1) });
     const db = memoryDatabase({
       households: [{ id: H, timezone: "Asia/Kolkata", region: "IN", currency: "INR", measurement_system: "metric", default_language: "en", status: "active" }],
-      household_members: [member("kunal"), member("upasana"), member("dadi"), { ...member("asmi", "child"), ...(renamed ? { display_name: "Asmita", setup_name: "Asmi" } : {}) }, member("vir", "child")],
-      household_roles: [{ household_id: H, member_id: "kunal", role: "head" }],
-      member_guardians: ["asmi", "vir"].map((child) => ({ household_id: H, child_member_id: child, guardian_member_id: "kunal" })),
+      household_members: [member("rajat"), member("upasana"), member("dadi"), { ...member("asmi", "child"), ...(renamed ? { display_name: "Asmita", setup_name: "Asmi" } : {}) }, member("vir", "child")],
+      household_roles: [{ household_id: H, member_id: "rajat", role: "head" }],
+      member_guardians: ["asmi", "vir"].map((child) => ({ household_id: H, child_member_id: child, guardian_member_id: "rajat" })),
       responsibilities: held.map((row) => ({ household_id: H, ...row })),
       playbook_items: playbook.map((row, index) => ({ id: `i${index}`, household_id: H, active: true, ...row })),
       pets: [{ id: "r", household_id: H, name: "Rowdy", active: true }, { id: "t", household_id: H, name: "Tiger", active: true }],
@@ -114,10 +114,10 @@ describe("set for one child or one pet (02-012)", () => {
   it("reminds the pet's own owner, then its own backup, and leaves the other pet to the shared entry", async () => {
     const who = await told([
       { outcome_key: "pets.fed.rowdy", primary_member_id: "upasana", backup_member_id: "dadi" },
-      { outcome_key: "pets.fed", primary_member_id: "kunal", backup_member_id: null },
+      { outcome_key: "pets.fed", primary_member_id: "rajat", backup_member_id: null },
     ]);
     expect(who("food-r")).toEqual(["upasana", "dadi"]);
-    expect(who("food-t")).toEqual(["kunal"]);
+    expect(who("food-t")).toEqual(["rajat"]);
   });
 
   it("uses the wait saved on that pet's own entry", async () => {
@@ -128,7 +128,7 @@ describe("set for one child or one pet (02-012)", () => {
   it("asks the adult keeping an eye on a child's own homework, never the child, and the guardian for the other child", async () => {
     const who = await told([{ outcome_key: "school.homework_done.asmi", primary_member_id: "asmi", backup_member_id: "upasana" }]);
     expect(who("hw-asmi")).toEqual(["upasana"]);
-    expect(who("hw-vir")).toEqual(["kunal"]);
+    expect(who("hw-vir")).toEqual(["rajat"]);
   });
 
   it("still does after the child is renamed (02-013)", async () => {

@@ -54,7 +54,7 @@ describe("the safety reply", () => {
   it("says whether anyone at home was told only when that is known", async () => {
     const t = await translatorFor("en");
     const say = (told: ToldAtHome) => safetyReply({ danger: danger("self_harm"), isChild: true, region: "IN", told, t }).text;
-    expect(say({ names: ["Priya", "Kunal"] })).toContain("I have let Priya, Kunal know");
+    expect(say({ names: ["Priya", "Rajat"] })).toContain("I have let Priya, Rajat know");
     expect(say("nobody")).toContain("I have not told anyone at home");
     expect(say(null)).not.toMatch(/at home about this|I have let/);
   });

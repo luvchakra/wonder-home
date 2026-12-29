@@ -139,7 +139,7 @@ export function isForHomeTalk(text: string): boolean {
  * The names in a bare shopping list sent on its own ("milk, eggs and bread"):
  * two to eight short names split by commas, "and" or "&", nothing else on the
  * line. Null for anything else. Whether each is really a grocery is checked
- * against the catalog (`intake.ts`), so "Asmi, Manan and Kunal" stays content.
+ * against the catalog (`intake.ts`), so "Asmi, Manan and Rajat" stays content.
  */
 export function groceryListNames(text: string): string[] | null {
   const line = shortLine(text);

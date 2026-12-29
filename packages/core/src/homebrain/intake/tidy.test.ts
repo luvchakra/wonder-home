@@ -69,14 +69,14 @@ describe("rules first, from evidence", () => {
     const ahead = item({ extracted: { title: "PTM on Friday", dueDate: "2026-11-20" } });
     const newer = item({ id: "i2", extracted: { title: "PTM moved to Monday", dueDate: "2026-11-23" }, createdAt: "2026-10-25T05:00:00Z" });
     expect(rules(ahead, { others: [newer] })).toEqual({ action: "keep", why: "future_date", askAi: true });
-    expect(rules(ahead, { others: [{ ...newer, sender: "member:kunal" }] })).toEqual({ action: "keep", why: "future_date", askAi: false });
+    expect(rules(ahead, { others: [{ ...newer, sender: "member:rajat" }] })).toEqual({ action: "keep", why: "future_date", askAi: false });
   });
 
   it("archives the older of two from the same sender about the same thing", () => {
     const newer = item({ id: "i2", extracted: { title: "Sports Day!" }, createdAt: "2026-10-25T05:00:00Z" });
     expect(rules(item(), { others: [newer] })).toMatchObject({ action: "archive", reason: "superseded", evidence: [{ field: "newer", value: "i2" }] });
     // Not from someone else, not of another kind, not an older one.
-    expect(rules(item(), { others: [{ ...newer, sender: "member:kunal" }] })).toMatchObject({ action: "keep" });
+    expect(rules(item(), { others: [{ ...newer, sender: "member:rajat" }] })).toMatchObject({ action: "keep" });
     expect(rules(item(), { others: [{ ...newer, kind: "event" }] })).toMatchObject({ action: "keep" });
     expect(rules(item({ createdAt: "2026-10-26T05:00:00Z" }), { others: [newer] })).toMatchObject({ action: "keep" });
   });

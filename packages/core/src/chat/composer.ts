@@ -93,7 +93,7 @@ export type Mentionable = { name: string; kind: "member" | "helper" | "pet" };
 /**
  * A message split into plain text, the names it mentions ("@Asmi") and its
  * tags, for showing them apart. A name is a mention only when it is one of
- * the household's own; the longest name wins ("@Upasana Chakraborty" over
+ * the household's own; the longest name wins ("@Upasana Sengupta" over
  * "@Upasana").
  */
 export type Piece = { kind: "text" | "mention" | "tag"; text: string };

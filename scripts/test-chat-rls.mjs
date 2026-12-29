@@ -43,10 +43,10 @@ const say = (profile, thread, member, body, extra = "") =>
 before(() => {
   buildTestDatabase(DB);
   psql(
-    `insert into auth.users (id, email) values ('${HEAD}', 'kunal@example.test'), ('${ADULT}', 'priya@example.test'), ('${OUTSIDER}', 'olu@example.test'), ('${KID}', 'anaya@example.test'), ('${HELPER}', 'rekha@example.test');`,
+    `insert into auth.users (id, email) values ('${HEAD}', 'rajat@example.test'), ('${ADULT}', 'priya@example.test'), ('${OUTSIDER}', 'olu@example.test'), ('${KID}', 'anaya@example.test'), ('${HELPER}', 'rekha@example.test');`,
     options,
   );
-  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Chakraborty Home', 'Kunal');`, options).split(" ");
+  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Sengupta Home', 'Rajat');`, options).split(" ");
   psql(`insert into public.profiles (id, display_name) values ('${ADULT}', 'Priya'), ('${KID}', 'Anaya');`, options);
   adultMember = psql(
     `insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${ADULT}', 'adult', 'Priya') returning id;`,

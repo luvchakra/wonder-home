@@ -57,7 +57,7 @@
   an unknown design and an over-long line are refused.
 - Migration applied to the live project with the Supabase MCP tool; `npm run
   verify:live` 289/289 (new: `invite_template` landed, no timed member occasion
-  left). The owner's own "Asmi Chakraborty's birthday" now reads 9 Dec, all day.
+  left). The owner's own child's birthday now reads 9 Dec, all day.
 - Browser, against the live project with a QA account and household:
   - all nine postcards rendered;
   - a Hindi title rendered in Devanagari;

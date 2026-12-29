@@ -33,17 +33,17 @@ let outsiderIntegration = "";
 before(() => {
   buildTestDatabase(DB);
   psql(
-    `insert into auth.users (id, email) values ('${HEAD}', 'kunal@example.test'), ('${ADULT}', 'priya@example.test'), ('${OUTSIDER}', 'olu@example.test'), ('${KID}', 'anaya@example.test');`,
+    `insert into auth.users (id, email) values ('${HEAD}', 'rajat@example.test'), ('${ADULT}', 'priya@example.test'), ('${OUTSIDER}', 'olu@example.test'), ('${KID}', 'anaya@example.test');`,
     options,
   );
-  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Chakraborty Home', 'Kunal');`, options).split(" ");
+  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Sengupta Home', 'Rajat');`, options).split(" ");
   psql(`insert into public.profiles (id, display_name) values ('${ADULT}', 'Priya'), ('${KID}', 'Anaya');`, options);
   adultMember = psql(
     `insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${ADULT}', 'adult', 'Priya') returning id;`,
     options,
   );
   psql(`insert into public.household_roles (household_id, member_id, role) values ('${household}', '${adultMember}', 'adult');`, options);
-  // Kunal is Anaya's guardian; Priya, an adult of the household, is not.
+  // Rajat is Anaya's guardian; Priya, an adult of the household, is not.
   child = asProfile(HEAD, `select wh.create_child_member('${household}', 'Anaya', '2016-09-18', array['${headMember}']::uuid[]);`, options);
   psql(`update public.household_members set profile_id = '${KID}' where id = '${child}';`, options);
   // A school connection to hang channels on (service role; sessions never write integrations directly here).

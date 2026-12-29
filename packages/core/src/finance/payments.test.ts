@@ -25,7 +25,7 @@ const obligation = (over: Partial<Obligation> = {}): Obligation => ({
   amountMinor: 284_000,
   currency: "INR",
   dueOn: "2026-09-18",
-  responsibleMemberId: "kunal",
+  responsibleMemberId: "rajat",
   status: "received",
   requiresReview: false,
   ...over,
@@ -37,7 +37,7 @@ const intent = (over: Partial<PaymentIntent> = {}): PaymentIntent => ({
   amountMinor: 284_000,
   currency: "INR",
   status: "approved",
-  approvedByMemberId: "kunal",
+  approvedByMemberId: "rajat",
   approvedAt: new Date("2026-09-17T08:58:00.000Z"),
   stepUpVerifiedAt: new Date("2026-09-17T08:58:00.000Z"),
   idempotencyKey: "household:electricity:284000",
@@ -236,7 +236,7 @@ describe("what a payment writes to the audit trail", () => {
       obligationId: "electricity",
       amountMinor: 284_000,
       currency: "INR",
-      actorMemberId: "kunal",
+      actorMemberId: "rajat",
       outcome: "executed",
       provider: "razorpay",
     });
@@ -258,7 +258,7 @@ describe("what a payment writes to the audit trail", () => {
       obligationId: "electricity",
       amountMinor: 284_000,
       currency: "INR",
-      actorMemberId: "kunal",
+      actorMemberId: "rajat",
       outcome: "executed",
       // A caller trying to smuggle something through. Typed as unknown because
       // TypeScript already rejects this shape — which is itself part of the

@@ -33,7 +33,7 @@ before(() => {
   buildTestDatabase(DB);
   psql(`create extension if not exists pgcrypto;`, options);
   psql(`insert into auth.users (id, email) values ('${HEAD}', 'head@example.test'), ('${ADULT}', 'adult@example.test');`, options);
-  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Sharma Home', 'Kunal');`, options).split(" ");
+  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Sharma Home', 'Rajat');`, options).split(" ");
   psql(
     `insert into public.household_invitations (household_id, invited_by_member_id, email, display_name, role, token_hash, expires_at)
      values ('${household}', '${headMember}', 'adult@example.test', 'Asha', 'adult', '${digest("token-adult-0000000000000000000000000")}', now() + interval '7 days');`,

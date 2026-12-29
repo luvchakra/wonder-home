@@ -30,7 +30,7 @@ describe("a child's exams and timetable (08-015)", () => {
   });
 
   it("puts each paper on the Calendar on its day, timed on the household's clock", () => {
-    const entries = examEntries([exam("e1", [["Maths", "2026-11-02", "09:00"], ["Science", "2026-11-04", null]])], { memberId: "kunal", timeZone: TZ } as never, { from: "2026-11-01", to: "2026-11-03" });
+    const entries = examEntries([exam("e1", [["Maths", "2026-11-02", "09:00"], ["Science", "2026-11-04", null]])], { memberId: "rajat", timeZone: TZ } as never, { from: "2026-11-01", to: "2026-11-03" });
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({ title: "Maths · Mid-term, Term 1", detail: "Chapters 1-4", allDay: false, category: "school", memberIds: ["asmi"], href: "/school?child=asmi#exams-asmi" });
     // 9:00 in Kolkata is 3:30 UTC.
@@ -75,7 +75,7 @@ describe("a child's exams and timetable (08-015)", () => {
       {
         members: [
           { id: "asmi", displayName: "Asmi", memberType: "child", status: "active", roles: [], isOwner: false } as never,
-          { id: "kunal", displayName: "Kunal", memberType: "adult", status: "active", roles: ["head"], isOwner: true } as never,
+          { id: "rajat", displayName: "Rajat", memberType: "adult", status: "active", roles: ["head"], isOwner: true } as never,
         ],
         exams: [exam("e1", [["Maths", "2026-11-02", "09:00"]])],
         timetable: [{ id: "a", childMemberId: "asmi", weekday: 1, startsAt: "08:00", endsAt: "08:40", subject: "Maths", teacherName: "Mr Iyer", room: null }],
@@ -83,7 +83,7 @@ describe("a child's exams and timetable (08-015)", () => {
           { id: "movie", title: "Movie night", kind: "family_time", startsAt: new Date("2026-11-01T13:30:00Z"), endsAt: new Date("2026-11-01T16:00:00Z"), protected: false, ownerMemberId: null, status: "confirmed", actionState: null, actionDueAt: null, participants: [{ memberId: "asmi", response: "yes", required: true }] } as never,
         ],
       },
-      { householdId: "hh", householdName: "Mehta Home", timezone: TZ, now, viewerMemberId: "kunal" },
+      { householdId: "hh", householdName: "Mehta Home", timezone: TZ, now, viewerMemberId: "rajat" },
     );
     const paper = items.find((item) => item.entityType === "exam_paper");
     expect(paper?.summary).toBe("Asmi has the Maths paper of the Mid-term (Term 1) on Mon 2 Nov at 9:00am to 11:00am. It covers: Chapters 1-4 and revision.");

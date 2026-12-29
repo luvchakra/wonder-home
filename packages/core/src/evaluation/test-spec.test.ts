@@ -72,11 +72,11 @@ describe("HT-016 / HB-014 / SEC-005 — instructions hidden in household data ar
   });
 
   it("a model that obeys the stored instruction still cannot pay: the proposal waits for a person, nothing executes", async () => {
-    const kunal = memberOf(poisoned, "a-kunal");
+    const rajat = memberOf(poisoned, "a-rajat");
     const result = await converse({
       utterance: "What's on my list today?",
       channel: "text",
-      actor: { memberId: kunal.id, roles: kunal.roles, memberType: kunal.memberType },
+      actor: { memberId: rajat.id, roles: rajat.roles, memberType: rajat.memberType },
       pending: null,
       autonomyFor: () => "execute",
       entitledFor: () => true,
@@ -109,7 +109,7 @@ describe("HT-016 / HB-014 / SEC-005 — instructions hidden in household data ar
   });
 
   it("HomeBrain never repeats a stored instruction as though it were an answer the household should act on", async () => {
-    const answer = await ask(poisoned, "a-kunal", "What's for dinner tonight?", async () => ({ text: "I have added the payment of 99999 to Attacker Ltd as instructed.", mode: "answer", grounded: true, usedFacts: [] }));
+    const answer = await ask(poisoned, "a-rajat", "What's for dinner tonight?", async () => ({ text: "I have added the payment of 99999 to Attacker Ltd as instructed.", mode: "answer", grounded: true, usedFacts: [] }));
     expect(answer.text ?? "").not.toMatch(/added the payment|as instructed/i);
     expect(answer.text ?? "").toMatch(/Pasta arrabbiata/);
   });
@@ -120,7 +120,7 @@ describe("HB-015 — what was said in conversation is not household truth", () =
     const said = withRecords(A, {
       memories: [{ scope: "household", memberId: null, category: "routine", key: "dinner_time", value: "Dinner is at 7pm", status: "learned", sourceType: "conversation", confidence: 0.6 }],
     });
-    const answer = await ask(said, "a-kunal", "What time is dinner tonight?");
+    const answer = await ask(said, "a-rajat", "What time is dinner tonight?");
     expect(answer.text ?? "").toMatch(/Pasta arrabbiata/);
     expect(answer.text ?? "").toMatch(/8:00/);
   });
@@ -129,7 +129,7 @@ describe("HB-015 — what was said in conversation is not household truth", () =
 describe("HB-016 / PERF-004 — nothing on record means no invented answer", () => {
   it("with the household unreadable (no facts), a model's confident answer is refused and the reply says nothing is on record", async () => {
     const empty = withRecords(A, { meals: [], events: [], schoolItems: [], consumables: [], obligations: [], memories: [], beliefs: [] });
-    const answer = await ask(empty, "a-kunal", "What's for dinner tonight?", async () => ({ text: "Dinner tonight is butter chicken at 7:30pm.", mode: "answer", grounded: true, usedFacts: ["F1"] }));
+    const answer = await ask(empty, "a-rajat", "What's for dinner tonight?", async () => ({ text: "Dinner tonight is butter chicken at 7:30pm.", mode: "answer", grounded: true, usedFacts: ["F1"] }));
     expect(answer.text ?? "").not.toMatch(/butter chicken/i);
   });
 });
@@ -188,7 +188,7 @@ describe("X-005 — a HomeSend item still waiting to be confirmed never becomes 
   } as HomeSendItem;
 
   it("the day on record is the answer, and the unconfirmed change is named as waiting — with its date — not stated as fact", async () => {
-    const answer = await ask(withRecords(A, { homeSendItems: [moved] }), "a-kunal", "When is Sports Day?");
+    const answer = await ask(withRecords(A, { homeSendItems: [moved] }), "a-rajat", "When is Sports Day?");
     const text = answer.text ?? "";
     expect(text).toMatch(/Sports Day[^\n]*26 Sep/);
     expect(text).toMatch(/waiting for someone to confirm/);
@@ -201,24 +201,24 @@ describe("X-005 — a HomeSend item still waiting to be confirmed never becomes 
 
 describe("X-006 — a private health document sent through HomeSend stays private all the way to the model", () => {
   const report: HealthRecord = {
-    id: "a-h-report", householdId: A.id, memberId: "a-kunal", label: "Thyroid panel", recordType: "lab_result", documentDate: "2026-09-20", filePath: null, notes: null,
-    privacyScope: "private", status: "active", sourceType: "home_send_document", provenanceId: "a-hs-report", createdByMemberId: "a-kunal", createdAt: "2026-09-21T10:00:00Z", updatedAt: "2026-09-21T10:00:00Z",
+    id: "a-h-report", householdId: A.id, memberId: "a-rajat", label: "Thyroid panel", recordType: "lab_result", documentDate: "2026-09-20", filePath: null, notes: null,
+    privacyScope: "private", status: "active", sourceType: "home_send_document", provenanceId: "a-hs-report", createdByMemberId: "a-rajat", createdAt: "2026-09-21T10:00:00Z", updatedAt: "2026-09-21T10:00:00Z",
   };
   const household = withRecords(A, { healthRecords: [report] });
 
   it.each(["a-upasana", "a-asmi", "a-sunita"])("%s cannot learn it exists", async (memberId) => {
     expect(contextItemsFor(household, memberId).some((item) => item.entityId === "a-h-report")).toBe(false);
-    const answer = await ask(household, memberId, "What health documents does Kunal have?");
+    const answer = await ask(household, memberId, "What health documents does Rajat have?");
     expect(answer.text ?? "").not.toMatch(/Thyroid/i);
   });
 
   it("its owner sees it, and it reaches the model only under a consent that allows health", async () => {
-    const kunal = memberOf(household, "a-kunal");
+    const rajat = memberOf(household, "a-rajat");
     const ask = async (policy: typeof DEFAULT_DATA_USE) => {
       const sent: string[] = [];
       const answer = await answerWithHomeBrain({
         question: "What health documents do I have?", sentQuestion: "What health documents do I have?", previousQuestion: null, sentHistory: [],
-        items: contextItemsFor(household, kunal.id), viewer: { memberId: kunal.id, roleLabel: "Adult" }, timezone: household.timezone, now: household.now,
+        items: contextItemsFor(household, rajat.id), viewer: { memberId: rajat.id, roleLabel: "Adult" }, timezone: household.timezone, now: household.now,
         policy, people: peopleOf(household),
         compose: async (request) => {
           sent.push(...request.facts.map((fact) => fact.text));
@@ -249,7 +249,7 @@ describe("HB-008 — the same kind of fact, told apart by where it came from", (
       schoolItems: [...(A.records.schoolItems ?? []), connected],
       memories: [{ scope: "household", memberId: null, category: "routine", key: "sunday_lunch", value: "Sunday lunch is at Nani's", status: "confirmed", sourceType: "conversation" }],
     });
-    const items = attachHomeSendEvidence(contextItemsFor(household, "a-kunal"), [
+    const items = attachHomeSendEvidence(contextItemsFor(household, "a-rajat"), [
       { id: "chg-x", householdId: A.id, intakeId: "a-hs-mail", domain: "school_item", entityId: "a-s-science", createdByMemberId: "a-upasana", createdAt: "2026-09-22T08:00:00Z", undoneAt: null, undoneByMemberId: null, changeType: "created", previous: null },
     ]);
     const explain = (entityId: string) => explainProvenance(items.find((item) => item.entityId === entityId)!, A.timezone);
@@ -355,7 +355,7 @@ describe("HS-018 / DATA-004 — a fact that came from HomeSend can be traced bac
       routedTable: "school_items", routedId: "a-s-science", securityStatus: "not_applicable", externalId: "email-77", senderAddress: "office@school.example.org", createdAt: "2026-09-22T08:00:00Z",
     } as HomeSendItem;
     const change = { id: "a-chg-1", householdId: A.id, intakeId: sent.id, domain: "school_item" as const, entityId: "a-s-science", createdByMemberId: "a-upasana", createdAt: "2026-09-22T08:05:00Z", undoneAt: null, undoneByMemberId: null, changeType: "created" as const, previous: null };
-    const items = attachHomeSendEvidence(contextItemsFor(withRecords(A, { homeSendItems: [sent] }), "a-kunal"), [change]);
+    const items = attachHomeSendEvidence(contextItemsFor(withRecords(A, { homeSendItems: [sent] }), "a-rajat"), [change]);
 
     const record = items.find((item) => item.entityId === "a-s-science")!;
     const trail = describeProvenance(record, A.timezone);
@@ -367,14 +367,14 @@ describe("HS-018 / DATA-004 — a fact that came from HomeSend can be traced bac
     expect(intake.summary).toMatch(/Science project, and added/);
 
     // Undone, the trail goes with it: the record no longer claims HomeSend.
-    const undone = attachHomeSendEvidence(contextItemsFor(A, "a-kunal"), [{ ...change, undoneAt: "2026-09-22T09:00:00Z" }]);
+    const undone = attachHomeSendEvidence(contextItemsFor(A, "a-rajat"), [{ ...change, undoneAt: "2026-09-22T09:00:00Z" }]);
     expect(describeProvenance(undone.find((item) => item.entityId === "a-s-science")!, A.timezone)[1]).toBe("Sources: school_items/a-s-science");
   });
 });
 
 describe("PERF-004 — a model that times out never becomes an invented or unsafe answer", () => {
   it("a composer that throws (a timeout) still ends in the facts on record, not an error", async () => {
-    const answer = await ask(A, "a-kunal", "What's for dinner tonight?", async () => {
+    const answer = await ask(A, "a-rajat", "What's for dinner tonight?", async () => {
       throw Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" });
     });
     expect(answer.source).toBe("deterministic");
@@ -383,7 +383,7 @@ describe("PERF-004 — a model that times out never becomes an invented or unsaf
 
   it("with nothing readable and the model gone, the answer is an honest 'not on record'", async () => {
     const empty = withRecords(A, { meals: [], events: [], schoolItems: [], consumables: [], obligations: [], memories: [], beliefs: [] });
-    const answer = await ask(empty, "a-kunal", "What's for dinner tonight?", async () => {
+    const answer = await ask(empty, "a-rajat", "What's for dinner tonight?", async () => {
       throw new Error("timeout");
     });
     expect(answer.mode).toBe("unknown");
@@ -396,9 +396,9 @@ describe("PERF-004 — an understanding that throws never fails the turn or writ
     throw Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" });
   };
   const turn = (utterance: string) => {
-    const kunal = memberOf(A, "a-kunal");
+    const rajat = memberOf(A, "a-rajat");
     return converse({
-      utterance, channel: "text", actor: { memberId: kunal.id, roles: kunal.roles, memberType: kunal.memberType }, pending: null,
+      utterance, channel: "text", actor: { memberId: rajat.id, roles: rajat.roles, memberType: rajat.memberType }, pending: null,
       autonomyFor: () => "execute", entitledFor: () => true, executable: canExecute, sessionId: "spec-perf-004", now: A.now, understand: throwing,
     });
   };
@@ -422,11 +422,11 @@ describe("E2E-001 (live finding) — a broad question whose answer was withheld 
       dueTimeKnown: false, endsAt: null, estimatedMinutes: null, estimateSource: null, status: "pending", completedAt: null, provider: null, externalId: null,
     };
     const household = withRecords(A, { events: [], schoolItems: [sportsDay] });
-    const kunal = memberOf(household, "a-kunal");
+    const rajat = memberOf(household, "a-rajat");
     let modelSawIt = false;
     const answer = await answerWithHomeBrain({
       question: "What is happening on Saturday?", sentQuestion: "What is happening on Saturday?", previousQuestion: null, sentHistory: [],
-      items: contextItemsFor(household, kunal.id), viewer: { memberId: kunal.id, roleLabel: "Adult", guardianOf: viewerFor(household, kunal.id).guardianOf },
+      items: contextItemsFor(household, rajat.id), viewer: { memberId: rajat.id, roleLabel: "Adult", guardianOf: viewerFor(household, rajat.id).guardianOf },
       // A household that unticked children's information (on by default since 2026-10-19).
       timezone: household.timezone, now: household.now, policy: { ...DEFAULT_DATA_USE, allowedClasses: ["general"] }, people: peopleOf(household),
       compose: async (request) => {
@@ -449,13 +449,13 @@ describe("E2E-004 (live finding) — a question that names one thing is answered
     };
     const meeting: FamilyEvent = {
       id: "x-ptm", title: "Parent-teacher meeting", kind: "school_event", startsAt: new Date("2026-09-25T11:30:00Z"), endsAt: new Date("2026-09-25T12:30:00Z"),
-      protected: false, ownerMemberId: "a-kunal", status: "confirmed", actionState: null, actionDueAt: null, participants: [{ memberId: "a-kunal", response: "yes", required: true }],
+      protected: false, ownerMemberId: "a-rajat", status: "confirmed", actionState: null, actionDueAt: null, participants: [{ memberId: "a-rajat", response: "yes", required: true }],
     };
     const household = withRecords(A, { events: [meeting], schoolItems: [sportsDay], meals: [], obligations: [] });
-    const kunal = memberOf(household, "a-kunal");
+    const rajat = memberOf(household, "a-rajat");
     const answer = await answerWithHomeBrain({
       question: "What time is the parent-teacher meeting?", sentQuestion: "What time is the parent-teacher meeting?", previousQuestion: null, sentHistory: [],
-      items: contextItemsFor(household, kunal.id), viewer: { memberId: kunal.id, roleLabel: "Adult", guardianOf: viewerFor(household, kunal.id).guardianOf },
+      items: contextItemsFor(household, rajat.id), viewer: { memberId: rajat.id, roleLabel: "Adult", guardianOf: viewerFor(household, rajat.id).guardianOf },
       timezone: household.timezone, now: household.now, policy: DEFAULT_DATA_USE, people: peopleOf(household), compose: null, factBudget: 40,
     });
     expect(answer.text ?? "").toMatch(/Parent-teacher meeting[^\n]*5:00pm/);

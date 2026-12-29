@@ -16,7 +16,7 @@ import {
 
 const TZ = "Asia/Kolkata";
 const range = { from: "2026-10-01", to: "2026-10-31" };
-const adult: ModuleViewer = { memberId: "kunal", isAdmin: true, timeZone: TZ, financeView: true, adult: true, guardianOf: ["asmi"] };
+const adult: ModuleViewer = { memberId: "rajat", isAdmin: true, timeZone: TZ, financeView: true, adult: true, guardianOf: ["asmi"] };
 const child: ModuleViewer = { memberId: "asmi", isAdmin: false, timeZone: TZ, financeView: false, adult: false, guardianOf: [] };
 const words = { appointment: (type: string) => (type === "dentist" ? "Dentist" : type), busy: "Busy", helperAway: (name: string) => `${name} away`, delivery: (provider: string) => `Delivery · ${provider}` };
 
@@ -74,7 +74,7 @@ describe("meals", () => {
 
 describe("bills", () => {
   const bills = [
-    { id: "b1", name: "Electricity", dueOn: "2026-10-15", status: "expected", responsibleMemberId: "kunal" },
+    { id: "b1", name: "Electricity", dueOn: "2026-10-15", status: "expected", responsibleMemberId: "rajat" },
     { id: "b2", name: "Water", dueOn: "2026-10-16", status: "paid", responsibleMemberId: null },
   ];
 
@@ -108,7 +108,7 @@ describe("health appointments", () => {
   });
 
   it("only the person themselves and a guardian see what it is", () => {
-    expect(appointmentEntries([{ ...appointment, memberId: "kunal" }], adult, range, words)[0]).toMatchObject({ title: "Dentist", detail: "Dr Rao", href: "/health" });
+    expect(appointmentEntries([{ ...appointment, memberId: "rajat" }], adult, range, words)[0]).toMatchObject({ title: "Dentist", detail: "Dr Rao", href: "/health" });
     expect(seesAppointment({ memberId: "asmi" }, adult)).toBe(true);
     expect(seesAppointment({ memberId: "upasna" }, child)).toBe(false);
   });
@@ -129,7 +129,7 @@ describe("helpers", () => {
     const absences = [
       { memberId: "rekha", onDate: "2026-10-09", available: false },
       { memberId: "rekha", onDate: "2026-10-10", available: true },
-      { memberId: "kunal", onDate: "2026-10-09", available: false },
+      { memberId: "rajat", onDate: "2026-10-09", available: false },
     ];
     const helpers = [{ id: "rekha", displayName: "Rekha" }];
     const entries = helperEntries(absences, helpers, adult, range, words);
@@ -157,14 +157,14 @@ describe("upkeep, responsibilities and deliveries", () => {
   it("an open outcome is Due under its playbook name, or its key read as words", () => {
     const entries = outcomeEntries(
       [
-        { id: "o1", outcomeKey: "school_fees_paid", name: null, status: "on_track", ownerMemberId: "kunal", dueAt: new Date("2026-10-20T12:00:00Z") },
+        { id: "o1", outcomeKey: "school_fees_paid", name: null, status: "on_track", ownerMemberId: "rajat", dueAt: new Date("2026-10-20T12:00:00Z") },
         { id: "o2", outcomeKey: "groceries", name: "Groceries stocked", status: "met", ownerMemberId: null, dueAt: new Date("2026-10-20T12:00:00Z") },
       ],
       adult,
       range,
     );
     expect(entries.map((entry) => entry.title)).toEqual(["School fees paid"]);
-    expect(entries[0]).toMatchObject({ kind: "due", memberIds: ["kunal"] });
+    expect(entries[0]).toMatchObject({ kind: "due", memberIds: ["rajat"] });
   });
 
   it("an order on its way shows as a delivery, and never a delivered one", () => {

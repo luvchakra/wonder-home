@@ -31,8 +31,8 @@ describe("emailWorthSending", () => {
 
 describe("the message", () => {
   it("carries the notification's own words, one button back, and why it arrived", () => {
-    const mail = notificationMail({ ...NOTE, emailWords: { open: "Ouvrir", why: "Vous recevez ceci car l'e-mail est activé." } }, "kunal@example.com", "https://home.wonderapps.biz");
-    expect(mail).toMatchObject({ to: "kunal@example.com", subject: "Electricity bill due" });
+    const mail = notificationMail({ ...NOTE, emailWords: { open: "Ouvrir", why: "Vous recevez ceci car l'e-mail est activé." } }, "rajat@example.com", "https://home.wonderapps.biz");
+    expect(mail).toMatchObject({ to: "rajat@example.com", subject: "Electricity bill due" });
     expect(mail.text).toContain("Due tomorrow — ₹2,840 to City Power.");
     expect(mail.text).toContain("Ouvrir: https://home.wonderapps.biz/notifications");
     expect(mail.text).toContain("Vous recevez ceci");
@@ -60,7 +60,7 @@ describe("the message", () => {
 describe("the email adapter", () => {
   it("sends to one plain address and reports it as sent", async () => {
     const { mailer, sent } = recordingMailer();
-    expect(await createEmailAdapter(mailer, {}).send(NOTE, "kunal@example.com")).toEqual({ ok: true });
+    expect(await createEmailAdapter(mailer, {}).send(NOTE, "rajat@example.com")).toEqual({ ok: true });
     expect(sent).toHaveLength(1);
   });
 
@@ -105,7 +105,7 @@ function fakeDatabase(tables: Record<string, Record<string, unknown>[]>, options
       };
       return chain;
     },
-    auth: { admin: { getUserById: () => Promise.resolve({ data: { user: options.user === undefined ? { email: "kunal@example.com", email_confirmed_at: "2026-10-01T00:00:00Z" } : options.user } }) } },
+    auth: { admin: { getUserById: () => Promise.resolve({ data: { user: options.user === undefined ? { email: "rajat@example.com", email_confirmed_at: "2026-10-01T00:00:00Z" } : options.user } }) } },
   };
   return { client: client as unknown as SupabaseClient, writes };
 }
@@ -121,13 +121,13 @@ describe("delivery by email", () => {
     const database = fakeDatabase({ notification_preferences: PREFERENCES, households: [HOUSEHOLD], household_members: [MEMBER] });
     const result = await deliverNotification(database.client, input, { ...CHANNEL_ADAPTERS, email: createEmailAdapter(mailer, {}) });
     expect(result).toEqual({ sent: ["email"], failed: [] });
-    expect(sent[0]).toMatchObject({ to: "kunal@example.com", subject: "Electricity bill due" });
+    expect(sent[0]).toMatchObject({ to: "rajat@example.com", subject: "Electricity bill due" });
     expect(sent[0]!.text).toContain("Open in WonderHome");
     expect(database.writes[0]?.values).toEqual([{ household_id: "h1", notification_id: "n1", channel: "email", event_type: "sent", metadata: {} }]);
   });
 
   it("records no_target, and mails nobody, for a member with no confirmed account email", async () => {
-    for (const user of [null, { email: "kunal@example.com", email_confirmed_at: null }, { email: null, email_confirmed_at: "2026-10-01T00:00:00Z" }]) {
+    for (const user of [null, { email: "rajat@example.com", email_confirmed_at: null }, { email: null, email_confirmed_at: "2026-10-01T00:00:00Z" }]) {
       const { mailer, sent } = recordingMailer();
       const database = fakeDatabase({ notification_preferences: PREFERENCES, households: [HOUSEHOLD], household_members: [MEMBER] }, { user });
       const result = await deliverNotification(database.client, input, { ...CHANNEL_ADAPTERS, email: createEmailAdapter(mailer, {}) });

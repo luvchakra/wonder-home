@@ -12,20 +12,20 @@ import { buildDirectory } from "./plan";
 const NOW = new Date("2026-10-20T06:00:00Z");
 
 const members = [
-  { id: "kunal", profile_id: "u1", member_type: "adult" as const, status: "active" },
+  { id: "rajat", profile_id: "u1", member_type: "adult" as const, status: "active" },
   { id: "upasana", profile_id: "u2", member_type: "adult" as const, status: "active" },
   { id: "asmi", profile_id: null, member_type: "child" as const, status: "active" },
   { id: "sunita", profile_id: "u3", member_type: "helper" as const, status: "active" },
 ];
 const roles = [
-  { member_id: "kunal", role: "head" },
+  { member_id: "rajat", role: "head" },
   { member_id: "upasana", role: "administrator" },
 ];
 const directory = buildDirectory(members, roles, [{ outcome_key: "home.cleaning", primary_member_id: "sunita", backup_member_id: "upasana" }, { outcome_key: "laundry.ready", primary_member_id: "sunita", backup_member_id: "upasana" }], []);
 
 describe("who hears what nobody is named for", () => {
   it("is the head of the household first", () => {
-    expect(adminOf(directory)).toBe("kunal");
+    expect(adminOf(directory)).toBe("rajat");
   });
 });
 
@@ -83,7 +83,7 @@ describe("the daily tidy's one line in the grouped HomeSend notice (the owner, 2
 
   it("an email's or a child's item is counted for an Admin", () => {
     const [notice] = homesendNotices([], directory, NOW, "UTC", [{ id: "t9", reason: "superseded", by: "rule", memberId: null }]);
-    expect(notice!.recipientMemberId).toBe("kunal");
+    expect(notice!.recipientMemberId).toBe("rajat");
   });
 });
 
@@ -117,7 +117,7 @@ describe("what waits in HomeSend, as one grouped notice per person (27-004)", ()
 
   it("counts an item for an Admin when the sender may not confirm it, and for nobody else", () => {
     const notices = homesendNotices([item(), item({ id: "i2", created_by_member_id: "sunita", classified_kind: "grocery_item" }), item({ id: "i3", created_by_member_id: null })], directory, NOW);
-    expect(notices.map((notice) => [notice.recipientMemberId, (notice.title.params as { count: number }).count]).sort()).toEqual([["kunal", 2], ["upasana", 1]]);
+    expect(notices.map((notice) => [notice.recipientMemberId, (notice.title.params as { count: number }).count]).sort()).toEqual([["rajat", 2], ["upasana", 1]]);
   });
 
   it("says nothing when nothing is waiting", () => {
@@ -134,12 +134,12 @@ describe("what waits in HomeSend, as one grouped notice per person (27-004)", ()
 });
 
 describe("a guest's reply (27-005)", () => {
-  const event = { id: "e1", title: "Diwali party", owner_member_id: "kunal", starts_at: "2026-10-31T13:30:00Z", status: "confirmed" };
+  const event = { id: "e1", title: "Diwali party", owner_member_id: "rajat", starts_at: "2026-10-31T13:30:00Z", status: "confirmed" };
 
   it("is one notice to the event's owner, counting people not replies", () => {
     const notices = eventReplyNotices([event], [{ event_id: "e1", response: "yes", party_size: 3 }, { event_id: "e1", response: "yes", party_size: 2 }, { event_id: "e1", response: "no", party_size: 1 }, { event_id: "e1", response: "maybe", party_size: 1 }], directory, NOW);
     expect(notices).toHaveLength(1);
-    expect(notices[0]).toMatchObject({ recipientMemberId: "kunal", threadKey: "event-replies:e1", title: { key: "reminder.eventReply.title", params: { event: "Diwali party" } }, body: { params: { yes: 5, maybe: 1, no: 1 } } });
+    expect(notices[0]).toMatchObject({ recipientMemberId: "rajat", threadKey: "event-replies:e1", title: { key: "reminder.eventReply.title", params: { event: "Diwali party" } }, body: { params: { yes: 5, maybe: 1, no: 1 } } });
   });
 
   it("has nothing to say with no replies, for a cancelled event, or for one long over", () => {
@@ -150,8 +150,8 @@ describe("a guest's reply (27-005)", () => {
 
   it("goes to an Admin for an event nobody owns, and never to a child", () => {
     const guest = [{ event_id: "e1", response: "yes", party_size: 1 }];
-    expect(eventReplyNotices([{ ...event, owner_member_id: null }], guest, directory, NOW)[0]!.recipientMemberId).toBe("kunal");
-    expect(eventReplyNotices([{ ...event, owner_member_id: "asmi" }], guest, directory, NOW)[0]!.recipientMemberId).toBe("kunal");
+    expect(eventReplyNotices([{ ...event, owner_member_id: null }], guest, directory, NOW)[0]!.recipientMemberId).toBe("rajat");
+    expect(eventReplyNotices([{ ...event, owner_member_id: "asmi" }], guest, directory, NOW)[0]!.recipientMemberId).toBe("rajat");
   });
 });
 
@@ -166,7 +166,7 @@ describe("a helper who won't be in (27-006)", () => {
 
   it("falls back to an Admin when the helper holds nothing with a backup", () => {
     const alone = buildDirectory(members, roles, [], []);
-    expect(helperAbsenceNotices([{ id: "a1", member_id: "sunita", on_date: "2026-10-21" }], helpers, alone, NOW, "Asia/Kolkata")[0]!.recipientMemberId).toBe("kunal");
+    expect(helperAbsenceNotices([{ id: "a1", member_id: "sunita", on_date: "2026-10-21" }], helpers, alone, NOW, "Asia/Kolkata")[0]!.recipientMemberId).toBe("rajat");
   });
 
   it("ignores a day already past, and an absence of someone who is not a helper", () => {
@@ -192,13 +192,13 @@ describe("a grocery order's progress (27-012)", () => {
   });
 
   it("goes to an Admin when nobody approved it, and a failed order is marked as important", () => {
-    expect(orderNotices([order({ approved_by_member_id: null })], directory, NOW)[0]!.recipientMemberId).toBe("kunal");
+    expect(orderNotices([order({ approved_by_member_id: null })], directory, NOW)[0]!.recipientMemberId).toBe("rajat");
     expect(orderNotices([order({ status: "failed" })], directory, NOW)[0]!.priority).toBe("high");
   });
 });
 
 describe("a moved or cancelled event (27-013)", () => {
-  const event: EventRow = { id: "e1", title: "Diwali party", owner_member_id: "kunal", starts_at: "2026-10-31T13:30:00Z", status: "confirmed" };
+  const event: EventRow = { id: "e1", title: "Diwali party", owner_member_id: "rajat", starts_at: "2026-10-31T13:30:00Z", status: "confirmed" };
   const change = (over: Record<string, unknown> = {}) => ({ id: "c1", event_id: "e1", kind: "moved" as const, changed_by_member_id: "upasana", new_starts_at: "2026-10-31T13:30:00Z", created_at: NOW.toISOString(), ...over });
   const going = [{ event_id: "e1", member_id: "upasana", response: "yes" }, { event_id: "e1", member_id: "asmi", response: "unknown" }, { event_id: "e1", member_id: "sunita", response: "no" }];
   const names = new Map([["upasana", "Upasana"]]);
@@ -206,7 +206,7 @@ describe("a moved or cancelled event (27-013)", () => {
 
   it("tells the owner and those going, never the person who made the change, and never someone who said no", () => {
     const notices = run([change()]);
-    expect(notices.map((notice) => notice.recipientMemberId).sort()).toEqual(["kunal"]); // asmi is a child with no account here
+    expect(notices.map((notice) => notice.recipientMemberId).sort()).toEqual(["rajat"]); // asmi is a child with no account here
     expect(notices[0]).toMatchObject({ sourceType: "event_change", threadKey: "event-change:c1", title: { key: "reminder.eventChange.moved.title", params: { event: "Diwali party" } } });
     expect(notices[0]!.body).toMatchObject({ key: "reminder.eventChange.changedBy", params: { name: "Upasana", what: { msg: { key: "reminder.eventChange.moved.body", params: { date: { date: "2026-10-31" }, time: { time: "2026-10-31T13:30:00Z" } } } } } });
   });
@@ -218,7 +218,7 @@ describe("a moved or cancelled event (27-013)", () => {
 
   it("is only for people on the event: a restricted event is never mentioned to anyone else", () => {
     const recipients = run([change({ changed_by_member_id: null })], [event], { participants: [] }).map((notice) => notice.recipientMemberId);
-    expect(recipients).toEqual(["kunal"]);
+    expect(recipients).toEqual(["rajat"]);
   });
 
   it("is not told for a change that is old, for an event already over, or for one since put back", () => {
@@ -270,7 +270,7 @@ describe("weather that changes a plan (27-014)", () => {
 const HOUSEHOLD = { id: "h1", timezone: "Asia/Kolkata", region: "IN", currency: "INR", measurement_system: "metric", default_language: "en" };
 const base = (over: Record<string, Row[]> = {}) => ({
   households: [HOUSEHOLD],
-  household_members: members.map((member, index) => ({ ...member, household_id: "h1", display_name: ["Kunal", "Upasana", "Asmi", "Sunita"][index], nickname: null })),
+  household_members: members.map((member, index) => ({ ...member, household_id: "h1", display_name: ["Rajat", "Upasana", "Asmi", "Sunita"][index], nickname: null })),
   household_roles: roles.map((row) => ({ ...row, household_id: "h1" })),
   responsibilities: [{ household_id: "h1", outcome_key: "home.cleaning", primary_member_id: "sunita", backup_member_id: "upasana" }],
   member_guardians: [],
@@ -343,13 +343,13 @@ describe("the notice sweep", () => {
     // A child's send is reported to the Admins; what HomeSend set aside on its own is in the same line.
     tables.needs_you_items![0]!.status = "answered";
     tables.homesend_changes!.push({ household_id: "h1", created_by_member_id: "asmi", change_type: "created", undone_at: null, confirmation_state: "confirmed", created_at: NOW.toISOString() });
-    tables.home_send_items!.push({ id: "page", household_id: "h1", status: "archived", archive_reason: "not_household", archived_at: NOW.toISOString(), created_by_member_id: "kunal", updated_at: NOW.toISOString(), created_at: NOW.toISOString() });
+    tables.home_send_items!.push({ id: "page", household_id: "h1", status: "archived", archive_reason: "not_household", archived_at: NOW.toISOString(), created_by_member_id: "rajat", updated_at: NOW.toISOString(), created_at: NOW.toISOString() });
     await sweepNotices(client, "h1", EVENING, { adapters });
     const open = tables.notifications!.filter((row) => row.status !== "resolved" && String(row.thread_key).startsWith("homesend:summary"));
     expect(open.map((row) => [row.recipient_member_id, row.title, row.body])).toEqual(
       expect.arrayContaining([
         ["upasana", "Added 2 things today", "1 is Checking, 1 set aside. Each one opens in HomeSend, with Undo."],
-        ["kunal", "Added 2 things today", "1 is Checking, 1 set aside. Each one opens in HomeSend, with Undo."],
+        ["rajat", "Added 2 things today", "1 is Checking, 1 set aside. Each one opens in HomeSend, with Undo."],
       ]),
     );
     // Nothing is said about the waiting item itself: the old grouped notice is gone.
@@ -363,7 +363,7 @@ describe("the notice sweep", () => {
   });
 
   it("rewrites one thread as replies come in, and brings it back unread", async () => {
-    const event = { id: "e1", household_id: "h1", title: "Diwali party", owner_member_id: "kunal", starts_at: "2026-10-31T13:30:00Z", status: "confirmed" };
+    const event = { id: "e1", household_id: "h1", title: "Diwali party", owner_member_id: "rajat", starts_at: "2026-10-31T13:30:00Z", status: "confirmed" };
     const { client, tables } = memoryDatabase(base({ home_send_items: [], family_events: [event], event_guests: [{ household_id: "h1", event_id: "e1", response: "yes", party_size: 2 }] }));
     await sweepNotices(client, "h1", NOW, { adapters });
     expect(tables.notifications![0]).toMatchObject({ body: "2 coming · 0 maybe · 0 can’t come" });
@@ -386,7 +386,7 @@ describe("the notice sweep", () => {
   });
 
   it("leaves a reminder's own thread alone", async () => {
-    const reminder = { id: "r1", household_id: "h1", recipient_member_id: "kunal", thread_key: "bill:b1:2026-10-21", source_type: "obligation", status: "delivered", title: "Electricity", body: "Due" };
+    const reminder = { id: "r1", household_id: "h1", recipient_member_id: "rajat", thread_key: "bill:b1:2026-10-21", source_type: "obligation", status: "delivered", title: "Electricity", body: "Due" };
     const { client, tables } = memoryDatabase(base({ home_send_items: [], notifications: [reminder] }));
     expect(await sweepNotices(client, "h1", NOW, { adapters })).toEqual({ created: 0, updated: 0, resolved: 0 });
     expect(tables.notifications![0]!.status).toBe("delivered");
@@ -408,7 +408,7 @@ describe("a child's Done waits for a grown-up (goal check-ins)", () => {
   });
 
   it("tells the Admin when the child has no guardian on record", () => {
-    expect(goalCheckInNotices([row], titles, directory, names, NOW)[0]?.recipientMemberId).toBe("kunal");
+    expect(goalCheckInNotices([row], titles, directory, names, NOW)[0]?.recipientMemberId).toBe("rajat");
   });
 
   it("says nothing once a grown-up has verified it", () => {
@@ -423,7 +423,7 @@ describe("a child's Done waits for a grown-up (goal check-ins)", () => {
     expect(notice).toMatchObject({ sourceType: "goal_checkin", sourceId: "w1", threadKey: "school-work:w1", recipientMemberId: "upasana", category: "school" });
     expect(notice!.title).toEqual({ key: "reminder.goalCheck.title", params: { name: "Asmi", goal: "Maths worksheet" } });
     expect(notice!.action.target).toBe("/school?tab=homework&child=asmi#waiting");
-    expect(schoolWorkNotices([work], directory, names, NOW)[0]?.recipientMemberId).toBe("kunal");
+    expect(schoolWorkNotices([work], directory, names, NOW)[0]?.recipientMemberId).toBe("rajat");
   });
 
   it("says nothing about school work once it is answered", () => {
@@ -439,18 +439,18 @@ describe("something new to read in a chat (the owner, 2026-10-21)", () => {
     [],
     [],
   );
-  const chatNames = new Map([["kunal", "Kunal"], ["upasana", "Upasana"], ["asmi", "Asmi"], ["sunita", "Sunita"]]);
+  const chatNames = new Map([["rajat", "Rajat"], ["upasana", "Upasana"], ["asmi", "Asmi"], ["sunita", "Sunita"]]);
   const family = { id: "t-family", kind: "household" as const, title: null };
   const direct = { id: "t-direct", kind: "direct" as const, title: null };
   const message = (over: Partial<{ thread_id: string; author_member_id: string; created_at: string; body: string }> = {}) => ({
     thread_id: "t-family",
-    author_member_id: "kunal",
+    author_member_id: "rajat",
     created_at: "2026-10-20T05:00:00Z",
     body: "Can someone pick up milk on the way home?",
     ...over,
   });
   const pair = [
-    { thread_id: "t-direct", member_id: "kunal", left_at: null, last_read_at: null },
+    { thread_id: "t-direct", member_id: "rajat", left_at: null, last_read_at: null },
     { thread_id: "t-direct", member_id: "upasana", left_at: null, last_read_at: null },
   ];
 
@@ -459,7 +459,7 @@ describe("something new to read in a chat (the owner, 2026-10-21)", () => {
     expect(notices.map((notice) => notice.recipientMemberId).sort()).toEqual(["asmi", "upasana"]);
     expect(notices[0]).toMatchObject({ sourceType: "chat_thread", threadKey: "chat:t-family", category: "family", priority: "normal", action: { action: "open", target: "/chat/t-family" } });
     expect(notices[0]?.title).toEqual({ key: "reminder.chat.inChat", params: { chat: { msg: { key: "reminder.chat.family" } } } });
-    expect(notices[0]?.body).toEqual({ key: "reminder.chat.body", params: { count: 1, names: { list: ["Kunal"] } } });
+    expect(notices[0]?.body).toEqual({ key: "reminder.chat.body", params: { count: 1, names: { list: ["Rajat"] } } });
   });
 
   it("never carries what was said", () => {
@@ -471,7 +471,7 @@ describe("something new to read in a chat (the owner, 2026-10-21)", () => {
   it("a direct chat tells only the other person, by name", () => {
     const notices = chatNotices([direct], pair, [message({ thread_id: "t-direct" })], chatDirectory, chatNames, NOW);
     expect(notices).toHaveLength(1);
-    expect(notices[0]).toMatchObject({ recipientMemberId: "upasana", title: { key: "reminder.chat.direct", params: { name: "Kunal" } } });
+    expect(notices[0]).toMatchObject({ recipientMemberId: "upasana", title: { key: "reminder.chat.direct", params: { name: "Rajat" } } });
   });
 
   it("is gone once they have read it, and counts only what came after", () => {
@@ -485,12 +485,12 @@ describe("something new to read in a chat (the owner, 2026-10-21)", () => {
   it("a mention by name is urgent and says so", () => {
     const notices = chatNotices([family], [], [message({ body: "@Upasana can you check the gas bill?" })], chatDirectory, chatNames, NOW);
     const upasana = notices.find((notice) => notice.recipientMemberId === "upasana");
-    expect(upasana).toMatchObject({ priority: "high", title: { key: "reminder.chat.mention", params: { name: "Kunal", chat: { msg: { key: "reminder.chat.family" } } } } });
+    expect(upasana).toMatchObject({ priority: "high", title: { key: "reminder.chat.mention", params: { name: "Rajat", chat: { msg: { key: "reminder.chat.family" } } } } });
     expect(notices.find((notice) => notice.recipientMemberId === "asmi")?.priority).toBe("normal");
   });
 
   it("matches a mention as the composer writes it, and not inside another word", () => {
-    expect(mentions("thanks @Upasana Chakraborty!", "Upasana Chakraborty")).toBe(true);
+    expect(mentions("thanks @Upasana Sengupta!", "Upasana Sengupta")).toBe(true);
     expect(mentions("@asmi look", "Asmi")).toBe(true);
     expect(mentions("email asmi@example.com", "Asmi")).toBe(false);
     expect(mentions("@Asmita is here", "Asmi")).toBe(false);
@@ -499,7 +499,7 @@ describe("something new to read in a chat (the owner, 2026-10-21)", () => {
   it("someone who left a group hears nothing more from it", () => {
     const group = { id: "t-group", kind: "group" as const, title: "Diwali plans" };
     const people = [
-      { thread_id: "t-group", member_id: "kunal", left_at: null, last_read_at: null },
+      { thread_id: "t-group", member_id: "rajat", left_at: null, last_read_at: null },
       { thread_id: "t-group", member_id: "upasana", left_at: "2026-10-19T00:00:00Z", last_read_at: null },
       { thread_id: "t-group", member_id: "asmi", left_at: null, last_read_at: null },
     ];

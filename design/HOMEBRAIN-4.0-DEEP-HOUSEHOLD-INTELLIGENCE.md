@@ -158,7 +158,7 @@ The first rules. Each one is a function, has a golden test, and states its arith
 | `meal_short` | A planned meal in the next 3 days has needs not covered by stock or the list | "Thursday's rajma needs 2 of 3 things you don't have: rajma, onion." |
 | `away_but_assigned` | A person is away on a day they own a responsibility or cook a meal | Exists in `context/conflicts.ts`; becomes an insight with evidence. |
 | `clash` | Two events overlap for the same person | Exists (`schedule_overlap`); same. |
-| `bill_before_trip` | A bill is due while the payer is away | "The electricity bill is due on Sat 25th; Kunal is travelling 24–27th." |
+| `bill_before_trip` | A bill is due while the payer is away | "The electricity bill is due on Sat 25th; Rajat is travelling 24–27th." |
 | `guest_food` | An event has guests and a meal or occasion on that day, and a guest's food preference or allergy is on record | "Two of Saturday's guests are vegetarian; one avoids nuts." |
 | `school_kit` | A school item needs something to buy, and the shop list doesn't have it | "Manan needs chart paper for Friday; it isn't on the list." |
 | `routine_gap` | A responsibility's helper is on leave, and no backup is set | "Sunita is on leave Mon–Wed; nobody covers laundry." |

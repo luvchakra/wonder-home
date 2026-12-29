@@ -7,7 +7,7 @@ const words = {
   link: "https://home.wonderapps.biz/invite/abc123",
   subject: "Join The Sharmas on WonderHome",
   greeting: "Hi Asha,",
-  message: "Kunal invited you to join The Sharmas on WonderHome. Open this link to come in:",
+  message: "Rajat invited you to join The Sharmas on WonderHome. Open this link to come in:",
   action: "Join The Sharmas",
   expiry: "The link works once and stops working after 7 days.",
   footer: "If you weren't expecting this, you can ignore this email.",

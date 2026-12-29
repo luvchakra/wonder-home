@@ -49,7 +49,7 @@ One night does the following, in order:
 What the plan does:
 - **Lets go** of a note that says nothing, and of one whose time has passed ("this week", "tomorrow").
 - **Merges** the same person–stance–thing kept twice into the best-kept note.
-- **Splits** a sentence about several people. "Kunal likes North Indian food; Upasna likes Italian and French food" is three facts, and only the new ones are written. "Upasna" resolves to Upasana; a name two members could fit is left alone.
+- **Splits** a sentence about several people. "Rajat likes North Indian food; Upasna likes Italian and French food" is three facts, and only the new ones are written. "Upasna" resolves to Upasana; a name two members could fit is left alone.
 - **Keeps "mac and cheese" whole.** A thing joined by "and" is split only when every part is already known on its own.
 - **Files** a household note under the family member it names.
 - **Sends contradictions to a person.** The same thing liked and disliked goes to Needs review. This is the only thing that asks anyone.
@@ -115,14 +115,14 @@ Migration `20261019160000_homebrain_sleep.sql` is additive and applied live:
 - **Two real nights on a QA household** against the live project, with the QA Google key:
   - **First night:** 16 records embedded. The model judged 10 pairs. Two merges were made, the two-person sentence was split (all parts already known, nothing rewritten), the empty note was let go, an old note was rested, and two model links were made.
   - **Rules tightened after the first night:** this is where the "sushi" pair showed the merge bar had to rise, the rule link was missed, and the model's links read "Someone".
-  - **Second night:** nothing new was changed. The sushi pair went to the model, which kept it apart. The rule link read "Kunal likes dal makhani; Dal makhani is planned for 2026-10-21", and the model link had Kunal's name back.
+  - **Second night:** nothing new was changed. The sushi pair went to the model, which kept it apart. The rule link read "Rajat likes dal makhani; Dal makhani is planned for 2026-10-21", and the model link had Rajat's name back.
   - **Embeddings:** the vectors for retired notes were removed.
 - **Browser, at 360px:**
   - Learned → While you slept listed four changes, Resting and Connections.
   - Undo on the sushi merge put both notes back.
   - Household understanding read Family & roles 3/3 for a QA family with two members and a relationship.
   - There was no sideways scroll and no page errors.
-- **HomeTalk on a production build:** "What do you know about Kunal?" answered with his likes and "husband of Upasana". "Is there anything Kunal would enjoy this week?" connected his liking with the planned dal makhani. "What does the family like to eat?" listed everyone.
+- **HomeTalk on a production build:** "What do you know about Rajat?" answered with his likes and "husband of Upasana". "Is there anything Rajat would enjoy this week?" connected his liking with the planned dal makhani. "What does the family like to eat?" listed everyone.
 - **Turn times on that build:** about 4 s, including a Gemini call; 12 s for the first turn, which also rebuilt the store.
 
 ## Notes and what is open

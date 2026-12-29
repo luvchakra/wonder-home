@@ -155,7 +155,7 @@ describe("AT-B: always waits, whatever the settings (design §1.5)", () => {
   const cases: [id: string, what: string, over: Partial<ConfirmationInput>, expected: string, stillNeeded?: string[]][] = [
     ["AT-B01", "a bill", { kind: "bill", extracted: { title: "Electricity", payee: "BESCOM", amount: 2140, dueDate: "2026-11-05", needs: [], confidence: "high" } as never }, "govern"],
     ["AT-B02", "a bill missing its amount", { kind: "bill", extracted: { title: "Electricity", payee: "BESCOM", amount: null, dueDate: "2026-11-05", needs: [], confidence: "high" } as never }, "govern", ["amount"]],
-    ["AT-B03", "a health document", { kind: "health_document", extracted: { title: "Blood test", healthRecordType: "lab_report", subjectMemberName: "Kunal", needs: [], confidence: "high" } as never }, "govern"],
+    ["AT-B03", "a health document", { kind: "health_document", extracted: { title: "Blood test", healthRecordType: "lab_report", subjectMemberName: "Rajat", needs: [], confidence: "high" } as never }, "govern"],
     ["AT-B04", "a receipt", { kind: "receipt", extracted: { title: "DMart", merchant: "DMart", documentDate: "2026-10-25", needs: [], confidence: "high" } as never }, "govern"],
     ["AT-B06", "a likely duplicate of something on record (not a grocery on the shopping list, AT-L)", { reconciliation: { message: "This looks like the same one.", proposal: { type: "duplicate" } } as never }, "prepare"],
     ["AT-B07", "content with instructions aimed at WonderHome", { understanding: { ...READINGS.R97, safety: { signals: ["instruction"], instructionsIgnored: true } as never } }, "prepare"],
@@ -259,7 +259,7 @@ describe("AT-D: WhatsApp routing — HomeTalk or HomeSend (design §3.1)", () =>
 /** AT-E: HomeTalk's questions about an item end well (design §4.6, §5; 14-044). */
 describe("AT-E: second asks and the closing line", () => {
   const pending = (field: string, kind: string, extra: Record<string, unknown> = {}) => ({ action: "complete_homesend_item" as const, target: { kind: "unspecified" as const }, parameters: { itemId: "i1", kind, field, asked: [field], ...extra }, question: "q", utterance: "", asked: 1 });
-  const ctx = { actorMemberId: "adult-kunal", channel: "text" as const };
+  const ctx = { actorMemberId: "adult-rajat", channel: "text" as const };
 
   const fields: [id: string, field: Parameters<typeof secondAsk>[0], expectedFirstLine: string, mustList: string[]][] = [
     ["AT-E01", "quantity", "Sorry, I couldn't make that out. Could you say it one of these ways?", ['- "2 litres" or "500 g"']],
@@ -282,7 +282,7 @@ describe("AT-E: second asks and the closing line", () => {
   }
 
   it("AT-E09 who it's for: the household's names as a list", () => {
-    expect(secondAsk("child", [{ displayName: "Asmi Chakraborty" }, { displayName: "Manan" }])).toBe(
+    expect(secondAsk("child", [{ displayName: "Asmi Sengupta" }, { displayName: "Manan" }])).toBe(
       ["Sorry, I couldn't tell who from that. Could you pick one?", "- Asmi", "- Manan", 'Or say "skip" and I\'ll leave it for you in HomeSend.'].join("\n"),
     );
   });
@@ -566,7 +566,7 @@ describe("AT-I: HomeTalk turns end to end under the general settings", () => {
     converse({
       utterance,
       channel: "text",
-      actor: { memberId: "m-kunal", roles: settings.memberType === "child" ? ["child"] : ["head"], memberType: settings.memberType ?? "adult" },
+      actor: { memberId: "m-rajat", roles: settings.memberType === "child" ? ["child"] : ["head"], memberType: settings.memberType ?? "adult" },
       pending: null,
       clarifying: null,
       autonomyFor: () => settings.autonomy,
@@ -575,7 +575,7 @@ describe("AT-I: HomeTalk turns end to end under the general settings", () => {
       sessionId: "s-1",
       confirmRequestedChanges: settings.askFirst,
       now,
-      ground: (intent) => groundIntent(intent, { people: [], viewerMemberId: "m-kunal", timezone: "Asia/Kolkata", now, references: async () => NO_REFERENCES, groceries: async () => [] }),
+      ground: (intent) => groundIntent(intent, { people: [], viewerMemberId: "m-rajat", timezone: "Asia/Kolkata", now, references: async () => NO_REFERENCES, groceries: async () => [] }),
     });
   const cases: [id: string, utterance: string, settings: Parameters<typeof turn>[1], executed: boolean][] = [
     ["AT-I01", "Add 2 litres of milk to the list", { autonomy: "prepare", askFirst: false }, true],
@@ -615,8 +615,8 @@ describe("AT-N: adding money and health entries directly (the owner, 2026-10-26)
   const RECEIPT = { kind: "receipt" as const, extracted: { title: "DMart", merchant: "DMart", documentDate: "2026-10-25", needs: [], confidence: "high" as const }, subject: null };
   const HEALTH = {
     kind: "health_document" as const,
-    extracted: { title: "Blood test", healthRecordType: "lab_report", subjectMemberName: "Kunal", people: ["Kunal"], needs: [], confidence: "high" as const },
-    subject: { question: null, selected: { memberId: "m-kunal" } },
+    extracted: { title: "Blood test", healthRecordType: "lab_report", subjectMemberName: "Rajat", people: ["Rajat"], needs: [], confidence: "high" as const },
+    subject: { question: null, selected: { memberId: "m-rajat" } },
   };
   type Base = typeof BILL | typeof RECEIPT | typeof HEALTH;
   const KINDS: [name: string, base: Base, area: Area][] = [
@@ -721,7 +721,7 @@ describe("AT-N: adding money and health entries directly (the owner, 2026-10-26)
     expect(reply.replace("97%", "")).not.toMatch(/\d/);
   });
   it("AT-N324 the WhatsApp message for a health document never repeats its title or who it is for", () => {
-    const reply = addedReply({ title: "Blood test — HbA1c 6.1", where: "Health", kind: "health_document", percent: 97, why: "verified" }, "Kunal");
+    const reply = addedReply({ title: "Blood test — HbA1c 6.1", where: "Health", kind: "health_document", percent: 97, why: "verified" }, "Rajat");
     expect(reply).toBe("✅ Added *a health record* to Health — your household lets WonderHome add these on its own. You can undo it in HomeSend.");
   });
   it("AT-N325 a money title that is only numbers says 'an entry'", () => {

@@ -4,11 +4,11 @@ import { ownOutcomeKey, ownSlugs, withOwnKeys } from "./own-outcome-key";
 
 describe("one child's or one pet's own responsibility (02-012)", () => {
   it("finds the entry setup wrote", () => {
-    const slug = ownSlugs([{ id: "c1", name: "Asmi Chakraborty" }]).get("c1");
+    const slug = ownSlugs([{ id: "c1", name: "Asmi Sengupta" }]).get("c1");
     expect(withOwnKeys(["school.homework_done", "kids.school_bag"], slug)).toEqual([
-      ownOutcomeKey("school.homework_done", "Asmi Chakraborty"),
+      ownOutcomeKey("school.homework_done", "Asmi Sengupta"),
       "school.homework_done",
-      "kids.school_bag.asmi_chakraborty",
+      "kids.school_bag.asmi_sengupta",
       "kids.school_bag",
     ]);
   });

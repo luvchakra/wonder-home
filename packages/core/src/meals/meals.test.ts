@@ -307,7 +307,7 @@ describe("a diet in the meal check (the owner, 2026-10-20)", () => {
     const verdict = checkPreferences([{ name: "Paneer" }, { name: "Peas" }], prefs, ["asmi"]);
     expect(verdict).toMatchObject({ allowed: false, severity: "unacceptable", affects: ["asmi"] });
     expect(verdict.allowed ? "" : verdict.because).toBe("Not vegan: it has dairy.");
-    expect(checkPreferences([{ name: "Paneer" }], prefs, ["kunal"])).toEqual({ allowed: true });
+    expect(checkPreferences([{ name: "Paneer" }], prefs, ["rajat"])).toEqual({ allowed: true });
     expect(checkPreferences([{ name: "Poha" }], prefs, ["asmi"])).toEqual({ allowed: true });
   });
 });

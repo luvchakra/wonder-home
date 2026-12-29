@@ -156,7 +156,7 @@ describe("someone's likes and dislikes (Wave 2 §8)", () => {
     ["Asmi really likes the spicy chicken", "likes", "pref.asmi.spicy.chicken"],
     ["Mum can't eat gluten", "avoids", "pref.mum.gluten"],
     ["Asmi no longer likes broccoli", "dislikes", "pref.asmi.broccoli"],
-    ["Kunal prefers tea", "prefers", "pref.kunal.tea"],
+    ["Rajat prefers tea", "prefers", "pref.rajat.tea"],
   ])("reads %j", (statement, stance, key) => {
     expect(parsePreference(statement)).toMatchObject({ stance, key });
   });
@@ -167,11 +167,11 @@ describe("someone's likes and dislikes (Wave 2 §8)", () => {
 
   it("puts a named person's preference on that person, and an allergy under safety", () => {
     const memory = extractMemory(
-      { action: "set_preference", actorMemberId: "kunal", target: { kind: "outcome", reference: "pref.asmi.peanut" }, parameters: { statement: "Asmi is allergic to peanuts" }, confidence: 0.88, channel: "text", utterance: "Asmi is allergic to peanuts" },
+      { action: "set_preference", actorMemberId: "rajat", target: { kind: "outcome", reference: "pref.asmi.peanut" }, parameters: { statement: "Asmi is allergic to peanuts" }, confidence: 0.88, channel: "text", utterance: "Asmi is allergic to peanuts" },
       { sessionId: "s-1" },
     )!;
     expect(memory.key).toBe("pref.asmi.peanut");
-    const attributed = attributeMemory(memory, [{ id: "asmi", displayName: "Asmi" }, { id: "kunal", displayName: "Kunal Mehta" }]);
+    const attributed = attributeMemory(memory, [{ id: "asmi", displayName: "Asmi" }, { id: "rajat", displayName: "Rajat Mehta" }]);
     expect(attributed).toMatchObject({ scope: "member", memberId: "asmi" });
     expect(claimFor(attributed)).toBe("Asmi is allergic to peanuts.");
     expect(reviewPlacementFor(attributed)).toEqual({ category: "safety", risk: "high" });
@@ -179,7 +179,7 @@ describe("someone's likes and dislikes (Wave 2 §8)", () => {
 
   it("keys a model's reading of the same sentence the same way as the rules'", () => {
     const fromModel = extractMemory(
-      { action: "set_preference", actorMemberId: "kunal", target: { kind: "outcome", reference: "asmi_food_likes" }, parameters: { statement: "Asmi doesn't like mushrooms" }, confidence: 0.8, channel: "text", utterance: "Asmi doesn't like mushrooms" },
+      { action: "set_preference", actorMemberId: "rajat", target: { kind: "outcome", reference: "asmi_food_likes" }, parameters: { statement: "Asmi doesn't like mushrooms" }, confidence: 0.8, channel: "text", utterance: "Asmi doesn't like mushrooms" },
       { sessionId: "s-1" },
     )!;
     expect(fromModel.key).toBe("pref.asmi.mushroom");

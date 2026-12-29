@@ -61,11 +61,11 @@ const OF_PATTERNS: RegExp[] = [
   new RegExp(String.raw`^does\s+${NAME}\s+have\s+(?:a|an|any)\s+(${ASKED_WORDS})$`, "iu"),
 ];
 const BETWEEN_PATTERNS: RegExp[] = [
-  // "How is Upasana related to Manan?", "what is Kunal to Asmi", "what relation is Kunal to Asmi"
+  // "How is Upasana related to Manan?", "what is Rajat to Asmi", "what relation is Rajat to Asmi"
   new RegExp(String.raw`^(?:how is|how's)\s+${NAME}\s+related\s+to\s+${NAME}$`, "iu"),
   new RegExp(String.raw`^what(?:'s| is)\s+${NAME}\s+to\s+${NAME}$`, "iu"),
   new RegExp(String.raw`^what (?:relation|relationship) is\s+${NAME}\s+to\s+${NAME}$`, "iu"),
-  // "How are Kunal and Asmi related?", "what is the relationship between Kunal and Asmi"
+  // "How are Rajat and Asmi related?", "what is the relationship between Rajat and Asmi"
   new RegExp(String.raw`^how are\s+${NAME}\s+and\s+${NAME}\s+related$`, "iu"),
   new RegExp(String.raw`^what(?:'s| is) the (?:relation|relationship) between\s+${NAME}\s+and\s+${NAME}$`, "iu"),
 ];

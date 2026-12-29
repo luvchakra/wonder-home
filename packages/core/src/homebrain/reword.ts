@@ -37,7 +37,7 @@ export type RewordOutcome = {
  */
 export const REWORD_BUDGET_MS = 3_000;
 /**
- * The balance (owner, 2026-12-10: "a balanced use of AI and rule based replies"): a short reply ("Kunal is Asmi's
+ * The balance (owner, 2026-12-10: "a balanced use of AI and rule based replies"): a short reply ("Rajat is Asmi's
  * father", one event) is as clear in the rules' words and comes about 2 s sooner, so only a longer one, a summary or
  * a busy day where the model's wording helps, is said again by the model.
  */

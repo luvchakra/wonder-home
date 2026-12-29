@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { composeFamilyLikes, composeLikes, likesRecordsFrom, personNamed, readLikesQuestion } from "./likes";
 
 const people = [
-  { id: "u", displayName: "Upasana Chakraborty" },
-  { id: "k", displayName: "Kunal Chakrabarty" },
+  { id: "u", displayName: "Upasana Sengupta" },
+  { id: "k", displayName: "Rajat Sengupta" },
   { id: "a", displayName: "Asmi", nickname: "Ash" },
 ];
 
@@ -13,7 +13,7 @@ describe("a question about what someone likes (the owner, 2026-10-18)", () => {
     ["What does Upasana like in food?", "Upasana", true],
     ["What does Upasana like? In food.", "Upasana", true],
     ["what does Asmi not like", "Asmi", false],
-    ["What are Kunal's food preferences?", "Kunal", true],
+    ["What are Rajat's food preferences?", "Rajat", true],
     ["Tell me what Upasana likes", "Upasana", false],
     ["Okay, can you tell me what Upasana likes to eat?", "Upasana", true],
   ])("%s", (said, name, food) => {
@@ -59,7 +59,7 @@ describe("a question about what someone likes (the owner, 2026-10-18)", () => {
   it("names a person by full name, first name or nickname, and asks when two fit", () => {
     expect(personNamed("upasana", people)?.id).toBe("u");
     expect(personNamed("Ash", people)?.id).toBe("a");
-    expect(personNamed("Chakraborty", people)).toBeNull();
+    expect(personNamed("Sengupta", people)).toBeNull();
     expect(personNamed("the electricity bill", people)).toBeNull();
   });
 });
@@ -81,7 +81,7 @@ describe("the answer comes from every record about the person", () => {
 
   it("finds her in a statement kept under someone else, and says only her part", () => {
     const told = composeLikes({ name: "Upasana", food: true }, upasana, [
-      { kind: "memory", memberId: "k", statement: "Kunal likes North Indian food; Upasana likes Italian and French food", confirmed: true },
+      { kind: "memory", memberId: "k", statement: "Rajat likes North Indian food; Upasana likes Italian and French food", confirmed: true },
     ]);
     expect(told.text).toContain("Upasana likes Italian and French food");
     expect(told.text).not.toContain("North Indian");
@@ -100,8 +100,8 @@ describe("the answer comes from every record about the person", () => {
 
 describe("everyone's likes, person by person (the owner, 2026-10-19)", () => {
   const family = [
-    { id: "k", displayName: "Kunal Chakrabarty" },
-    { id: "u", displayName: "Upasana Chakraborty" },
+    { id: "k", displayName: "Rajat Sengupta" },
+    { id: "u", displayName: "Upasana Sengupta" },
     { id: "a", displayName: "Asmi", nickname: "Ash" },
     { id: "m", displayName: "Manan" },
   ];
@@ -112,7 +112,7 @@ describe("everyone's likes, person by person (the owner, 2026-10-19)", () => {
       { memberId: "m", category: "preference", key: "pref.manan.home", value: { statement: "Manan likes home-cooked food" }, status: "confirmed" },
       { memberId: null, category: "preference", key: "pref.household.spicy", value: { statement: "The family likes food mildly spiced" }, status: "learned" },
       { memberId: null, category: "routine", key: "routine.bedtime", value: { statement: "Bedtime is 9pm" }, status: "learned" },
-      { memberId: "k", category: "preference", key: "pref.kunal.none", value: {}, status: "learned" },
+      { memberId: "k", category: "preference", key: "pref.rajat.none", value: {}, status: "learned" },
     ],
     [
       { memberId: "u", kind: "dislike", subject: "mushrooms" },
@@ -125,7 +125,7 @@ describe("everyone's likes, person by person (the owner, 2026-10-19)", () => {
     expect(told.count).toBe(6);
     expect(told.memberIds).toEqual(["u", "a", "m"]);
     expect(told.text).toMatch(/Here's what's on record about what the family likes to eat:/);
-    expect(told.text.indexOf("**Upasana Chakraborty**")).toBeLessThan(told.text.indexOf("**Asmi**"));
+    expect(told.text.indexOf("**Upasana Sengupta**")).toBeLessThan(told.text.indexOf("**Asmi**"));
     expect(told.text.indexOf("**Asmi**")).toBeLessThan(told.text.indexOf("**Manan**"));
     expect(told.text).toContain("- Doesn't like mushrooms");
     expect(told.text).toContain("- Asmi likes Indian food (you told me; not registered yet)");
@@ -134,14 +134,14 @@ describe("everyone's likes, person by person (the owner, 2026-10-19)", () => {
     expect(told.text).toContain("**The household**\n- The family likes food mildly spiced (you told me; not registered yet)\n- Doesn't eat, by choice: beef");
     // Not a preference, and nobody's; and a person with nothing on record has no heading.
     expect(told.text).not.toContain("Bedtime");
-    expect(told.text).not.toContain("**Kunal");
+    expect(told.text).not.toContain("**Rajat");
     expect(told.health).toBe(false);
   });
 
   it("says plainly when nothing is on record for anyone", () => {
     const told = composeFamilyLikes({ name: null, food: false }, family, []);
     expect(told.count).toBe(0);
-    expect(told.text).toMatch(/^Nothing about what the family likes is on record yet\. Tell me — "Kunal likes Italian food"/);
+    expect(told.text).toMatch(/^Nothing about what the family likes is on record yet\. Tell me — "Rajat likes Italian food"/);
   });
 
   it("marks an allergy anywhere in the family as health", () => {

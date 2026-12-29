@@ -36,10 +36,10 @@ before(() => {
   buildTestDatabase(DB);
   psql(
     `insert into auth.users (id, email) values
-       ('${HEAD}', 'kunal@example.test'), ('${PARTNER}', 'upasana@example.test'), ('${OUTSIDER}', 'arjun@example.test');`,
+       ('${HEAD}', 'rajat@example.test'), ('${PARTNER}', 'upasana@example.test'), ('${OUTSIDER}', 'arjun@example.test');`,
     options,
   );
-  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Mehta Home', 'Kunal');`, options).split(" ");
+  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Mehta Home', 'Rajat');`, options).split(" ");
   otherHousehold = asProfile(OUTSIDER, `select household_id from wh.create_household('Arjun Home', 'Arjun');`, options);
 
   psql(`insert into public.profiles (id, display_name) values ('${PARTNER}', 'Upasana');`, options);

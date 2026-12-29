@@ -49,7 +49,7 @@ const trip = (over: Partial<FamilyEvent> = {}): FamilyEvent => ({
   startsAt: new Date("2026-10-22T02:30:00Z"),
   endsAt: new Date("2026-10-22T09:30:00Z"),
   protected: true,
-  ownerMemberId: "kunal",
+  ownerMemberId: "rajat",
   status: "planned",
   actionState: null,
   actionDueAt: null,

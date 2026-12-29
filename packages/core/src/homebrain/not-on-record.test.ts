@@ -16,13 +16,13 @@ const ask = (memberId: string, question: string, over: Partial<HomeBrainTurn> = 
 
 describe("nothing on record is said, not covered up", () => {
   it("a question about something nobody told WonderHome gets one honest line", async () => {
-    const answer = await ask("a-kunal", "By when do I have to send the consent form?");
+    const answer = await ask("a-rajat", "By when do I have to send the consent form?");
     expect(answer.mode).toBe("unknown");
     expect(answer.text).toMatch(/does not have anything on record/);
   });
 
   it("\"anything I should know?\" keeps its list", async () => {
-    const answer = await ask("a-kunal", "Anything I should know?");
+    const answer = await ask("a-rajat", "Anything I should know?");
     expect(answer.text ?? "").not.toMatch(/does not have anything on record/);
   });
 
@@ -32,33 +32,33 @@ describe("nothing on record is said, not covered up", () => {
   });
 
   it("a model that gives nothing back is asked again, never replaced by an unrelated list", async () => {
-    const answer = await ask("a-kunal", "By when do I have to send the consent form?", { compose: async () => null });
+    const answer = await ask("a-rajat", "By when do I have to send the consent form?", { compose: async () => null });
     expect(answer.text).toBe("I couldn't work that out just now. Please ask me again in a moment.");
   });
 
   it("one bill's amount is never answered with the sum of the others", async () => {
     let asked = 0;
-    const answer = await ask("a-kunal", "How much is the gas bill and when is it due?", { compose: async () => ((asked += 1), unknown()) });
+    const answer = await ask("a-rajat", "How much is the gas bill and when is it due?", { compose: async () => ((asked += 1), unknown()) });
     expect(asked).toBeGreaterThan(0);
     expect(answer.text).not.toMatch(/due this month, across/);
   });
 
   it("a thing called by part of its title is the answer, not the week's other things", async () => {
-    const items = contextItemsFor(household, "a-kunal").filter((item) => !/sports/i.test(item.summary));
+    const items = contextItemsFor(household, "a-rajat").filter((item) => !/sports/i.test(item.summary));
     const homework = items.find((item) => item.entityType === "school_item")!;
     const sportsDay = { ...homework, id: "sports-day", entityId: "sports-day", summary: "Asmi has event: Annual Sports Day, due Tue 5 Jan 2027, pending.", aliases: ["Annual Sports Day", "event"], identityKey: undefined, attributes: { ...homework.attributes, title: "Annual Sports Day" } };
-    const answer = await ask("a-kunal", "What does Asmi need for sports day?", { items: [...items, sportsDay] });
+    const answer = await ask("a-rajat", "What does Asmi need for sports day?", { items: [...items, sportsDay] });
     expect(answer.text).toContain("Annual Sports Day");
     expect(answer.text).not.toMatch(/Maths|Bharatanatyam/);
   });
 
   it("the circular a school event was read from is offered with it, so what to bring is known", async () => {
-    const all = contextItemsFor(household, "a-kunal").filter((item) => !/sports/i.test(item.summary));
+    const all = contextItemsFor(household, "a-rajat").filter((item) => !/sports/i.test(item.summary));
     const homework = all.find((item) => item.entityType === "school_item")!;
     const sportsDay = { ...homework, id: "sports-day", entityId: "sports-day", summary: "Asmi has event: Annual Sports Day, due Tue 5 Jan 2027, pending.", aliases: ["Annual Sports Day"], identityKey: undefined, attributes: { ...homework.attributes, title: "Annual Sports Day" } };
-    const circular = { ...homework, id: "circular", entityId: "circular", domain: "homesend" as const, entityType: "homesend_item", summary: "Something sent to HomeSend was read as school item: Annual Sports Day, and added. It said: Wear white shoes, be seated by 8:15 am.", aliases: ["Annual Sports Day"], identityKey: undefined, subjectMemberIds: ["a-kunal"], relatedEntityIds: ["sports-day"], freshness: "historical" as const, tier: 3 as const, attributes: { title: "Annual Sports Day", kind: "school_item", status: "routed", routedTable: "school_items", routedId: "sports-day", date: null } };
+    const circular = { ...homework, id: "circular", entityId: "circular", domain: "homesend" as const, entityType: "homesend_item", summary: "Something sent to HomeSend was read as school item: Annual Sports Day, and added. It said: Wear white shoes, be seated by 8:15 am.", aliases: ["Annual Sports Day"], identityKey: undefined, subjectMemberIds: ["a-rajat"], relatedEntityIds: ["sports-day"], freshness: "historical" as const, tier: 3 as const, attributes: { title: "Annual Sports Day", kind: "school_item", status: "routed", routedTable: "school_items", routedId: "sports-day", date: null } };
     let sent: string[] = [];
-    await ask("a-kunal", "What does Asmi need for sports day?", {
+    await ask("a-rajat", "What does Asmi need for sports day?", {
       items: [...all, sportsDay, circular],
       compose: async (request) => ((sent = request.facts.map((fact) => fact.text)), unknown()),
     });
@@ -66,11 +66,11 @@ describe("nothing on record is said, not covered up", () => {
   });
 
   it("\"what did the teacher's message say?\" is answered from the message that was sent, already filed or not", async () => {
-    const all = contextItemsFor(household, "a-kunal");
+    const all = contextItemsFor(household, "a-rajat");
     const homework = all.find((item) => item.entityType === "school_item")!;
-    const sentItem = (id: string, summary: string, at: string) => ({ ...homework, id, entityId: id, domain: "homesend" as const, entityType: "homesend_item", summary, aliases: [], identityKey: undefined, subjectMemberIds: ["a-kunal"], freshness: "historical" as const, tier: 3 as const, attributes: { title: null, kind: "school_item", status: "routed", routedId: null }, source: { type: "homesend (text)", sourceId: id, capturedAt: at } });
+    const sentItem = (id: string, summary: string, at: string) => ({ ...homework, id, entityId: id, domain: "homesend" as const, entityType: "homesend_item", summary, aliases: [], identityKey: undefined, subjectMemberIds: ["a-rajat"], freshness: "historical" as const, tier: 3 as const, attributes: { title: null, kind: "school_item", status: "routed", routedId: null }, source: { type: "homesend (text)", sourceId: id, capturedAt: at } });
     const items = [...all, sentItem("m1", "Something sent to HomeSend was read as school item, and added. It said: PTM on 2 Jan; Term fee INR 18500; Library books.", "2026-09-22T10:00:00Z"), sentItem("m0", "Something sent to HomeSend was read as bill, and added. It said: Water bill.", "2026-09-20T10:00:00Z")];
-    const answer = await ask("a-kunal", "What did Ms Fernandes' message say I have to do?", { items });
+    const answer = await ask("a-rajat", "What did Ms Fernandes' message say I have to do?", { items });
     expect(answer.text).toContain("Library books");
     expect(answer.text).not.toMatch(/Water bill|Maths/);
   });

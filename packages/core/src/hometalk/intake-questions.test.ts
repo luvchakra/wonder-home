@@ -9,9 +9,9 @@ import { answerIntakeQuestion, DETAIL_QUESTIONS, handedBackText, intakeQuestion,
 
 const HOUSEHOLD = "h1";
 const PEOPLE = [
-  { id: "kid-asmi", displayName: "Asmi Chakraborty", nickname: null, memberType: "child" },
+  { id: "kid-asmi", displayName: "Asmi Sengupta", nickname: null, memberType: "child" },
   { id: "kid-manan", displayName: "Manan", nickname: "Mannu", memberType: "child" },
-  { id: "adult-kunal", displayName: "Kunal Chakraborty", nickname: null, memberType: "adult" },
+  { id: "adult-rajat", displayName: "Rajat Sengupta", nickname: null, memberType: "adult" },
   { id: "helper-sunita", displayName: "Sunita", nickname: null, memberType: "helper" },
 ];
 // Monday 26 October 2026, 10:30 in Kolkata.
@@ -27,7 +27,7 @@ describe("the question HomeTalk asks next", () => {
 
   it("asks whose a health record is from the household's people, never a helper", () => {
     const next = intakeQuestion({ itemId: "i1", kind: "health_document", extracted: { title: "Report" }, asked: [], people: PEOPLE });
-    expect(next?.question).toBe("Whose record is it — Asmi, Manan or Kunal?");
+    expect(next?.question).toBe("Whose record is it — Asmi, Manan or Rajat?");
   });
 
   it("asks between the people a name could be, when the content's name fits two", () => {
@@ -46,7 +46,7 @@ describe("the question HomeTalk asks next", () => {
     expect(intakeQuestion({ itemId: "i", kind: "event", extracted: { title: "Dinner" }, asked: [], people: [] })?.question).toBe("Which day is it?");
     expect(intakeQuestion({ itemId: "i", kind: "bill", extracted: { title: "Water" }, asked: [], people: [] })?.question).toBe("Who is the bill from?");
     expect(intakeQuestion({ itemId: "i", kind: "receipt", extracted: { title: "Groceries", merchant: "More" }, asked: [], people: [] })?.question).toBe("What day was it bought?");
-    expect(intakeQuestion({ itemId: "i", kind: "health_document", extracted: { title: "Report", subjectMemberName: "Kunal", healthRecordType: "lab_result" }, asked: [], people: PEOPLE })?.question).toBe("What date is on it?");
+    expect(intakeQuestion({ itemId: "i", kind: "health_document", extracted: { title: "Report", subjectMemberName: "Rajat", healthRecordType: "lab_result" }, asked: [], people: PEOPLE })?.question).toBe("What date is on it?");
   });
 
   it("asks nothing for a complete item, and nothing after three", () => {
@@ -57,11 +57,11 @@ describe("the question HomeTalk asks next", () => {
 
 describe("a reply that names someone", () => {
   const members = [
-    { id: "a", displayName: "Asmi Chakraborty", nickname: null },
+    { id: "a", displayName: "Asmi Sengupta", nickname: null },
     { id: "m", displayName: "Manan", nickname: "Mannu" },
-    { id: "k", displayName: "Kunal Chakraborty", nickname: null },
+    { id: "k", displayName: "Rajat Sengupta", nickname: null },
   ];
-  it.each([["asmi", "a"], ["Asmi Chakraborty", "a"], ["for Manan", "m"], ["mannu", "m"], ["It's for Kunal.", "k"]])("%s", (text, expected) => {
+  it.each([["asmi", "a"], ["Asmi Sengupta", "a"], ["for Manan", "m"], ["mannu", "m"], ["It's for Rajat.", "k"]])("%s", (text, expected) => {
     expect(memberNamedInReply(text, members)?.id).toBe(expected);
   });
 
@@ -73,7 +73,7 @@ describe("a reply that names someone", () => {
 
 describe("HomeTalk's clarify machinery reads the answer", () => {
   const pending = (field: string, kind = "event") => ({ action: "complete_homesend_item" as const, target: { kind: "unspecified" as const }, parameters: { itemId: "i1", kind, field, asked: [field] }, question: "q", utterance: "", asked: 1 });
-  const ctx = { actorMemberId: "adult-kunal", channel: "text" as const };
+  const ctx = { actorMemberId: "adult-rajat", channel: "text" as const };
 
   it("takes an answer of the kind asked, as the action that fills in the item", () => {
     const intent = answerClarification(pending("date"), "Saturday 7 November", ctx);
@@ -127,9 +127,9 @@ describe("the answer goes back onto the HomeSend item", () => {
   it("sets who it is for from a name, where the review reads it, then asks what is still missing", async () => {
     const h = seeded({ classified_kind: "school_item", extracted: { title: "Worksheet", people: [] } });
     const result = await answer(h.client, { kind: "school_item", field: "child", asked: ["child"], choices: PEOPLE.slice(0, 2) }, "asmi");
-    expect(h.tables.home_send_items![0]!.extracted).toMatchObject({ subjectMemberName: "Asmi Chakraborty", people: ["Asmi Chakraborty"] });
-    expect(h.tables.home_send_items![0]!.understanding).toMatchObject({ references: [{ text: "Asmi Chakraborty" }] });
-    expect(result.text).toBe("Got it — that's for Asmi Chakraborty. When is it due?");
+    expect(h.tables.home_send_items![0]!.extracted).toMatchObject({ subjectMemberName: "Asmi Sengupta", people: ["Asmi Sengupta"] });
+    expect(h.tables.home_send_items![0]!.understanding).toMatchObject({ references: [{ text: "Asmi Sengupta" }] });
+    expect(result.text).toBe("Got it — that's for Asmi Sengupta. When is it due?");
   });
 
   it("never says an amount back, and names what is left for HomeSend after three", async () => {
@@ -196,8 +196,8 @@ describe("opening the question in the member's conversation", () => {
       conversation_sessions: [],
       conversation_messages: [],
     });
-    expect(await openIntakeQuestion(h.client, { householdId: HOUSEHOLD, memberId: "adult-kunal", itemId: "i1", surface: "whatsapp" })).toBe("Which day is it?");
-    expect(h.tables.conversation_sessions![0]).toMatchObject({ member_id: "adult-kunal", surface: "whatsapp", status: "open" });
+    expect(await openIntakeQuestion(h.client, { householdId: HOUSEHOLD, memberId: "adult-rajat", itemId: "i1", surface: "whatsapp" })).toBe("Which day is it?");
+    expect(h.tables.conversation_sessions![0]).toMatchObject({ member_id: "adult-rajat", surface: "whatsapp", status: "open" });
     expect(h.tables.conversation_messages![0]).toMatchObject({ role: "assistant", content: "Which day is it?", metadata: { mode: "clarify", clarify: { action: "complete_homesend_item", parameters: { itemId: "i1", field: "date" } } } });
   });
 });

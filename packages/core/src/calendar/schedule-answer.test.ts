@@ -15,7 +15,7 @@ const TZ = "Asia/Kolkata";
 // Fri 23 Oct 2026, 8:28 pm in Kolkata.
 const NOW = new Date("2026-10-23T14:58:00Z");
 
-const VIEWER = { memberId: "kunal", isAdmin: true, timeZone: TZ };
+const VIEWER = { memberId: "rajat", isAdmin: true, timeZone: TZ };
 
 function activity(id: string, name: string, startsAt: string, endsAt: string, place: string): Activity {
   return {
@@ -62,7 +62,7 @@ const MEETING: CalendarEntry = {
 
 const NAMES = new Map([
   ["asmi", "Asmi"],
-  ["kunal", "Kunal"],
+  ["rajat", "Rajat"],
 ]);
 
 describe("which questions ask what is on", () => {
@@ -117,8 +117,8 @@ describe("the answer", () => {
 
   it("keeps to the person named", () => {
     expect(memberNamedIn("what is Asmi doing tomorrow", [...NAMES].map(([id, firstName]) => ({ id, firstName })))).toBe("asmi");
-    const text = scheduleReply({ span, entries: [...classes, MEETING], failedSources: [], timeZone: TZ, names: NAMES, forMemberId: "kunal" });
-    expect(text).toBe("Nothing is on the calendar for Kunal tomorrow (Sat 24 Oct).");
+    const text = scheduleReply({ span, entries: [...classes, MEETING], failedSources: [], timeZone: TZ, names: NAMES, forMemberId: "rajat" });
+    expect(text).toBe("Nothing is on the calendar for Rajat tomorrow (Sat 24 Oct).");
   });
 
   it("says when part of the calendar could not be read", () => {

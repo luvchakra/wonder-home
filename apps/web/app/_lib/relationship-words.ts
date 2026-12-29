@@ -52,7 +52,7 @@ export function relationshipWords(t: Translate): RelationshipWords {
 
 const nameOf = (people: readonly RelationshipPerson[], id: string) => people.find((person) => person.id === id)?.displayName ?? null;
 
-/** Each row as "Kunal is father of Asmi", with the other way round beneath it when it can be said. */
+/** Each row as "Rajat is father of Asmi", with the other way round beneath it when it can be said. */
 export function describeRelationships(t: Translate, rows: readonly Relationship[], people: readonly RelationshipPerson[]): RelationshipRowView[] {
   const out: RelationshipRowView[] = [];
   for (const row of rows) {

@@ -63,7 +63,7 @@ before(() => {
   buildTestDatabase(DB);
   psql(
     `insert into auth.users (id, email) values
-       ('${HEAD}', 'kunal@example.test'),
+       ('${HEAD}', 'rajat@example.test'),
        ('${HELPER}', 'sunita@example.test'),
        ('${OTHER_ADULT}', 'priya@example.test'),
        ('${OUTSIDER}', 'outsider@example.test');`,
@@ -72,7 +72,7 @@ before(() => {
 
   [household, headMember] = asProfile(
     HEAD,
-    `select household_id || ' ' || member_id from wh.create_household('Chakraborty Home', 'Kunal');`,
+    `select household_id || ' ' || member_id from wh.create_household('Sengupta Home', 'Rajat');`,
     options,
   ).split(" ");
   asProfile(OUTSIDER, `select household_id from wh.create_household('Outsider Home', 'Outsider');`, options);

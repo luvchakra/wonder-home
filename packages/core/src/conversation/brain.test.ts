@@ -28,14 +28,14 @@ const snapshot: BrainSnapshot = {
   householdName: "Asmi Family",
   timezone: "Asia/Kolkata",
   now,
-  viewer: { memberId: "kunal", roleLabel: "Admin", tone: "adult" },
+  viewer: { memberId: "rajat", roleLabel: "Admin", tone: "adult" },
   members: [
-    { id: "kunal", displayName: "Kunal Chakrabarty", memberType: "adult", status: "active", roles: ["head"], isOwner: true, ...NO_PROFILE_DETAILS },
-    { id: "upasana", displayName: "Upasana Chakrabarty", memberType: "adult", status: "active", roles: [], isOwner: false, ...NO_PROFILE_DETAILS },
+    { id: "rajat", displayName: "Rajat Sengupta", memberType: "adult", status: "active", roles: ["head"], isOwner: true, ...NO_PROFILE_DETAILS },
+    { id: "upasana", displayName: "Upasana Sengupta", memberType: "adult", status: "active", roles: [], isOwner: false, ...NO_PROFILE_DETAILS },
     { id: "anaya", displayName: "Anaya", memberType: "child", status: "active", roles: [], isOwner: false, ...NO_PROFILE_DETAILS },
     { id: "sunita", displayName: "Sunita", memberType: "helper", status: "active", roles: [], isOwner: false, ...NO_PROFILE_DETAILS },
   ],
-  responsibilities: [{ outcomeKey: "school.run", primaryMemberId: "upasana", backupMemberId: "kunal", aiMode: "prepare", priority: 1 }],
+  responsibilities: [{ outcomeKey: "school.run", primaryMemberId: "upasana", backupMemberId: "rajat", aiMode: "prepare", priority: 1 }],
   events: [
     {
       id: "e1",
@@ -70,7 +70,7 @@ const snapshot: BrainSnapshot = {
   ],
   orders: [],
   obligations: [
-    { id: "b1", name: "Electricity", kind: "utility", payee: "BESCOM", amountMinor: 184000, currency: "INR", dueOn: "2026-09-21", responsibleMemberId: "kunal", status: "received", requiresReview: false },
+    { id: "b1", name: "Electricity", kind: "utility", payee: "BESCOM", amountMinor: 184000, currency: "INR", dueOn: "2026-09-21", responsibleMemberId: "rajat", status: "received", requiresReview: false },
   ],
   schoolItems: [
     { id: "s1", childMemberId: "anaya", kind: "homework", title: "Fractions worksheet", subject: "Maths", detail: null, dueAt: new Date("2026-09-22T03:30:00Z"), dueTimeKnown: true, endsAt: null, estimatedMinutes: 30, estimateSource: "inferred", status: "pending", completedAt: null, provider: null, externalId: null },
@@ -82,7 +82,7 @@ const snapshot: BrainSnapshot = {
     {
       id: "ha1",
       householdId: "hh1",
-      memberId: "kunal",
+      memberId: "rajat",
       appointmentType: "dentist",
       status: "confirmed",
       privacyScope: "private",
@@ -100,7 +100,7 @@ const snapshot: BrainSnapshot = {
       familyEventId: null,
       rescheduledFromId: null,
       checkupId: null,
-      createdByMemberId: "kunal",
+      createdByMemberId: "rajat",
       createdAt: "2026-09-19T00:00:00Z",
       updatedAt: "2026-09-19T00:00:00Z",
     },
@@ -128,7 +128,7 @@ const snapshot: BrainSnapshot = {
     {
       id: "hc1",
       householdId: "hh1",
-      memberId: "kunal",
+      memberId: "rajat",
       label: "Annual physical",
       checkupType: "doctor",
       source: "user_defined",
@@ -139,7 +139,7 @@ const snapshot: BrainSnapshot = {
       status: "active",
       linkedAppointmentId: null,
       notes: null,
-      createdByMemberId: "kunal",
+      createdByMemberId: "rajat",
       createdAt: "2026-01-01T00:00:00Z",
       updatedAt: "2026-01-01T00:00:00Z",
     },
@@ -157,25 +157,25 @@ describe("the facts a household's brain holds", () => {
   const text = facts.map((fact) => fact.text).join("\n");
 
   it("says who is in the household, and who is asking", () => {
-    expect(text).toContain("Kunal Chakrabarty is an adult and an Admin (the person asking).");
+    expect(text).toContain("Rajat Sengupta is an adult and an Admin (the person asking).");
     expect(text).toContain("Anaya is a child.");
     expect(text).toContain("Sunita is a househelper.");
   });
 
   it("covers every domain in the household's own words and dates", () => {
-    expect(text).toContain("School run is looked after by Upasana Chakrabarty (backup: Kunal Chakrabarty); WonderHome may act once approved for it.");
+    expect(text).toContain("School run is looked after by Upasana Sengupta (backup: Rajat Sengupta); WonderHome may act once approved for it.");
     expect(text).toContain("Karate (school event) is on Mon 21 Sep at 6:30pm, with Anaya.");
     expect(text).toContain("Dinner on 2026-09-20 is Paneer pulao, ready by 8:00pm, cooked by Sunita; status planned; missing paneer.");
     expect(text).toContain("Milk (grocery): typically 1 litre lasts about 1 day. No purchase has been recorded yet, so when it runs out is unknown.");
-    expect(text).toContain("Electricity (utility, BESCOM) is received, ₹1,840, due 2026-09-21, Kunal Chakrabarty's to handle.");
+    expect(text).toContain("Electricity (utility, BESCOM) is received, ₹1,840, due 2026-09-21, Rajat Sengupta's to handle.");
     expect(text).toContain("Anaya has homework: Fractions worksheet (Maths), due Tue 22 Sep, pending, about 30 minutes.");
     expect(text).toContain("Sunita is away on 2026-09-22.");
     expect(text).toContain("Meals dinner — we prefer dinner at 8 (20:00).");
     expect(text).toContain("Needs attention: Electricity — due tomorrow (due 2026-09-21); suggested: Pay.");
     expect(text).toContain("WonderHome checked 14 things across meals and 1 need someone.");
-    expect(text).toContain("Kunal Chakrabarty has a dentist appointment on Wed 23 Sep at 4:00pm with Dr. Rao, confirmed.");
-    expect(text).toContain("Upasana Chakrabarty has an open health note: Headache (active), since Sat 19 Sep.");
-    expect(text).toContain("Kunal Chakrabarty's Annual physical is overdue (2026-09-01).");
+    expect(text).toContain("Rajat Sengupta has a dentist appointment on Wed 23 Sep at 4:00pm with Dr. Rao, confirmed.");
+    expect(text).toContain("Upasana Sengupta has an open health note: Headache (active), since Sat 19 Sep.");
+    expect(text).toContain("Rajat Sengupta's Annual physical is overdue (2026-09-01).");
   });
 
   it("labels each fact with the class the consent gate decides on", () => {
@@ -211,7 +211,7 @@ describe("the facts a household's brain holds", () => {
     const unticked = minimiseContext(facts, { policy: { ...DEFAULT_DATA_USE, allowedClasses: ["general"] }, people });
     expect(unticked.included.map((entry) => entry.text).join("\n")).not.toContain("Fractions worksheet");
     // Names never leave, whatever the class.
-    expect(sent).not.toContain("Kunal");
+    expect(sent).not.toContain("Rajat");
     expect(sent).toContain("Adult");
   });
 

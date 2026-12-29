@@ -49,7 +49,7 @@ How a question is answered:
 - **Real names before storage.** The model's reading has real names restored in every string before anything is kept (`restoreParameterNames` in `ai/privacy.ts`, applied in HomeTalk's `toHousehold`).
 - **Memories stay with their person.** A memory resolved to a member is kept as that member's (`attributeMemory`). A belief is matched by key and by person (`remember`).
 - **The roster comes from rules.** "Who are the family members?" is read by the rules and answered from the whole member list, pets included (`conversation/roster.ts`, eval case HT-22).
-- **Data repair (applied).** The three memories in the household that had a placeholder were corrected to Asmi and Kunal and attached to them. Old proposal records keep their wording as the record of what was proposed.
+- **Data repair (applied).** The three memories in the household that had a placeholder were corrected to the right two people and attached to them. Old proposal records keep their wording as the record of what was proposed.
 
 ## Also in this change: every Admin is equal, and the HomeTalk button shows a conversation
 

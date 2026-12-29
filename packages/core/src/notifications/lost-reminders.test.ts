@@ -19,12 +19,12 @@ function household(seed: Record<string, Row[]> = {}) {
   return memoryDatabase({
     households: [{ id: H, timezone: "Asia/Kolkata", region: "IN", currency: "INR", measurement_system: "metric", default_language: "en", status: "active" }],
     household_members: [
-      { id: "kunal", household_id: H, profile_id: "p1", member_type: "adult", status: "active", display_name: "Kunal", date_of_birth: "1985-12-11", special_occasion_date: "2012-12-10", special_occasion_label: "Wedding anniversary" },
+      { id: "rajat", household_id: H, profile_id: "p1", member_type: "adult", status: "active", display_name: "Rajat", date_of_birth: "1985-12-11", special_occasion_date: "2012-12-10", special_occasion_label: "Wedding anniversary" },
       { id: "upasana", household_id: H, profile_id: "p2", member_type: "adult", status: "active", display_name: "Upasana", date_of_birth: "1986-06-24" },
       { id: "asmi", household_id: H, profile_id: "p3", member_type: "child", status: "active", display_name: "Asmi", date_of_birth: "2016-12-09" },
     ],
     household_roles: [
-      { household_id: H, member_id: "kunal", role: "head" },
+      { household_id: H, member_id: "rajat", role: "head" },
       { household_id: H, member_id: "upasana", role: "administrator" },
     ],
     member_guardians: [{ household_id: H, child_member_id: "asmi", guardian_member_id: "upasana" }],
@@ -53,13 +53,13 @@ describe("birthdays and special days", () => {
   it("tells somebody else about an adult's birthday, and the person themselves about their anniversary", async () => {
     const db = household();
     await pass(db, "2026-12-09T20:00");
-    expect(about(db, "occasion:birthday:kunal")).toMatchObject([{ recipient_member_id: "upasana" }]);
-    expect(about(db, "occasion:occasion:kunal")).toMatchObject([{ recipient_member_id: "kunal", title: "Wedding anniversary" }]);
+    expect(about(db, "occasion:birthday:rajat")).toMatchObject([{ recipient_member_id: "upasana" }]);
+    expect(about(db, "occasion:occasion:rajat")).toMatchObject([{ recipient_member_id: "rajat", title: "Wedding anniversary" }]);
   });
 
   it("comes back next year, and across the new year", async () => {
     const db = household({ household_members: [
-      { id: "kunal", household_id: H, profile_id: "p1", member_type: "adult", status: "active", display_name: "Kunal", date_of_birth: null },
+      { id: "rajat", household_id: H, profile_id: "p1", member_type: "adult", status: "active", display_name: "Rajat", date_of_birth: null },
       { id: "dadi", household_id: H, profile_id: null, member_type: "adult", status: "active", display_name: "Dadi", date_of_birth: "1950-01-01" },
     ] });
     await pass(db, "2026-12-31T12:00");
@@ -72,13 +72,13 @@ describe("birthdays and special days", () => {
     const copied = household({ family_events: [{ ...day, id: "e1", owner_member_id: "asmi", external_id: "member_birthday:asmi" }] });
     await pass(copied, "2026-12-09T07:00");
     expect(reminders(copied).filter((row) => row.title === "Asmi's birthday").map((row) => row.thread_key)).toEqual(["occasion:birthday:asmi:2026-12-09"]);
-    const written = household({ family_events: [{ ...day, id: "e2", owner_member_id: "kunal", external_id: null }] });
+    const written = household({ family_events: [{ ...day, id: "e2", owner_member_id: "rajat", external_id: null }] });
     await pass(written, "2026-12-09T07:00");
     expect(reminders(written).filter((row) => row.title === "Asmi's birthday").map((row) => row.thread_key)).toEqual(["family_event:e2"]);
   });
 
   it("nobody is reminded of their own birthday when they are the only one here", async () => {
-    const db = household({ household_members: [{ id: "kunal", household_id: H, profile_id: "p1", member_type: "adult", status: "active", display_name: "Kunal", date_of_birth: "1985-12-11" }] });
+    const db = household({ household_members: [{ id: "rajat", household_id: H, profile_id: "p1", member_type: "adult", status: "active", display_name: "Rajat", date_of_birth: "1985-12-11" }] });
     await pass(db, "2026-12-11T07:00");
     expect(reminders(db)).toEqual([]);
   });
@@ -86,14 +86,14 @@ describe("birthdays and special days", () => {
 
 describe("all-day events", () => {
   it("an ordinary all-day event reminds that morning, not the night before", async () => {
-    const db = household({ family_events: [{ id: "trip", household_id: H, title: "Goa", kind: "travel", status: "planned", all_day: true, starts_at: ist("2026-11-20T00:00").toISOString(), ends_at: ist("2026-11-23T00:00").toISOString(), owner_member_id: "kunal" }] });
+    const db = household({ family_events: [{ id: "trip", household_id: H, title: "Goa", kind: "travel", status: "planned", all_day: true, starts_at: ist("2026-11-20T00:00").toISOString(), ends_at: ist("2026-11-23T00:00").toISOString(), owner_member_id: "rajat" }] });
     await passes(db, "2026-11-19T12:00", "2026-11-19T23:30", "2026-11-20T00:05");
     expect(about(db, "family_event:trip")).toMatchObject([{ status: "generated", scheduled_for: ist("2026-11-20T08:00").toISOString() }]);
   });
 });
 
 describe("repeating events", () => {
-  const weekly = { id: "dance", household_id: H, title: "Dance class", kind: "family_time", status: "planned", all_day: false, timezone: "Asia/Kolkata", recurrence: { freq: "weekly" }, starts_at: ist("2026-10-03T17:00").toISOString(), ends_at: ist("2026-10-03T18:00").toISOString(), owner_member_id: "kunal" };
+  const weekly = { id: "dance", household_id: H, title: "Dance class", kind: "family_time", status: "planned", all_day: false, timezone: "Asia/Kolkata", recurrence: { freq: "weekly" }, starts_at: ist("2026-10-03T17:00").toISOString(), ends_at: ist("2026-10-03T18:00").toISOString(), owner_member_id: "rajat" };
 
   it("reminds about each week's date, one thread each, long after the first", async () => {
     const db = household({ family_events: [weekly] });
@@ -118,7 +118,7 @@ describe("repeating events", () => {
 });
 
 describe("unpaid bills", () => {
-  const bill = (over: Row): Row => ({ id: "b1", household_id: H, name: "Electricity", payee: null, amount_minor: 30000, currency: "INR", due_on: "2026-10-14", status: "received", responsible_member_id: "kunal", recurrence: "monthly", ...over });
+  const bill = (over: Row): Row => ({ id: "b1", household_id: H, name: "Electricity", payee: null, amount_minor: 30000, currency: "INR", due_on: "2026-10-14", status: "received", responsible_member_id: "rajat", recurrence: "monthly", ...over });
 
   it("a month nobody marked paid no longer silences the next: it says which is due and which is still open", async () => {
     const db = household({ obligations: [bill({})] });
@@ -176,7 +176,7 @@ describe("unpaid bills", () => {
   });
 
   it("asks the backup once, even when the follow-up comes", async () => {
-    const db = household({ obligations: [bill({ due_on: "2026-11-20", recurrence: null })], responsibilities: [{ household_id: H, outcome_key: "bills.paid", primary_member_id: "kunal", backup_member_id: "upasana" }] });
+    const db = household({ obligations: [bill({ due_on: "2026-11-20", recurrence: null })], responsibilities: [{ household_id: H, outcome_key: "bills.paid", primary_member_id: "rajat", backup_member_id: "upasana" }] });
     await passes(db, "2026-11-20T09:00");
     Object.assign(db.tables.notifications![0]!, { delivered_at: ist("2026-11-20T09:00").toISOString() });
     await passes(db, "2026-11-20T12:05");
@@ -206,7 +206,7 @@ describe("unpaid bills", () => {
 
 describe("a read that fails", () => {
   it("never clears the reminders it could not check", async () => {
-    const db = household({ obligations: [{ id: "b1", household_id: H, name: "Water", payee: null, amount_minor: null, currency: null, due_on: "2026-11-20", status: "received", responsible_member_id: "kunal", recurrence: null }] });
+    const db = household({ obligations: [{ id: "b1", household_id: H, name: "Water", payee: null, amount_minor: null, currency: null, due_on: "2026-11-20", status: "received", responsible_member_id: "rajat", recurrence: null }] });
     await pass(db, "2026-11-20T09:00");
     const broken = memoryDatabase(db.tables, ["obligations"]);
     await reconcileHouseholdReminders(broken.client, H, { now: ist("2026-11-20T10:00"), force: true, adapters: {} as never });
@@ -220,7 +220,7 @@ describe("everyone invited to a family event (HOME-30)", () => {
   const told = (db: Db, status = "generated") => about(db, "family_event:dinner").filter((row) => row.status === status).map((row) => row.recipient_member_id).sort();
 
   it("reminds the owner and each person on it once, a child with an account too, but nobody who declined", async () => {
-    const db = household({ family_events: [dinner], event_participants: [on("upasana", "yes"), on("kunal", "no"), on("asmi", "maybe")] });
+    const db = household({ family_events: [dinner], event_participants: [on("upasana", "yes"), on("rajat", "no"), on("asmi", "maybe")] });
     await passes(db, "2026-11-21T09:00", "2026-11-21T09:10");
     expect(told(db)).toEqual(["asmi", "upasana"]);
     await pass(db, "2026-11-21T18:00");
@@ -228,16 +228,16 @@ describe("everyone invited to a family event (HOME-30)", () => {
   });
 
   it("follows somebody declining or being added", async () => {
-    const db = household({ family_events: [dinner], event_participants: [on("kunal")] });
+    const db = household({ family_events: [dinner], event_participants: [on("rajat")] });
     await pass(db, "2026-11-21T09:00");
-    expect(told(db)).toEqual(["kunal", "upasana"]);
-    db.tables.event_participants = [on("kunal", "no"), on("asmi")];
+    expect(told(db)).toEqual(["rajat", "upasana"]);
+    db.tables.event_participants = [on("rajat", "no"), on("asmi")];
     await pass(db, "2026-11-21T09:10");
     expect(told(db)).toEqual(["asmi", "upasana"]);
   });
 
   it("keeps a private event to its owner, and an event nobody owns to those invited, not the Admin", async () => {
-    const hidden = household({ family_events: [{ ...dinner, visibility: "private" }], event_participants: [on("kunal")] });
+    const hidden = household({ family_events: [{ ...dinner, visibility: "private" }], event_participants: [on("rajat")] });
     await pass(hidden, "2026-11-21T09:00");
     expect(told(hidden)).toEqual(["upasana"]);
     const unowned = household({ family_events: [{ ...dinner, owner_member_id: null }], event_participants: [on("upasana")] });

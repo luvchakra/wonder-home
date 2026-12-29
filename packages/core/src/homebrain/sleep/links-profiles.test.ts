@@ -36,13 +36,13 @@ function item(id: string, overrides: Partial<HouseholdContextItem>): HouseholdCo
 }
 
 const asmi = item("member:asmi", { domain: "people", subjectMemberIds: ["asmi"], attributes: { displayName: "Asmi Mehta", memberType: "child" }, privacyClass: "child" });
-const kunal = item("member:kunal", { domain: "people", subjectMemberIds: ["kunal"], attributes: { displayName: "Kunal Mehta", memberType: "adult" } });
+const rajat = item("member:rajat", { domain: "people", subjectMemberIds: ["rajat"], attributes: { displayName: "Rajat Mehta", memberType: "adult" } });
 const likesPasta = item("memory:m1", { summary: "Asmi likes pasta (registered).", subjectMemberIds: ["asmi"], privacyClass: "child", attributes: { value: { statement: "Asmi likes pasta", object: "pasta", stance: "likes" } } });
 const dislikesOkra = item("memory:m2", { summary: "Asmi doesn't like okra (registered).", subjectMemberIds: ["asmi"], privacyClass: "child", attributes: { value: { statement: "Asmi doesn't like okra", object: "okra", stance: "dislikes" } } });
 const pastaDinner = item("meal:d1", { domain: "meals", summary: "Dinner on 2026-10-23 is Pink sauce pasta.", attributes: { title: "Pink sauce pasta", date: "2026-10-23" } });
 const okraLunch = item("meal:d2", { domain: "meals", summary: "Lunch on 2026-10-24 is Okra fry.", attributes: { title: "Okra fry", date: "2026-10-24" } });
 const pizzaNight = item("event:e1", { domain: "calendar", summary: "Pizza night", subjectMemberIds: ["asmi"], attributes: { title: "Pizza night", date: "2026-10-25" } });
-const father = item("relationship:r1", { domain: "people", subjectMemberIds: ["kunal", "asmi"], attributes: { relation: "father", memberId: "kunal", relatedMemberId: "asmi" } });
+const father = item("relationship:r1", { domain: "people", subjectMemberIds: ["rajat", "asmi"], attributes: { relation: "father", memberId: "rajat", relatedMemberId: "asmi" } });
 
 describe("associations (REM)", () => {
   it("links a liking to the meal that plans it, and a dislike to the meal that would upset it", () => {
@@ -53,7 +53,7 @@ describe("associations (REM)", () => {
   });
 
   it("reads a note kept only as a sentence, so an older note still links", () => {
-    const old = item("memory:m9", { summary: "Kunal likes dal makhani (registered).", subjectMemberIds: ["kunal"], attributes: { value: { statement: "Kunal likes dal makhani" } } });
+    const old = item("memory:m9", { summary: "Rajat likes dal makhani (registered).", subjectMemberIds: ["rajat"], attributes: { value: { statement: "Rajat likes dal makhani" } } });
     const dal = item("meal:d9", { domain: "meals", attributes: { title: "Dal makhani", date: "2026-10-21" } });
     expect(ruleLinks([old, dal])).toContainEqual(expect.objectContaining({ from: "memory:m9", to: "meal:d9", kind: "likes_what_is_planned" }));
   });
@@ -81,27 +81,27 @@ describe("associations (REM)", () => {
 
 describe("a person at a glance", () => {
   it("brings what someone likes, who they are to the family and what is next into one fact", () => {
-    const [profile] = profileFacts([asmi, kunal, likesPasta, dislikesOkra, pizzaNight, father], { memberIds: ["asmi"], today: "2026-10-20" });
+    const [profile] = profileFacts([asmi, rajat, likesPasta, dislikesOkra, pizzaNight, father], { memberIds: ["asmi"], today: "2026-10-20" });
     expect(profile).toMatchObject({ memberId: "asmi", privacyClass: "child" });
-    expect(profile!.statement).toBe("Asmi at a glance: likes pasta; doesn't like okra; family: Kunal is their father; next: Pizza night on 2026-10-25");
+    expect(profile!.statement).toBe("Asmi at a glance: likes pasta; doesn't like okra; family: Rajat is their father; next: Pizza night on 2026-10-25");
   });
 
   it("reads a note kept only as a sentence, and leaves a resting one out", () => {
-    const said = item("memory:m7", { subjectMemberIds: ["kunal"], attributes: { value: { statement: "Kunal likes dal makhani" } } });
-    const resting = item("memory:m8", { subjectMemberIds: ["kunal"], attributes: { value: { statement: "Kunal likes jazz" }, resting: true } });
-    expect(profileFacts([kunal, said, resting], { memberIds: ["kunal"], today: "2026-10-20" })[0]!.statement).toBe("Kunal at a glance: likes dal makhani");
+    const said = item("memory:m7", { subjectMemberIds: ["rajat"], attributes: { value: { statement: "Rajat likes dal makhani" } } });
+    const resting = item("memory:m8", { subjectMemberIds: ["rajat"], attributes: { value: { statement: "Rajat likes jazz" }, resting: true } });
+    expect(profileFacts([rajat, said, resting], { memberIds: ["rajat"], today: "2026-10-20" })[0]!.statement).toBe("Rajat at a glance: likes dal makhani");
   });
 
   it("leaves out health and money, and says nothing about someone with nothing on record", () => {
-    const vital = item("health_issue:h1", { domain: "health", subjectMemberIds: ["kunal"], privacyClass: "health", summary: "Kunal has asthma." });
-    expect(profileFacts([kunal, vital], { memberIds: ["kunal"], today: "2026-10-20" })).toEqual([]);
+    const vital = item("health_issue:h1", { domain: "health", subjectMemberIds: ["rajat"], privacyClass: "health", summary: "Rajat has asthma." });
+    expect(profileFacts([rajat, vital], { memberIds: ["rajat"], today: "2026-10-20" })).toEqual([]);
   });
 });
 
 describe("names never leave for meaning", () => {
   it("replaces every name a member goes by", () => {
-    const names = namesIn([asmi, kunal]);
-    expect(withoutNames("What does Asmi like? Kunal's dinner and Asmi Mehta's lunch", names)).toBe("What does someone like? someone dinner and someone lunch");
+    const names = namesIn([asmi, rajat]);
+    expect(withoutNames("What does Asmi like? Rajat's dinner and Asmi Mehta's lunch", names)).toBe("What does someone like? someone dinner and someone lunch");
   });
 });
 
@@ -110,7 +110,7 @@ describe("a spoken list fits the whole family", () => {
     const text = [
       "Here's what's on record about what the family likes:",
       "**Asmi**\n- Asmi likes Indian food\n- Asmi likes pasta\n- Asmi likes pink pasta\n- Asmi likes pizza\n- Asmi likes garlic bread\n- Asmi doesn't like Assamese food",
-      "**Kunal**\n- Kunal likes North Indian food",
+      "**Rajat**\n- Rajat likes North Indian food",
       "**Upasana**\n- Upasana likes Italian food\n- Upasana likes French food\n- Upasana likes Chinese food",
       "**Manan**\n- Manan likes home-cooked food",
     ].join("\n\n");

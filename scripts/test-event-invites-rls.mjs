@@ -29,7 +29,7 @@ let ownedByAdult = "";
 before(() => {
   buildTestDatabase(DB);
   psql(`insert into auth.users (id, email) values ('${OWNER}', 'owner@example.test'), ('${ADULT}', 'adult@example.test'), ('${OUTSIDER}', 'outsider@example.test');`, options);
-  [household, ownerMember] = asProfile(OWNER, `select household_id || ' ' || member_id from wh.create_household('Sharma Home', 'Kunal');`, options).split(" ");
+  [household, ownerMember] = asProfile(OWNER, `select household_id || ' ' || member_id from wh.create_household('Sharma Home', 'Rajat');`, options).split(" ");
   asProfile(OUTSIDER, `select wh.create_household('Other Home', 'Olu');`, options);
   psql(`insert into public.profiles (id, display_name) values ('${ADULT}', 'Asha');`, options);
   adultMember = psql(`insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${ADULT}', 'adult', 'Asha') returning id;`, options);
@@ -50,7 +50,7 @@ test("the event's owner asks household members to it", () => {
 });
 
 test("a member who is neither the owner nor an Admin cannot change who an owned event asks", () => {
-  const other = psql(`insert into public.family_events (household_id, title, kind, starts_at, ends_at, owner_member_id) values ('${household}', 'Kunal''s plan', 'outing', now() + interval '3 days', now() + interval '3 days 2 hours', '${ownerMember}') returning id;`, options);
+  const other = psql(`insert into public.family_events (household_id, title, kind, starts_at, ends_at, owner_member_id) values ('${household}', 'Rajat''s plan', 'outing', now() + interval '3 days', now() + interval '3 days 2 hours', '${ownerMember}') returning id;`, options);
   assert.ok(deniedForProfile(ADULT, `insert into public.event_participants (household_id, event_id, member_id) values ('${household}', '${other}', '${ownerMember}');`, options));
 });
 
@@ -74,7 +74,7 @@ test("nobody writes a guest reply from a session; members read and remove replie
 test("the event's owner picks its invitation's design and line for guests; another member cannot", () => {
   asProfile(ADULT, `update public.family_events set invite_template = 'festival', invite_message = 'Come early for the rangoli!' where id = '${ownedByAdult}';`, options);
   assert.equal(psql(`select invite_template || '|' || invite_message from public.family_events where id = '${ownedByAdult}';`, options), "festival|Come early for the rangoli!");
-  const other = psql(`insert into public.family_events (household_id, title, kind, starts_at, ends_at, owner_member_id) values ('${household}', 'Kunal''s dinner', 'gathering', now() + interval '4 days', now() + interval '4 days 2 hours', '${ownerMember}') returning id;`, options);
+  const other = psql(`insert into public.family_events (household_id, title, kind, starts_at, ends_at, owner_member_id) values ('${household}', 'Rajat''s dinner', 'gathering', now() + interval '4 days', now() + interval '4 days 2 hours', '${ownerMember}') returning id;`, options);
   asProfile(ADULT, `update public.family_events set invite_template = 'wedding' where id = '${other}';`, options);
   assert.equal(psql(`select coalesce(invite_template, 'none') from public.family_events where id = '${other}';`, options), "none");
 });

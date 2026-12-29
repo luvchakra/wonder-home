@@ -18,7 +18,7 @@ describe("pcmToWav", () => {
 
 describe("transcriptionVocabulary", () => {
   it("names the household's people, full and first names, and WonderHome's own words", () => {
-    expect(transcriptionVocabulary(["Asmi Chakraborty", "Manan", "  "])).toEqual(["WonderHome", "HomeTalk", "Asmi Chakraborty", "Asmi", "Manan"]);
+    expect(transcriptionVocabulary(["Asmi Sengupta", "Manan", "  "])).toEqual(["WonderHome", "HomeTalk", "Asmi Sengupta", "Asmi", "Manan"]);
   });
 });
 

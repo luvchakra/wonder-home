@@ -38,7 +38,7 @@ const MESSAGES = [
 ];
 
 const caseFor = (utterance: string, channel: "whatsapp" | "app", index: number): HomeTalkCase => ({
-  id: `PAR-${channel}-${index}`, surface: "hometalk", household: "A", category: "cross_domain", actor: "a-kunal",
+  id: `PAR-${channel}-${index}`, surface: "hometalk", household: "A", category: "cross_domain", actor: "a-rajat",
   description: "parity", utterance, door: { channel }, expected: {},
 });
 

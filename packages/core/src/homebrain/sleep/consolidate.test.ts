@@ -5,7 +5,7 @@ import { salienceOf } from "./salience";
 import { partsOfThing } from "./similarity";
 
 const people: SleepPerson[] = [
-  { id: "kunal", displayName: "Kunal Mehta", memberType: "adult" },
+  { id: "rajat", displayName: "Rajat Mehta", memberType: "adult" },
   { id: "upasana", displayName: "Upasana", memberType: "adult" },
   { id: "asmi", displayName: "Asmi Mehta", memberType: "child" },
   { id: "manan", displayName: "Manan", memberType: "child" },
@@ -42,8 +42,8 @@ describe("a night's sleep over the owner's own pattern of notes", () => {
   const legacy = memory("Asmi likes pink pasta", { key: "asmi", memberId: "asmi", updatedAt: "2026-10-17T06:00:00Z" });
   const pink = memory("Asmi likes pink pasta", { key: "pref.asmi.pink.pasta", memberId: "asmi" });
   const empty = memory(null, { key: "asmita", scope: "household" });
-  const compound = memory("Kunal likes North Indian food; Upasna likes Italian and French food", { key: "kunal", memberId: "kunal" });
-  const northIndian = memory("Kunal likes North Indian food", { key: "pref.kunal.north.indian.food", memberId: "kunal" });
+  const compound = memory("Rajat likes North Indian food; Upasna likes Italian and French food", { key: "rajat", memberId: "rajat" });
+  const northIndian = memory("Rajat likes North Indian food", { key: "pref.rajat.north.indian.food", memberId: "rajat" });
   const italian = memory("Upasana likes Italian food", { key: "pref.upasana.italian.food", memberId: "upasana" });
   const french = memory("Upasana likes French food", { key: "pref.upasana.french.food", memberId: "upasana" });
   const pastaAndPizza = memory("Asmi likes pasta and pizza", { key: "pref.asmi.pasta.and.pizza", memberId: "asmi" });
@@ -62,7 +62,7 @@ describe("a night's sleep over the owner's own pattern of notes", () => {
 
   it("reads a sentence about two people as three facts, all already known, and writes nothing again", () => {
     const split = of("split").find((operation) => operation.kind === "split" && operation.drop === compound.id);
-    expect(split).toMatchObject({ create: [], known: ["Kunal likes North Indian food", "Upasana likes Italian food", "Upasana likes French food"] });
+    expect(split).toMatchObject({ create: [], known: ["Rajat likes North Indian food", "Upasana likes Italian food", "Upasana likes French food"] });
   });
 
   it("folds 'pasta and pizza' into the two notes that already say it", () => {
@@ -82,11 +82,11 @@ describe("a night's sleep over the owner's own pattern of notes", () => {
 
 describe("splitting, creating and resolving", () => {
   it("writes the parts not yet known, under the right person", () => {
-    const plan = planSleep([memory("Kunal likes dosa; Upasna likes sushi", { memberId: "kunal" })], people, options);
+    const plan = planSleep([memory("Rajat likes dosa; Upasna likes sushi", { memberId: "rajat" })], people, options);
     const split = plan.operations.find((operation) => operation.kind === "split");
     expect(split).toMatchObject({
       create: [
-        { memberId: "kunal", statement: "Kunal likes dosa", key: "pref.kunal.dosa" },
+        { memberId: "rajat", statement: "Rajat likes dosa", key: "pref.rajat.dosa" },
         { memberId: "upasana", statement: "Upasana likes sushi", key: "pref.upasana.sushi" },
       ],
     });
@@ -112,9 +112,9 @@ describe("splitting, creating and resolving", () => {
   });
 
   it("uses a model's reading of that clause on the next pass", () => {
-    const odd = memory("Kunal is a fan of dal makhani; Asmi likes swimming", { memberId: "asmi" });
-    const plan = planSleep([odd], people, { ...options, readByModel: new Map([["Kunal is a fan of dal makhani", [{ subject: "Kunal", stance: "likes" as const, object: "dal makhani" }]]]) });
-    expect(plan.operations.find((operation) => operation.kind === "split")).toMatchObject({ byModel: true, create: [{ statement: "Kunal likes dal makhani" }, { statement: "Asmi likes swimming" }] });
+    const odd = memory("Rajat is a fan of dal makhani; Asmi likes swimming", { memberId: "asmi" });
+    const plan = planSleep([odd], people, { ...options, readByModel: new Map([["Rajat is a fan of dal makhani", [{ subject: "Rajat", stance: "likes" as const, object: "dal makhani" }]]]) });
+    expect(plan.operations.find((operation) => operation.kind === "split")).toMatchObject({ byModel: true, create: [{ statement: "Rajat likes dal makhani" }, { statement: "Asmi likes swimming" }] });
   });
 
   it("keeps a dish named with 'and' whole unless its parts are already known", () => {
@@ -123,7 +123,7 @@ describe("splitting, creating and resolving", () => {
   });
 
   it("splits clauses and carries a shared last word to each part", () => {
-    expect(clausesOf("Kunal likes North Indian food; Upasna likes Italian and French food")).toEqual(["Kunal likes North Indian food", "Upasna likes Italian and French food"]);
+    expect(clausesOf("Rajat likes North Indian food; Upasna likes Italian and French food")).toEqual(["Rajat likes North Indian food", "Upasna likes Italian and French food"]);
     expect(clausesOf("Asmi likes pasta and Manan likes rice")).toEqual(["Asmi likes pasta", "Manan likes rice"]);
     expect(partsOfThing("Italian and French food")).toEqual(["Italian food", "French food"]);
     expect(partsOfThing("pasta and pizza")).toEqual(["pasta", "pizza"]);
@@ -176,11 +176,11 @@ describe("conflicts, meaning, time and rest", () => {
   });
 
   it("rests what nobody has used in months, never a vital fact, and wakes what is used again", () => {
-    const old = memory("Kunal likes jazz", { memberId: "kunal", key: "pref.kunal.jazz", updatedAt: "2026-06-01T06:00:00Z" });
+    const old = memory("Rajat likes jazz", { memberId: "rajat", key: "pref.rajat.jazz", updatedAt: "2026-06-01T06:00:00Z" });
     const vital = memory("Manan is allergic to cashews", { memberId: "manan", key: "pref.manan.cashew", updatedAt: "2026-06-01T06:00:00Z" });
-    const resting = memory("Kunal likes blues", { memberId: "kunal", key: "pref.kunal.blue", tier: "resting", updatedAt: "2026-09-01T06:00:00Z", lastRecalledAt: "2026-10-19T06:00:00Z" });
+    const resting = memory("Rajat likes blues", { memberId: "rajat", key: "pref.rajat.blue", tier: "resting", updatedAt: "2026-09-01T06:00:00Z", lastRecalledAt: "2026-10-19T06:00:00Z" });
     const plan = planSleep([old, vital, resting], people, options);
-    expect(plan.operations).toContainEqual({ kind: "rested", id: old.id, statement: "Kunal likes jazz" });
+    expect(plan.operations).toContainEqual({ kind: "rested", id: old.id, statement: "Rajat likes jazz" });
     expect(plan.operations.some((operation) => operation.kind === "rested" && operation.id === vital.id)).toBe(false);
     expect(plan.operations).toContainEqual({ kind: "woke", id: resting.id });
   });

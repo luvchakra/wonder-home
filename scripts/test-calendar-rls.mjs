@@ -49,7 +49,7 @@ before(() => {
     `insert into auth.users (id, email) values ('${OWNER}', 'owner@example.test'), ('${ASHA}', 'asha@example.test'), ('${RAVI}', 'ravi@example.test'), ('${OUTSIDER}', 'outsider@example.test');`,
     options,
   );
-  [household, ownerMember] = asProfile(OWNER, `select household_id || ' ' || member_id from wh.create_household('Sharma Home', 'Kunal');`, options).split(" ");
+  [household, ownerMember] = asProfile(OWNER, `select household_id || ' ' || member_id from wh.create_household('Sharma Home', 'Rajat');`, options).split(" ");
   asProfile(OUTSIDER, `select wh.create_household('Other Home', 'Olu');`, options);
   psql(`insert into public.profiles (id, display_name) values ('${ASHA}', 'Asha'), ('${RAVI}', 'Ravi');`, options);
   ashaMember = psql(`insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${ASHA}', 'adult', 'Asha') returning id;`, options);

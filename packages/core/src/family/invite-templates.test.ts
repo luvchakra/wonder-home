@@ -4,7 +4,7 @@ import { cleanInviteMessage, INVITE_TEMPLATES, inviteDesign, isInviteTemplate, s
 
 describe("suggestTemplate", () => {
   it.each([
-    [{ kind: "birthday", title: "Asmi Chakraborty's birthday" }, "birthday"],
+    [{ kind: "birthday", title: "Asmi Sengupta's birthday" }, "birthday"],
     [{ kind: "gathering", title: "Mummy-Papa's 25th wedding anniversary" }, "anniversary"],
     [{ kind: "special_occasion", title: "Riya's wedding" }, "wedding"],
     [{ kind: "special_occasion", title: "Sangeet night" }, "wedding"],

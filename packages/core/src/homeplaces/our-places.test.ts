@@ -5,7 +5,7 @@ import { ourPlaces } from "./our-places";
 const names = new Map([
   ["anya", "Anya"],
   ["manan", "Manan"],
-  ["kunal", "Kunal"],
+  ["rajat", "Rajat"],
   ["upasana", "Upasana"],
 ]);
 const enrolment = (child: string, schoolName: string, placeId: string | null, schoolAddress: string | null = null) => ({
@@ -20,13 +20,13 @@ describe("ourPlaces", () => {
     const places = ourPlaces({
       address: { unitLine: null, formattedAddress: "12 MG Road, Bengaluru", placeId: "home-1", location: { latitude: 12.97, longitude: 77.6 } },
       enrolments: [enrolment("anya", "Greenwood High", "school-1", "Sarjapur Road")],
-      workPlaces: [office("kunal", "office-1", "Embassy Tech Village")],
+      workPlaces: [office("rajat", "office-1", "Embassy Tech Village")],
       names,
     });
     expect(places.map((place) => [place.kind, place.name, place.people])).toEqual([
       ["home", "12 MG Road, Bengaluru", []],
       ["school", "Greenwood High", ["Anya"]],
-      ["office", "Embassy Tech Village", ["Kunal"]],
+      ["office", "Embassy Tech Village", ["Rajat"]],
     ]);
     expect(places[0]!.mapsUri).toContain("query_place_id=home-1");
     expect(places.every((place) => place.pinned)).toBe(true);
@@ -36,12 +36,12 @@ describe("ourPlaces", () => {
     const places = ourPlaces({
       address: null,
       enrolments: [enrolment("anya", "Greenwood High", "school-1"), enrolment("manan", "Greenwood High", "school-1")],
-      workPlaces: [office("kunal", "office-1", "Embassy Tech Village"), office("upasana", "office-1", "Embassy Tech Village")],
+      workPlaces: [office("rajat", "office-1", "Embassy Tech Village"), office("upasana", "office-1", "Embassy Tech Village")],
       names,
     });
     expect(places.map((place) => [place.name, place.people, place.memberIds])).toEqual([
       ["Greenwood High", ["Anya", "Manan"], ["anya", "manan"]],
-      ["Embassy Tech Village", ["Kunal", "Upasana"], ["kunal", "upasana"]],
+      ["Embassy Tech Village", ["Rajat", "Upasana"], ["rajat", "upasana"]],
     ]);
   });
 

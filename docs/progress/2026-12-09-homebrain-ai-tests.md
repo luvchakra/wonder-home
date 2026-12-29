@@ -1,6 +1,6 @@
 # Tests for HomeBrain's AI features (2026-12-09)
 
-Kunal: "write test cases for home brain to test the ai features". Covers #655 (HomeBrain reads questions with the model first) and the HomeBrain intake decisions of #656 (HomeSend decides with the model first).
+The owner: "write test cases for home brain to test the ai features". Covers #655 (HomeBrain reads questions with the model first) and the HomeBrain intake decisions of #656 (HomeSend decides with the model first).
 
 ## What was added
 

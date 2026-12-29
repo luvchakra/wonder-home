@@ -61,7 +61,7 @@ import {
  * it ends — asserted against the code that decides it.
  *
  * Fixed household: Asia/Kolkata (UTC+5:30), "today" is Thursday 22 Oct 2026.
- * Kunal is the head, Priya an Admin, Rekha a helper, Asmi a child who signs
+ * Rajat is the head, Priya an Admin, Rekha a helper, Asmi a child who signs
  * in, Dadi an adult with no account (never reminded).
  */
 
@@ -75,14 +75,14 @@ const context = { timeZone: IST, format, now: NOW };
 const ist = (local: string) => new Date(`${local}+05:30`);
 
 const members = [
-  { id: "kunal", profile_id: "p-kunal", member_type: "adult" as const, status: "active" },
+  { id: "rajat", profile_id: "p-rajat", member_type: "adult" as const, status: "active" },
   { id: "priya", profile_id: "p-priya", member_type: "adult" as const, status: "active" },
   { id: "rekha", profile_id: "p-rekha", member_type: "helper" as const, status: "active" },
   { id: "asmi", profile_id: "p-asmi", member_type: "child" as const, status: "active" },
   { id: "dadi", profile_id: null, member_type: "adult" as const, status: "active" },
 ];
 const roles = [
-  { member_id: "kunal", role: "head" },
+  { member_id: "rajat", role: "head" },
   { member_id: "priya", role: "administrator" },
 ];
 const guardians = [{ child_member_id: "asmi", guardian_member_id: "priya" }];
@@ -91,7 +91,7 @@ const household = (responsibilities: Duty[] = [], who = members) => buildDirecto
 
 const settings = (over: Partial<RecipientSettings> = {}): RecipientSettings => ({ preset: null, enabled: true, quiet: null, ...over });
 const plan = (subject: ReminderSubject, at: Date, over: Partial<RecipientSettings> = {}, closedSeq = 0) =>
-  planReminder(subject, { memberId: "kunal", role: "primary" }, settings(over), closedSeq, IST, at);
+  planReminder(subject, { memberId: "rajat", role: "primary" }, settings(over), closedSeq, IST, at);
 const stagesOf = (category: TunableCategory, presetKey: string | null, subject: ReminderSubject) =>
   planStages(presetFor(category, presetKey), subject.anchor, IST).map((stage) => ({ key: stage.key, at: stage.idealAt.toISOString() }));
 /** Which channels beyond the app a stored priority may reach, for a reminder timed for this person, with nothing sent yet today. */
@@ -132,7 +132,7 @@ describe("the channel ceilings every row shares", () => {
 // --- Reminders from household records ---------------------------------------
 
 describe("R01 — A bill is due", () => {
-  const bill: BillRow = { id: "b1", name: "Electricity", payee: null, amount_minor: 243000, currency: "INR", due_on: "2026-10-25", status: "expected", responsible_member_id: "kunal" };
+  const bill: BillRow = { id: "b1", name: "Electricity", payee: null, amount_minor: 243000, currency: "INR", due_on: "2026-10-25", status: "expected", responsible_member_id: "rajat" };
   const subject = billSubject(bill, context)!;
 
   it("lands 3 days before at 10:00 and on the due day at 09:00", () => {
@@ -153,11 +153,11 @@ describe("R01 — A bill is due", () => {
   });
 
   it("goes to the bill's own person, then the bills duty, then its backup, then the head Admin", () => {
-    expect(chooseReminderRecipient(subject, household())).toEqual({ memberId: "kunal", role: "primary" });
+    expect(chooseReminderRecipient(subject, household())).toEqual({ memberId: "rajat", role: "primary" });
     const unowned = billSubject({ ...bill, responsible_member_id: null }, context)!;
-    expect(chooseReminderRecipient(unowned, household([{ outcome_key: "finance.bills_paid", primary_member_id: "priya", backup_member_id: "kunal" }]))).toEqual({ memberId: "priya", role: "primary" });
+    expect(chooseReminderRecipient(unowned, household([{ outcome_key: "finance.bills_paid", primary_member_id: "priya", backup_member_id: "rajat" }]))).toEqual({ memberId: "priya", role: "primary" });
     expect(chooseReminderRecipient(unowned, household([{ outcome_key: "finance.bills_paid", primary_member_id: "dadi", backup_member_id: "priya" }]))).toEqual({ memberId: "priya", role: "backup" });
-    expect(chooseReminderRecipient(unowned, household())).toEqual({ memberId: "kunal", role: "administrator" });
+    expect(chooseReminderRecipient(unowned, household())).toEqual({ memberId: "rajat", role: "administrator" });
   });
 
   it("is Normal before the due day and High on it, so it may push and email either way", () => {
@@ -209,11 +209,11 @@ describe("R02 — School work due", () => {
   });
 
   it("goes to whoever holds 'homework done', then 'school bag', then the child's guardian, then the Admin", () => {
-    expect(chooseReminderRecipient(subject, household([{ outcome_key: "school.homework_done", primary_member_id: "kunal", backup_member_id: null }]))?.memberId).toBe("kunal");
-    expect(chooseReminderRecipient(subject, household([{ outcome_key: "kids.school_bag", primary_member_id: "kunal", backup_member_id: null }]))?.memberId).toBe("kunal");
+    expect(chooseReminderRecipient(subject, household([{ outcome_key: "school.homework_done", primary_member_id: "rajat", backup_member_id: null }]))?.memberId).toBe("rajat");
+    expect(chooseReminderRecipient(subject, household([{ outcome_key: "kids.school_bag", primary_member_id: "rajat", backup_member_id: null }]))?.memberId).toBe("rajat");
     expect(chooseReminderRecipient(subject, household())).toEqual({ memberId: "priya", role: "primary" });
     const noGuardian = buildDirectory(members, roles, [], []);
-    expect(chooseReminderRecipient(subject, noGuardian)).toEqual({ memberId: "kunal", role: "administrator" });
+    expect(chooseReminderRecipient(subject, noGuardian)).toEqual({ memberId: "rajat", role: "administrator" });
   });
 
   it("never asks the child herself", () => {
@@ -253,7 +253,7 @@ describe("R03 — School event", () => {
   });
 
   it("is not sent at all when the same occasion is already a family event that day", () => {
-    const event: FamilyEventRow = { id: "e1", title: "Bounce School Trip", kind: "outing", starts_at: ist("2026-10-23T08:00:00").toISOString(), status: "planned", owner_member_id: "kunal" };
+    const event: FamilyEventRow = { id: "e1", title: "Bounce School Trip", kind: "outing", starts_at: ist("2026-10-23T08:00:00").toISOString(), status: "planned", owner_member_id: "rajat" };
     expect(sameOccasionAsEvent(trip, [event], IST)).toBe(true);
   });
 
@@ -289,7 +289,7 @@ describe("R04 — A child's school day in one message", () => {
   it("leaves a single thing, or things for different people, as they are", () => {
     const one = batchSchoolDays(routed.slice(0, 1), schoolRows, new Map(), context);
     expect(one[0]!.subject.sourceType).toBe("school_item");
-    const split = batchSchoolDays([routed[0]!, { ...routed[1]!, recipient: { memberId: "kunal", role: "primary" } }], schoolRows, new Map(), context);
+    const split = batchSchoolDays([routed[0]!, { ...routed[1]!, recipient: { memberId: "rajat", role: "primary" } }], schoolRows, new Map(), context);
     expect(split.map((entry) => entry.subject.sourceType)).toEqual(["school_item", "school_item"]);
   });
 });
@@ -312,7 +312,7 @@ describe("R05 — Time to start cooking", () => {
     expect(chooseReminderRecipient(mealSubject(dinner, context)!, household())?.memberId).toBe("rekha");
     const nobody = mealSubject({ ...dinner, cook_member_id: null }, context)!;
     expect(chooseReminderRecipient(nobody, household([{ outcome_key: "meals.dinner_ready", primary_member_id: "priya", backup_member_id: null }]))?.memberId).toBe("priya");
-    expect(chooseReminderRecipient(nobody, household())).toEqual({ memberId: "kunal", role: "administrator" });
+    expect(chooseReminderRecipient(nobody, household())).toEqual({ memberId: "rajat", role: "administrator" });
   });
 
   it("is High for dinner and Normal otherwise", () => {
@@ -369,7 +369,7 @@ describe("R07 — Pet care due", () => {
   it("goes to its person, then the pets duty, then its backup, then the Admin", () => {
     expect(chooseReminderRecipient(petSubject(care, context)!, household())?.memberId).toBe("priya");
     const nobody = petSubject({ ...care, responsible_member_id: null }, context)!;
-    expect(chooseReminderRecipient(nobody, household([{ outcome_key: "pets.vet", primary_member_id: "kunal", backup_member_id: null }]))?.memberId).toBe("kunal");
+    expect(chooseReminderRecipient(nobody, household([{ outcome_key: "pets.vet", primary_member_id: "rajat", backup_member_id: null }]))?.memberId).toBe("rajat");
     expect(chooseReminderRecipient(nobody, household([{ outcome_key: "pets.vet", primary_member_id: null, backup_member_id: "priya" }]))).toEqual({ memberId: "priya", role: "backup" });
     expect(chooseReminderRecipient(nobody, household())?.role).toBe("administrator");
   });
@@ -390,7 +390,7 @@ describe("R07 — Pet care due", () => {
 });
 
 describe("R08 — A family plan is coming up", () => {
-  const event: FamilyEventRow = { id: "e1", title: "Bounce School Trip", kind: "outing", starts_at: ist("2026-10-23T08:00:00").toISOString(), status: "planned", owner_member_id: "kunal" };
+  const event: FamilyEventRow = { id: "e1", title: "Bounce School Trip", kind: "outing", starts_at: ist("2026-10-23T08:00:00").toISOString(), status: "planned", owner_member_id: "rajat" };
   const subject = familySubject(event, context)!;
 
   it("lands an hour before by default", () => {
@@ -407,7 +407,7 @@ describe("R08 — A family plan is coming up", () => {
   });
 
   it("goes to the event's owner, else the Admin", () => {
-    expect(chooseReminderRecipient(subject, household())).toEqual({ memberId: "kunal", role: "primary" });
+    expect(chooseReminderRecipient(subject, household())).toEqual({ memberId: "rajat", role: "primary" });
     expect(chooseReminderRecipient(familySubject({ ...event, owner_member_id: null }, context)!, household())?.role).toBe("administrator");
   });
 
@@ -457,9 +457,9 @@ describe("H01 — Appointment reminder", () => {
   });
 
   it("goes to the person it is for, or their guardian when they have no account", () => {
-    const own: Candidate = { memberId: "kunal", role: "primary", canAct: true, availability: null };
+    const own: Candidate = { memberId: "rajat", role: "primary", canAct: true, availability: null };
     const guardian: Candidate = { memberId: "priya", role: "backup", canAct: true, availability: null };
-    expect(chooseRecipient([guardian, own])?.memberId).toBe("kunal");
+    expect(chooseRecipient([guardian, own])?.memberId).toBe("rajat");
     expect(chooseRecipient([{ ...guardian, role: "primary" }])?.memberId).toBe("priya");
   });
   // How a due reminder is delivered (and that it counts as a timed reminder for the push and email gates)
@@ -506,8 +506,8 @@ describe("N01 — What you sent needs your OK, or could not be read (one grouped
 
   it("goes to the sender when they may confirm it, else an Admin", () => {
     expect(homesendNotices([row()], household(), NOW)[0]).toMatchObject({ recipientMemberId: "priya", priority: "normal", threadKey: "homesend:waiting" });
-    expect(homesendNotices([row({ created_by_member_id: "asmi" })], household(), NOW)[0]!.recipientMemberId).toBe("kunal");
-    expect(homesendNotices([row({ created_by_member_id: "rekha" })], household(), NOW)[0]!.recipientMemberId).toBe("kunal");
+    expect(homesendNotices([row({ created_by_member_id: "asmi" })], household(), NOW)[0]!.recipientMemberId).toBe("rajat");
+    expect(homesendNotices([row({ created_by_member_id: "rekha" })], household(), NOW)[0]!.recipientMemberId).toBe("rajat");
   });
 
   it("says when it failed safely, and ends once it is confirmed, undone or dismissed", () => {
@@ -518,7 +518,7 @@ describe("N01 — What you sent needs your OK, or could not be read (one grouped
 });
 
 describe("N02 — Guests replied to your invitation", () => {
-  const event = { id: "e1", title: "Asmi's birthday", owner_member_id: "kunal", starts_at: ist("2026-10-25T17:00:00").toISOString(), status: "planned" };
+  const event = { id: "e1", title: "Asmi's birthday", owner_member_id: "rajat", starts_at: ist("2026-10-25T17:00:00").toISOString(), status: "planned" };
   const guests = [
     { event_id: "e1", response: "yes", party_size: 3 },
     { event_id: "e1", response: "no", party_size: 1 },
@@ -527,12 +527,12 @@ describe("N02 — Guests replied to your invitation", () => {
 
   it("is one updating thread to the event's owner, counting people", () => {
     const [notice] = eventReplyNotices([event], guests, household(), NOW);
-    expect(notice).toMatchObject({ recipientMemberId: "kunal", threadKey: "event-replies:e1", priority: "normal" });
+    expect(notice).toMatchObject({ recipientMemberId: "rajat", threadKey: "event-replies:e1", priority: "normal" });
     expect(notice!.body).toEqual({ key: "reminder.eventReply.body", params: { yes: 3, maybe: 2, no: 1 } });
   });
 
   it("goes to the Admin when nobody owns the event, and ends once the event has passed", () => {
-    expect(eventReplyNotices([{ ...event, owner_member_id: null }], guests, household(), NOW)[0]!.recipientMemberId).toBe("kunal");
+    expect(eventReplyNotices([{ ...event, owner_member_id: null }], guests, household(), NOW)[0]!.recipientMemberId).toBe("rajat");
     expect(eventReplyNotices([{ ...event, starts_at: ist("2026-10-20T17:00:00").toISOString() }], guests, household(), NOW)).toEqual([]);
   });
 });
@@ -544,7 +544,7 @@ describe("N03 — A helper is away", () => {
   it("goes to the backups of the helper's duties, else an Admin", () => {
     const duties = [{ outcome_key: "meals.dinner_ready", primary_member_id: "rekha", backup_member_id: "priya" }];
     expect(helperAbsenceNotices([absence], helpers, household(duties), NOW, IST).map((notice) => notice.recipientMemberId)).toEqual(["priya"]);
-    expect(helperAbsenceNotices([absence], helpers, household(), NOW, IST).map((notice) => notice.recipientMemberId)).toEqual(["kunal"]);
+    expect(helperAbsenceNotices([absence], helpers, household(), NOW, IST).map((notice) => notice.recipientMemberId)).toEqual(["rajat"]);
   });
 
   it("ends when the day passes", () => {
@@ -557,7 +557,7 @@ describe("N04 — Your grocery order moved", () => {
 
   it("is one thread to whoever approved the order, else the head Admin", () => {
     expect(orderNotices([order], household(), NOW)[0]).toMatchObject({ recipientMemberId: "priya", threadKey: "order:o1", priority: "normal" });
-    expect(orderNotices([{ ...order, approved_by_member_id: null }], household(), NOW)[0]!.recipientMemberId).toBe("kunal");
+    expect(orderNotices([{ ...order, approved_by_member_id: null }], household(), NOW)[0]!.recipientMemberId).toBe("rajat");
   });
 
   it("is High when it failed, and says nothing for a draft", () => {
@@ -571,7 +571,7 @@ describe("N04 — Your grocery order moved", () => {
 });
 
 describe("N05 — An event was moved or cancelled by someone else", () => {
-  const event = { id: "e1", title: "Picnic", owner_member_id: "kunal", starts_at: ist("2026-10-24T10:00:00").toISOString(), status: "cancelled" };
+  const event = { id: "e1", title: "Picnic", owner_member_id: "rajat", starts_at: ist("2026-10-24T10:00:00").toISOString(), status: "cancelled" };
   const change = { id: "c1", event_id: "e1", kind: "cancelled" as const, changed_by_member_id: "priya", new_starts_at: null, created_at: NOW.toISOString() };
   const participants = [
     { event_id: "e1", member_id: "priya", response: "yes" },
@@ -581,7 +581,7 @@ describe("N05 — An event was moved or cancelled by someone else", () => {
 
   it("goes to the owner and those going, never to whoever changed it, never to someone without an account", () => {
     const told = eventChangeNotices([change], [event], participants, household(), new Map([["priya", "Priya"]]), NOW, IST).map((notice) => notice.recipientMemberId);
-    expect(told.sort()).toEqual(["asmi", "kunal"]);
+    expect(told.sort()).toEqual(["asmi", "rajat"]);
   });
 
   it("ends once the event has passed, or the change was put back", () => {
@@ -592,11 +592,11 @@ describe("N05 — An event was moved or cancelled by someone else", () => {
 
 describe("N06 and N07 — Weather that changes a plan", () => {
   const windows: WeatherWindow[] = [{ start: ist("2026-10-22T14:00:00"), end: ist("2026-10-22T18:00:00"), precipitationChance: 0.8, humidity: 0.6, temperatureC: 27 }];
-  const outing = { id: "e1", title: "Park", owner_member_id: "kunal", starts_at: ist("2026-10-22T15:00:00").toISOString(), ends_at: ist("2026-10-22T17:00:00").toISOString(), status: "planned", kind: "outing" };
+  const outing = { id: "e1", title: "Park", owner_member_id: "rajat", starts_at: ist("2026-10-22T15:00:00").toISOString(), ends_at: ist("2026-10-22T17:00:00").toISOString(), status: "planned", kind: "outing" };
 
   it("N06: rain likely during an outing tells its owner, rounded to ten per cent", () => {
     const [notice] = weatherNotices(windows, [outing], [], household(), NOW, IST);
-    expect(notice).toMatchObject({ recipientMemberId: "kunal", category: "family" });
+    expect(notice).toMatchObject({ recipientMemberId: "rajat", category: "family" });
     expect(notice!.body).toEqual({ key: "reminder.weather.outing.body", params: { chance: 80 } });
   });
 
@@ -623,25 +623,25 @@ describe("N08 — A child's goal check-in waits for a grown-up", () => {
   it("goes to the child's guardian, else the Admin, and ends once verified", () => {
     const titles = new Map([["goal1", "Read 20 minutes"]]);
     expect(goalCheckInNotices([row], titles, household(), new Map([["asmi", "Asmi"]]), NOW)[0]!.recipientMemberId).toBe("priya");
-    expect(goalCheckInNotices([row], titles, buildDirectory(members, roles, [], []), new Map(), NOW)[0]!.recipientMemberId).toBe("kunal");
+    expect(goalCheckInNotices([row], titles, buildDirectory(members, roles, [], []), new Map(), NOW)[0]!.recipientMemberId).toBe("rajat");
     expect(goalCheckInNotices([{ ...row, verified_at: NOW.toISOString() }], titles, household(), new Map(), NOW)).toEqual([]);
   });
 });
 
 describe("N09 — Unread chat messages, or a mention", () => {
   const threads = [{ id: "t1", kind: "household" as const, title: null }];
-  const participants = [{ thread_id: "t1", member_id: "kunal", left_at: null, last_read_at: null }];
-  const names = new Map([["kunal", "Kunal"], ["priya", "Priya"], ["asmi", "Asmi"], ["rekha", "Rekha"]]);
+  const participants = [{ thread_id: "t1", member_id: "rajat", left_at: null, last_read_at: null }];
+  const names = new Map([["rajat", "Rajat"], ["priya", "Priya"], ["asmi", "Asmi"], ["rekha", "Rekha"]]);
   const message = (body: string) => ({ thread_id: "t1", author_member_id: "priya", created_at: NOW.toISOString(), body });
 
   it("goes to each family reader with something unread, never the writer, never a helper", () => {
     const readers = chatNotices(threads, participants, [message("Dinner at 8")], household(), names, NOW).map((notice) => notice.recipientMemberId);
-    expect(readers.sort()).toEqual(["asmi", "kunal"]);
+    expect(readers.sort()).toEqual(["asmi", "rajat"]);
   });
 
   it("is Normal, and High for the person mentioned", () => {
-    const notices = chatNotices(threads, participants, [message("@Kunal can you pick up milk?")], household(), names, NOW);
-    expect(notices.find((notice) => notice.recipientMemberId === "kunal")!.priority).toBe("high");
+    const notices = chatNotices(threads, participants, [message("@Rajat can you pick up milk?")], household(), names, NOW);
+    expect(notices.find((notice) => notice.recipientMemberId === "rajat")!.priority).toBe("high");
     expect(notices.find((notice) => notice.recipientMemberId === "asmi")!.priority).toBe("normal");
   });
 
@@ -688,7 +688,7 @@ describe("D03 — An agent step is waiting for your OK", () => {
     const ask = (riskLevel: HouseholdEvent["riskLevel"]) =>
       decideNotification(
         { threadKey: "step", outcomeKey: "bills.pay", kind: "approval_needed", aiResolvable: false, riskLevel, dueAt: null, impact: "Pay the electricity bill", recommendedAction: { action: "bills.pay" } },
-        { candidates: [{ memberId: "kunal", role: "administrator", canAct: true, availability: null }], openThreadKeys: [], now: NOW },
+        { candidates: [{ memberId: "rajat", role: "administrator", canAct: true, availability: null }], openThreadKeys: [], now: NOW },
       );
     expect(ask("high")).toMatchObject({ kind: "notify", type: "decision", factors: { riskLevel: "high" } });
     expect(reaches("high", "alert")).toEqual({ push: true, email: true });
@@ -728,15 +728,15 @@ describe("D05 — Test notification", () => {
 // --- Extra delivery steps -----------------------------------------------------
 
 describe("E01 — The backup is told", () => {
-  const bill: BillRow = { id: "b1", name: "Electricity", payee: null, amount_minor: null, currency: null, due_on: "2026-10-22", status: "expected", responsible_member_id: "kunal" };
+  const bill: BillRow = { id: "b1", name: "Electricity", payee: null, amount_minor: null, currency: null, due_on: "2026-10-22", status: "expected", responsible_member_id: "rajat" };
   const last = plan(billSubject(bill, context)!, NOW)!;
 
   it("goes once to the backup with the same words and who has not answered", () => {
-    const backup = planEscalation(last, "priya", "Kunal", settings(), 0, IST, NOW)!;
-    expect(backup).toMatchObject({ recipientMemberId: "priya", recipientRole: "backup", escalatedFrom: "kunal", storedPriority: last.storedPriority });
+    const backup = planEscalation(last, "priya", "Rajat", settings(), 0, IST, NOW)!;
+    expect(backup).toMatchObject({ recipientMemberId: "priya", recipientRole: "backup", escalatedFrom: "rajat", storedPriority: last.storedPriority });
     expect(backup.copy.body).toMatchObject({ key: "reminder.escalated" });
     // A backup who already dismissed it is not asked again.
-    expect(planEscalation(last, "priya", "Kunal", settings(), last.reminderSeq, IST, NOW)).toBeNull();
+    expect(planEscalation(last, "priya", "Rajat", settings(), last.reminderSeq, IST, NOW)).toBeNull();
   });
 
   it("happens only after the policy's wait, and stops when the original is answered", () => {
@@ -747,7 +747,7 @@ describe("E01 — The backup is told", () => {
 });
 
 describe("E02 — The same reminder by another channel", () => {
-  const bill: BillRow = { id: "b1", name: "Electricity", payee: null, amount_minor: null, currency: null, due_on: "2026-10-22", status: "expected", responsible_member_id: "kunal" };
+  const bill: BillRow = { id: "b1", name: "Electricity", payee: null, amount_minor: null, currency: null, due_on: "2026-10-22", status: "expected", responsible_member_id: "rajat" };
   const last = plan(billSubject(bill, context)!, NOW)!;
 
   it("comes after the channel wait, before the backup's, and never once snoozed or answered", () => {
@@ -760,7 +760,7 @@ describe("E02 — The same reminder by another channel", () => {
   });
 
   it("is when the delivery clock next looks at the household", () => {
-    const open = new Map([[`kunal|${last.threadKey}`, { ...delivered(last, 0), expires_at: null }]]);
+    const open = new Map([[`rajat|${last.threadKey}`, { ...delivered(last, 0), expires_at: null }]]);
     expect(nextReminderCheck([last], open, NOW).toISOString()).toBe(new Date(NOW.getTime() + 90 * 60_000).toISOString());
   });
 });

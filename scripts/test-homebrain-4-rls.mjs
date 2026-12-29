@@ -25,8 +25,8 @@ let other = "";
 
 before(() => {
   buildTestDatabase(DB);
-  psql(`insert into auth.users (id, email) values ('${HEAD}', 'kunal@example.test'), ('${OTHER}', 'olu@example.test');`, options);
-  [household] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Chakraborty Home', 'Kunal');`, options).split(" ");
+  psql(`insert into auth.users (id, email) values ('${HEAD}', 'rajat@example.test'), ('${OTHER}', 'olu@example.test');`, options);
+  [household] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Sengupta Home', 'Rajat');`, options).split(" ");
   [other] = asProfile(OTHER, `select household_id || ' ' || member_id from wh.create_household('Other Home', 'Olu');`, options).split(" ");
   // Two stored contexts, both fresh: built after any write.
   psql(

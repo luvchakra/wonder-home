@@ -172,7 +172,7 @@ const CLOSING = "You can correct any of this under HomeBrain, or tell me what's 
 /**
  * The reply, from the records alone. A thing HomeTalk was told and nobody
  * confirmed yet says so; a statement about the person kept under someone
- * else ("Kunal likes North Indian food; Upasana likes Italian food") counts
+ * else ("Rajat likes North Indian food; Upasana likes Italian food") counts
  * when it names them.
  */
 export function composeLikes(question: LikesQuestion, person: LikesPerson, records: readonly LikesRecord[]): { text: string; count: number; health: boolean } {

@@ -26,7 +26,7 @@ export type WelcomeHousehold = {
   pets: string[];
 };
 
-/** "Asmi, Manan and Kunal", in the reader's language. */
+/** "Asmi, Manan and Rajat", in the reader's language. */
 export function listOf(names: readonly string[], language: string): string {
   try {
     return listFormat(language, { type: "conjunction", style: "long" }).format(names);

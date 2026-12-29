@@ -23,7 +23,7 @@ function member(id: string, displayName: string, memberType: HouseholdMember["me
   };
 }
 
-const MEMBERS = [member("kunal", "Kunal Mehta", "adult"), member("asmi", "Asmi", "child"), member("manan", "Manan", "child"), member("sunita", "Sunita", "helper")];
+const MEMBERS = [member("rajat", "Rajat Mehta", "adult"), member("asmi", "Asmi", "child"), member("manan", "Manan", "child"), member("sunita", "Sunita", "helper")];
 const NAMES = new Map(MEMBERS.map((m) => [m.id, m.displayName]));
 
 function schoolItem(id: string, childMemberId: string, title: string, dueAt: string, extra: Partial<SchoolItem> = {}): SchoolItem {
@@ -31,11 +31,11 @@ function schoolItem(id: string, childMemberId: string, title: string, dueAt: str
 }
 
 function bill(id: string, name: string, extra: Partial<Obligation> = {}): Obligation {
-  return { id, name, kind: "utility", payee: "City Power", amountMinor: 124050, currency: "INR", dueOn: "2026-10-05", responsibleMemberId: "kunal", status: "received", requiresReview: false, ...extra };
+  return { id, name, kind: "utility", payee: "City Power", amountMinor: 124050, currency: "INR", dueOn: "2026-10-05", responsibleMemberId: "rajat", status: "received", requiresReview: false, ...extra };
 }
 
 function items(records: ContextRecords) {
-  return applyFreshness(buildContextItems(records, { householdId: "hh", householdName: "Mehta Home", timezone: TZ, now: NOW, viewerMemberId: "kunal" }), NOW);
+  return applyFreshness(buildContextItems(records, { householdId: "hh", householdName: "Mehta Home", timezone: TZ, now: NOW, viewerMemberId: "rajat" }), NOW);
 }
 
 function reconcile(records: ContextRecords, candidate: HomeSendCandidate) {
@@ -169,7 +169,7 @@ describe("HomeSend entity resolution (Wave 3 §9)", () => {
   });
 
   it("resolves a named child to their member record", () => {
-    const { subject, references } = resolveIntakePeople(understanding("school_item", ["Asmi"]), people, { viewerMemberId: "kunal" });
+    const { subject, references } = resolveIntakePeople(understanding("school_item", ["Asmi"]), people, { viewerMemberId: "rajat" });
     expect(subject.selected).toEqual({ memberId: "asmi", displayName: "Asmi", memberType: "child" });
     expect(subject.question).toBeNull();
     expect(references[0]).toMatchObject({ text: "Asmi", candidates: ["Asmi"] });
@@ -177,7 +177,7 @@ describe("HomeSend entity resolution (Wave 3 §9)", () => {
   });
 
   it("asks one question when no name is given and there are two children — never guesses", () => {
-    const { subject } = resolveIntakePeople(understanding("school_item", []), people, { viewerMemberId: "kunal" });
+    const { subject } = resolveIntakePeople(understanding("school_item", []), people, { viewerMemberId: "rajat" });
     expect(subject.selected).toBeNull();
     expect(subject.question).toBe("Who is this for — Asmi or Manan?");
     expect(subject.candidates.map((person) => person.displayName)).toEqual(["Asmi", "Manan"]);
@@ -185,24 +185,24 @@ describe("HomeSend entity resolution (Wave 3 §9)", () => {
 
   it("asks rather than guessing when a name fits two children", () => {
     const twins = items({ members: [...MEMBERS.slice(0, 1), member("a1", "Asha", "child"), member("a2", "Asha", "child")] });
-    const { subject } = resolveIntakePeople(understanding("school_item", ["Asha"]), twins, { viewerMemberId: "kunal" });
+    const { subject } = resolveIntakePeople(understanding("school_item", ["Asha"]), twins, { viewerMemberId: "rajat" });
     expect(subject.selected).toBeNull();
     expect(subject.question).toBe("Who is this for — Asha or Asha?");
   });
 
   it("never files a school item for an adult or a helper, however the name reads", () => {
-    const { subject } = resolveIntakePeople(understanding("school_item", ["Sunita"]), people, { viewerMemberId: "kunal" });
+    const { subject } = resolveIntakePeople(understanding("school_item", ["Sunita"]), people, { viewerMemberId: "rajat" });
     expect(subject.selected).toBeNull();
   });
 
   it("does not ask who a bill is for", () => {
-    const { subject } = resolveIntakePeople(understanding("bill", ["Asmi"]), people, { viewerMemberId: "kunal" });
+    const { subject } = resolveIntakePeople(understanding("bill", ["Asmi"]), people, { viewerMemberId: "rajat" });
     expect(subject).toEqual({ said: null, selected: null, candidates: [], question: null });
   });
 
   it("selects the only child when nothing is named — the one person it can be for", () => {
     const one = items({ members: [MEMBERS[0]!, MEMBERS[1]!] });
-    const { subject } = resolveIntakePeople(understanding("school_item", []), one, { viewerMemberId: "kunal" });
+    const { subject } = resolveIntakePeople(understanding("school_item", []), one, { viewerMemberId: "rajat" });
     expect(subject.selected?.displayName).toBe("Asmi");
   });
 });

@@ -17,7 +17,7 @@ Run 45097115782 (`e2e-nightly.yml`, head f41cba4) failed: 3 failed, 2 flaky, 2 n
 
 ## 2. `landing.spec.ts` › every footer link goes somewhere that exists [mobile, desktop]: needs a person
 
-`https://wonderapps.biz` answers **402 Payment required, DEPLOYMENT_DISABLED**: Vercel has disabled the `wonder-apps` project's deployment. No code in #626–#636 touches this. The test is right: the footer (and `/legal`) link to a site that is down. The owner re-enables or redeploys the `wonder-apps` project on Vercel (team `kunals-projects-9f64757f`). This session's Vercel connector can't see that project (404). The test is unchanged and will stay red until the site is back.
+`https://wonderapps.biz` answers **402 Payment required, DEPLOYMENT_DISABLED**: Vercel has disabled the `wonder-apps` project's deployment. No code in #626–#636 touches this. The test is right: the footer (and `/legal`) link to a site that is down. The owner re-enables or redeploys the `wonder-apps` project on Vercel. This session's Vercel connector can't see that project (404). The test is unchanged and will stay red until the site is back.
 
 ## Flaky (passed on retry): seen, not fixed here
 

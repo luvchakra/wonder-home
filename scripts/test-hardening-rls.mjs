@@ -47,8 +47,8 @@ function denied(run) {
 
 before(() => {
   buildTestDatabase(DB);
-  psql(`insert into auth.users (id, email) values ('${HEAD}', 'kunal@example.test'), ('${OUTSIDER}', 'arjun@example.test');`, options);
-  household = asProfile(HEAD, `select household_id from wh.create_household('Mehta Home', 'Kunal');`, options);
+  psql(`insert into auth.users (id, email) values ('${HEAD}', 'rajat@example.test'), ('${OUTSIDER}', 'arjun@example.test');`, options);
+  household = asProfile(HEAD, `select household_id from wh.create_household('Mehta Home', 'Rajat');`, options);
   otherHousehold = asProfile(OUTSIDER, `select household_id from wh.create_household('Arjun Home', 'Arjun');`, options);
 });
 

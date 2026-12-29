@@ -56,7 +56,7 @@ describe("calendarSpanReply", () => {
   });
 
   // The owner's voice conversation, 2026-11-22: December cut at 7 Dec hid
-  // Asmi's birthday on the 9th and Kunal's on the 11th, and "none" was said.
+  // Asmi's birthday on the 9th and Rajat's on the 11th, and "none" was said.
   const busyDecember = () =>
     mergeEntries(
       eventEntries(
@@ -70,8 +70,8 @@ describe("calendarSpanReply", () => {
       ),
       occasionEntries(
         [
-          { id: "m2", displayName: "Asmi Chakraborty", dateOfBirth: "2016-12-09", specialOccasionDate: null, specialOccasionLabel: null },
-          { id: "m3", displayName: "Kunal Chakraborty", dateOfBirth: "1985-12-11", specialOccasionDate: null, specialOccasionLabel: null },
+          { id: "m2", displayName: "Asmi Sengupta", dateOfBirth: "2016-12-09", specialOccasionDate: null, specialOccasionLabel: null },
+          { id: "m3", displayName: "Rajat Sengupta", dateOfBirth: "1985-12-11", specialOccasionDate: null, specialOccasionLabel: null },
         ],
         viewer,
         range,
@@ -83,15 +83,15 @@ describe("calendarSpanReply", () => {
   it("never cuts a birthday or a holiday from a long month", () => {
     const text = calendarSpanReply({ span: december, entries: busyDecember(), failedSources: [], timeZone: TZ });
     expect(text).toContain("Also in December 2026:");
-    expect(text).toContain("Fri 11 Dec — Kunal Chakraborty's birthday");
+    expect(text).toContain("Fri 11 Dec — Rajat Sengupta's birthday");
     expect(text).toContain("Fri 25 Dec — Christmas Day (public holiday)");
-    expect(text).toContain("Asmi Chakraborty's birthday");
+    expect(text).toContain("Asmi Sengupta's birthday");
   });
 
   it("answers only the kind asked: birthdays, never a holiday called a birthday", () => {
     const withGuruNanak = mergeEntries(busyDecember(), holidayEntries([{ id: "h2", onDate: "2026-12-01", name: "Guru Nanak's Birthday", source: "x" }], viewer));
     const text = calendarSpanReply({ span: december, entries: withGuruNanak, failedSources: [], timeZone: TZ, only: calendarKindIn("Which birthdays are in December?") });
-    expect(text).toBe("Birthdays on the calendar for December 2026:\n\n- Wed 9 Dec — Asmi Chakraborty's birthday\n- Fri 11 Dec — Kunal Chakraborty's birthday");
+    expect(text).toBe("Birthdays on the calendar for December 2026:\n\n- Wed 9 Dec — Asmi Sengupta's birthday\n- Fri 11 Dec — Rajat Sengupta's birthday");
     expect(calendarSpanReply({ span: december, entries: [], failedSources: [], timeZone: TZ, only: "birthday" })).toContain("No birthdays are on the calendar for December 2026.");
   });
 

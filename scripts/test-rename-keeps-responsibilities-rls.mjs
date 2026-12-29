@@ -20,8 +20,8 @@ let pet = "";
 
 before(() => {
   buildTestDatabase(DB);
-  psql(`insert into auth.users (id, email) values ('${HEAD}', 'kunal@example.test');`, options);
-  const [household, member] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Home', 'Kunal');`, options).split(" ");
+  psql(`insert into auth.users (id, email) values ('${HEAD}', 'rajat@example.test');`, options);
+  const [household, member] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Home', 'Rajat');`, options).split(" ");
   head = member;
   child = psql(`insert into public.household_members (household_id, member_type, display_name) values ('${household}', 'child', 'Asmi') returning id;`, options);
   pet = psql(`insert into public.pets (household_id, name, species) values ('${household}', 'Rowdy', 'dog') returning id;`, options);
@@ -42,7 +42,7 @@ test("the first name is kept through one rename after another", () => {
 });
 
 test("an adult's old name is not kept: no key carries it", () => {
-  asProfile(HEAD, `update public.household_members set display_name = 'Kunal C' where id = '${head}';`, options);
+  asProfile(HEAD, `update public.household_members set display_name = 'Rajat C' where id = '${head}';`, options);
   assert.equal(setupName("household_members", head), "-");
 });
 

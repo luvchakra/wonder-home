@@ -5,7 +5,7 @@ import { candidates, gapsLeft, nextQuestion } from "./plan";
 import { provenanceOf, provenanceWords } from "./provenance";
 import { amafStep, isAmafRedo, isAmafStart, isAmafUndo, type AmafPending } from "./session";
 
-const KUNAL = "11111111-1111-1111-1111-111111111111";
+const RAJAT = "11111111-1111-1111-1111-111111111111";
 const PRIYA = "22222222-2222-2222-2222-222222222222";
 const ASMI = "33333333-3333-3333-3333-333333333333";
 const RAMU = "44444444-4444-4444-4444-444444444444";
@@ -26,8 +26,8 @@ const person = (id: string, name: string, memberType: AmafPerson["memberType"], 
 
 const snapshot = (over: Partial<AmafSnapshot> = {}): AmafSnapshot => ({
   today: "2026-10-20",
-  speaker: { memberId: KUNAL, isAdmin: true, memberType: "adult" },
-  people: [person(KUNAL, "Kunal", "adult"), person(PRIYA, "Priya", "adult"), person(ASMI, "Asmi", "child"), person(RAMU, "Ramu", "helper")],
+  speaker: { memberId: RAJAT, isAdmin: true, memberType: "adult" },
+  people: [person(RAJAT, "Rajat", "adult"), person(PRIYA, "Priya", "adult"), person(ASMI, "Asmi", "child"), person(RAMU, "Ramu", "helper")],
   relationships: [],
   enrolments: [],
   teachers: [],
@@ -45,7 +45,7 @@ const snapshot = (over: Partial<AmafSnapshot> = {}): AmafSnapshot => ({
 });
 
 const everyone: AmafPerson[] = [
-  { id: KUNAL, name: "Kunal", memberType: "adult" },
+  { id: RAJAT, name: "Rajat", memberType: "adult" },
   { id: PRIYA, name: "Priya Sharma", memberType: "adult" },
   { id: ASMI, name: "Asmi", memberType: "child" },
   { id: RAMU, name: "Ramu", memberType: "helper" },
@@ -61,7 +61,7 @@ describe("which question comes next", () => {
     expect(second?.fact.module).not.toBe("food");
     expect(second?.fact.key).toBe("member.birthday");
     // The speaker's own birthday comes before someone else's.
-    expect(second?.subject.id).toBe(KUNAL);
+    expect(second?.subject.id).toBe(RAJAT);
   });
 
   it("asks an Admin about bills and the home, and an adult who is not an Admin only what they may change", () => {
@@ -73,7 +73,7 @@ describe("which question comes next", () => {
     // Not an Admin: someone else's birthday as an adult is theirs to give, a child's is fine.
     const birthdays = adult.filter((choice) => choice.fact.key === "member.birthday").map((choice) => choice.subject.id);
     expect(birthdays).toEqual(expect.arrayContaining([PRIYA, ASMI]));
-    expect(birthdays).not.toContain(KUNAL);
+    expect(birthdays).not.toContain(RAJAT);
   });
 
   it("never asks a child or a helper", () => {
@@ -165,16 +165,16 @@ describe("reading an answer", () => {
   });
 
   it("reads who has which allergy, by name", () => {
-    expect(readAllergies("Asmi is allergic to peanuts and Priya to prawns", everyone, KUNAL).entries).toEqual([
+    expect(readAllergies("Asmi is allergic to peanuts and Priya to prawns", everyone, RAJAT).entries).toEqual([
       { memberId: ASMI, food: "peanuts" },
       { memberId: PRIYA, food: "prawns" },
     ]);
-    expect(readAllergies("I'm allergic to kiwi", everyone, KUNAL).entries).toEqual([{ memberId: KUNAL, food: "kiwi" }]);
+    expect(readAllergies("I'm allergic to kiwi", everyone, RAJAT).entries).toEqual([{ memberId: RAJAT, food: "kiwi" }]);
     // A name that is nobody in the family is never read as a food or pinned on anyone.
-    const stranger = readAllergies("Riaan is allergic to peanuts", everyone, KUNAL);
+    const stranger = readAllergies("Riaan is allergic to peanuts", everyone, RAJAT);
     expect(stranger.entries).toEqual([]);
     expect(stranger.unknown).toEqual(["Riaan"]);
-    expect(factByKey("household.allergies")!.read("Riaan is allergic to peanuts", { people: everyone, speakerId: KUNAL, subject: { kind: "household", id: null }, partial: {}, slot: null, today: "2026-10-21" } as never)).toEqual({
+    expect(factByKey("household.allergies")!.read("Riaan is allergic to peanuts", { people: everyone, speakerId: RAJAT, subject: { kind: "household", id: null }, partial: {}, slot: null, today: "2026-10-21" } as never)).toEqual({
       kind: "value",
       value: { fact: "note", text: "Riaan is allergic to peanuts" },
     });
@@ -215,31 +215,31 @@ describe("reading an answer", () => {
 });
 
 describe("where a record came from", () => {
-  const names = (id: string) => ({ [KUNAL]: "Kunal", [PRIYA]: "Priya" })[id] ?? null;
+  const names = (id: string) => ({ [RAJAT]: "Rajat", [PRIYA]: "Priya" })[id] ?? null;
   it("takes the newest trail entry, and falls back to the record's own source", () => {
     expect(
       provenanceOf(
         {
-          audit: [{ at: "2026-09-01T10:00:00Z", eventType: "member.profile_updated", byMemberId: KUNAL }],
+          audit: [{ at: "2026-09-01T10:00:00Z", eventType: "member.profile_updated", byMemberId: RAJAT }],
           homesend: [{ at: "2026-09-10T10:00:00Z", byMemberId: PRIYA, undone: false }],
         },
         names,
         "Family",
       ),
     ).toEqual({ channel: "homesend", by: "Priya", at: "2026-09-10T10:00:00Z" });
-    expect(provenanceOf({ audit: [{ at: "2026-09-01T10:00:00Z", eventType: "member.profile_updated", byMemberId: KUNAL }] }, names, "Family")).toEqual({ channel: "screen", by: "Kunal", at: "2026-09-01T10:00:00Z", screen: "Family" });
+    expect(provenanceOf({ audit: [{ at: "2026-09-01T10:00:00Z", eventType: "member.profile_updated", byMemberId: RAJAT }] }, names, "Family")).toEqual({ channel: "screen", by: "Rajat", at: "2026-09-01T10:00:00Z", screen: "Family" });
     expect(provenanceOf({ recordSource: "onboarding", recordUpdatedAt: "2026-08-01T00:00:00Z" }, names)).toEqual({ channel: "setup", by: null, at: "2026-08-01T00:00:00Z" });
-    expect(provenanceWords({ channel: "screen", by: "Kunal", at: "2026-09-01T10:00:00Z", screen: "Family" }, () => "1 Sept")).toEqual({ key: "amaf.source.screenNamed.by.on", values: { name: "Kunal", date: "1 Sept", screen: "Family" } });
+    expect(provenanceWords({ channel: "screen", by: "Rajat", at: "2026-09-01T10:00:00Z", screen: "Family" }, () => "1 Sept")).toEqual({ key: "amaf.source.screenNamed.by.on", values: { name: "Rajat", date: "1 Sept", screen: "Family" } });
     expect(provenanceWords({ channel: "record", by: null, at: null }, () => "")).toEqual({ key: "amaf.source.record", values: {} });
   });
 });
 
 describe("an answer about someone else (the owner, 2026-10-22)", () => {
   const MANAN = "55555555-5555-5555-5555-555555555555";
-  const base = snapshot({ people: [person(KUNAL, "Kunal", "adult"), person(PRIYA, "Upasana Chakraborty", "adult"), person(MANAN, "Manan", "child")] });
+  const base = snapshot({ people: [person(RAJAT, "Rajat", "adult"), person(PRIYA, "Upasana Sengupta", "adult"), person(MANAN, "Manan", "child")] });
   const people: AmafPerson[] = [
-    { id: KUNAL, name: "Kunal", memberType: "adult" },
-    { id: PRIYA, name: "Upasana Chakraborty", memberType: "adult" },
+    { id: RAJAT, name: "Rajat", memberType: "adult" },
+    { id: PRIYA, name: "Upasana Sengupta", memberType: "adult" },
     { id: MANAN, name: "Manan", memberType: "child" },
   ];
   const step = (pending: AmafPending, answer: string) => amafStep({ pending, answer, snapshot: base, people });

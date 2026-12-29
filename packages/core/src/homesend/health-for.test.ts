@@ -15,7 +15,7 @@ function seed(extracted: Record<string, unknown>) {
   return memoryDatabase({
     households: [{ id: "h1", timezone: "Asia/Kolkata", owner_member_id: "m1" }],
     household_members: [
-      { id: "m1", household_id: "h1", member_type: "adult", status: "active", profile_id: "u1", display_name: "Kunal Mehta" },
+      { id: "m1", household_id: "h1", member_type: "adult", status: "active", profile_id: "u1", display_name: "Rajat Mehta" },
       { id: "m2", household_id: "h1", member_type: "adult", status: "active", profile_id: "u2", display_name: "Upasana Mehta" },
     ],
     health_provenance: [],
@@ -54,7 +54,7 @@ describe("Who is this for? (2026-11-20)", () => {
   });
 
   it("still files one whose own words name the sender, as \"Add\" always did", async () => {
-    const { client, tables } = seed({ subjectMemberName: "Kunal" });
+    const { client, tables } = seed({ subjectMemberName: "Rajat" });
     expect(await applyHomeSendAnswer(client, { ...item, source: "homesend_add" }, "add", { byDefault: true, memberId: null, now: NOW })).toBe("done");
     expect(tables.health_records![0]).toMatchObject({ member_id: "m1" });
   });

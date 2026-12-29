@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { datedThingInReminder, datedThingSentence, titleOf } from "./dated-reminder";
 
-const NAMES = ["Asmi Chakraborty", "Manan", "Kunal Chakraborty"];
+const NAMES = ["Asmi Sengupta", "Manan", "Rajat Sengupta"];
 const read = (what: string, when: string | null, utterance = `remind me about ${what}`) => datedThingInReminder({ what, when, utterance }, NAMES);
 
 describe("a reminder that names a dated thing (the owner, 2026-11-22)", () => {

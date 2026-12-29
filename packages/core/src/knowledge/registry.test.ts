@@ -19,7 +19,7 @@ const TZ = "Asia/Kolkata";
 const NOW = new Date("2026-10-23T14:58:00Z");
 const NAMES = new Map<string, string>([
   [REGISTRY_EXAMPLE_MEMBERS.child, "Asmi"],
-  [REGISTRY_EXAMPLE_MEMBERS.adult, "Kunal"],
+  [REGISTRY_EXAMPLE_MEMBERS.adult, "Rajat"],
 ]);
 const context = { householdId: "hh", words: describeWords(TZ, NAMES), today: "2026-10-23", nowIso: NOW.toISOString() };
 

@@ -42,7 +42,7 @@ beforeEach(() => createNotification.mockReset().mockResolvedValue({ id: "n1" }))
 
 describe("telling a parent", () => {
   it("asks the child's guardian to check in, at once, without the child's words", async () => {
-    const { admin } = database({ guardians: [priya], admins: [{ member_id: "kunal", household_members: adult("Kunal") }] });
+    const { admin } = database({ guardians: [priya], admins: [{ member_id: "rajat", household_members: adult("Rajat") }] });
     expect(await tell(admin, "I want to kill myself")).toEqual({ names: ["Priya"] });
     expect(createNotification).toHaveBeenCalledTimes(1);
     const sent = createNotification.mock.calls[0]![1];
@@ -62,8 +62,8 @@ describe("telling a parent", () => {
   });
 
   it("tells the household's Admins when no guardian is on record, asking by the roles the database uses", async () => {
-    const { admin, queries } = database({ admins: [{ member_id: "kunal", household_members: adult("Kunal") }] });
-    expect(await tell(admin, "I took too many tablets")).toEqual({ names: ["Kunal"] });
+    const { admin, queries } = database({ admins: [{ member_id: "rajat", household_members: adult("Rajat") }] });
+    expect(await tell(admin, "I took too many tablets")).toEqual({ names: ["Rajat"] });
     expect(queries.find((query) => query.table === "household_roles")!.filters).toContainEqual(["in", "role", ["head", "administrator"]]);
   });
 

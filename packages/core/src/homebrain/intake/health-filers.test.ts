@@ -6,13 +6,13 @@ import { endingFor } from "../../homesend/deadlines";
 import { asHealthFilers, gateHealthSubject, healthFiledFor, healthSubjectFor, mayFileForOthers, namedHealthSubject, type HealthMember } from "./health-filers";
 import type { SubjectResolution } from "./resolve";
 
-const KUNAL = "00000000-0000-4000-8000-000000000001";
+const RAJAT = "00000000-0000-4000-8000-000000000001";
 const UPASANA = "00000000-0000-4000-8000-000000000002";
 const ASMI = "00000000-0000-4000-8000-000000000003";
 const SUNITA = "00000000-0000-4000-8000-000000000004";
 
 const MEMBERS: HealthMember[] = [
-  { id: KUNAL, displayName: "Kunal Mehta", memberType: "adult" },
+  { id: RAJAT, displayName: "Rajat Mehta", memberType: "adult" },
   { id: UPASANA, displayName: "Upasana Mehta", memberType: "adult" },
   { id: ASMI, displayName: "Asmi", memberType: "child" },
   { id: SUNITA, displayName: "Sunita", memberType: "helper" },
@@ -25,27 +25,27 @@ describe("Who may file health records for others (owner, 2026-11-20)", () => {
   it("reads only member ids from the stored rule, nobody by default", () => {
     expect(asHealthFilers(null)).toEqual([]);
     expect(asHealthFilers({ members: "everyone" })).toEqual([]);
-    expect(asHealthFilers({ members: [KUNAL, KUNAL, "not-an-id", 7] })).toEqual([KUNAL]);
+    expect(asHealthFilers({ members: [RAJAT, RAJAT, "not-an-id", 7] })).toEqual([RAJAT]);
   });
 
   it("never lets a child file for others, even when stored on the list", () => {
-    expect(mayFileForOthers([KUNAL, ASMI], adult(KUNAL))).toBe(true);
-    expect(mayFileForOthers([KUNAL, ASMI], { memberId: ASMI, memberType: "child" })).toBe(false);
-    expect(mayFileForOthers([], adult(KUNAL))).toBe(false);
+    expect(mayFileForOthers([RAJAT, ASMI], adult(RAJAT))).toBe(true);
+    expect(mayFileForOthers([RAJAT, ASMI], { memberId: ASMI, memberType: "child" })).toBe(false);
+    expect(mayFileForOthers([], adult(RAJAT))).toBe(false);
     expect(mayFileForOthers([SUNITA], { memberId: SUNITA, memberType: "helper" })).toBe(true);
   });
 
   it("keeps the person a health document names for an allowed sender; asks for anyone else", () => {
-    expect(gateHealthSubject("health_document", forUpasana, adult(KUNAL), true).selected?.memberId).toBe(UPASANA);
-    const asked = gateHealthSubject("health_document", forUpasana, adult(KUNAL), false);
+    expect(gateHealthSubject("health_document", forUpasana, adult(RAJAT), true).selected?.memberId).toBe(UPASANA);
+    const asked = gateHealthSubject("health_document", forUpasana, adult(RAJAT), false);
     expect(asked.selected).toBeNull();
     expect(asked.question).toBe("Who is this for?");
     // Today's rule stays: the sender's own, or an adult's child.
-    expect(gateHealthSubject("health_document", { ...forUpasana, selected: { memberId: KUNAL, displayName: "Kunal Mehta", memberType: "adult" } }, adult(KUNAL), false).selected?.memberId).toBe(KUNAL);
-    expect(gateHealthSubject("health_document", { ...forUpasana, selected: { memberId: ASMI, displayName: "Asmi", memberType: "child" } }, adult(KUNAL), false).selected?.memberId).toBe(ASMI);
+    expect(gateHealthSubject("health_document", { ...forUpasana, selected: { memberId: RAJAT, displayName: "Rajat Mehta", memberType: "adult" } }, adult(RAJAT), false).selected?.memberId).toBe(RAJAT);
+    expect(gateHealthSubject("health_document", { ...forUpasana, selected: { memberId: ASMI, displayName: "Asmi", memberType: "child" } }, adult(RAJAT), false).selected?.memberId).toBe(ASMI);
     expect(gateHealthSubject("health_document", forUpasana, { memberId: ASMI, memberType: "child" }, false).selected).toBeNull();
     // Other kinds are untouched.
-    expect(gateHealthSubject("bill", forUpasana, adult(KUNAL), false)).toBe(forUpasana);
+    expect(gateHealthSubject("bill", forUpasana, adult(RAJAT), false)).toBe(forUpasana);
   });
 
   it("finds the one member a document names; never a helper, an outsider or two people", () => {
@@ -58,13 +58,13 @@ describe("Who may file health records for others (owner, 2026-11-20)", () => {
   });
 
   it("files a waiting document for the person it names only for an allowed sender, and the deadlines step never asks", () => {
-    const base = { kind: "health_document" as const, filers: [KUNAL], members: MEMBERS };
-    expect(healthFiledFor({ ...base, sender: adult(KUNAL), names: ["Upasana"] })).toBe(UPASANA);
-    expect(healthFiledFor({ ...base, sender: adult(KUNAL), names: ["Kunal"] })).toBeNull();
-    expect(healthFiledFor({ ...base, sender: adult(UPASANA), names: ["Kunal"] })).toBeNull();
-    expect(healthFiledFor({ ...base, sender: adult(KUNAL), names: ["Ramesh Gupta"] })).toBeNull();
+    const base = { kind: "health_document" as const, filers: [RAJAT], members: MEMBERS };
+    expect(healthFiledFor({ ...base, sender: adult(RAJAT), names: ["Upasana"] })).toBe(UPASANA);
+    expect(healthFiledFor({ ...base, sender: adult(RAJAT), names: ["Rajat"] })).toBeNull();
+    expect(healthFiledFor({ ...base, sender: adult(UPASANA), names: ["Rajat"] })).toBeNull();
+    expect(healthFiledFor({ ...base, sender: adult(RAJAT), names: ["Ramesh Gupta"] })).toBeNull();
 
-    const waiting = { status: "classified" as const, kind: "health_document" as const, readable: true, failureReason: null, rawText: "Blood test", retryCount: 0, retryRequestedAt: null, canReadAgain: true, senderMemberId: KUNAL, asked: new Set<string>(), minutesSinceTouched: 60, match: null, addable: true };
+    const waiting = { status: "classified" as const, kind: "health_document" as const, readable: true, failureReason: null, rawText: "Blood test", retryCount: 0, retryRequestedAt: null, canReadAgain: true, senderMemberId: RAJAT, asked: new Set<string>(), minutesSinceTouched: 60, match: null, addable: true };
     expect(endingFor({ ...waiting, filedFor: UPASANA })).toEqual({ action: "file_for", memberId: UPASANA });
     expect(endingFor({ ...waiting, filedFor: null, healthSubject: "sender" })).toEqual({ action: "ask_add" });
     // Not clearly the sender's (2026-11-20): "Who is this for?", never filed under the sender by default.
@@ -87,16 +87,16 @@ describe("Who may file health records for others (owner, 2026-11-20)", () => {
 });
 
 describe("whose a health document is, for a sender not on the list (2026-11-20)", () => {
-  const of = (names: (string | null)[]) => healthSubjectFor({ senderMemberId: KUNAL, names, members: MEMBERS });
+  const of = (names: (string | null)[]) => healthSubjectFor({ senderMemberId: RAJAT, names, members: MEMBERS });
   it("is the sender's only when the one household member it names is the sender", () => {
-    expect(of(["Kunal Mehta"])).toBe("sender");
-    expect(of(["Kunal", "Dr. Rao"])).toBe("sender");
+    expect(of(["Rajat Mehta"])).toBe("sender");
+    expect(of(["Rajat", "Dr. Rao"])).toBe("sender");
     expect(of(["Upasana"])).toBe("other");
     expect(of(["Asmi"])).toBe("other");
     expect(of(["Ramesh Gupta"])).toBe("other");
-    expect(of(["Kunal", "Upasana"])).toBe("other");
+    expect(of(["Rajat", "Upasana"])).toBe("other");
     expect(of([])).toBe("unclear");
     expect(of([null, " "])).toBe("unclear");
-    expect(healthSubjectFor({ senderMemberId: null, names: ["Kunal"], members: MEMBERS })).toBe("other");
+    expect(healthSubjectFor({ senderMemberId: null, names: ["Rajat"], members: MEMBERS })).toBe("other");
   });
 });

@@ -17,11 +17,11 @@ function member(id: string, displayName: string, memberType: HouseholdMember["me
 }
 
 function subjectFor(members: HouseholdMember[], names: string[]) {
-  const items = applyFreshness(buildContextItems({ members }, { householdId: "h", householdName: "Home", timezone: "Asia/Kolkata", now: NOW, viewerMemberId: "kunal" }), NOW);
-  return resolveIntakePeople({ kind: "school_item", entities: [], references: names.map((text) => ({ text, candidates: [], confidence: 0 })) }, items, { viewerMemberId: "kunal" }).subject;
+  const items = applyFreshness(buildContextItems({ members }, { householdId: "h", householdName: "Home", timezone: "Asia/Kolkata", now: NOW, viewerMemberId: "rajat" }), NOW);
+  return resolveIntakePeople({ kind: "school_item", entities: [], references: names.map((text) => ({ text, candidates: [], confidence: 0 })) }, items, { viewerMemberId: "rajat" }).subject;
 }
 
-const parent = member("kunal", "Kunal Mehta", "adult");
+const parent = member("rajat", "Rajat Mehta", "adult");
 
 describe("a notice naming a child who is not on record", () => {
   it("with no children at all, says who it named, so the review can offer to add them", () => {

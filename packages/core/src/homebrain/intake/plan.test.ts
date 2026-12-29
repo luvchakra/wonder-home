@@ -27,12 +27,12 @@ function member(id: string, displayName: string, memberType: HouseholdMember["me
   };
 }
 
-const PARENT = member("kunal", "Kunal Mehta", "adult");
+const PARENT = member("rajat", "Rajat Mehta", "adult");
 const ASMI = member("asmi", "Asmi", "child");
 const MANAN = member("manan", "Manan", "child");
 
 function people(members: HouseholdMember[]) {
-  return applyFreshness(buildContextItems({ members }, { householdId: "hh", householdName: "Mehta Home", timezone: TZ, now: NOW, viewerMemberId: "kunal" }), NOW).filter(
+  return applyFreshness(buildContextItems({ members }, { householdId: "hh", householdName: "Mehta Home", timezone: TZ, now: NOW, viewerMemberId: "rajat" }), NOW).filter(
     (item) => item.entityType === "member",
   );
 }
@@ -45,7 +45,7 @@ function schoolItem(id: string, childMemberId: string, title: string, day: strin
 }
 
 function bill(id: string, name: string, extra: Partial<Obligation> = {}): Obligation {
-  return { id, name, kind: "school_fee", payee: "ABC International School", amountMinor: 50000, currency: "INR", dueOn: "2026-10-05", responsibleMemberId: "kunal", status: "received", requiresReview: false, ...extra };
+  return { id, name, kind: "school_fee", payee: "ABC International School", amountMinor: 50000, currency: "INR", dueOn: "2026-10-05", responsibleMemberId: "rajat", status: "received", requiresReview: false, ...extra };
 }
 
 function consumable(id: string, name: string): Consumable {
@@ -64,7 +64,7 @@ function reading(records: DocumentRecord[], extra: Partial<DocumentReading> = {}
 }
 
 function plan(doc: DocumentReading, context: PlanContext, members: HouseholdMember[] = [PARENT, ASMI, MANAN], answers?: Record<string, string>) {
-  return buildDocumentPlan(doc, context, { householdId: "hh", timezone: TZ, now: NOW, viewerMemberId: "kunal", people: people(members), receivedAt: NOW.toISOString(), answers });
+  return buildDocumentPlan(doc, context, { householdId: "hh", timezone: TZ, now: NOW, viewerMemberId: "rajat", people: people(members), receivedAt: NOW.toISOString(), answers });
 }
 
 const outcome = (result: ReturnType<typeof plan>, key: string) => result.entries.find((entry) => entry.key === key)!;
@@ -168,7 +168,7 @@ describe("Golden scenario 3 — the ambiguous child (§48)", () => {
   });
 
   it("an answer naming someone who was not offered is ignored — the question stands", () => {
-    expect(outcome(plan(doc, { schoolItems: [] }, undefined, { r1: "kunal" }), "r1").action).toBe("needs_answer");
+    expect(outcome(plan(doc, { schoolItems: [] }, undefined, { r1: "rajat" }), "r1").action).toBe("needs_answer");
   });
 
   it("with one child on record, a notice that names nobody is that child's — not a guess", () => {
@@ -307,7 +307,7 @@ describe("whose it is, from the class a notice names (paid run, 2026-12-25, HS-0
   const withClasses = (grades: Record<string, string[]>) =>
     people([PARENT, ASMI, MANAN]).map((item) => (grades[item.entityId] ? { ...item, attributes: { ...item.attributes, schoolGrades: grades[item.entityId] } } : item));
   const planned = (records: DocumentRecord[], sourceText: string, grades: Record<string, string[]>) =>
-    buildDocumentPlan(reading(records), {}, { householdId: "hh", timezone: TZ, now: NOW, viewerMemberId: "kunal", people: withClasses(grades), receivedAt: NOW.toISOString(), sourceText });
+    buildDocumentPlan(reading(records), {}, { householdId: "hh", timezone: TZ, now: NOW, viewerMemberId: "rajat", people: withClasses(grades), receivedAt: NOW.toISOString(), sourceText });
   const books = record("r1", { domain: "school_item", title: "Library books back", date: "2026-10-02" });
 
   it("\"Dear parents of 2A\" is for the one child in class 2", () => {
@@ -329,12 +329,12 @@ describe("whose it is, from the class a notice names (paid run, 2026-12-25, HS-0
 describe("A school notice that moves something on the family calendar (AI tester, 2026-12-25, HS-06)", () => {
   const meeting = (id: string, who: string[], day = "2026-10-10"): FamilyEvent => ({
     id, title: "Parent-teacher meeting", kind: "school_event", startsAt: new Date(`${day}T10:00:00+05:30`), endsAt: new Date(`${day}T11:00:00+05:30`), protected: false,
-    ownerMemberId: "kunal", status: "planned", actionState: null, actionDueAt: null, participants: who.map((memberId) => ({ memberId, response: "unknown" as const, required: true })),
+    ownerMemberId: "rajat", status: "planned", actionState: null, actionDueAt: null, participants: who.map((memberId) => ({ memberId, response: "unknown" as const, required: true })),
   });
   const notice = (over: Partial<DocumentRecord> = {}) => reading([record("r1", { domain: "school_item", title: "PTM", person: "Asmi", date: "2026-10-13", change: "update", ...over })]);
 
   it("moves the one entry that child is on, instead of leaving both days", () => {
-    expect(outcome(plan(notice(), { events: [meeting("e1", ["asmi", "kunal"])] }), "r1")).toMatchObject({ action: "update", existing: { id: "e1" }, included: true });
+    expect(outcome(plan(notice(), { events: [meeting("e1", ["asmi", "rajat"])] }), "r1")).toMatchObject({ action: "update", existing: { id: "e1" }, included: true });
   });
 
   it("a day away is still a move", () => {
@@ -343,7 +343,7 @@ describe("A school notice that moves something on the family calendar (AI tester
 
   it("leaves the calendar alone when it is another child's, could be either of two, or the notice doesn't say it moved", () => {
     for (const [said, events] of [
-      [notice(), [meeting("e1", ["manan", "kunal"])]],
+      [notice(), [meeting("e1", ["manan", "rajat"])]],
       [notice(), [meeting("e1", ["asmi"]), meeting("e2", ["asmi"], "2026-10-09")]],
       [notice({ change: "new" }), [meeting("e1", ["asmi"])]],
       [notice(), [{ ...meeting("e1", ["asmi"]), repeats: true }]],

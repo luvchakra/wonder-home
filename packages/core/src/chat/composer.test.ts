@@ -51,8 +51,8 @@ describe("tags", () => {
 
 describe("piecesOf", () => {
   it("marks the household's own names and tags, the longest name first", () => {
-    expect(piecesOf("@Upasana Chakraborty and @Rowdy, see #diwali", ["Upasana", "Upasana Chakraborty", "Rowdy"])).toEqual([
-      { kind: "mention", text: "@Upasana Chakraborty" },
+    expect(piecesOf("@Upasana Sengupta and @Rowdy, see #diwali", ["Upasana", "Upasana Sengupta", "Rowdy"])).toEqual([
+      { kind: "mention", text: "@Upasana Sengupta" },
       { kind: "text", text: " and " },
       { kind: "mention", text: "@Rowdy" },
       { kind: "text", text: ", see " },
