@@ -61,7 +61,7 @@ export default async function LegalPage() {
                 Not by default, and no setting currently changes that.
               </li>
               <li>
-                <strong className="font-semibold text-[var(--wh-foreground)]">Only your household can see it.</strong>{" "}
+                <strong className="font-semibold text-[var(--wh-foreground)]">Only your household can see what you keep in it.</strong>{" "}
                 Who may see what is decided by the server and enforced again by the database. A screen
                 hiding something is presentation, never the thing keeping it private.
               </li>
@@ -111,6 +111,13 @@ export default async function LegalPage() {
                 Your family&apos;s information is never sold, never used for advertising, and never used to train AI models.
                 When you look up an address or a school, what you type goes to Google Maps, along with your home&apos;s
                 location when it is finding schools near you. Nothing else about your family goes with it.
+              </li>
+              <li id="your-account" className="scroll-mt-6">
+                <strong className="font-semibold text-[var(--wh-foreground)]">What we see about your account.</strong>{" "}
+                We, who run WonderHome, can see a list of adults&apos; accounts: name, email, household name, role, country,
+                language, plan, how you sign in and found us, when you joined and last used WonderHome, and how many things you
+                have added. We use it to run WonderHome and to help you. The list never shows your messages, documents, health
+                or money entries, or anything about an account your household recorded as a child&apos;s.
               </li>
               <li id="how-you-found-us" className="scroll-mt-6">
                 <strong className="font-semibold text-[var(--wh-foreground)]">How you found us.</strong>{" "}
