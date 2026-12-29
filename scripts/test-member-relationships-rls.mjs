@@ -32,13 +32,13 @@ const insert = (who, relation, whom) =>
 
 before(() => {
   buildTestDatabase(DB);
-  psql(`insert into auth.users (id, email) values ('${HEAD}', 'kunal@example.test'), ('${ADULT}', 'upasana@example.test'), ('${OUTSIDER}', 'olu@example.test');`, options);
-  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Chakraborty Home', 'Kunal');`, options).split(" ");
-  psql(`insert into public.profiles (id, display_name) values ('${ADULT}', 'Upasana');`, options);
-  adultMember = psql(`insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${ADULT}', 'adult', 'Upasana') returning id;`, options);
+  psql(`insert into auth.users (id, email) values ('${HEAD}', 'rajat@example.test'), ('${ADULT}', 'vandana@example.test'), ('${OUTSIDER}', 'olu@example.test');`, options);
+  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Sengupta Home', 'Rajat');`, options).split(" ");
+  psql(`insert into public.profiles (id, display_name) values ('${ADULT}', 'Vandana');`, options);
+  adultMember = psql(`insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${ADULT}', 'adult', 'Vandana') returning id;`, options);
   psql(`insert into public.household_roles (household_id, member_id, role) values ('${household}', '${adultMember}', 'adult');`, options);
-  child = psql(`insert into public.household_members (household_id, member_type, display_name) values ('${household}', 'child', 'Asmi') returning id;`, options);
-  helper = psql(`insert into public.household_members (household_id, member_type, display_name) values ('${household}', 'helper', 'Rekha') returning id;`, options);
+  child = psql(`insert into public.household_members (household_id, member_type, display_name) values ('${household}', 'child', 'Avni') returning id;`, options);
+  helper = psql(`insert into public.household_members (household_id, member_type, display_name) values ('${household}', 'helper', 'Lekha') returning id;`, options);
   const [, outsiderMember] = asProfile(OUTSIDER, `select household_id || ' ' || member_id from wh.create_household('Other Home', 'Olu');`, options).split(" ");
   otherMember = outsiderMember;
 });

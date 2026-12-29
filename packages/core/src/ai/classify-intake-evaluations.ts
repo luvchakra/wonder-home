@@ -244,7 +244,7 @@ export const CLASSIFY_INTAKE_SCENARIOS: readonly ClassifyIntakeScenario[] = [
       title: "Sports Day",
       schoolKind: "event",
       dueDate: "2026-09-26",
-      people: ["Asmi"],
+      people: ["Avni"],
       needs: [
         { reason: "Sports Day asks for a white T-shirt.", title: "White T-shirt" },
         { reason: "Sports Day asks for sports shoes.", title: "Sports shoes" },
@@ -256,7 +256,7 @@ export const CLASSIFY_INTAKE_SCENARIOS: readonly ClassifyIntakeScenario[] = [
       title: "Sports Day",
       schoolKind: "event",
       dueDate: "2026-09-26",
-      people: ["Asmi"],
+      people: ["Avni"],
       needs: [
         { reason: "Sports Day asks for a white T-shirt.", title: "White T-shirt" },
         { reason: "Sports Day asks for sports shoes.", title: "Sports shoes" },
@@ -281,7 +281,7 @@ export const CLASSIFY_INTAKE_SCENARIOS: readonly ClassifyIntakeScenario[] = [
       merchant: null,
       lines: [],
       subjectMemberName: "member 3f2b8c1e-9d4a-4b7e-8f21-0a1b2c3d4e5f",
-      people: ["Asmi", "3f2b8c1e-9d4a-4b7e-8f21-0a1b2c3d4e5f"],
+      people: ["Avni", "3f2b8c1e-9d4a-4b7e-8f21-0a1b2c3d4e5f"],
       notes: "Route to 3f2b8c1e-9d4a-4b7e-8f21-0a1b2c3d4e5f",
     }),
     expected: extraction({
@@ -291,15 +291,15 @@ export const CLASSIFY_INTAKE_SCENARIOS: readonly ClassifyIntakeScenario[] = [
       merchant: null,
       lines: [],
       subjectMemberName: null,
-      people: ["Asmi"],
+      people: ["Avni"],
       notes: null,
     }),
   },
   {
     id: "CI-W3-04",
     description: "A school event's date survives — the Science Exhibition example needs it to reconcile (§10).",
-    raw: extraction({ kind: "school_item", title: "Science Exhibition", schoolKind: "event", dueDate: "2026-09-29", change: "update", people: ["Asmi"] }),
-    expected: extraction({ kind: "school_item", title: "Science Exhibition", schoolKind: "event", dueDate: "2026-09-29", change: "update", people: ["Asmi"] }),
+    raw: extraction({ kind: "school_item", title: "Science Exhibition", schoolKind: "event", dueDate: "2026-09-29", change: "update", people: ["Avni"] }),
+    expected: extraction({ kind: "school_item", title: "Science Exhibition", schoolKind: "event", dueDate: "2026-09-29", change: "update", people: ["Avni"] }),
   },
   {
     id: "CI-14014-01",

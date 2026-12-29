@@ -40,10 +40,10 @@ describe("structured logging", () => {
 
   it("lets a call site keep a field it knows is safe", () => {
     const record = buildRecord("info", "invite sent", {
-      email: "kunal@example.test",
+      email: "rajat@example.test",
       allow: ["email"],
     });
-    expect(record.email).toBe("kunal@example.test");
+    expect(record.email).toBe("rajat@example.test");
     expect(record).not.toHaveProperty("allow");
   });
 

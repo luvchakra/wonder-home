@@ -38,7 +38,7 @@ Examples:
 
 ### School → household need
 
-> “What does Asmi need for Saturday?”
+> “What does Avni need for Saturday?”
 
 May combine Sports Day, school requirements, existing household inventory and calendar.
 
@@ -126,11 +126,11 @@ A confirmed correction must supersede an older learned observation.
 
 Example:
 
-> “Asmi doesn’t like mushrooms.”
+> “Avni doesn’t like mushrooms.”
 
 followed later by:
 
-> “Actually Asmi is okay with mushrooms now.”
+> “Actually Avni is okay with mushrooms now.”
 
 The current effective preference should be the second fact, with history/provenance preserved for review.
 
@@ -160,14 +160,14 @@ Support:
 
 - “Why are you asking me this?”
 - “Why didn’t you add that?”
-- “Why do you think this is for Asmi?”
+- “Why do you think this is for Avni?”
 - “Where did this information come from?”
 
 Answers should cite observable evidence, not hidden model reasoning.
 
 Example:
 
-> “The school notice you sent yesterday names Asmi, and I found an existing school item for her with the same subject.”
+> “The school notice you sent yesterday names Avni, and I found an existing school item for her with the same subject.”
 
 Never expose chain-of-thought.
 
@@ -228,8 +228,8 @@ Successful changes must invalidate relevant cached context.
 Cover at least:
 
 - What do we need today?
-- What does Asmi have tomorrow?
-- What does Manan have tomorrow?
+- What does Avni have tomorrow?
+- What does Mihir have tomorrow?
 - Which bills are due this week?
 - What groceries are running low?
 - Can we make tonight’s planned dinner?

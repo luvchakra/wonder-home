@@ -27,7 +27,7 @@
   - Now `conversation_sessions.surface` is `app` or `alexa`. The web, PWA and in-app Gemini share the app's conversation (one screen); Alexa has its own. Household data is shared.
   - Migration `20260926100000` is applied live.
   - `openSession` and `currentSessionId` are scoped by surface.
-- **The spec's everyday questions are read by the rules.** The golden set showed four of the spec's own examples were not: "what's for dinner?", "do we need milk?", "do the kids have homework?" and "what homework does Asmi have?". Each cost a model round trip, and without a model the reply was "I did not follow that". One rule now reads them as questions. Statements such as "we need milk" still add.
+- **The spec's everyday questions are read by the rules.** The golden set showed four of the spec's own examples were not: "what's for dinner?", "do we need milk?", "do the kids have homework?" and "what homework does Avni have?". Each cost a model round trip, and without a model the reply was "I did not follow that". One rule now reads them as questions. Statements such as "we need milk" still add.
 
 ### Phase 6: evaluation, telemetry, cost controls
 

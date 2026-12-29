@@ -52,7 +52,7 @@ export function relationshipWords(t: Translate): RelationshipWords {
 
 const nameOf = (people: readonly RelationshipPerson[], id: string) => people.find((person) => person.id === id)?.displayName ?? null;
 
-/** Each row as "Kunal is father of Asmi", with the other way round beneath it when it can be said. */
+/** Each row as "Rajat is father of Avni", with the other way round beneath it when it can be said. */
 export function describeRelationships(t: Translate, rows: readonly Relationship[], people: readonly RelationshipPerson[]): RelationshipRowView[] {
   const out: RelationshipRowView[] = [];
   for (const row of rows) {
@@ -78,7 +78,7 @@ export function describeSuggestions(t: Translate, suggestions: readonly Relation
   });
 }
 
-/** What one person is to the family, for their details in Family: "Father of Asmi · Husband of Upasana". Null when no row names them. */
+/** What one person is to the family, for their details in Family: "Father of Avni · Husband of Vandana". Null when no row names them. */
 export function relationsLine(t: Translate, memberId: string, rows: readonly Relationship[], people: readonly RelationshipPerson[]): string | null {
   const phrases = relationsOf(memberId, rows, people).flatMap(({ relation, otherId }) => {
     const whom = nameOf(people, otherId);

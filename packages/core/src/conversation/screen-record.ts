@@ -52,7 +52,7 @@ export function sayableLabel(name: string): string | null {
 
 const ALREADY_A_BILL = /\b(?:bills?|rent|fees?|emi|premium|insurance|loan|subscription|tax)\b/i;
 
-/** What the record is called inside a sentence: "the Electricity bill", "Asmi's birthday party". */
+/** What the record is called inside a sentence: "the Electricity bill", "Avni's birthday party". */
 export function recordPhrase(record: Pick<ScreenRecord, "kind" | "label">): string {
   if (record.kind !== "bill") return record.label;
   return `the ${record.label.replace(/^the\s+/i, "")}${ALREADY_A_BILL.test(record.label) ? "" : " bill"}`;

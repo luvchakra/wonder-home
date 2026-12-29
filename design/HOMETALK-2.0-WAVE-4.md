@@ -125,17 +125,17 @@ The server resolves actual ids.
 
 Example:
 
-> “Move Asmi’s maths homework to tomorrow.”
+> “Move Avni’s maths homework to tomorrow.”
 
 AI may identify:
 
-- person mention = Asmi
+- person mention = Avni
 - subject = maths homework
 - date = tomorrow
 
 The server resolves:
 
-- Asmi → canonical member UUID
+- Avni → canonical member UUID
 - maths homework → canonical school item UUID
 - tomorrow → deterministic local date
 
@@ -187,7 +187,7 @@ Support:
 
 > “Actually, make that Friday.”
 
-> “No, I meant Manan.”
+> “No, I meant Mihir.”
 
 > “Not milk, almond milk.”
 
@@ -285,7 +285,7 @@ HomeSend:
 
 HomeTalk:
 
-> “What does Asmi need?”
+> “What does Avni need?”
 
 Expected answer should use the newly confirmed HomeSend/domain state.
 
@@ -391,9 +391,9 @@ Keep numeric confidence internally for evaluation.
 
 ### School
 
-- “What does Asmi have tomorrow?”
-- “Move Manan’s science project to Friday.”
-- “Mark Asmi’s worksheet complete.”
+- “What does Avni have tomorrow?”
+- “Move Mihir’s science project to Friday.”
+- “Mark Avni’s worksheet complete.”
 
 ### Groceries
 
@@ -432,7 +432,7 @@ Health actions remain privacy- and authorization-controlled.
 Test:
 
 - contextual references
-- Asmi vs Manan
+- Avni vs Mihir
 - ambiguous child reference
 - date expressions
 - corrections

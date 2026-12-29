@@ -76,13 +76,13 @@ describe("a tool call is only ever words a member could have said to HomeTalk", 
     expect(utteranceForToolCall("get_grocery_status", { item: "milk" })).toMatchObject({ text: "Do we need milk?" });
     expect(utteranceForToolCall("get_grocery_status", {})).toMatchObject({ text: "What groceries are running low?" });
     expect(utteranceForToolCall("add_grocery_item", { item: "bananas", quantity: "6" })).toMatchObject({ text: "Add 6 bananas to the grocery list" });
-    expect(utteranceForToolCall("get_school_items", { child: "Asmi" })).toMatchObject({ text: "What school work does Asmi have?" });
+    expect(utteranceForToolCall("get_school_items", { child: "Avni" })).toMatchObject({ text: "What school work does Avni have?" });
     expect(utteranceForToolCall("create_reminder", { what: "to call the plumber", when: "tomorrow at 9am" })).toMatchObject({ text: "Remind me to call the plumber tomorrow at 9am" });
     expect(utteranceForToolCall("get_bill_status", {})).toMatchObject({ text: "What bills are due this week?" });
-    expect(utteranceForToolCall("get_family_preferences", { person: "Asmi" })).toMatchObject({ text: "What does Asmi like?" });
+    expect(utteranceForToolCall("get_family_preferences", { person: "Avni" })).toMatchObject({ text: "What does Avni like?" });
     expect(utteranceForToolCall("get_family_preferences", {})).toMatchObject({ text: "What does the family like?" });
     expect(utteranceForToolCall("get_recent_household_activity", {})).toMatchObject({ text: "What did WonderHome handle today?" });
-    expect(utteranceForToolCall("answer_pending_question", { answer: "Manan" })).toMatchObject({ text: "Manan" });
+    expect(utteranceForToolCall("answer_pending_question", { answer: "Mihir" })).toMatchObject({ text: "Mihir" });
     expect(utteranceForToolCall("ask_household", { question: "Is the plumber coming today?" })).toMatchObject({ text: "Is the plumber coming today?" });
   });
 

@@ -1,6 +1,6 @@
 # Household policies that count, and four smaller gaps
 
-Kunal, 2026-12-24: "look for major gaps in implemented features", then "fix all
+The owner, 2026-12-24: "look for major gaps in implemented features", then "fix all
 issues in parallel threads". This is the household-policies part and the
 smaller gaps nobody else took.
 

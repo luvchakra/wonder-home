@@ -39,6 +39,6 @@ describe("with no model, the rules decide (never the primary path)", () => {
 });
 
 describe("a lone thing asked about is a question", () => {
-  it.each(["milk?", "school fees??", "Asmi's bus?"])("%s", (text) => expect(asksAboutAThing(text)).toBe(true));
+  it.each(["milk?", "school fees??", "Avni's bus?"])("%s", (text) => expect(asksAboutAThing(text)).toBe(true));
   it.each(["add milk?", "milk", "what is the plan for the long weekend?"])("not %s", (text) => expect(asksAboutAThing(text)).toBe(false));
 });

@@ -24,7 +24,7 @@ describe("checking a reading against what was sent (the owner, 2026-10-25: more 
 
   it("reads a date phrase put together from words across the message, and a time written either way", () => {
     const karate = reading({ kind: "activity_item", title: "Karate exam", dateText: "Sunday, 9.30 morning", dueDate: "2026-10-25" });
-    expect(checkReading(karate, "Dear parents and students, exam time is 9.30 morning\n\nThe sender added: asmi Karate Sunday").verified).toBe(true);
+    expect(checkReading(karate, "Dear parents and students, exam time is 9.30 morning\n\nThe sender added: avni Karate Sunday").verified).toBe(true);
     const exam = reading({ kind: "school_item", title: "SOF IGKO Examination", dateText: "Tuesday 22nd September, 2:30 p.m. – 3:30 p.m.", dueDate: "2026-09-22" });
     expect(checkReading(exam, "SOF IGKO Examination on Tuesday 22nd September. Examination Time: 2:30 p.m. – 3:30 p.m.").verified).toBe(true);
   });

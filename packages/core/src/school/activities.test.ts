@@ -20,7 +20,7 @@ const activity = (extra: Partial<Activity> = {}): Activity => ({
   items: [],
   ...extra,
 });
-const viewer = { memberId: "kunal", isAdmin: true, timeZone: "Asia/Kolkata" };
+const viewer = { memberId: "rajat", isAdmin: true, timeZone: "Asia/Kolkata" };
 
 describe("isoWeekday", () => {
   it("counts Monday as 1 and Sunday as 7", () => {

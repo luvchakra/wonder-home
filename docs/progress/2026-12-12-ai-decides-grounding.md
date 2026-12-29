@@ -1,7 +1,7 @@
 # AI for every decision, phase 3: HomeTalk's grounding (2026-12-12)
 
 ## What and why
-Phase 3 of the plan Kunal chose on 2026-12-12 (https://claude.ai/artifact/TuZS7Uy85rGPy4pN94v6X6). Phase 2 merged and deployed as PR 664 first.
+Phase 3 of the plan the owner chose on 2026-12-12 (https://claude.ai/artifact/TuZS7Uy85rGPy4pN94v6X6). Phase 2 merged and deployed as PR 664 first.
 
 - T1, who or which one: `conversation/ground-judge.ts` `groundWithPicker`. The rules ground as before. Where they would ask "Which person did you mean?" or "Which one do you mean?", the model picks among the same candidates first, from what was said and the last four turns. The turn builds the picker (`hometalk-turn.ts` `pickReferent`) and masks people's names as roles through `minimiseContext`. The pick goes through `answerClarification`, the path a tap takes, and is grounded again. `confidenceLead` then leads the reply with "I took it as … — if not, say which." A day or time question is still asked. This adds a model call only on turns that would have asked.
 - T4, which older proposal a new one replaces: `proposal-supersede.ts` `judgedSupersede`, at 0.9. Only the things' names are shown. Referrals and other actions are never touched. An exact same name still supersedes by rule.

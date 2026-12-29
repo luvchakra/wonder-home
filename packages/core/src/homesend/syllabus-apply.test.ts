@@ -2,20 +2,20 @@ import { describe, expect, it } from "vitest";
 
 import { en } from "../i18n/messages/en";
 import { translator } from "../i18n/translate";
-import { asmiMtut2, SYLLABUS_ROWS } from "../evaluation/homesend-documents/syllabus-grade5";
+import { avniMtut2, SYLLABUS_ROWS } from "../evaluation/homesend-documents/syllabus-grade5";
 import { type SyllabusAttached } from "./syllabus-apply";
 import { notesWithExtras, planSyllabus, studyText } from "../homebrain/school/syllabus";
 import { syllabusReply } from "./timetable-words";
 
 const t = translator("en", en);
-const exam = asmiMtut2();
+const exam = avniMtut2();
 const papers = exam.papers.map((paper) => ({ ...paper, examId: exam.id, startsAt: null, endsAt: null, links: [] as string[] }));
 
 const attached = (over: Partial<SyllabusAttached> = {}): SyllabusAttached => ({
   examId: exam.id,
   examName: "Mid-Term Unit Test 2",
-  childMemberId: "m-asmi",
-  childName: "Asmi",
+  childMemberId: "m-avni",
+  childName: "Avni",
   grade: "Grade 5",
   updated: ["English", "Hindi", "French", "Marathi", "Mathematics", "Science", "Computing Theory", "Humanities"],
   revised: [],
@@ -48,7 +48,7 @@ describe("a syllabus updates the exam it is about (2026-11-21)", () => {
   it("says what a person would, never that nothing had a date", () => {
     const reply = syllabusReply([attached()], t, { origin: "https://home.wonderapps.biz" });
     expect(reply).toBe(
-      "📚 Syllabus for Asmi's Mid-Term Unit Test 2 (Grade 5).\nI added what to study to 8 subjects: English, Hindi, French, Marathi, Mathematics, Science, Computing Theory, Humanities.\nSee or undo: https://home.wonderapps.biz/school?child=m-asmi#exams-m-asmi",
+      "📚 Syllabus for Avni's Mid-Term Unit Test 2 (Grade 5).\nI added what to study to 8 subjects: English, Hindi, French, Marathi, Mathematics, Science, Computing Theory, Humanities.\nSee or undo: https://home.wonderapps.biz/school?child=m-avni#exams-m-avni",
     );
     expect(reply).not.toContain("Nothing in it has a date");
     expect(syllabusReply([attached({ updated: ["Science"], revised: ["Science"] })], t, { origin: "o" })).toContain("I updated what to study for 1 subjects: Science.");

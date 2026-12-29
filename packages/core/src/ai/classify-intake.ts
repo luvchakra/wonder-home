@@ -96,7 +96,7 @@ const DocumentRecordSchema = z.object({
   /** For a school item: exam, homework, event… */
   schoolKind: z.enum(SCHOOL_ITEM_KINDS).nullable(),
   subject: z.string().trim().max(60).nullable(),
-  /** Who it is for, exactly as written ("Asmi", "Class 5B students") — never a guess. */
+  /** Who it is for, exactly as written ("Avni", "Class 5B students") — never a guess. */
   person: z.string().trim().max(80).nullable(),
   dateText: z.string().trim().max(120).nullable(),
   dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
@@ -777,11 +777,11 @@ healthRecordType, documentDate and subjectMemberName are for a health_document o
 A paragraph that starts "The sender added:" is the household member's own note about the content above it (a forward and what they typed straight after it, or a photo's caption). Read it as part of the same item: a name there is who the item is for (subjectMemberName and people); a word like "Karate" or "Maths" says what it is (use it in title and subject, e.g. "Karate exam"); a day or time there ("Sunday", "on 5 Nov at 10") is its date, copied into dateText together with any time the content gives. Where the note and the content disagree, the note wins.
 dateText: the words the content uses for the day it happens, is due or is dated, copied exactly ("tomorrow", "Saturday", "on 5 October", "27 Sep") — also when you filled dueDate or documentDate. When the content gives a time or a time range for it, copy that too, as written, in the same field ("this Saturday, 26 September, from 9:00 am to 11:30 am", "Friday at 4pm"); never convert or work out a time yourself. Look for the day and time everywhere the content shows them — the flyer or poster itself, its caption, a forwarded line, "The sender added:" — and in every way they are written ("Sunday, 25th Oct'26, 7:30 AM – 1:30 PM", "31/10", "Nov 3rd 8am onwards"). Copy it whatever the kind — also for a grocery_item or unknown whose content names a day (a flyer, an offer with dates): WonderHome decides where it applies. Null when the content names no date.
 
-summary: one short plain sentence saying what this is and what it asks of the household ("Asmi's school moved the Science Exhibition to 29 September"). Null when readable is false.
+summary: one short plain sentence saying what this is and what it asks of the household ("Avni's school moved the Science Exhibition to 29 September"). Null when readable is false.
 
 notes: the details the household needs beyond the title, the day, the place and the person — what to bring or wear, who to contact, a fee, an instruction, a deadline before the day — as short numbered points, one per line, numbered from 1 ("1. Wear the white uniform", "2. Report by 9:00 am at the main hall"). For a price list or a set of offers, one point per offer with its price ("3. HbA1c ₹199"). At most ten, each under 100 characters, in the order the content gives them. Only what the content says, never a guess or advice of your own. Null when there is nothing beyond the title, the day and the person.
 
-people: every person the content names, exactly as written ("Asmi", "Mr. Rao", "Dr. Mehta") — names only, never a guess at who they are in the household.
+people: every person the content names, exactly as written ("Avni", "Mr. Rao", "Dr. Mehta") — names only, never a guess at who they are in the household.
 
 facts: up to eight household facts the content states, each a short statement plus the exact short quote it came from as evidence. Only facts actually written in the source.
 

@@ -265,7 +265,7 @@ describe("what it does not know", () => {
         "remind me to buy milk tomorrow",
         "stop reminding me to take pills",
         "remove the bananas",
-        "mark Asmi's worksheet complete",
+        "mark Avni's worksheet complete",
         "the washing machine is leaking",
         "Sunita is away tomorrow",
         "pay the water bill",
@@ -287,7 +287,7 @@ describe("what it does not know", () => {
         "actually we have 10 eggs in the fridge",
         "used 2 eggs",
         "bought 2 kg potatoes and 1 litre milk",
-        "Asmi's karate grading is on Sunday 1 November at 9.30 am",
+        "Avni's karate grading is on Sunday 1 November at 9.30 am",
       ].map((utterance) => read(utterance).action),
     );
     for (const action of RULE_ACTIONS) expect(seen.has(action)).toBe(true);
@@ -378,7 +378,7 @@ describe("'why?' questions (HomeBrain 2.0, Wave 2 §10)", () => {
     ["why do you need my ok", "why_approval"],
     ["Why are you asking me this?", "why_question"],
     ["Why didn't you add that?", "why_not_done"],
-    ["Why do you think this is for Asmi?", "why_person"],
+    ["Why do you think this is for Avni?", "why_person"],
     ["Where did this date come from?", "source"],
     ["How do you know that?", "source"],
     ["What did I just send you?", "sent"],
@@ -400,11 +400,11 @@ describe("'why?' questions (HomeBrain 2.0, Wave 2 §10)", () => {
 
 describe("a person's stance on a thing (Wave 2 §8)", () => {
   it("reads the spec's own example as one belief, corrected", () => {
-    const first = read("Asmi doesn't like mushrooms");
-    const later = read("Actually Asmi is okay with mushrooms now");
+    const first = read("Avni doesn't like mushrooms");
+    const later = read("Actually Avni is okay with mushrooms now");
     expect(first.action).toBe("set_preference");
     expect(later.action).toBe("set_preference");
-    expect(first.target.reference).toBe("pref.asmi.mushroom");
+    expect(first.target.reference).toBe("pref.avni.mushroom");
     expect(later.target.reference).toBe(first.target.reference);
     expect(first.parameters.corrects).toBeUndefined();
     expect(later.parameters.corrects).toBe(true);
@@ -412,7 +412,7 @@ describe("a person's stance on a thing (Wave 2 §8)", () => {
 
   it("does not take requests or questions for preferences", () => {
     expect(read("Add mushrooms to the list").action).toBe("add_to_list");
-    expect(read("What does Asmi like?").action).not.toBe("set_preference");
+    expect(read("What does Avni like?").action).not.toBe("set_preference");
   });
 });
 
@@ -424,7 +424,7 @@ describe("Wave 4: several things, reminders and what a meal needs", () => {
   });
 
   it("\"add\" with a destination or a time in it is not read as a grocery", () => {
-    expect(read("add Asmi to swimming").action).not.toBe("add_to_list");
+    expect(read("add Avni to swimming").action).not.toBe("add_to_list");
     expect(read("add a dentist appointment tomorrow").action).not.toBe("add_to_list");
   });
 
@@ -473,8 +473,8 @@ describe("calendar questions over a month-sized span", () => {
 describe("being told about a new dated thing goes to HomeSend (the owner, 2026-10-25)", () => {
   it("files a sentence that says what is happening and when", () => {
     for (const utterance of [
-      "Asmi's karate grading is on Sunday 1 November at 9.30 am.",
-      "Asmi has a Maths test on Friday 30 October.",
+      "Avni's karate grading is on Sunday 1 November at 9.30 am.",
+      "Avni has a Maths test on Friday 30 October.",
       "Riya's party is on Saturday at 4",
     ]) {
       expect(read(utterance).action, utterance).toBe("file_with_homesend");
@@ -483,12 +483,12 @@ describe("being told about a new dated thing goes to HomeSend (the owner, 2026-1
 
   it("never takes a question, a move, a change already made, a time with no day, or a preference", () => {
     expect(read("What is on tomorrow?").action).toBe("ask_status");
-    expect(read("Is Asmi's test on Friday?").action).not.toBe("file_with_homesend");
-    expect(read("Move Asmi's test to Monday").action).toBe("adjust_schedule");
-    expect(read("Asmi's Maths test has moved to Monday 2 November.").action).not.toBe("file_with_homesend");
-    expect(read("Asmi's Maths test on Friday is cancelled").action).not.toBe("file_with_homesend");
+    expect(read("Is Avni's test on Friday?").action).not.toBe("file_with_homesend");
+    expect(read("Move Avni's test to Monday").action).toBe("adjust_schedule");
+    expect(read("Avni's Maths test has moved to Monday 2 November.").action).not.toBe("file_with_homesend");
+    expect(read("Avni's Maths test on Friday is cancelled").action).not.toBe("file_with_homesend");
     expect(read("Dinner is at 8 pm").action).not.toBe("file_with_homesend");
-    expect(read("Asmi doesn't like mushrooms").action).toBe("set_preference");
+    expect(read("Avni doesn't like mushrooms").action).toBe("set_preference");
     expect(read("I have a dentist appointment next Tuesday at 4").action).toBe("record_health_appointment");
   });
 });

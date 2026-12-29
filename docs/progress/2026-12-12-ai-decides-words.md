@@ -1,7 +1,7 @@
 # AI for every decision, phase 4: words (2026-12-12)
 
 ## What and why
-Phase 4 of the plan Kunal chose on 2026-12-12 (https://claude.ai/artifact/TuZS7Uy85rGPy4pN94v6X6). Phase 3 merged as PR 665 first. The plan put this phase behind a setting because it reverses the speed trade-off Kunal chose on 2026-12-10 (#662).
+Phase 4 of the plan the owner chose on 2026-12-12 (https://claude.ai/artifact/TuZS7Uy85rGPy4pN94v6X6). Phase 3 merged as PR 665 first. The plan put this phase behind a setting because it reverses the speed trade-off the owner chose on 2026-12-10 (#662).
 
 - New Admin setting **Every reply in the AI's words** (Settings → AI Assistant, off by default): `conversation/reply-words-repository.ts`, one `ai_autonomy` policy row like "Ask before acting on what I say". Saved by `saveAiWordsAction`, shown with the shared switch row (`homesend-tidy-switch.tsx`, `which="ai_words"`).
 - On (T8, T9): `hometalk-turn.ts` rewords every reply the rules found, including confirmations of what was done, opened screens and places, and drops the four-line minimum. The budget rises from 3 s to 6 s (`REWORD_FULL_BUDGET_MS`). Off: unchanged.

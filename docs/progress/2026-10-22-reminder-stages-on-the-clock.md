@@ -16,7 +16,7 @@ Two real faults showed up in the owner's own household on 22 Oct:
    that already existed. A sequence's next stage ("tonight", then "this
    morning") was made only by a page load or by the daily sweep at 8:30 IST,
    which is after a 7:00 reminder is any use.
-2. **Two reminders for one occasion (27-017).** "Asmi — School event" (the
+2. **Two reminders for one occasion (27-017).** "Avni — School event" (the
    school notice's "Field trip to Bounce") and "Bounce School Trip" (the
    family event) were both scheduled for that morning.
 

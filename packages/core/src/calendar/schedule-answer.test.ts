@@ -6,7 +6,7 @@ import type { CalendarEntry } from "./projection";
 
 /**
  * "What is happening tomorrow?" answered from the calendar itself (the
- * owner's report, 2026-10-23): the Calendar showed Asmi's parent–teacher
+ * owner's report, 2026-10-23): the Calendar showed Avni's parent–teacher
  * meeting, Vocal and Piano on Sat 24 Oct, and HomeTalk named only the
  * meeting.
  */
@@ -15,12 +15,12 @@ const TZ = "Asia/Kolkata";
 // Fri 23 Oct 2026, 8:28 pm in Kolkata.
 const NOW = new Date("2026-10-23T14:58:00Z");
 
-const VIEWER = { memberId: "kunal", isAdmin: true, timeZone: TZ };
+const VIEWER = { memberId: "rajat", isAdmin: true, timeZone: TZ };
 
 function activity(id: string, name: string, startsAt: string, endsAt: string, place: string): Activity {
   return {
     id,
-    childMemberId: "asmi",
+    childMemberId: "avni",
     name,
     kind: "music",
     description: null,
@@ -49,7 +49,7 @@ const MEETING: CalendarEntry = {
   timeZone: TZ,
   kind: "block",
   category: "school",
-  memberIds: ["asmi"],
+  memberIds: ["avni"],
   ownerMemberId: null,
   status: "confirmed",
   visibility: "household",
@@ -61,16 +61,16 @@ const MEETING: CalendarEntry = {
 };
 
 const NAMES = new Map([
-  ["asmi", "Asmi"],
-  ["kunal", "Kunal"],
+  ["avni", "Avni"],
+  ["rajat", "Rajat"],
 ]);
 
 describe("which questions ask what is on", () => {
-  it.each(["what is happening tomorrow", "what is Asmi doing on Monday", "What's on this weekend?", "anything planned for Saturday?", "what's our schedule next week", "do we have any events today"])("%s", (utterance) => {
+  it.each(["what is happening tomorrow", "what is Avni doing on Monday", "What's on this weekend?", "anything planned for Saturday?", "what's our schedule next week", "do we have any events today"])("%s", (utterance) => {
     expect(asksWhatIsOn(utterance)).toBe(true);
   });
 
-  it.each(["is Asmi free tomorrow?", "what does Asmi have tomorrow", "which bills are due tomorrow", "what's for dinner tomorrow", "who is coming to the party on Saturday?", "add milk to the list"])("not %s", (utterance) => {
+  it.each(["is Avni free tomorrow?", "what does Avni have tomorrow", "which bills are due tomorrow", "what's for dinner tomorrow", "who is coming to the party on Saturday?", "add milk to the list"])("not %s", (utterance) => {
     expect(asksWhatIsOn(utterance)).toBe(false);
   });
 });
@@ -103,9 +103,9 @@ describe("the answer", () => {
     const order = ["Grade 5 PT1 Parent Teacher Meeting", "Vocal", "Piano"].map((title) => text.indexOf(`**${title}**`));
     expect(order.every((at) => at > 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
-    expect(text).toContain("8:30 am – 9:30 am — **Grade 5 PT1 Parent Teacher Meeting** (Asmi)");
-    expect(text).toContain("10:00 am – 11:00 am — **Vocal** (Asmi) · Solus building");
-    expect(text).toContain("6:00 pm – 7:00 pm — **Piano** (Asmi) · Club Splendora");
+    expect(text).toContain("8:30 am – 9:30 am — **Grade 5 PT1 Parent Teacher Meeting** (Avni)");
+    expect(text).toContain("10:00 am – 11:00 am — **Vocal** (Avni) · Solus building");
+    expect(text).toContain("6:00 pm – 7:00 pm — **Piano** (Avni) · Club Splendora");
   });
 
   it("keeps to the evening when that is what was asked", () => {
@@ -116,9 +116,9 @@ describe("the answer", () => {
   });
 
   it("keeps to the person named", () => {
-    expect(memberNamedIn("what is Asmi doing tomorrow", [...NAMES].map(([id, firstName]) => ({ id, firstName })))).toBe("asmi");
-    const text = scheduleReply({ span, entries: [...classes, MEETING], failedSources: [], timeZone: TZ, names: NAMES, forMemberId: "kunal" });
-    expect(text).toBe("Nothing is on the calendar for Kunal tomorrow (Sat 24 Oct).");
+    expect(memberNamedIn("what is Avni doing tomorrow", [...NAMES].map(([id, firstName]) => ({ id, firstName })))).toBe("avni");
+    const text = scheduleReply({ span, entries: [...classes, MEETING], failedSources: [], timeZone: TZ, names: NAMES, forMemberId: "rajat" });
+    expect(text).toBe("Nothing is on the calendar for Rajat tomorrow (Sat 24 Oct).");
   });
 
   it("says when part of the calendar could not be read", () => {

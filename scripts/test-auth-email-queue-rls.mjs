@@ -23,7 +23,7 @@ const EVENT = `{"user": {"email": "ann@example.test", "user_metadata": {"full_na
 before(() => {
   buildTestDatabase(DB);
   psql(
-    `insert into auth.users (id, email) values ('${PROFILE}', 'kunal@example.test');
+    `insert into auth.users (id, email) values ('${PROFILE}', 'rajat@example.test');
      create schema if not exists extensions; create schema vault; create schema net;
      create extension if not exists pgcrypto;
      do $do$ begin

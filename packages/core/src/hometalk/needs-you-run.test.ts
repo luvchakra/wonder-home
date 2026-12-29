@@ -238,7 +238,7 @@ describe("the deadlines step", () => {
   it("under \"Wait for review\", adds a waiting receipt's lines and files a health document naming its sender privately for them, both Checking", async () => {
     const { client, tables } = memoryDatabase({
       households: [{ id: "h1", timezone: "Asia/Kolkata", owner_member_id: "m1" }],
-      household_members: [{ id: "m1", household_id: "h1", member_type: "adult", status: "active", profile_id: "u1", display_name: "Kunal Mehta" }],
+      household_members: [{ id: "m1", household_id: "h1", member_type: "adult", status: "active", profile_id: "u1", display_name: "Rajat Mehta" }],
       household_roles: [{ household_id: "h1", member_id: "m1", role: "head" }],
       policies: [{ household_id: "h1", category: "ai_autonomy", name: "Money and health entries from HomeSend", active: true, rule: { value: "review" } }],
       needs_you_items: [],
@@ -250,7 +250,7 @@ describe("the deadlines step", () => {
       health_records: [],
       home_send_items: [
         { id: "rcpt", household_id: "h1", status: "classified", classified_kind: "receipt", raw_text: "FreshMart", title: "FreshMart", readable: true, extracted: { title: "FreshMart", merchant: "FreshMart", currency: "INR", documentDate: "2026-11-02", lines: [{ name: "Milk", quantity: 2, unit: "L", lineTotal: 120 }] }, change: "new", retry_count: 0, created_by_member_id: "m1", created_at: OLD, updated_at: OLD },
-        { id: "lab", household_id: "h1", status: "classified", classified_kind: "health_document", raw_text: "Blood test", title: "Blood test", readable: true, extracted: { title: "Blood test", healthRecordType: "lab_result", documentDate: "2026-11-02", subjectMemberName: "Kunal" }, change: "new", retry_count: 0, created_by_member_id: "m1", created_at: OLD, updated_at: OLD },
+        { id: "lab", household_id: "h1", status: "classified", classified_kind: "health_document", raw_text: "Blood test", title: "Blood test", readable: true, extracted: { title: "Blood test", healthRecordType: "lab_result", documentDate: "2026-11-02", subjectMemberName: "Rajat" }, change: "new", retry_count: 0, created_by_member_id: "m1", created_at: OLD, updated_at: OLD },
       ],
       homesend_changes: [],
       audit_events: [],
@@ -269,8 +269,8 @@ describe("the deadlines step", () => {
       const { client, tables } = memoryDatabase({
         households: [{ id: "h1", timezone: "Asia/Kolkata", owner_member_id: "m1" }],
         household_members: [
-          { id: "m1", household_id: "h1", member_type: "adult", status: "active", profile_id: "u1", display_name: "Kunal Mehta" },
-          { id: "m2", household_id: "h1", member_type: "adult", status: "active", profile_id: "u2", display_name: "Upasana Mehta" },
+          { id: "m1", household_id: "h1", member_type: "adult", status: "active", profile_id: "u1", display_name: "Rajat Mehta" },
+          { id: "m2", household_id: "h1", member_type: "adult", status: "active", profile_id: "u2", display_name: "Vandana Mehta" },
         ],
         household_roles: [{ household_id: "h1", member_id: "m1", role: "head" }],
         policies: [{ household_id: "h1", category: "ai_autonomy", name: "Money and health entries from HomeSend", active: true, rule: { value: review } }],
@@ -279,7 +279,7 @@ describe("the deadlines step", () => {
         jobs: [],
         health_provenance: [],
         health_records: [],
-        home_send_items: [lab("other", { subjectMemberName: "Upasana", people: ["Upasana"] }), lab("nobody", {})],
+        home_send_items: [lab("other", { subjectMemberName: "Vandana", people: ["Vandana"] }), lab("nobody", {})],
         homesend_changes: [],
         audit_events: [],
       }, [], HOME_SEND_CHECKS);

@@ -13,7 +13,7 @@ const { executeIntent } = await import("./executor");
 
 const intent: HouseholdIntent = {
   action: "file_with_homesend",
-  actorMemberId: "m-kunal",
+  actorMemberId: "m-rajat",
   target: { kind: "unspecified" },
   parameters: {},
   confidence: 0.9,
@@ -22,7 +22,7 @@ const intent: HouseholdIntent = {
 };
 
 const context = (addFromHomeSend: (itemId: string) => Promise<unknown>) =>
-  ({ supabase: {} as never, householdId: "h-1", actorMemberId: "m-kunal", members: [], timezone: "Asia/Kolkata", addFromHomeSend }) as Parameters<typeof executeIntent>[1];
+  ({ supabase: {} as never, householdId: "h-1", actorMemberId: "m-rajat", members: [], timezone: "Asia/Kolkata", addFromHomeSend }) as Parameters<typeof executeIntent>[1];
 
 const read = (kind: string, extracted: Record<string, unknown>) => ({
   itemId: "i-1",
@@ -57,7 +57,7 @@ describe("something told to HomeTalk and filed with HomeSend", () => {
   });
 
   it("asks first, and adds nothing, while something is still missing", async () => {
-    outcome.current = read("school_item", { title: "Maths worksheet", people: ["Asmi"], dueDate: null });
+    outcome.current = read("school_item", { title: "Maths worksheet", people: ["Avni"], dueDate: null });
     const asked: string[] = [];
     const result = await executeIntent(intent, context(async (itemId) => (asked.push(itemId), null)));
     expect(asked).toEqual([]);
@@ -98,40 +98,40 @@ describe("AT-J: filed from HomeTalk, under the approval settings", () => {
   }
 });
 
-// I-26 (the owner, 2026-10-26): "Asmi has a karate grading exam next Sunday at 10 am at the
+// I-26 (the owner, 2026-10-26): "Avni has a karate grading exam next Sunday at 10 am at the
 // Koramangala dojo" was filed with HomeSend as "Child B has a karate grading exam …" — the masked
 // copy the model read, not the member's words.
 describe("I-26: what is filed is the member's own words", () => {
-  const said = "Asmi has a karate grading exam next Sunday at 10 am at the Koramangala dojo";
+  const said = "Avni has a karate grading exam next Sunday at 10 am at the Koramangala dojo";
   const people: Person[] = [
-    { id: "m-kunal", displayName: "Kunal Mehta", memberType: "adult" },
-    { id: "m-asmi", displayName: "Asmi", memberType: "child" },
-    { id: "m-manan", displayName: "Manan", memberType: "child" },
+    { id: "m-rajat", displayName: "Rajat Mehta", memberType: "adult" },
+    { id: "m-avni", displayName: "Avni", memberType: "child" },
+    { id: "m-mihir", displayName: "Mihir", memberType: "child" },
   ];
   const policy = { allowedClasses: ["general"], maxItems: 8 } as unknown as DataUsePolicy;
 
   beforeEach(() => {
     outcome.filed = [];
-    outcome.current = read("activity_item", { title: "Karate grading exam", people: ["Asmi"], dueDate: "2026-11-01" });
+    outcome.current = read("activity_item", { title: "Karate grading exam", people: ["Avni"], dueDate: "2026-11-01" });
   });
 
-  it("the model reads placeholders, and the sentence filed with HomeSend names Asmi and the dojo", async () => {
-    // Expected, written first: the provider sees "Child A" (never "Asmi"); ingestText receives `said` exactly.
+  it("the model reads placeholders, and the sentence filed with HomeSend names Avni and the dojo", async () => {
+    // Expected, written first: the provider sees "Child A" (never "Avni"); ingestText receives `said` exactly.
     const minimised = minimiseContext([{ id: "utterance", contentClass: "general", need: "what was asked", text: said, relevant: true }], { policy, people });
     const sent = minimised.included[0]!.text;
-    expect(sent).not.toMatch(/Asmi/);
+    expect(sent).not.toMatch(/Avni/);
     expect(sent).toMatch(/^Child [AB] has a karate grading exam/);
 
     const fromModel = intentFromModelOutput(
       { action: "file_with_homesend", target: { kind: "member", reference: sent.split(" has")[0]! }, parameters: { what: `${sent.split(" has")[0]} karate grading exam` }, confidence: 0.9 } as never,
-      { actorMemberId: "m-kunal", channel: "text", utterance: sent },
+      { actorMemberId: "m-rajat", channel: "text", utterance: sent },
     );
     expect(fromModel.utterance).toBe(sent);
 
     const household = reidentifyIntent(fromModel, said, minimised.pseudonyms, people);
     expect(household.utterance).toBe(said);
-    expect(household.target).toEqual({ kind: "member", reference: "asmi" });
-    expect(household.parameters).toMatchObject({ what: "Asmi karate grading exam", memberId: "m-asmi" });
+    expect(household.target).toEqual({ kind: "member", reference: "avni" });
+    expect(household.parameters).toMatchObject({ what: "Avni karate grading exam", memberId: "m-avni" });
     expect(JSON.stringify(household)).not.toMatch(/\b(Child|Adult|Helper) [A-Z]\b/);
 
     const result = await executeIntent(household, context(async () => null));

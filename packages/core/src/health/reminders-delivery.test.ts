@@ -23,7 +23,7 @@ const { runMeasurementRoutineSweep } = await import("./routine-reminders");
 
 const HOUSEHOLD = "h1";
 const people = {
-  household_members: [{ id: "kunal", member_type: "adult", profile_id: "p-kunal", household_id: HOUSEHOLD }],
+  household_members: [{ id: "rajat", member_type: "adult", profile_id: "p-rajat", household_id: HOUSEHOLD }],
   member_guardians: [],
   notification_preferences: [],
   households: [{ id: HOUSEHOLD, timezone: "Asia/Kolkata" }],
@@ -40,7 +40,7 @@ describe("health reminders reach a person as timed reminders", () => {
     const { client } = memoryDatabase({
       ...people,
       health_appointments: [
-        { id: "a1", household_id: HOUSEHOLD, member_id: "kunal", appointment_type: "checkup", status: "confirmed", starts_at: "2026-10-25T05:30:00Z", remind_advance: true, remind_preparation: false, remind_day_of: true, preparation_notes: null },
+        { id: "a1", household_id: HOUSEHOLD, member_id: "rajat", appointment_type: "checkup", status: "confirmed", starts_at: "2026-10-25T05:30:00Z", remind_advance: true, remind_preparation: false, remind_day_of: true, preparation_notes: null },
       ],
     });
     const summary = await runHealthReminderSweep(client, now);
@@ -53,7 +53,7 @@ describe("health reminders reach a person as timed reminders", () => {
     const { client } = memoryDatabase({
       ...people,
       health_measurement_routines: [
-        { id: "r1", household_id: HOUSEHOLD, member_id: "kunal", vital_type: "blood_pressure", custom_label: null, next_due_on: "2026-10-22", reminder_enabled: true, status: "active" },
+        { id: "r1", household_id: HOUSEHOLD, member_id: "rajat", vital_type: "blood_pressure", custom_label: null, next_due_on: "2026-10-22", reminder_enabled: true, status: "active" },
       ],
     });
     const summary = await runMeasurementRoutineSweep(client, now);

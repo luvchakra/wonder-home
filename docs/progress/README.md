@@ -14,6 +14,7 @@ decision that shapes later work each earns a note, written before moving on.
 | 2026-12-29 | [Customer tickets from Feedback / complaints, built and off (16-023)](2026-12-29-customer-tickets.md) |
 | 2026-12-29 | [Send feedback is now Feedback / complaints (16-015)](2026-12-29-feedback-complaints.md) |
 | 2026-12-29 | [WonderJobs is now called WonderWorks](2026-12-29-wonderjobs-is-wonderworks.md) |
+| 2026-12-29 | [A list of people for the WonderApps portal (16-022)](2026-12-29-users-list-for-portal.md) |
 | 2026-12-28 | [Our own and test accounts are in no figure (16-021)](2026-12-28-test-accounts-left-out.md) |
 | 2026-12-28 | [The test site's scheduled jobs get through Vercel's login (HOME-97)](2026-12-28-test-site-scheduled-calls.md) |
 | 2026-12-28 | [Voice typing in Firefox hears better, and says when to wait (04-046)](2026-12-28-device-speech-accuracy.md) |
@@ -392,7 +393,7 @@ decision that shapes later work each earns a note, written before moving on.
 | 2026-10-16 | [The user guide is for members only (route gate, page, search action, no guide text in client JS, no-store and noindex), public links retargeted, and its content brought up to date with the app in all eight languages, with Last updated dates and a link check](2026-10-16-help-members-only.md) |
 | 2026-10-16 | [Fast pull-request CI (typecheck, changed-file lint, related unit tests, security gates, build) and the full Playwright suite nightly, split by measured time, with budgets, flaky reporting and a production guard](2026-10-16-fast-pr-ci-nightly-e2e.md) |
 | 2026-10-15 | [Claude is the live AI provider; HomeSend reads through a non-strict tool on Claude because the intake schema is past what strict structured output compiles](2026-10-15-claude-primary-provider.md) |
-| 2026-10-15 | [Hosting moved to the Kunal Vercel account: `wonderhome` (home.wonderapps.biz) and `wonder-apps` (wonderapps.biz), and how sessions call the connector](2026-10-15-vercel-account-move.md) |
+| 2026-10-15 | [Hosting moved to the owner's Vercel account: `wonderhome` (home.wonderapps.biz) and `wonder-apps` (wonderapps.biz), and how sessions call the connector](2026-10-15-vercel-account-move.md) |
 | 2026-10-10 | [Install banner on phones and tablets (00-011): one tap on Chromium after the browser's install event, the two Share steps on iOS, nothing on desktop or when installed; manifest completed](2026-10-10-install-banner.md) |
 | 2026-10-08 | [Get Help checked against the product: the Activity trail, partner key details and the Arabic right-to-left statement corrected, in all eight languages](2026-10-08-help-refresh.md) |
 | 2026-10-10 | [Build-slot budget: deployments off for working branches, and standing rules for Vercel's 100-a-day cap](2026-10-10-build-slot-budget.md) |

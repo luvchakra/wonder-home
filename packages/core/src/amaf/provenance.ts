@@ -83,7 +83,7 @@ export function provenanceOf(trail: ProvenanceTrail, nameOf: (memberId: string) 
 
 /**
  * The source as a phrase key and its values, for the catalog:
- * "added by Kunal in Family on 12 Oct", "from a document sent through
+ * "added by Rajat in Family on 12 Oct", "from a document sent through
  * HomeSend on 3 Sep", "told to HomeTalk by Priya on 1 Oct".
  */
 export function provenanceWords(provenance: Provenance, formatDay: (iso: string) => string): { key: string; values: Record<string, string> } {

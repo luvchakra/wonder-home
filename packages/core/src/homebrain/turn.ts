@@ -237,7 +237,7 @@ async function answerOnce(turn: HomeBrainTurn, read: { model: QuestionModelReadi
     // A fact that answers the question but may not leave (a child's, a
     // bill's, under the household's data-use policy) means a model can only
     // give part of the answer — or, as a real one did, say "I do not have any
-    // information about Asmi" while WonderHome has it. A specific question
+    // information about Avni" while WonderHome has it. A specific question
     // whose answer was withheld is answered from the facts themselves.
     const sentIds = new Set(sent.map((fact) => fact.id));
     const answering = answeringFacts(facts, reading);
@@ -258,9 +258,9 @@ async function answerOnce(turn: HomeBrainTurn, read: { model: QuestionModelReadi
       const compose = turn.compose;
       const localNow = describeLocalNow(turn.now, turn.timezone);
       // The question goes out with the same placeholders as the facts, whoever
-      // the caller is. Asked "what does Asmi have tomorrow?" beside facts about
+      // the caller is. Asked "what does Avni have tomorrow?" beside facts about
       // "Child A", a real model (Anthropic, 21 Oct 2026) said it had nobody
-      // called Asmi — and the name had left the household besides.
+      // called Avni — and the name had left the household besides.
       const question = pseudonymiseText(turn.sentQuestion, turn.people);
       const history = turn.sentHistory.map((entry) => ({ ...entry, text: pseudonymiseText(entry.text, turn.people) }));
       let lastRequestSize = sent.length;

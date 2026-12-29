@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { assessSetup, groupSetupSteps, milestoneFor, SETUP_GROUPS, setupWindow, type SetupFacts } from "./setup";
 
 const bare: SetupFacts = {
-  householdName: "Chakraborty Family",
+  householdName: "Sengupta Family",
   timezone: "Asia/Kolkata",
   members: 1,
   children: 0,

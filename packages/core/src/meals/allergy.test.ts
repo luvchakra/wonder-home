@@ -37,8 +37,8 @@ describe("finding an allergen in a dish", () => {
   });
 
   it("reads the dish's own name when no ingredients are written", () => {
-    const hits = allergyHits({ name: "Peanut chikki", ingredients: [] }, [{ name: "Asmi", food: "peanuts" }, { name: null, food: "egg" }]);
-    expect(hits).toEqual([{ name: "Asmi", food: "peanuts", ingredient: "Peanut chikki" }]);
+    const hits = allergyHits({ name: "Peanut chikki", ingredients: [] }, [{ name: "Avni", food: "peanuts" }, { name: null, food: "egg" }]);
+    expect(hits).toEqual([{ name: "Avni", food: "peanuts", ingredient: "Peanut chikki" }]);
     expect(allergyKey(hits)).not.toBe(allergyKey([]));
   });
 

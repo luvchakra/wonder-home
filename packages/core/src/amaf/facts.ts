@@ -191,7 +191,7 @@ export type AmafFact = {
   additive?: boolean;
   /**
    * Words that say a sentence is about this fact even while another question
-   * is waiting ("Upasana's birthday is 24 June 1986" while school hours were
+   * is waiting ("Vandana's birthday is 17 March 1988" while school hours were
    * asked): read for the person it names, saved for them, and the waiting
    * question asked again (the owner, 2026-10-22).
    */
@@ -220,7 +220,7 @@ function sameHours(a: DayHours | null | undefined, b: DayHours | null | undefine
 }
 
 /**
- * Who in the household a few words name: "Manan", "Asmi Sharma", "me",
+ * Who in the household a few words name: "Mihir", "Avni Sharma", "me",
  * "my husband"? — only names and "me"/"I"/"myself". Two people who fit is
  * no answer; the caller asks.
  */
@@ -346,7 +346,7 @@ export function readSchool(text: string): { schoolName: string | null; grade: st
 const ALLERGY_LEAD = /\b(?:is|are|'s|has an?|have an?|has|have)?\s*(?:allergic|allergy|allergies)\s*(?:to|of|with)?\b/gi;
 
 /**
- * "Manan is allergic to peanuts and Asmi to milk", "I'm allergic to prawns",
+ * "Mihir is allergic to peanuts and Avni to milk", "I'm allergic to prawns",
  * "the whole family can't have gluten". Each part is the person it names
  * and the foods after them; a part with foods and no one named belongs to
  * the person the last part named, or to the family when no one was.
@@ -354,14 +354,14 @@ const ALLERGY_LEAD = /\b(?:is|are|'s|has an?|have an?|has|have)?\s*(?:allergic|a
 export function readAllergies(text: string, everyone: readonly AmafPerson[], speakerId: string): { entries: { memberId: string | null; food: string }[]; ambiguous: boolean; unknown: string[] } {
   const entries: { memberId: string | null; food: string }[] = [];
   let ambiguous = false;
-  // A name that is nobody in the family ("Asmi is allergic to peanuts" before Asmi is added)
+  // A name that is nobody in the family ("Avni is allergic to peanuts" before Avni is added)
   // is never read as a food or pinned on someone else: the caller keeps the words instead.
   const unknown: string[] = [];
   const known = new Set(everyone.flatMap((person) => [person.name.toLowerCase(), (person.name.split(/\s+/)[0] ?? person.name).toLowerCase()]));
   const parts = text.split(/\s*(?:;|\.|\band also\b|\bwhile\b|,\s*(?=[\p{Lu}]))\s*/u).filter(Boolean);
   let last: string | null = null;
   for (const raw of parts) {
-    // Split "Manan to peanuts and Asmi to milk" where a second name starts.
+    // Split "Mihir to peanuts and Avni to milk" where a second name starts.
     const segments = raw.split(new RegExp(String.raw`\s+and\s+(?=(?:${everyone.map((person) => (person.name.split(/\s+/)[0] ?? person.name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") || "zzzz"})\b)`, "i"));
     for (const segment of segments) {
       const named = /^\s*(?:and\s+)?([\p{Lu}][\p{L}'-]+)(?=\s+(?:is|has|'s|to|can'?t|cannot|gets?|avoids?)\b)/u.exec(segment)?.[1];
@@ -485,7 +485,7 @@ export const AMAF_FACTS: readonly AmafFact[] = [
     read: (answer, context) => {
       const first = common(answer);
       if (first) return first;
-      // "Nobody has a food allergy" is none; "no one except Manan, he's allergic to nuts" is not.
+      // "Nobody has a food allergy" is none; "no one except Mihir, he's allergic to nuts" is not.
       if (isNone(answer) && !/\b(?:except|but|apart from|other than|only)\b/i.test(answer)) return { kind: "none" };
       const read = readAllergies(answer, context.people, context.speakerId);
       if (read.ambiguous) return { kind: "follow_up", slot: "who", partial: {} };

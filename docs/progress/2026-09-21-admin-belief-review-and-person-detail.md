@@ -129,6 +129,6 @@ A batch of eight product/UX requests, implemented and shipped together:
   their correctness rests on the unit tests, the new RLS tests, and code
   review, not a live click-through.
 - The test household and member rows created for the live-browser check
-  ("QA Verify Household", "Kunal QA", plus the auth user) were cleaned up
+  ("QA Verify Household", "Rajat QA", plus the auth user) were cleaned up
   (auth user deleted); the orphaned household row itself was left as
   harmless residual test data, same as any real sign-up would leave.

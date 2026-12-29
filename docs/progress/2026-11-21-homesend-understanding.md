@@ -99,9 +99,9 @@ Not proven against a live model, which is not reachable from these containers.
 
 - **Timetable photo with "Exam timetable".**
   - Read as a school_item with a `schedule` for Mid-Term Unit Test 2.
-  - With Asmi's class (Std IV) on her school record: one Mid-term exam "Mid-Term Unit Test 2" for Asmi with 8 papers (3, 4, 7, 8, 9, 10, 11 and 14 Dec), marked Checking, on School and the calendar, each reminded the evening before and on the day.
-  - The WhatsApp reply: "📚 Exam timetable: *Mid-Term Unit Test 2*. / I added 8 exam days for Asmi (Std. IV). / They're marked Checking because I read them from a photo or file. / See or undo: https://home.wonderapps.biz/school?child=…#exams".
-  - Without her class on record, the reply asks "One question: which class is Asmi in?…" and the question waits in Needs you with Std. III–VII as answers.
+  - With Avni's class (Std IV) on her school record: one Mid-term exam "Mid-Term Unit Test 2" for Avni with 8 papers (3, 4, 7, 8, 9, 10, 11 and 14 Dec), marked Checking, on School and the calendar, each reminded the evening before and on the day.
+  - The WhatsApp reply: "📚 Exam timetable: *Mid-Term Unit Test 2*. / I added 8 exam days for Avni (Std. IV). / They're marked Checking because I read them from a photo or file. / See or undo: https://home.wonderapps.biz/school?child=…#exams".
+  - Without her class on record, the reply asks "One question: which class is Avni in?…" and the question waits in Needs you with Std. III–VII as answers.
 - **Long school notice** (no dated ask): "Got it 👍 I read it, but it isn't a bill, … so I'll keep it as a household note you can ask HomeTalk about. 🗒️". The read may class it as a school notice instead; the deadlines pass keeps it as a note either way.
 
 ### Verified

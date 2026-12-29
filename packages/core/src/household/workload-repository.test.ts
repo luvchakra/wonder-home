@@ -15,13 +15,13 @@ vi.mock("../identity/households", () => ({ listMembers: async () => [] }));
 
 const { acceptRebalance } = await import("./workload-repository");
 
-const base = { householdId: "h1", actorMemberId: "admin", members: [], outcomeKey: "school.run", fromMemberId: "priya", toMemberId: "kunal" };
+const base = { householdId: "h1", actorMemberId: "admin", members: [], outcomeKey: "school.run", fromMemberId: "priya", toMemberId: "rajat" };
 const supabase = {} as SupabaseClient;
 
 describe("accepting a suggested swap (story 03-008)", () => {
   beforeEach(() => {
     saved.length = 0;
-    rows = [{ outcomeKey: "school.run", primaryMemberId: "priya", backupMemberId: "kunal", aiMode: "prepare", priority: 2 }];
+    rows = [{ outcomeKey: "school.run", primaryMemberId: "priya", backupMemberId: "rajat", aiMode: "prepare", priority: 2 }];
   });
 
   it("makes the backup the owner and the owner the backup, keeping everything else", async () => {
@@ -29,13 +29,13 @@ describe("accepting a suggested swap (story 03-008)", () => {
     expect(saved).toEqual([
       expect.objectContaining({
         actorMemberId: "admin",
-        responsibility: { outcomeKey: "school.run", primaryMemberId: "kunal", backupMemberId: "priya", aiMode: "prepare", priority: 2 },
+        responsibility: { outcomeKey: "school.run", primaryMemberId: "rajat", backupMemberId: "priya", aiMode: "prepare", priority: 2 },
       }),
     ]);
   });
 
   it("changes nothing when the swap is already in place", async () => {
-    rows = [{ ...rows[0]!, primaryMemberId: "kunal", backupMemberId: "priya" }];
+    rows = [{ ...rows[0]!, primaryMemberId: "rajat", backupMemberId: "priya" }];
     await expect(acceptRebalance(supabase, base)).resolves.toEqual({ changed: false });
     expect(saved).toEqual([]);
   });

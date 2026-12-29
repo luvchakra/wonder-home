@@ -26,8 +26,8 @@ const SPORTS_DAY = reading({
   title: "Sports Day",
   schoolKind: "event",
   dueDate: "2026-09-26",
-  summary: "Asmi's Sports Day is on Saturday 26 September.",
-  people: ["Asmi"],
+  summary: "Avni's Sports Day is on Saturday 26 September.",
+  people: ["Avni"],
   facts: [{ statement: "Sports Day is on 26 September", evidence: "Sports Day is Saturday, 26 September" }],
   needs: [
     { title: "White T-shirt", reason: "Sports Day asks for a white T-shirt." },
@@ -61,9 +61,9 @@ describe("HomeSend's one pipeline (Wave 3 §1, §21)", () => {
     const row = db.tables.home_send_items?.[0];
     expect(row).toMatchObject({ source: "pasted_text", status: "classified", classified_kind: "school_item", created_by_member_id: MEMBER });
     const understanding = outcome.item.understanding!;
-    expect(understanding.contentSummary).toBe("Asmi's Sports Day is on Saturday 26 September.");
+    expect(understanding.contentSummary).toBe("Avni's Sports Day is on Saturday 26 September.");
     expect(understanding.candidateActions.map((action) => action.type)).toEqual(["add_school_item", "add_household_need", "add_household_need"]);
-    expect(understanding.references).toEqual([{ text: "Asmi", candidates: [], confidence: 0 }]);
+    expect(understanding.references).toEqual([{ text: "Avni", candidates: [], confidence: 0 }]);
     expect(understanding.entities.find((entity) => entity.type === "date")).toMatchObject({ extractedValue: "2026-09-26" });
     expect(understanding.confidence).toBe("high");
     expect(understanding.provenance.channel).toBe("pasted_text");
@@ -199,11 +199,11 @@ describe("voice notes (Wave 3 §3, §17)", () => {
     const outcome = await ingestFile(db.client, actor, { bytes: WEBM, claimedType: "audio/webm", filename: "note.webm" }, {
       classify,
       scan,
-      transcribe: async () => ({ status: "transcribed", text: "Asmi has sports day on Saturday", confidence: 0.94 }),
+      transcribe: async () => ({ status: "transcribed", text: "Avni has sports day on Saturday", confidence: 0.94 }),
     });
     expect(outcome.state).toBe("needs_review");
-    expect(seen[0]?.[1]).toEqual({ text: "Asmi has sports day on Saturday" });
-    expect(db.tables.home_send_items?.[0]).toMatchObject({ source: "audio_note", raw_text: "Asmi has sports day on Saturday", transcript_confidence: 0.94 });
+    expect(seen[0]?.[1]).toEqual({ text: "Avni has sports day on Saturday" });
+    expect(db.tables.home_send_items?.[0]).toMatchObject({ source: "audio_note", raw_text: "Avni has sports day on Saturday", transcript_confidence: 0.94 });
     expect(outcome.item.understanding?.provenance.transcriptConfidence).toBe(0.94);
     expect(outcome.item.understanding?.candidateActions[0]?.confidence).toBeLessThanOrEqual(0.94);
   });
@@ -221,10 +221,10 @@ describe("voice notes (Wave 3 §3, §17)", () => {
     expect(outcome.heard?.prompt).toMatch(/pay for or order/);
     expect(seen).toHaveLength(0);
 
-    const confirmed = await confirmTranscript(db.client, actor, { itemId: outcome.itemId, text: "Pay Asmi's school fee" }, { classify });
+    const confirmed = await confirmTranscript(db.client, actor, { itemId: outcome.itemId, text: "Pay Avni's school fee" }, { classify });
     expect(confirmed.state).toBe("needs_review");
     expect(seen).toHaveLength(1);
-    expect(db.tables.home_send_items?.[0]).toMatchObject({ raw_text: "Pay Asmi's school fee", transcript_confidence: 1 });
+    expect(db.tables.home_send_items?.[0]).toMatchObject({ raw_text: "Pay Avni's school fee", transcript_confidence: 1 });
   });
 
   it("reads on an everyday note heard below the floor: its reading is Checking, never verified (record first, 2026-11-20)", async () => {
@@ -233,7 +233,7 @@ describe("voice notes (Wave 3 §3, §17)", () => {
     const outcome = await ingestFile(db.client, actor, { bytes: WEBM, claimedType: "audio/webm", filename: "unsure.webm" }, {
       classify,
       scan,
-      transcribe: async () => ({ status: "transcribed", text: "Asmi has sports day on Saturday", confidence: 0.6 }),
+      transcribe: async () => ({ status: "transcribed", text: "Avni has sports day on Saturday", confidence: 0.6 }),
     });
     expect(outcome.state).toBe("needs_review");
     expect(outcome.heard).toBeUndefined();

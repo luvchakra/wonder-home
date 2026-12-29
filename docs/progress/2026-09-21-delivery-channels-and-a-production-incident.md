@@ -74,7 +74,7 @@ same pattern. The error was real; it was just swallowed into an empty
 member list everywhere it was read. That is the exact shape of the bug
 reported live: the Home page's Family status section gone, no family
 members under Family, the househelper not visible, responsibilities
-showing as unassigned — none of it was data loss. `Asmi Family`'s real
+showing as unassigned — none of it was data loss. `Avni Family`'s real
 rows (4 members, 7 responsibilities, all correctly linked) were intact in
 the database the entire time; the household's own attempt to set a
 nickname ("Baba", found still sitting on one member's row) is what first

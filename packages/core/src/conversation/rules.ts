@@ -242,8 +242,8 @@ const SAYS_A_DAY = /\b(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:
 const RULES: readonly Rule[] = [
   {
     // Being told about a dated thing without "is on" (2026-11-20): "Riya's birthday party on Saturday at 4",
-    // "tomorrow 5pm cricket coaching for Manan", "tomorrow Manan ki school mein PTM hai 11 o'clock",
-    // "Manan's science project is due next monday", "note that the plumber comes on monday".
+    // "tomorrow 5pm cricket coaching for Mihir", "tomorrow Mihir ki school mein PTM hai 11 o'clock",
+    // "Mihir's science project is due next monday", "note that the plumber comes on monday".
     pattern: /^(?!(?:what|when|where|who|whom|which|how|why|is|are|am|was|were|do|does|did|can|could|will|would|should|any|move|shift|reschedule|change|push|remind(?:er)?|plan|add|set|track|show|tell|give|list|open|log|record|mark|pay|paid|book|cancel|order|buy|get|need)\b)(.+)$/i,
     read: (_match, utterance) =>
       !/\?\s*$/.test(utterance) &&
@@ -380,7 +380,7 @@ const RULES: readonly Rule[] = [
 
   // --- How the family is related ---------------------------------------------
   {
-    // "Who is Asmi's father?", "how is Upasana related to Manan?": every row on
+    // "Who is Avni's father?", "how is Vandana related to Mihir?": every row on
     // Members & roles' Relationships, both ways round (relations.ts).
     pattern: /^.+$/,
     read: (_match, utterance) => {
@@ -398,7 +398,7 @@ const RULES: readonly Rule[] = [
 
   // --- What someone likes ----------------------------------------------------
   {
-    // "What does Upasana like in food?" is answered from every record about
+    // "What does Vandana like in food?" is answered from every record about
     // her (likes.ts), never only from the facts a model was shown.
     pattern: /^.+$/,
     read: (_match, utterance) => {
@@ -421,7 +421,7 @@ const RULES: readonly Rule[] = [
 
   // --- One person, at a glance (HomeBrain Sleep) ----------------------------
   {
-    // "What do you know about Asmi?", "tell me about Manan": a question,
+    // "What do you know about Avni?", "tell me about Mihir": a question,
     // answered by HomeBrain from the person's own records, their profile first.
     pattern: /^(?:what (?:do|can) you (?:know|remember|tell me)|what(?:'s| is) on record|tell me(?: all| everything)?) about ([A-Za-z][A-Za-z'-]{1,30})\??$/i,
     read: (match) => {
@@ -505,7 +505,7 @@ const RULES: readonly Rule[] = [
     // spec's own examples, and what Gemini Voice's tools and Alexa's carrier
     // phrases send (voice phase 6 golden set): "what's for dinner?", "do we
     // need milk?", "are we out of rice?", "do the kids have homework?",
-    // "what homework does Asmi have?". Questions, answered by HomeBrain from
+    // "what homework does Avni have?". Questions, answered by HomeBrain from
     // the facts; none of them asks for anything to change.
     pattern: new RegExp(
       `^(?:what(?:'s| is|s) for (?:breakfast|lunch|dinner|supper|tea)|what are we (?:having|eating)(?: for (?:breakfast|lunch|dinner|supper))?|do we (?:still )?(?:need|have)(?: enough| any)? .+|are we (?:out of|low on|running low on|running out of) .+|what(?:'s| is| are|s)? (?:running low|low|out of stock|on the (?:${LIST_WORDS}))|what (?:groceries|food|things|items) (?:are|do we|have we)\\b.*|(?:do|does) (?:the kids|the children|\\w+) (?:have|got) (?:any )?(?:homework|exams?|tests?|school ?work|assignments?)\\b.*|what (?:homework|school ?work|exams?|tests?|assignments?) (?:does|do|is|are) .+)(?: (${WHEN_WORDS}))?[?.!]*$`,
@@ -818,7 +818,7 @@ const RULES: readonly Rule[] = [
   },
   {
     pattern: /^(?:move|shift|reschedule|change|push)\s+(.+?)\s+(?:to|for)\s+(.+)$/i,
-    // The words as said ("Manan's science project") ride along, so grounding
+    // The words as said ("Mihir's science project") ride along, so grounding
     // can find the one school item they name.
     read: (match) => ({ action: "adjust_schedule", target: { kind: "event", reference: slug(match[1]!) }, parameters: { to: match[2]!.trim().toLowerCase(), what: match[1]!.trim() }, confidence: 0.88 }),
   },
@@ -996,7 +996,7 @@ const RULES: readonly Rule[] = [
     read: (match) => preference(`${match[1]} at ${match[2]}`, true),
   },
   {
-    // "Asmi's karate grading is on Sunday 1 November at 9.30 am", "Asmi has a
+    // "Avni's karate grading is on Sunday 1 November at 9.30 am", "Avni has a
     // Maths test on Friday 30 October" — being told about a new dated thing.
     // It goes to HomeSend to be read and checked like anything sent there
     // (the owner, 2026-10-25: a model read it as a move). Never a question,
@@ -1008,8 +1008,8 @@ const RULES: readonly Rule[] = [
         : null,
   },
   {
-    // "Asmi doesn't like mushrooms", "Dad is allergic to peanuts", "actually
-    // Asmi is okay with mushrooms now" — one person's stance on one thing,
+    // "Avni doesn't like mushrooms", "Dad is allergic to peanuts", "actually
+    // Avni is okay with mushrooms now" — one person's stance on one thing,
     // keyed so a later change of mind replaces the earlier one (Wave 2 §8).
     // Last, so every more specific rule above reads its sentence first.
     pattern: /^.+$/,

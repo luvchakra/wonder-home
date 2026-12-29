@@ -72,7 +72,7 @@ export function protectForTranslation(text: string, names: readonly string[]): P
       taken.push({ start, end });
     }
   };
-  // Names longest first, so "Asmi Sharma" is one span, not two.
+  // Names longest first, so "Avni Sharma" is one span, not two.
   const sorted = [...new Set([...names, ...BRAND_NAMES].map((name) => name.trim()).filter((name) => name.length > 1))].sort((a, b) => b.length - a.length);
   for (const pattern of PATTERNS.slice(0, 2)) take(pattern);
   for (const name of sorted) take(new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(name)}(?![\\p{L}\\p{N}])`, "gu"));

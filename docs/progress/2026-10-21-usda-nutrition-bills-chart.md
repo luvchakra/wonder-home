@@ -50,9 +50,9 @@
 
   `homesend/malware-scan.ts` has a tested Cloudmersive adapter (`inputFile`, the `Apikey` header, `CleanResult`). `WONDERHOME_MALWARE_SCAN_PROVIDER=cloudmersive` is set in production. The owner then created the account, and the key is set as `WONDERHOME_MALWARE_SCAN_KEY` (sensitive, production). The adapter was checked against the live API: a harmless file came back `{scanned: true, clean: true}` and the EICAR test file `{scanned: true, clean: false}`. Production was redeployed to pick the key up. The key was pasted in chat, so the owner was advised to rotate it.
 - **Test data.** Nine test households from earlier sessions were deleted, with their HomeSend files. These were left in place pending the owner:
-  - five "Chakrabarty Family" households with no linked account;
+  - five leftover test households with no linked account;
   - "Family" (Aarav);
-  - an older "Asmi Family" (`bc5c99ff`, linked accounts).
+  - an older "Avni Family" (`bc5c99ff`, linked accounts).
 
 ## Gates
 - typecheck passes.

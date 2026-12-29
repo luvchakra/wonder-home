@@ -8,7 +8,7 @@ import { resolveTemporal } from "./temporal";
  * Conversational corrections (Wave 4 §9):
  *
  *   "Actually, make that Friday."
- *   "No, I meant Manan."
+ *   "No, I meant Mihir."
  *   "Not milk, almond milk."
  *
  * A correction is read against the one request it corrects — the proposal
@@ -28,7 +28,7 @@ import { resolveTemporal } from "./temporal";
 export type Correction =
   /** "Not milk, almond milk" / "not milk but almond milk". */
   | { kind: "replace"; from: string; to: string }
-  /** "No, I meant Manan" / "make that Friday" — what it replaces is read from the request. */
+  /** "No, I meant Mihir" / "make that Friday" — what it replaces is read from the request. */
   | { kind: "value"; to: string };
 
 /** The request being corrected, as stored — never as a model described it. */
@@ -201,7 +201,7 @@ export function applyCorrection(
   // An amount said about a request that has none ("make that 2 litres" after an absence) is not a person.
   if (isAmount) return null;
 
-  // "I meant Manan" — a person, for a request about one.
+  // "I meant Mihir" — a person, for a request about one.
   if (targetKind === "member") {
     const next = { ...parameters };
     delete next.memberId;
@@ -219,7 +219,7 @@ export function applyCorrection(
   return null;
 }
 
-/** What a correction said, for the reply: "Asmi → Manan", "milk → almond milk". */
+/** What a correction said, for the reply: "Avni → Mihir", "milk → almond milk". */
 export function describeCorrection(subject: CorrectableAction, corrected: HouseholdIntent): string | null {
   const before = subject.parameters;
   const after = corrected.parameters;

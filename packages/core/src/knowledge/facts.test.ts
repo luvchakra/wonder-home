@@ -11,7 +11,7 @@ const OTHER = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const NOW = new Date("2026-10-27T06:30:00Z");
 const CHILD = REGISTRY_EXAMPLE_MEMBERS.child;
 const spec = (table: string) => FACT_TABLES.find((entry) => entry.table === table)!;
-const context = { householdId: HOUSEHOLD, timezone: "Asia/Kolkata", now: NOW, names: new Map([[CHILD, "Asmi"]]) };
+const context = { householdId: HOUSEHOLD, timezone: "Asia/Kolkata", now: NOW, names: new Map([[CHILD, "Avni"]]) };
 
 /**
  * An in-memory database with just enough of PostgREST for the worker: the
@@ -47,7 +47,7 @@ function fakeDatabase() {
     const filters: Filter[] = [];
     let limit = Infinity;
     let mode: "select" | "delete" = "select";
-    const source = (): Row[] => (table === "household_facts" ? ([...facts.values()] as unknown as Row[]) : table === "households" ? [{ id: HOUSEHOLD, timezone: "Asia/Kolkata" }] : table === "household_members" ? [{ id: CHILD, household_id: HOUSEHOLD, display_name: "Asmi" }] : (tables.get(table) ?? []));
+    const source = (): Row[] => (table === "household_facts" ? ([...facts.values()] as unknown as Row[]) : table === "households" ? [{ id: HOUSEHOLD, timezone: "Asia/Kolkata" }] : table === "household_members" ? [{ id: CHILD, household_id: HOUSEHOLD, display_name: "Avni" }] : (tables.get(table) ?? []));
     const run = () => {
       const rows = source().filter((row) => filters.every((filter) => filter(row))).slice(0, limit);
       if (mode === "delete") for (const row of rows) facts.delete(factKey(row as unknown as FactRow));
@@ -124,7 +124,7 @@ describe("which tables become facts", () => {
 describe("a record as its fact", () => {
   it("is the registry's own description, with its people, day and privacy", () => {
     const fact = factFor(spec("school_teachers"), teacher(), context)!;
-    expect(fact.summary).toBe("Mrs Iyer is Asmi's class teacher.");
+    expect(fact.summary).toBe("Mrs Iyer is Avni's class teacher.");
     expect(fact.subjects).toEqual([CHILD]);
     expect(fact.privacy).toBe("child");
     expect(fact.item.source).toEqual({ type: "school_teachers", sourceId: "t-1", capturedAt: null });
@@ -152,7 +152,7 @@ describe("facts written when records are written (14-037)", () => {
     db.write("school_teachers", teacher());
     const items = await factsForTurn(db.admin, { householdId: HOUSEHOLD, timezone: "Asia/Kolkata", now: NOW });
     expect(items).not.toBe("unavailable");
-    expect((items as HouseholdContextItem[]).map((item) => item.summary)).toEqual(["Mrs Iyer is Asmi's class teacher."]);
+    expect((items as HouseholdContextItem[]).map((item) => item.summary)).toEqual(["Mrs Iyer is Avni's class teacher."]);
     expect(db.outbox.size).toBe(0);
   });
 
@@ -162,7 +162,7 @@ describe("facts written when records are written (14-037)", () => {
     await drainHousehold(db.admin, HOUSEHOLD);
     db.write("school_teachers", teacher({ name: "Mrs Rao" }));
     await drainHousehold(db.admin, HOUSEHOLD);
-    expect([...db.facts.values()].map((fact) => fact.summary)).toEqual(["Mrs Rao is Asmi's class teacher."]);
+    expect([...db.facts.values()].map((fact) => fact.summary)).toEqual(["Mrs Rao is Avni's class teacher."]);
     db.remove("school_teachers", "t-1");
     await drainHousehold(db.admin, HOUSEHOLD);
     expect(db.facts.size).toBe(0);

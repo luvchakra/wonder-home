@@ -234,7 +234,7 @@ HomeTalk asks a focused clarification question.
 
 Example:
 
-> "Do you mean Asmi or Manan?"
+> "Do you mean Avni or Mihir?"
 
 It must not guess.
 

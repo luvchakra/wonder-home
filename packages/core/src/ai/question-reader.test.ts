@@ -150,7 +150,7 @@ describe("the reading's schema (closed lists)", () => {
   });
 
   it("never carries a field the schema does not name", () => {
-    const parsed = QuestionReadingSchema.parse({ ...GOOD, memberId: "kunal", answer: "Yes" });
+    const parsed = QuestionReadingSchema.parse({ ...GOOD, memberId: "rajat", answer: "Yes" });
     expect(parsed).not.toHaveProperty("memberId");
     expect(parsed).not.toHaveProperty("answer");
   });

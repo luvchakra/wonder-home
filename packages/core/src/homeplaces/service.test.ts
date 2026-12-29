@@ -119,7 +119,7 @@ describe("suggestPlaces", () => {
       ...context,
       speakerMemberId: "m1",
       workPlaces: [
-        { memberId: "m1", personName: "Kunal Sharma", location: office },
+        { memberId: "m1", personName: "Rajat Sharma", location: office },
         { memberId: "m2", personName: "Asha Sharma", location: office },
       ],
     };

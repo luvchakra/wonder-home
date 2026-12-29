@@ -89,7 +89,7 @@ Per spec §2: **the calendar is a projection.** It never copies a record. Every 
 | Meals | A light block at `ready_by`, only for planned meals | Off (filter) | `/meals` | `listMeals` |
 | Bills | A "due" marker, amount hidden in shared views | On for `finance.view` | `/bills` | `listObligations` |
 | Health | Appointments only; "Busy" unless the viewer may see it | On (the subject's own) | `/health` | `listAppointments` |
-| Helpers | "Rekha away" on exception days; regular visits as a light all-day marker | On | `/househelper` | the availability tables (a new small reader) |
+| Helpers | "Lekha away" on exception days; regular visits as a light all-day marker | On | `/househelper` | the availability tables (a new small reader) |
 | Upkeep | Booked service visits only (`service_requests.scheduled_for`) | On | `/household/home` | `listServiceRequests` |
 | Responsibilities | Outcomes with a `due_at` | Off (filter) | `/responsibilities` | outcome reader |
 | Groceries | Expected deliveries only (`orders.expected_at`); **never items or use-by dates** | On | `/groceries` | `listOrders` |

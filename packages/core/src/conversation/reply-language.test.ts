@@ -9,9 +9,9 @@ function fakeHindi(map: Record<string, string>): ReplyTranslator {
 
 describe("protectForTranslation", () => {
   it("takes out names, bold values, dates, times and amounts, and nothing else", () => {
-    const protectedText = protectForTranslation("I will remind you on Fri 25 Sep at 9:45pm to **buy coriander**. Asmi Sharma owes ₹2,430.", ["Asmi Sharma", "Asmi"]);
+    const protectedText = protectForTranslation("I will remind you on Fri 25 Sep at 9:45pm to **buy coriander**. Avni Sharma owes ₹2,430.", ["Avni Sharma", "Avni"]);
     expect(protectedText.text).toBe("I will remind you on ⟦1⟧ at ⟦2⟧ to ⟦3⟧. ⟦4⟧ owes ⟦5⟧.");
-    expect(protectedText.spans).toEqual(["Fri 25 Sep", "9:45pm", "**buy coriander**", "Asmi Sharma", "₹2,430"]);
+    expect(protectedText.spans).toEqual(["Fri 25 Sep", "9:45pm", "**buy coriander**", "Avni Sharma", "₹2,430"]);
   });
 
   it("keeps a link's words to translate and takes out where it goes", () => {
@@ -71,11 +71,11 @@ describe("checkTranslation", () => {
 });
 
 describe("localizeReply", () => {
-  const reply = "Added **coriander** to the list, Asmi.";
+  const reply = "Added **coriander** to the list, Avni.";
 
   it("returns English untouched and asks no model", async () => {
     let asked = false;
-    const result = await localizeReply(reply, { language: "en", names: ["Asmi"], translate: async () => ((asked = true), "x") });
+    const result = await localizeReply(reply, { language: "en", names: ["Avni"], translate: async () => ((asked = true), "x") });
     expect(result).toEqual({ text: reply, localized: false });
     expect(asked).toBe(false);
   });
@@ -83,16 +83,16 @@ describe("localizeReply", () => {
   it("shows the checked translation, with the household's own words put back", async () => {
     const result = await localizeReply(reply, {
       language: "Hindi",
-      names: ["Asmi"],
+      names: ["Avni"],
       translate: fakeHindi({ "Added ⟦1⟧ to the list, ⟦2⟧.": "⟦2⟧, ⟦1⟧ सूची में जोड़ दिया।" }),
     });
-    expect(result).toEqual({ text: "Asmi, **coriander** सूची में जोड़ दिया।", localized: true });
+    expect(result).toEqual({ text: "Avni, **coriander** सूची में जोड़ दिया।", localized: true });
   });
 
   it("never sends a name, an item or a number to the translator", async () => {
     let sent = "";
-    await localizeReply("Asmi paid ₹540 for **milk** on 3 Oct.", { language: "Hindi", names: ["Asmi"], translate: async ({ text }) => ((sent = text), null) });
-    expect(sent).not.toMatch(/Asmi|540|milk|Oct/);
+    await localizeReply("Avni paid ₹540 for **milk** on 3 Oct.", { language: "Hindi", names: ["Avni"], translate: async ({ text }) => ((sent = text), null) });
+    expect(sent).not.toMatch(/Avni|540|milk|Oct/);
   });
 
   it("falls back to the validated English when there is no model, it fails, or the check fails", async () => {

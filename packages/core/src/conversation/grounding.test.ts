@@ -14,8 +14,8 @@ const HOUSEHOLD = "hh-1";
 const PEOPLE = personItems(
   [
     { id: "m-priya", displayName: "Priya", memberType: "adult", relationship: "mother" },
-    { id: "m-asmi", displayName: "Asmi", memberType: "child", dateOfBirth: "2014-05-01", relationship: "daughter" },
-    { id: "m-manan", displayName: "Manan", memberType: "child", dateOfBirth: "2017-02-11", relationship: "son" },
+    { id: "m-avni", displayName: "Avni", memberType: "child", dateOfBirth: "2014-05-01", relationship: "daughter" },
+    { id: "m-mihir", displayName: "Mihir", memberType: "child", dateOfBirth: "2017-02-11", relationship: "son" },
     { id: "m-sunita", displayName: "Sunita", memberType: "helper" },
   ],
   { householdId: HOUSEHOLD, now: NOW },
@@ -93,16 +93,16 @@ describe("entity grounding (Wave 4 §6): a mention becomes a member, or one ques
 
   it("resolves a relationship and an age comparison, not just a name", async () => {
     const daughter = await groundIntent(intent({ target: { kind: "member", reference: "my daughter" } }), env());
-    expect(daughter.kind === "grounded" && daughter.intent.parameters.memberId).toBe("m-asmi");
+    expect(daughter.kind === "grounded" && daughter.intent.parameters.memberId).toBe("m-avni");
     const younger = await groundIntent(intent({ target: { kind: "member", reference: "the younger one" } }), env());
-    expect(younger.kind === "grounded" && younger.intent.parameters.memberId).toBe("m-manan");
+    expect(younger.kind === "grounded" && younger.intent.parameters.memberId).toBe("m-mihir");
   });
 
-  it("an ambiguous child reference is one focused question — Asmi or Manan — never a guess", async () => {
+  it("an ambiguous child reference is one focused question — Avni or Mihir — never a guess", async () => {
     const grounded = await groundIntent(intent({ target: { kind: "member", reference: "the kid" } }), env());
     expect(grounded.kind).toBe("clarify");
-    expect(grounded.kind === "clarify" && grounded.question).toMatch(/Asmi.*Manan|Manan.*Asmi/);
-    expect(grounded.kind === "clarify" && grounded.candidates.map((candidate) => candidate.label).sort()).toEqual(["Asmi", "Manan"]);
+    expect(grounded.kind === "clarify" && grounded.question).toMatch(/Avni.*Mihir|Mihir.*Avni/);
+    expect(grounded.kind === "clarify" && grounded.candidates.map((candidate) => candidate.label).sort()).toEqual(["Avni", "Mihir"]);
   });
 
   it("an unknown name is said so, and asked about", async () => {
@@ -116,15 +116,15 @@ describe("entity grounding (Wave 4 §6): a mention becomes a member, or one ques
   });
 
   it("\"the other one\" is the other of exactly two children", async () => {
-    const lastTalkedAbout: FocusEntity = { entityType: "member", entityId: "m-asmi", label: "Asmi", source: "mention", at: minutesAgo(1) };
+    const lastTalkedAbout: FocusEntity = { entityType: "member", entityId: "m-avni", label: "Avni", source: "mention", at: minutesAgo(1) };
     const grounded = await groundIntent(intent({ target: { kind: "member", reference: "the other one" } }), env({ conversation: [lastTalkedAbout] }));
-    expect(grounded.kind === "grounded" && grounded.intent.parameters.memberId).toBe("m-manan");
+    expect(grounded.kind === "grounded" && grounded.intent.parameters.memberId).toBe("m-mihir");
   });
 
   it("\"him\" is the person the conversation was just about", async () => {
-    const lastTalkedAbout: FocusEntity = { entityType: "member", entityId: "m-manan", label: "Manan", source: "mention", at: minutesAgo(1) };
+    const lastTalkedAbout: FocusEntity = { entityType: "member", entityId: "m-mihir", label: "Mihir", source: "mention", at: minutesAgo(1) };
     const grounded = await groundIntent(intent({ target: { kind: "member", reference: "him" } }), env({ conversation: [lastTalkedAbout] }));
-    expect(grounded.kind === "grounded" && grounded.intent.parameters.memberId).toBe("m-manan");
+    expect(grounded.kind === "grounded" && grounded.intent.parameters.memberId).toBe("m-mihir");
   });
 });
 
@@ -195,9 +195,9 @@ describe("the whole turn: grounding sits between understanding and any proposal"
     const clarification = first.kind === "reply" ? first.clarification! : null;
     expect(clarification?.parameters.awaiting).toBe("member");
 
-    const second = await converse({ ...base, utterance: "Manan", clarifying: clarification, ground: (understood) => groundIntent(understood, env()) });
+    const second = await converse({ ...base, utterance: "Mihir", clarifying: clarification, ground: (understood) => groundIntent(understood, env()) });
     expect(second.kind).toBe("reply");
-    expect(second.kind === "reply" && second.intent).toMatchObject({ action: "record_absence", parameters: expect.objectContaining({ memberId: "m-manan", when: "tomorrow" }) });
+    expect(second.kind === "reply" && second.intent).toMatchObject({ action: "record_absence", parameters: expect.objectContaining({ memberId: "m-mihir", when: "tomorrow" }) });
     expect(second.kind === "reply" && second.proposal.kind).toBe("executed");
   });
 
@@ -340,8 +340,8 @@ describe("\"it\" for school work (§8)", () => {
   const schoolEnv = (references: Partial<ReferenceState>): GroundingEnv => ({
     ...env(references),
     schoolItems: async () => [
-      { id: "s-hindi", title: "Hindi test", childMemberId: "m-asmi", dueAt: "2026-09-28T04:00:00.000Z", status: "pending", dueTimeKnown: true, endsAt: null },
-      { id: "s-maths", title: "Maths worksheet", childMemberId: "m-manan", dueAt: "2026-09-24T09:00:00.000Z", status: "pending", dueTimeKnown: true, endsAt: null },
+      { id: "s-hindi", title: "Hindi test", childMemberId: "m-avni", dueAt: "2026-09-28T04:00:00.000Z", status: "pending", dueTimeKnown: true, endsAt: null },
+      { id: "s-maths", title: "Maths worksheet", childMemberId: "m-mihir", dueAt: "2026-09-24T09:00:00.000Z", status: "pending", dueTimeKnown: true, endsAt: null },
     ],
   });
   const asked = (id: string, label: string): FocusEntity => ({ entityType: "school_item", entityId: id, label, source: "mention", at: NOW.toISOString() });

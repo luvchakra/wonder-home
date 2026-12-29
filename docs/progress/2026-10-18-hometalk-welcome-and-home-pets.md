@@ -40,7 +40,7 @@ What the welcome does:
   - no horizontal overflow.
 
 ## Still open
-- The welcome is deterministic by design. Its answers are stored as said and are not parsed into per-person food preferences. A person can still say "Asmi doesn't eat mushrooms" to HomeTalk at any time.
+- The welcome is deterministic by design. Its answers are stored as said and are not parsed into per-person food preferences. A person can still say "Avni doesn't eat mushrooms" to HomeTalk at any time.
 
 ## Clean-up
 - The QA account and household were removed after the merge. The PR thread confirms it.

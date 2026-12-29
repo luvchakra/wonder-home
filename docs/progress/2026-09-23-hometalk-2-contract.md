@@ -65,11 +65,11 @@ utterance. The privacy disclosure now says what went with it.
 The numbers stay internal.
 - **Resolved with high confidence:** nothing extra is said.
 - **Resolved at medium confidence** (below 0.9, for example "the younger
-  one" at 0.88): the reply leads with *"I think you mean Manan (you said "the
+  one" at 0.88): the reply leads with *"I think you mean Mihir (you said "the
   younger one") — if not, say who."* A wrong guess is then one "no, I meant
-  Asmi" away (§9).
-- **Two equally likely people:** *"I found two possibilities — Asmi or
-  Manan. Which did you mean?"*
+  Avni" away (§9).
+- **Two equally likely people:** *"I found two possibilities — Avni or
+  Mihir. Which did you mean?"*
 
 ### §21 required examples
 
@@ -79,9 +79,9 @@ model is taught the new actions.
 
 | Example | Handling |
 |---|---|
-| "What does Asmi have tomorrow?", "What are we eating tonight?", "Which bills are due this week?", "When is my next checkup?" | HomeBrain answers from the facts. |
-| "Move Manan's science project to Friday." | `adjust_schedule` grounded to the one open school item. After a yes, `updateSchoolItem` moves it and keeps the time of day it was due. |
-| "Mark Asmi's worksheet complete." | New `complete_school_item`, through `completeSchoolItem`. Several matches → which one; none → said so. |
+| "What does Avni have tomorrow?", "What are we eating tonight?", "Which bills are due this week?", "When is my next checkup?" | HomeBrain answers from the facts. |
+| "Move Mihir's science project to Friday." | `adjust_schedule` grounded to the one open school item. After a yes, `updateSchoolItem` moves it and keeps the time of day it was due. |
+| "Mark Avni's worksheet complete." | New `complete_school_item`, through `completeSchoolItem`. Several matches → which one; none → said so. |
 | "We're out of atta.", "Add the same milk we bought last week." | Add, with "same … we bought last week" read as the milk already tracked. |
 | "Remove the bananas." | New `remove_from_list` → `retireConsumable`. Something that isn't on the list is said so. |
 | "Plan something vegetarian for tomorrow." | Asks which dish, offering the household's own recipes. Never makes a dish up. |
@@ -96,7 +96,7 @@ model is taught the new actions.
 dimension through the whole deterministic turn (rules → grounding → gates →
 proposal) on one fixed household:
 - contextual references;
-- Asmi vs Manan;
+- Avni vs Mihir;
 - an ambiguous child reference;
 - date expressions;
 - corrections before and after a write;
@@ -133,11 +133,11 @@ proposal) on one fixed household:
   - a protected Family time event, owned by the speaker, was created for
     Saturday 17:00–21:00 IST;
   - bananas were retired;
-  - "the younger one is away tomorrow" gave "I think you mean Manan…";
+  - "the younger one is away tomorrow" gave "I think you mean Mihir…";
   - "something vegetarian" offered Tomato pasta, and answering "Tomato
     pasta" proposed that meal.
 - **Browser:** checked at 360px and 1280px, with no horizontal scroll. The
-  "I think you mean Asmi" reply and its preview render cleanly.
+  "I think you mean Avni" reply and its preview render cleanly.
 - **Model path:** no model key is configured locally. The provider path is
   covered by the schema, SDK-helper, stripping and prompt tests. The
   post-merge production check is recorded under "Production model check"
@@ -208,7 +208,7 @@ project.
 **Confirmed:** a count over every `household_id` table in `public` and `wh`
 finds 0 rows for that household, and the auth user no longer exists.
 
-Two "Chakrabarty Family" households are left alone:
+Two leftover test households are left alone:
 `5024f9f5-d6e8-42d8-a5eb-44f42f04b5eb` and
 `4f8bb194-043a-4690-8340-00b9bb5dc076`. Nothing proves this session created
 them. If an owner confirms they are test data, remove each with

@@ -1,10 +1,10 @@
 # WhatsApp: a forward and the note after it are one item
 
 ## Why
-The owner forwarded a school message ("exam time is 9.30 morning") and typed "asmi Karate Sunday" straight after it.
+The owner forwarded a school message ("exam time is 9.30 morning") and typed "avni Karate Sunday" straight after it.
 - WhatsApp delivers these as two messages, and each became its own HomeSend item.
 - The note was "I couldn't tell what it's about".
-- The exam asked "Who is it for — Manan or Asmi?", though the note had said so.
+- The exam asked "Who is it for — Mihir or Avni?", though the note had said so.
 
 ## What was done
 - **A burst is one item** (`whatsapp/intake.ts`). Texts the same person sends within 30 s after a forward, a text or a photo are read with it:

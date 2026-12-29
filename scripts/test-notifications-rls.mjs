@@ -37,13 +37,13 @@ before(() => {
   buildTestDatabase(DB);
   psql(
     `insert into auth.users (id, email) values
-       ('${HEAD}', 'kunal@example.test'), ('${PARTNER}', 'priya@example.test');`,
+       ('${HEAD}', 'rajat@example.test'), ('${PARTNER}', 'priya@example.test');`,
     options,
   );
 
   [household, headMember] = asProfile(
     HEAD,
-    `select household_id || ' ' || member_id from wh.create_household('Chakraborty Home', 'Kunal');`,
+    `select household_id || ' ' || member_id from wh.create_household('Sengupta Home', 'Rajat');`,
     options,
   ).split(" ");
 

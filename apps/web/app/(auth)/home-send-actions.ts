@@ -80,7 +80,7 @@ export type SendHomeItemState = {
 /**
  * What was just understood, made ready for review (Wave 3 §9, §10): who it
  * is for, and whether it is already on record — so the confirm step can say
- * "I found Asmi's existing Science Exhibition for 28 Sep" before anyone
+ * "I found Avni's existing Science Exhibition for 28 Sep" before anyone
  * presses Add.
  */
 /** "Science Exhibition — moved from 28 Sep to 2 Oct, not added twice." */

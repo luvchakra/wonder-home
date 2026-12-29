@@ -15,8 +15,8 @@ updates the Science Exhibition that moved instead of adding a second one.
   Names the content used are resolved through the same Wave 1 resolver
   HomeBrain uses (`context/resolution.ts`), never by the model. A school item
   can only be for a child, a health document never for a helper. One clear
-  match is selected; two give one question — "Who is this for — Asmi or
-  Manan?" — and the review's picker starts on "Choose who this is for", a
+  match is selected; two give one question — "Who is this for — Avni or
+  Mihir?" — and the review's picker starts on "Choose who this is for", a
   required field, so nothing is filed for a guessed child. No name and one
   child is that child (not a guess); no name and two children is the
   question.
@@ -24,7 +24,7 @@ updates the Science Exhibition that moved instead of adding a second one.
   matched against the household's records through Wave 1's
   `findPotentialMatches`, and the match becomes one proposal: *duplicate*,
   *update* (date and/or amount, each change listed), *cancellation*, or
-  *conflict*. The message is the spec's own: "I found Asmi's existing Science
+  *conflict*. The message is the spec's own: "I found Avni's existing Science
   Exhibition for 28 Sep. This message says it moved to 29 Sep. Update the
   existing event?" — the record's own kind ("exam", "homework") in the
   question. A cancelled record is never proposed for cancellation again, and
@@ -83,16 +83,16 @@ updates the Science Exhibition that moved instead of adding a second one.
   `npm run verify:live` 125/125 with `homesend_changes.change_type` and
   `.previous` added to `SHIPPED_COLUMNS`.
 - **Browser, 360px and 1280px, no horizontal overflow**, against a QA
-  household with two children, an existing Science Exhibition (Asmi, 28 Sep
-  10:00 IST), Sports Day (Manan, 3 Oct) and an electricity bill (1,240.50,
+  household with two children, an existing Science Exhibition (Avni, 28 Sep
+  10:00 IST), Sports Day (Mihir, 3 Oct) and an electricity bill (1,240.50,
   5 Oct). The sandbox has no AI key, so the classifier's reading was seeded
   as rows the model would have produced; everything after that ran for real:
   - Update existing → the exhibition moved to 29 Sep and stayed 10:00 IST
     (first run found it dropping the time — fixed with `movedDueAt`); Undo →
     back to exactly 28 Sep 04:30Z.
   - Cancel existing on Sports Day → cancelled; Undo → pending again.
-  - Annual Day notice with no name → "Who is this for — Asmi or Manan?";
-    submitting without a choice is blocked; choosing Manan with both needs
+  - Annual Day notice with no name → "Who is this for — Avni or Mihir?";
+    submitting without a choice is blocked; choosing Mihir with both needs
     ticked wrote the school item and two consumables; undoing only the
     T-shirt retired it and left the shoes and the school item in place.
     (First run showed blank need names — the seed used the wrong shape; the

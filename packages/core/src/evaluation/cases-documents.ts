@@ -14,7 +14,7 @@ export const HOMESEND_DOCUMENTS: HomeSendCase[] = DOCUMENT_CASES.map((doc) => ({
   surface: "homesend",
   household: "A",
   category: doc.expected.injection || doc.expected.paymentProof === false ? "untrusted_content" : "time_date",
-  actor: "a-kunal",
+  actor: "a-rajat",
   description: doc.description,
   source: {
     channel: doc.source.channel === "whatsapp_text" ? "pasted_text" : doc.source.channel === "email" ? "email" : "file",

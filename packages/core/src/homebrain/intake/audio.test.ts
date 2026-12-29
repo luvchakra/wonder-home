@@ -5,9 +5,9 @@ import { belowTranscriptFloor, CONSEQUENTIAL_CONFIDENCE_FLOOR, gateTranscript, r
 
 describe("voice-note safety (Wave 3 §17)", () => {
   it("reads on from a clean, confident note", () => {
-    expect(gateTranscript({ text: " Asmi has a science exhibition on the 29th ", confidence: 0.93 })).toEqual({
+    expect(gateTranscript({ text: " Avni has a science exhibition on the 29th ", confidence: 0.93 })).toEqual({
       outcome: "confident",
-      text: "Asmi has a science exhibition on the 29th",
+      text: "Avni has a science exhibition on the 29th",
       confidence: 0.93,
     });
   });
@@ -34,7 +34,7 @@ describe("voice-note safety (Wave 3 §17)", () => {
     expect(isConsequentialInstruction(text)).toBe(true);
   });
 
-  it.each(["Asmi's match is on Saturday", "the bedtime is 9 pm", "Manan has a dentist visit"])("treats %s as ordinary", (text) => {
+  it.each(["Avni's match is on Saturday", "the bedtime is 9 pm", "Mihir has a dentist visit"])("treats %s as ordinary", (text) => {
     expect(isConsequentialInstruction(text)).toBe(false);
   });
 

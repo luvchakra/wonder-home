@@ -49,7 +49,7 @@ const DOCUMENT_WORDS = /\b(?:notice|circular|letter|document|pdf|file|email|mail
 /**
  * "What did the school notice change?", "what did that PDF add?" — a question
  * about what a document did, read by rules only. Anything else is not one:
- * "what did Asmi change?" is not about a document.
+ * "what did Avni change?" is not about a document.
  */
 export function readDocumentChangeQuestion(utterance: string): { about: string } | null {
   const match = QUESTION.exec(utterance.trim());

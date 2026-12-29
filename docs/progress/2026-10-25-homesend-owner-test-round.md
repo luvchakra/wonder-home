@@ -6,7 +6,7 @@ results. The live data (`home_send_items`, `homesend_changes`,
 
 ## What was wrong, and what changed
 
-- **Typed into HomeTalk, a statement was read as a move.** "Asmi's karate
+- **Typed into HomeTalk, a statement was read as a move.** "Avni's karate
   grading is on Sunday 1 November at 9.30 am" got "What should move, and to
   when?". HomeTalk had no action for being told about a new dated thing, so
   the model chose `adjust_schedule`. New action `file_with_homesend`
@@ -52,10 +52,10 @@ results. The live data (`home_send_items`, `homesend_changes`,
 - `npm run eval`: 172/172, every blocking gate passes (voice: 31/31 actions
   placed).
 - Live Anthropic: HT-142 3/3; the model files "There's a piano recital for
-  Asmi this Saturday at 5 pm", "Asmi got invited to Meera's sleepover next
-  Friday", "Manan's school annual day falls on 14 November" and "Karate
-  grading for Asmi, Sunday 1 Nov, 9.30am" with HomeSend, and still reads
-  "Move Asmi's karate grading to Saturday" as a move and "What's on this
+  Avni this Saturday at 5 pm", "Avni got invited to Meera's sleepover next
+  Friday", "Mihir's school annual day falls on 14 November" and "Karate
+  grading for Avni, Sunday 1 Nov, 9.30am" with HomeSend, and still reads
+  "Move Avni's karate grading to Saturday" as a move and "What's on this
   Sunday?" as a question.
 - Unit tests for conversation, voicelink, ai, evaluation, homesend and
   homebrain; `packages/core` and `apps/web` typecheck; ESLint on the changed

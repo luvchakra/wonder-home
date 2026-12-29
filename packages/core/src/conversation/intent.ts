@@ -33,13 +33,13 @@ export const INTENT_ACTIONS = [
   "use_stock",
   /** "Bought 2 kg potatoes and 1 litre milk" — a purchase: what is at home goes up, the list comes down, once. */
   "mark_bought",
-  /** "Mark Asmi's worksheet complete" — an open school item marked done through the School service. */
+  /** "Mark Avni's worksheet complete" — an open school item marked done through the School service. */
   "complete_school_item",
   /** "The washing machine is making that noise again" — a service request logged against the appliance. */
   "raise_service_request",
   "adjust_schedule",
   /**
-   * "Asmi's karate grading is on Sunday 1 November at 9.30 am" — being told
+   * "Avni's karate grading is on Sunday 1 November at 9.30 am" — being told
    * about a new dated thing (a test, a class's grading or show, an event, an
    * invitation, a bill's due day). The sentence goes to HomeSend, read and
    * checked like anything sent there, and waits there for a person (the

@@ -181,7 +181,7 @@ Route: `/groceries`. Its views are a `SegmentedControl` (*All · To buy · Use s
 Route: `/groceries/[itemId]`. It holds:
 - a large photo or tile, the name, category, and a photo upload;
 - **"In your stock" card:**
-  - the amount, its confidence ("Confirmed by Kunal today" / "From a receipt, 12 Oct" / "Not confirmed");
+  - the amount, its confidence ("Confirmed by Rajat today" / "From a receipt, 12 Oct" / "Not confirmed");
   - a stepper, plus "Set exact amount", plus a primary **Update stock** button. Stock is written only on that button;
 - **To buy:** the same stepper as the row;
 - **Use by:** only when known, with its basis (printed / entered / estimated);

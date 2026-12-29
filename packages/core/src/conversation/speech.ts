@@ -114,7 +114,7 @@ export function speechChunks(text: string, options: { first?: number; rest?: num
 const FIRST_SENTENCE = /^.*?[.!?:।](?=\s|$)/;
 /** No more of an opening sentence than this is read out. */
 const LEAD_WORDS = 30;
-/** "On Monday Asmi sees Dr." is not a sentence yet. */
+/** "On Monday Avni sees Dr." is not a sentence yet. */
 const ABBREVIATION = /(?:^|\s)(?:Dr|Mr|Mrs|Ms|St|No|Rs|vs|approx)\.$/i;
 const SENTENCE_END = /[.!?…:।]+$/;
 /** Fewer words than this are not worth saying on their own. */

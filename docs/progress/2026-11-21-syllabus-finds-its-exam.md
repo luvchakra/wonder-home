@@ -1,6 +1,6 @@
 # HomeSend finds the record a document is about: a syllabus updates its exam (14-078)
 
-**Asked (owner, 2026-11-21):** "it should correlate that the syllabus is related with the existing MTUT2 Timetable. and then look through the subjects and update each subject notes properly". He forwarded the Grade 5 syllabus PDF. It was kept as a note ("Nothing in it has a date…") even though Asmi's Mid-Term Unit Test 2 was already on record from the timetable.
+**Asked (owner, 2026-11-21):** "it should correlate that the syllabus is related with the existing MTUT2 Timetable. and then look through the subjects and update each subject notes properly". He forwarded the Grade 5 syllabus PDF. It was kept as a note ("Nothing in it has a date…") even though Avni's Mid-Term Unit Test 2 was already on record from the timetable.
 
 ## What was built
 - **Correlation, as a HomeSend step** (`homesend/exam-match.ts`). Before a school reading is filed as new or kept as a note, it is matched against the household's own exams. A match uses four kinds of evidence:
@@ -22,13 +22,13 @@
   - A syllabus that came first is attached when the timetable arrives (`attachKeptSyllabi`, from `addTimetable`).
   - A revised timetable for an exam on record moves its days and adds new subjects in place. It never creates a second exam, and Undo restores the days and stands the added papers down.
 - **Max marks:** new column `school_exam_papers.max_marks` (migration `20261121050000_exam_paper_max_marks.sql`, safe in either order: reads and writes retry without the column). The paper's pencil edits "Max marks", and the paper shows "Out of 20".
-- **Reply** (`timetable-words.ts` `syllabusReply`, WhatsApp and HomeTalk): "📚 Syllabus for Asmi's Mid-Term Unit Test 2 (Grade 5).\nI added what to study to 8 subjects: English, Hindi, French, Marathi, Mathematics, Science, Computing Theory, Humanities.\nSee or undo: …/school?child=…#exams-…" In 8 languages.
+- **Reply** (`timetable-words.ts` `syllabusReply`, WhatsApp and HomeTalk): "📚 Syllabus for Avni's Mid-Term Unit Test 2 (Grade 5).\nI added what to study to 8 subjects: English, Hindi, French, Marathi, Mathematics, Science, Computing Theory, Humanities.\nSee or undo: …/school?child=…#exams-…" In 8 languages.
 
 ## Verified
 - HD-17 to HD-21 are in the HD set (`npm run eval`, recorded readings):
   - HD-17: syllabus after the timetable, all 8 subjects, max marks 20, three scripts byte for byte.
   - HD-18: syllabus before the timetable, kept as a note.
-  - HD-19: Grade 6, no update for Asmi.
+  - HD-19: Grade 6, no update for Avni.
   - HD-20: revised syllabus, Science only.
   - HD-21: Art with no paper, listed.
 - Also passing: `syllabus-apply.test.ts` (the exact reply, notes block idempotent), the homesend, whatsapp, ai, school, i18n and help tests, typecheck, and `lint:help-links`.

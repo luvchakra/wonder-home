@@ -54,22 +54,22 @@ describe("the safety reply", () => {
   it("says whether anyone at home was told only when that is known", async () => {
     const t = await translatorFor("en");
     const say = (told: ToldAtHome) => safetyReply({ danger: danger("self_harm"), isChild: true, region: "IN", told, t }).text;
-    expect(say({ names: ["Priya", "Kunal"] })).toContain("I have let Priya, Kunal know");
+    expect(say({ names: ["Priya", "Rajat"] })).toContain("I have let Priya, Rajat know");
     expect(say("nobody")).toContain("I have not told anyone at home");
     expect(say(null)).not.toMatch(/at home about this|I have let/);
   });
 
   it("the parent's alert carries the same numbers as the reply, and says nothing of the child's words", async () => {
     for (const language of LANGUAGE_CODES) {
-      const body = (await translatorFor(language))("reminder.safety.body", { name: "Asmi" });
+      const body = (await translatorFor(language))("reminder.safety.body", { name: "Avni" });
       expect(body).toContain(INDIA_HELPLINES.emergency);
       expect(body).toContain(INDIA_HELPLINES.talk);
       expect(body.length).toBeLessThanOrEqual(500);
-      expect((await translatorFor(language))("reminder.safety.bodyLocal", { name: "Asmi" })).not.toMatch(/14416|112/);
-      const medical = (await translatorFor(language))("reminder.safety.medical", { name: "Asmi" });
+      expect((await translatorFor(language))("reminder.safety.bodyLocal", { name: "Avni" })).not.toMatch(/14416|112/);
+      const medical = (await translatorFor(language))("reminder.safety.medical", { name: "Avni" });
       expect(medical).toContain(INDIA_HELPLINES.emergency);
       expect(medical.length).toBeLessThanOrEqual(500);
-      expect((await translatorFor(language))("reminder.safety.medicalLocal", { name: "Asmi" })).not.toMatch(/112/);
+      expect((await translatorFor(language))("reminder.safety.medicalLocal", { name: "Avni" })).not.toMatch(/112/);
     }
   });
 });

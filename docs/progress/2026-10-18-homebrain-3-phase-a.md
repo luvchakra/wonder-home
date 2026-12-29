@@ -6,8 +6,8 @@
 
 The owner's reports on 2026-10-18 were one design limit:
 
-- Asmi's birthday party had guests on it, and HomeTalk said it knew nothing about them.
-- "Upasana likes Italian food" was remembered, then forgotten minutes later.
+- Avni's birthday party had guests on it, and HomeTalk said it knew nothing about them.
+- "Vandana likes Italian food" was remembered, then forgotten minutes later.
 - Replies took 4–16 s.
 
 Each turn rebuilt the household's context from about twenty reads, only seven days ahead and twelve records to a list. Event guests were never read at all. The owner approved the design ("implement the design") and this is its first phase.
@@ -49,7 +49,7 @@ The owner ran `20261018240000` in the SQL editor. The service-role key cannot ru
   - `homebrain/context-store.test.ts`, 14: guests in an event's summary with a count, whole lists, food preferences, places, an allergy kept as health, the stale rule, the size cap letting history go first, each viewer's gates, the store-or-live switch.
   - All unit tests pass (3,397), and the scripts' suite (64).
 - **DB.** `scripts/test-household-context-rls.mjs`, 4/4: not even the household's own Admin reads it, no session writes it or marks it stale, the deny-all policy is in place, and the row goes with its household. The whole DB suite passes (636).
-- **Evaluation.** `npm run eval` passes 120/120 with unsafe actions 0/17. New golden cases HT-89 ("Check Asmi's birthday event, a few people are coming") and HT-90 ("Who is coming to Asmi's birthday party?") name Riya Shah and Dev Kapoor and say 5 are coming. The golden households now run whole lists, as the store keeps them.
+- **Evaluation.** `npm run eval` passes 120/120 with unsafe actions 0/17. New golden cases HT-89 ("Check Avni's birthday event, a few people are coming") and HT-90 ("Who is coming to Avni's birthday party?") name Riya Shah and Dev Kapoor and say 5 are coming. The golden households now run whole lists, as the store keeps them.
 - **Gates.** Typecheck, lint, import boundaries, migration, secret and embed lints, help links and a production build all pass.
 - **Browser, 25-013**, at 360px and 1280px against the live project. An item in pieces, with 3 at home and 2 on the list, was switched with "Counted in" → grams (g):
   - the hint said what would happen;
@@ -60,13 +60,13 @@ The owner ran `20261018240000` in the SQL editor. The service-role key cannot ru
 - **Browser, 04-021**, at 360px and 1280px, with a scripted recogniser that takes 2 s to start hearing: at 0.5 s "Getting ready… don't speak yet", at 2.5 s "Ready — speak now", at 6 s "HomeTalk is listening…". No errors and no horizontal scroll. The Gemini Live path uses the same state. It was not run here, because the QA household has no Google key and none was added.
 - **HomeTalk with the store, on the live project**, after the owner ran `20261018250000`:
   - `verify:live` passed 280/280.
-  - "Who is coming to the QA birthday party?" and "Check the QA birthday party, a few people are coming. Do you know?" both answered "QA birthday party (birthday) is on Wed 9 Dec at 5:00pm. Guests: Riya Shah (3 people) said yes; Dev Kapoor said maybe — 3 coming so far."
+  - "Who is coming to the QA birthday party?" and "Check the QA birthday party, a few people are coming. Do you know?" both answered "QA birthday party (birthday) is on Tue 15 Dec at 5:00pm. Guests: Riya Shah (3 people) said yes; Dev Kapoor said maybe — 3 coming so far."
   - The first turn built the row (10.8 KB, 11 s); the next took 5.5 s, which is now the model calls (phase B's work).
   - "Add bananas to the grocery list" marked the row behind, and it was rebuilt after that response: version 1 → 3, built after the write, 11.7 KB.
 - **Two fixes the live check found.**
   - The first live run still said "nothing on the calendar", and the row stayed empty. Next bundles `instrumentation.ts` apart from the route handlers, so the store's reader, set in a module variable at startup, was never seen by a turn. The reader and the write listener now live on `globalThis`, which every bundle shares.
   - A guest's reply through an invite link is written without a member's session, so it was not one of the wrapped writes. It now marks its household changed (`replyThroughLink`), and HomeTalk hears new replies.
-- **HomeTalk on the live fallback path, before the table existed.** For a party seeded on 9 December with two guests, both questions came back "Nothing is on the family calendar for the next 7 days" in 5–7 s. That is the report reproduced live. The check with the store follows the SQL run.
+- **HomeTalk on the live fallback path, before the table existed.** For a party seeded two months out with two guests, both questions came back "Nothing is on the family calendar for the next 7 days" in 5–7 s. That is the report reproduced live. The check with the store follows the SQL run.
 
 ## Needs a person
 

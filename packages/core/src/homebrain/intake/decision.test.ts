@@ -65,7 +65,7 @@ describe("decisionFromReading (today's behaviour as a decision)", () => {
   });
 
   it("a document's several records are each an operation, with where each was read", () => {
-    const record = (title: string, quote: string) => ({ domain: "school_item" as const, title, schoolKind: "event" as const, subject: null, person: "Asmi", dateText: null, dueDate: "2026-12-10", billKind: null, payee: null, amount: null, currency: null, quantity: null, unit: null, location: null, notes: null, change: "new" as const, evidence: { page: 1, section: null, quote } });
+    const record = (title: string, quote: string) => ({ domain: "school_item" as const, title, schoolKind: "event" as const, subject: null, person: "Avni", dateText: null, dueDate: "2026-12-10", billKind: null, payee: null, amount: null, currency: null, quantity: null, unit: null, location: null, notes: null, change: "new" as const, evidence: { page: 1, section: null, quote } });
     const decision = decisionFromReading(reading({ kind: "school_item", title: "Circular", records: [record("Annual Day", "Annual Day on 10 Dec"), record("PTM", "PTM 12 Dec")] }));
     expect(decision.operations.map((op) => op.fields.title)).toEqual(["Annual Day", "PTM"]);
     expect(decision.operations[1]?.evidence[0]?.quote).toBe("PTM 12 Dec");
@@ -121,9 +121,9 @@ describe("validateDecision (the guardrails after the model decides)", () => {
   });
 
   it("who a health record is for is never a model's, unless the sender is a health filer", () => {
-    const decision = modelDecision([{ op: "create", capability: "health_record", ref: null, fields: { title: "Prescription" }, forPerson: "Asmi", evidence: [], confidence: 0.95 }], { source: "reading" });
+    const decision = modelDecision([{ op: "create", capability: "health_record", ref: null, fields: { title: "Prescription" }, forPerson: "Avni", evidence: [], confidence: 0.95 }], { source: "reading" });
     expect(validateDecision(decision, context()).operations[0]?.forPerson).toBeNull();
-    expect(validateDecision(decision, context({ healthFiler: true })).operations[0]?.forPerson).toBe("Asmi");
+    expect(validateDecision(decision, context({ healthFiler: true })).operations[0]?.forPerson).toBe("Avni");
   });
 
   it("content that tried to instruct WonderHome caps every confidence", () => {
@@ -172,11 +172,11 @@ describe("a kind nobody anticipated (14-082)", () => {
 });
 
 describe("AI first: the model decides every kind, the rules behind it (owner, 2026-12-09)", () => {
-  const INVITE = "Asmi's birthday party on Saturday 12 Dec 2026 at Splendora clubhouse. Please RSVP by 8 Dec. Bring a gift under Rs 500.";
+  const INVITE = "Avni's birthday party on Saturday 12 Dec 2026 at Splendora clubhouse. Please RSVP by 8 Dec. Bring a gift under Rs 500.";
   const party = reading({
-    kind: "event", title: "Asmi's birthday party", dueDate: "2026-12-12", dateText: "Saturday 12 Dec 2026", location: "Splendora clubhouse", whatIs: "a birthday party invitation",
+    kind: "event", title: "Avni's birthday party", dueDate: "2026-12-12", dateText: "Saturday 12 Dec 2026", location: "Splendora clubhouse", whatIs: "a birthday party invitation",
     operations: [
-      { capability: "event", title: "Asmi's birthday party", notes: null, dateText: "Saturday 12 Dec 2026", person: "Asmi", quote: "Asmi's birthday party on Saturday 12 Dec 2026", confidence: "high" },
+      { capability: "event", title: "Avni's birthday party", notes: null, dateText: "Saturday 12 Dec 2026", person: "Avni", quote: "Avni's birthday party on Saturday 12 Dec 2026", confidence: "high" },
       { capability: "reminder", title: "RSVP for the party", notes: null, dateText: "8 Dec", person: null, quote: "Please RSVP by 8 Dec", confidence: "high" },
       { capability: "to_buy", title: "Gift", notes: "under Rs 500", dateText: null, person: null, quote: "Bring a gift under Rs 500", confidence: "medium" },
     ],
@@ -188,7 +188,7 @@ describe("AI first: the model decides every kind, the rules behind it (owner, 20
     expect(decision.source).toBe("model");
     expect(decision.fallback).toBeNull();
     expect(decision.operations.map((op) => op.capability)).toEqual(["event", "reminder", "to_buy"]);
-    expect(decision.operations[0]?.fields).toMatchObject({ title: "Asmi's birthday party", dueDate: "2026-12-12", location: "Splendora clubhouse" });
+    expect(decision.operations[0]?.fields).toMatchObject({ title: "Avni's birthday party", dueDate: "2026-12-12", location: "Splendora clubhouse" });
     expect(decision.operations[1]?.fields.dueDate).toBe("2026-12-08");
     expect(decision.accepted).toEqual([0, 1, 2]);
   });
@@ -306,13 +306,13 @@ describe("AI first: what the validator keeps of a model's decision", () => {
   });
 
   it("who a health document is for stays blank from the model, and is kept for a health filer", () => {
-    const text = "Prescription for Asmi: amoxicillin 250 mg twice daily for 5 days.";
-    const read = reading({ kind: "health_document", title: "Prescription", healthRecordType: "prescription", operations: [op({ capability: "health_record", title: "Prescription", person: "Asmi", quote: "Prescription for Asmi" })] });
+    const text = "Prescription for Avni: amoxicillin 250 mg twice daily for 5 days.";
+    const read = reading({ kind: "health_document", title: "Prescription", healthRecordType: "prescription", operations: [op({ capability: "health_record", title: "Prescription", person: "Avni", quote: "Prescription for Avni" })] });
     const plain = decideItem(decisionFromModel(read, ground), () => decisionFromReading(read), context({ sourceText: text }));
     expect(plain.accepted).toEqual([0]);
     expect(plain.operations[0]?.forPerson).toBeNull();
     const filer = decideItem(decisionFromModel(read, ground), () => decisionFromReading(read), context({ sourceText: text, healthFiler: true }));
-    expect(filer.operations[0]?.forPerson).toBe("Asmi");
+    expect(filer.operations[0]?.forPerson).toBe("Avni");
   });
 
   it("content that tried to instruct WonderHome caps the model's confidence below any bar", () => {
@@ -382,10 +382,10 @@ describe("AI first: payment proof", () => {
 });
 
 describe("what a health document leads to is private to its sender and names nobody (owner, 2026-12-10)", () => {
-  const TEXT = "Dr. Mehra's clinic. Patient: Asmi, 11 y. Rx: Amoxicillin 250 mg twice daily for 5 days. Review on 15 Oct.";
+  const TEXT = "Dr. Mehra's clinic. Patient: Avni, 11 y. Rx: Amoxicillin 250 mg twice daily for 5 days. Review on 15 Oct.";
   const prescription = reading({ kind: "health_document", title: "Prescription", healthRecordType: "prescription", operations: [
-    { capability: "health_record", title: "Prescription", notes: null, dateText: null, person: "Asmi", quote: "Rx: Amoxicillin 250 mg", confidence: "high" },
-    { capability: "reminder", title: "Asmi's review with Dr. Mehra", notes: "Follow-up for Asmi", dateText: "15 Oct", person: "Asmi", quote: "Review on 15 Oct", confidence: "high" },
+    { capability: "health_record", title: "Prescription", notes: null, dateText: null, person: "Avni", quote: "Rx: Amoxicillin 250 mg", confidence: "high" },
+    { capability: "reminder", title: "Avni's review with Dr. Mehra", notes: "Follow-up for Avni", dateText: "15 Oct", person: "Avni", quote: "Review on 15 Oct", confidence: "high" },
   ] });
   const ground = (text: string) => (text === "15 Oct" ? "2026-10-15" : null);
 
@@ -401,23 +401,23 @@ describe("what a health document leads to is private to its sender and names nob
 
   it("holds for a health filer too: the record keeps its person, the reminder does not", () => {
     const decision = decideItem(decisionFromModel(prescription, ground), () => decisionFromReading(prescription), context({ sourceText: TEXT, healthFiler: true }));
-    expect(decision.operations[0]?.forPerson).toBe("Asmi");
+    expect(decision.operations[0]?.forPerson).toBe("Avni");
     expect(decision.operations[1]).toMatchObject({ forPerson: null, privateToSender: true });
   });
 
   it("a title that was only the name becomes a plain health follow-up", () => {
     const decision = validateDecision(modelDecision([
       { op: "create", capability: "health_record", ref: null, fields: { title: "Report" }, forPerson: null, evidence: [{ field: "title", quote: "Rx", recordId: null }], confidence: 0.9 },
-      { op: "create", capability: "task", ref: null, fields: { title: "Asmi" }, forPerson: "Asmi", evidence: [{ field: "title", quote: "Patient: Asmi", recordId: null }], confidence: 0.9 },
+      { op: "create", capability: "task", ref: null, fields: { title: "Avni" }, forPerson: "Avni", evidence: [{ field: "title", quote: "Patient: Avni", recordId: null }], confidence: 0.9 },
     ], { newKind: null, nearestKind: "health_record" }), context({ sourceText: TEXT }));
     expect(decision.operations[1]?.fields.title).toBe("Health follow-up");
   });
 
   it("anything else keeps its person and is not marked private", () => {
     const party = validateDecision(modelDecision([
-      { op: "create", capability: "event", ref: null, fields: { title: "Asmi's party" }, forPerson: "Asmi", evidence: [{ field: "title", quote: "Patient: Asmi", recordId: null }], confidence: 0.9 },
+      { op: "create", capability: "event", ref: null, fields: { title: "Avni's party" }, forPerson: "Avni", evidence: [{ field: "title", quote: "Patient: Avni", recordId: null }], confidence: 0.9 },
     ], { newKind: null, nearestKind: "event" }), context({ sourceText: TEXT }));
-    expect(party.operations[0]).toMatchObject({ forPerson: "Asmi", fields: { title: "Asmi's party" } });
+    expect(party.operations[0]).toMatchObject({ forPerson: "Avni", fields: { title: "Avni's party" } });
     expect(party.operations[0]?.privateToSender).toBeUndefined();
   });
 });

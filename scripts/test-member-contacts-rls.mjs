@@ -45,7 +45,7 @@ before(() => {
        ('${SUNITA}', null, null, '919876543210', now());`,
     options,
   );
-  household = asProfile(OWNER, `select household_id from wh.create_household('Sharma Home', 'Kunal');`, options);
+  household = asProfile(OWNER, `select household_id from wh.create_household('Sharma Home', 'Rajat');`, options);
   ownerMember = psql(`select id from public.household_members where profile_id = '${OWNER}';`, options);
   const adult = (id, name) => {
     const member = psql(`insert into public.profiles (id, display_name) values ('${id}', '${name}'); insert into public.household_members (household_id, profile_id, member_type, display_name) values ('${household}', '${id}', 'adult', '${name}') returning id;`, options);

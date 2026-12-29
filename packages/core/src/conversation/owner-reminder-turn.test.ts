@@ -34,13 +34,13 @@ const modelSaid = (action: HouseholdIntent["action"], parameters: Record<string,
 const turn = (utterance: string, understand?: TurnInput["understand"], over: Partial<TurnInput> = {}): TurnInput => ({
   utterance,
   channel: "text",
-  actor: { memberId: "m-kunal", roles: ["adult"], memberType: "adult" },
+  actor: { memberId: "m-rajat", roles: ["adult"], memberType: "adult" },
   pending: null,
   autonomyFor: () => "prepare",
   entitledFor: () => true,
   sessionId: "s-1",
   now: FRIDAY_NIGHT,
-  ground: (intent) => groundIntent(intent, { people: [], viewerMemberId: "m-kunal", timezone: TZ, now: FRIDAY_NIGHT, references: async () => NO_REFERENCES }),
+  ground: (intent) => groundIntent(intent, { people: [], viewerMemberId: "m-rajat", timezone: TZ, now: FRIDAY_NIGHT, references: async () => NO_REFERENCES }),
   ...(understand ? { understand } : {}),
   ...over,
 });
@@ -63,7 +63,7 @@ describe("the owner's sentence is recorded, never asked about", () => {
 
   it("someone else's appointment stays a reminder, and a reminder to do something about one stays a reminder", () => {
     const reminder = (utterance: string, what: string): HouseholdIntent => ({ action: "set_reminder", actorMemberId: "m", target: { kind: "outcome", reference: "reminders" }, parameters: { what, when: "tomorrow", time: "4" }, confidence: 0.9, channel: "text", utterance });
-    expect(appointmentFromReminder(reminder("add reminder for Asmi's dentist appointment tomorrow at 4", "Asmi's dentist appointment")).action).toBe("set_reminder");
+    expect(appointmentFromReminder(reminder("add reminder for Avni's dentist appointment tomorrow at 4", "Avni's dentist appointment")).action).toBe("set_reminder");
     expect(appointmentFromReminder(reminder("remind me to book the dentist tomorrow at 4", "book the dentist")).action).toBe("set_reminder");
     expect(appointmentFromReminder(reminder("remind me about mom's eye checkup tomorrow at 4", "mom's eye checkup")).action).toBe("set_reminder");
     expect(appointmentFromReminder(reminder("remind me about my dentist appointment tomorrow at 4", "my dentist appointment")).action).toBe("record_health_appointment");
@@ -206,10 +206,10 @@ describe("the owner's second try, 11:25 pm: \"Dr apartment\" (dictation) was hel
 
 describe("someone else's appointment from a model's reading", () => {
   it("stays a reminder for the speaker, never a health record filed for the wrong person", async () => {
-    const result = await converse(turn("add a reminder for asmi's dentist tomorrow at 4", modelSaid("record_health_appointment", { typeText: "dentist", when: "tomorrow", time: "4" }), { executable: canExecute }));
+    const result = await converse(turn("add a reminder for avni's dentist tomorrow at 4", modelSaid("record_health_appointment", { typeText: "dentist", when: "tomorrow", time: "4" }), { executable: canExecute }));
     if (result.kind !== "reply") throw new Error("expected a reply");
     expect(result.intent.action).toBe("set_reminder");
-    expect(result.intent.parameters.what).toBe("Asmi's dentist appointment");
+    expect(result.intent.parameters.what).toBe("Avni's dentist appointment");
     expect(result.proposal.kind).toBe("executed");
   });
 });

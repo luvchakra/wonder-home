@@ -25,27 +25,27 @@ function database(tables: Record<string, Row[]>): SupabaseClient {
 
 const person = (id: string, member_type = "adult", status = "active") => ({ id, household_id: "h", member_type, status, display_name: `${id} Sharma` });
 const holds = (member_id: string, role: string, member_type = "adult") => ({ household_id: "h", member_id, role, household_members: person(member_id, member_type) });
-const guards = (guardian_member_id: string) => ({ household_id: "h", child_member_id: "asmi", guardian_member_id, household_members: person(guardian_member_id) });
-const may = (db: SupabaseClient, approverMemberId: string) => mayApproveFor(db, { householdId: "h", approverMemberId, requesterMemberId: "asmi" });
+const guards = (guardian_member_id: string) => ({ household_id: "h", child_member_id: "avni", guardian_member_id, household_members: person(guardian_member_id) });
+const may = (db: SupabaseClient, approverMemberId: string) => mayApproveFor(db, { householdId: "h", approverMemberId, requesterMemberId: "avni" });
 
 describe("who OKs a child's request", () => {
   it.each(["head", "administrator"])("is an Admin (%s) when the child has no guardian on record", async (role) => {
     const db = database({ household_roles: [holds("ravi", "adult"), holds("priya", role)], household_members: [person("priya"), person("ravi")] });
-    expect(await approverFor(db, "h", "asmi")).toEqual({ memberId: "priya", name: "priya" });
+    expect(await approverFor(db, "h", "avni")).toEqual({ memberId: "priya", name: "priya" });
     expect(await may(db, "priya")).toBe(true);
     expect(await may(db, "ravi")).toBe(false);
   });
 
   it("is the guardian first, and an Admin who is not one may answer too", async () => {
     const db = database({ member_guardians: [guards("ravi")], household_roles: [holds("priya", "head")], household_members: [person("priya"), person("ravi")] });
-    expect(await approverFor(db, "h", "asmi")).toMatchObject({ memberId: "ravi" });
+    expect(await approverFor(db, "h", "avni")).toMatchObject({ memberId: "ravi" });
     expect(await may(db, "ravi")).toBe(true);
     expect(await may(db, "priya")).toBe(true);
   });
 
   it("is never the child, someone from another home, or an Admin who has left", async () => {
-    const db = database({ household_roles: [holds("asmi", "head"), { ...holds("other", "head"), household_id: "h2" }, holds("gone", "administrator")], household_members: [person("asmi", "child"), person("gone", "adult", "inactive")] });
-    expect(await may(db, "asmi")).toBe(false);
+    const db = database({ household_roles: [holds("avni", "head"), { ...holds("other", "head"), household_id: "h2" }, holds("gone", "administrator")], household_members: [person("avni", "child"), person("gone", "adult", "inactive")] });
+    expect(await may(db, "avni")).toBe(false);
     expect(await may(db, "other")).toBe(false);
     expect(await may(db, "gone")).toBe(false);
   });

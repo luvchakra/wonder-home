@@ -26,7 +26,7 @@ let household = "";
 before(() => {
   buildTestDatabase(DB);
   psql(`insert into auth.users (id, email) values ('${OWNER}', 'owner@example.test'), ('${OUTSIDER}', 'outsider@example.test');`, options);
-  household = asProfile(OWNER, `select household_id from wh.create_household('Sharma Home', 'Kunal');`, options);
+  household = asProfile(OWNER, `select household_id from wh.create_household('Sharma Home', 'Rajat');`, options);
   asProfile(OUTSIDER, `select wh.create_household('Other Home', 'Olu');`, options);
   // The server's write, as the service role makes it.
   psql(`insert into public.household_context (household_id, document, size_bytes) values ('${household}', '[{"id":"bill:1","summary":"Electricity is due"}]'::jsonb, 42);`, options);

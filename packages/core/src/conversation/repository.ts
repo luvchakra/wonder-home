@@ -270,7 +270,7 @@ export async function recentTurns(
 
 /**
  * What HomeTalk actually did in this session recently, newest first — what
- * "No, I meant Manan" corrects once nothing is waiting for a yes (Wave 4
+ * "No, I meant Mihir" corrects once nothing is waiting for a yes (Wave 4
  * §9). Several, because one request can do several things: "not milk,
  * almond milk" corrects the add, not the reminder made after it. Carries
  * the executor's own result, so an undo takes back exactly the row written.
@@ -751,7 +751,7 @@ export async function decideAction(
  *
  * Every belief HomeTalk learns also becomes a HomeBrain Review item (Wave 2
  * §8, §9), linked by `memory_id`, so the household can see it, confirm it,
- * correct it or remove it — and a change of mind ("actually Asmi is okay
+ * correct it or remove it — and a change of mind ("actually Avni is okay
  * with mushrooms now") marks the old item corrected, with who said so, in
  * the same history Review's own corrections write to. Written with the
  * admin client: the review tables are read-only to members by design, and
@@ -763,8 +763,8 @@ export async function remember(
   memory: Memory,
   statedBy?: { memberId: string; displayName: string },
 ): Promise<void> {
-  // The same key about two different people is two beliefs: Manan's food
-  // is never a correction of Asmi's.
+  // The same key about two different people is two beliefs: Mihir's food
+  // is never a correction of Avni's.
   const lookup = admin
     .from("memories")
     .select("id, scope, member_id, category, key, value, source_type, source_id, confidence, status")

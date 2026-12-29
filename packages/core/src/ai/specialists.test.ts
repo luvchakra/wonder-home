@@ -97,9 +97,9 @@ describe("a specialist proposes for its own domain only", () => {
       assessments: [
         assessment({
           subjectKey: "checkup.annual-1",
-          title: "Kunal — Annual physical",
+          title: "Rajat — Annual physical",
           status: "at_risk",
-          reason: "Kunal — Annual physical, was due 2026-09-01.",
+          reason: "Rajat — Annual physical, was due 2026-09-01.",
           action: null,
         }),
       ],
@@ -107,7 +107,7 @@ describe("a specialist proposes for its own domain only", () => {
     });
     expect(result.contracts).toEqual([]);
     expect(result.steps).toEqual([
-      { toolName: "health.notify_overdue", rationale: "Kunal — Annual physical, was due 2026-09-01.", arguments: { checkupId: "annual-1" } },
+      { toolName: "health.notify_overdue", rationale: "Rajat — Annual physical, was due 2026-09-01.", arguments: { checkupId: "annual-1" } },
     ]);
   });
 

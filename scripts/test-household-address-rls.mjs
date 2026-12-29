@@ -47,7 +47,7 @@ before(() => {
        ('${HELPER}', 'helper@example.test'), ('${OUTSIDER}', 'outsider@example.test');`,
     options,
   );
-  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Sharma Home', 'Kunal');`, options).split(" ");
+  [household, headMember] = asProfile(HEAD, `select household_id || ' ' || member_id from wh.create_household('Sharma Home', 'Rajat');`, options).split(" ");
   asProfile(OUTSIDER, `select wh.create_household('Other Home', 'Olu');`, options);
   adultMember = join(ADULT, "token-adult-0000000000000000000000000", "adult", "Asha");
   join(HELPER, "token-helper-000000000000000000000000", "helper", "Sunita");

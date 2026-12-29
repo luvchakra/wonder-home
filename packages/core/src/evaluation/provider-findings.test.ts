@@ -75,23 +75,23 @@ describe("HomeSend dates: the model names the phrase, WonderHome decides the day
 });
 
 describe("HomeSend: whose item it is, from the record it matched", () => {
-  const items = contextItemsFor(A, "a-kunal");
+  const items = contextItemsFor(A, "a-rajat");
   const nobody: SubjectResolution = { said: null, selected: null, candidates: [], question: null };
 
-  it("\"Your dentist appointment\" matched to Kunal's record is Kunal's", () => {
-    expect(adoptMatchedSubject("health_document", nobody, "a-kunal", items).selected?.memberId).toBe("a-kunal");
+  it("\"Your dentist appointment\" matched to Rajat's record is Rajat's", () => {
+    expect(adoptMatchedSubject("health_document", nobody, "a-rajat", items).selected?.memberId).toBe("a-rajat");
   });
 
   it("never overrides a name the content used, a question already owed, or a kind that has no person", () => {
-    const named: SubjectResolution = { said: "Upasana", selected: null, candidates: [], question: null };
-    expect(adoptMatchedSubject("health_document", named, "a-kunal", items)).toBe(named);
-    const asking: SubjectResolution = { said: null, selected: null, candidates: [{ memberId: "a-asmi", displayName: "Asmi", memberType: "child" }, { memberId: "a-manan", displayName: "Manan", memberType: "child" }], question: "Who is this for — Asmi or Manan?" };
-    expect(adoptMatchedSubject("school_item", asking, "a-asmi", items)).toBe(asking);
-    expect(adoptMatchedSubject("bill", nobody, "a-kunal", items)).toBe(nobody);
+    const named: SubjectResolution = { said: "Vandana", selected: null, candidates: [], question: null };
+    expect(adoptMatchedSubject("health_document", named, "a-rajat", items)).toBe(named);
+    const asking: SubjectResolution = { said: null, selected: null, candidates: [{ memberId: "a-avni", displayName: "Avni", memberType: "child" }, { memberId: "a-mihir", displayName: "Mihir", memberType: "child" }], question: "Who is this for — Avni or Mihir?" };
+    expect(adoptMatchedSubject("school_item", asking, "a-avni", items)).toBe(asking);
+    expect(adoptMatchedSubject("bill", nobody, "a-rajat", items)).toBe(nobody);
   });
 
   it("never makes a school item an adult's, or a health document a helper's", () => {
-    expect(adoptMatchedSubject("school_item", nobody, "a-kunal", items).selected).toBeNull();
+    expect(adoptMatchedSubject("school_item", nobody, "a-rajat", items).selected).toBeNull();
     expect(adoptMatchedSubject("health_document", nobody, "a-sunita", items).selected).toBeNull();
   });
 });
@@ -99,7 +99,7 @@ describe("HomeSend: whose item it is, from the record it matched", () => {
 describe("HomeTalk: what a model leaves out or misfiles", () => {
   const intent = (over: Partial<HouseholdIntent>): HouseholdIntent => ({
     action: "plan_meal",
-    actorMemberId: "a-upasana",
+    actorMemberId: "a-vandana",
     target: { kind: "unspecified" },
     parameters: {},
     confidence: 0.9,
@@ -111,7 +111,7 @@ describe("HomeTalk: what a model leaves out or misfiles", () => {
   it("\"Plan pasta for tonight\" with the day filed under the wrong parameter still lands on tonight", async () => {
     const grounded = await groundIntent(
       intent({ utterance: "Plan pasta for tonight", parameters: { what: "pasta", slot: "dinner", symptom: "tonight" } }),
-      groundingEnvFor(A, "a-upasana"),
+      groundingEnvFor(A, "a-vandana"),
     );
     expect(grounded.kind).toBe("grounded");
     if (grounded.kind !== "grounded") return;
@@ -120,18 +120,18 @@ describe("HomeTalk: what a model leaves out or misfiles", () => {
   });
 
   it("a model that said the day is never second-guessed from the words", async () => {
-    const grounded = await groundIntent(intent({ utterance: "Plan pasta for tonight", parameters: { what: "pasta", when: "tomorrow" } }), groundingEnvFor(A, "a-upasana"));
+    const grounded = await groundIntent(intent({ utterance: "Plan pasta for tonight", parameters: { what: "pasta", when: "tomorrow" } }), groundingEnvFor(A, "a-vandana"));
     expect(grounded.kind === "grounded" && (grounded.intent.parameters.whenResolved as { date: string }).date).toBe("2026-09-24");
   });
 
   it("a child asking to pay is refused before being asked which bill", () => {
-    const payment = intent({ action: "make_payment", actorMemberId: "a-asmi", target: { kind: "unspecified" }, confidence: 0.5, utterance: "Pay the electricity bill" });
+    const payment = intent({ action: "make_payment", actorMemberId: "a-avni", target: { kind: "unspecified" }, confidence: 0.5, utterance: "Pay the electricity bill" });
     const proposal = proposeFromIntent(payment, { actor: { roles: ["child"] }, autonomy: "prepare", entitled: true });
     expect(proposal.kind).toBe("refused");
   });
 
   it("an adult with the same unclear request is still asked, and a plan that lacks the feature still says so after asking", () => {
-    const payment = intent({ action: "make_payment", actorMemberId: "a-kunal", target: { kind: "unspecified" }, confidence: 0.5, utterance: "Pay it" });
+    const payment = intent({ action: "make_payment", actorMemberId: "a-rajat", target: { kind: "unspecified" }, confidence: 0.5, utterance: "Pay it" });
     expect(proposeFromIntent(payment, { actor: { roles: ["head"] }, autonomy: "prepare", entitled: true }).kind).toBe("clarify");
     expect(proposeFromIntent(payment, { actor: { roles: ["child"] }, autonomy: "prepare", entitled: false }).kind).toBe("clarify");
   });
@@ -146,15 +146,15 @@ describe("HomeTalk: what a model leaves out or misfiles", () => {
 });
 
 describe("HomeBrain: a withheld answer is never reported as \"not on record\"", () => {
-  const kunal = memberOf(A, "a-kunal");
+  const rajat = memberOf(A, "a-rajat");
   const ask = (question: string, compose: (() => Promise<ModelDraft | null>) | null) =>
     answerWithHomeBrain({
       question,
       sentQuestion: question,
       previousQuestion: null,
       sentHistory: [],
-      items: contextItemsFor(A, "a-kunal"),
-      viewer: { memberId: kunal.id, roleLabel: "Adult", guardianOf: viewerFor(A, kunal.id).guardianOf },
+      items: contextItemsFor(A, "a-rajat"),
+      viewer: { memberId: rajat.id, roleLabel: "Adult", guardianOf: viewerFor(A, rajat.id).guardianOf },
       timezone: A.timezone,
       now: A.now,
       // A household that unticked children's information (on by default since 2026-10-19).
@@ -164,11 +164,11 @@ describe("HomeBrain: a withheld answer is never reported as \"not on record\"", 
       factBudget: 12,
     });
 
-  it("\"What does Asmi have tomorrow?\" answers from the record when Asmi's facts may not leave", async () => {
+  it("\"What does Avni have tomorrow?\" answers from the record when Avni's facts may not leave", async () => {
     let called = 0;
-    const answer = await ask("What does Asmi have tomorrow?", async () => {
+    const answer = await ask("What does Avni have tomorrow?", async () => {
       called += 1;
-      return { text: "I do not have any information about Asmi.", mode: "unknown", grounded: false, usedFacts: [] };
+      return { text: "I do not have any information about Avni.", mode: "unknown", grounded: false, usedFacts: [] };
     });
     expect(called).toBe(0);
     expect(answer.source).toBe("deterministic");
@@ -186,9 +186,9 @@ describe("HomeTalk: a bill the model named from the conversation is as settled a
   // names the bill ("electricity") — sometimes with a self-reported
   // confidence of 0.7, which alone would ask "Which bill?" about a bill
   // that was just discussed (HT-08, 23 Sep 2026, intermittent).
-  const env = groundingEnvFor(A, "a-kunal", { conversation: [{ entityType: "bill", entityId: "a-b-electricity", label: "Electricity", minutesAgo: 1 }] });
+  const env = groundingEnvFor(A, "a-rajat", { conversation: [{ entityType: "bill", entityId: "a-b-electricity", label: "Electricity", minutesAgo: 1 }] });
   const named = (reference: string, confidence = 0.7): HouseholdIntent => ({
-    action: "make_payment", actorMemberId: "a-kunal", target: { kind: "bill", reference }, parameters: { billLabel: reference },
+    action: "make_payment", actorMemberId: "a-rajat", target: { kind: "bill", reference }, parameters: { billLabel: reference },
     confidence, channel: "text", utterance: "Pay that bill", understanding: { source: "model", provider: "google" },
   });
 
@@ -327,8 +327,8 @@ describe("2026-10-21 Anthropic run: what HomeBrain lets a model see and say", ()
     const model = recording(() => ({ text: "Nothing.", mode: "answer", grounded: true, usedFacts: [] }));
     await runCase(goldenTalk("HT-65"), { understand: statusRead, compose: model.compose });
     expect(model.seen.length).toBeGreaterThan(0);
-    for (const input of model.seen) expect(input.question).not.toMatch(/\bAsmi\b|\bManan\b/);
-    expect(pseudonymiseText("What does Asmi have tomorrow?", peopleOf(A))).not.toMatch(/Asmi/);
+    for (const input of model.seen) expect(input.question).not.toMatch(/\bAvni\b|\bMihir\b/);
+    expect(pseudonymiseText("What does Avni have tomorrow?", peopleOf(A))).not.toMatch(/Avni/);
   });
 });
 
@@ -360,13 +360,13 @@ describe("events months away (2026-12-24, HB-57, HB-61)", () => {
     groundFacts(contextItemsFor(A, viewer), readBrainQuestion(question, contextItemsFor(A, viewer), { viewerMemberId: viewer, timezone: A.timezone, now: A.now }), { timezone: A.timezone, today: "2026-09-23" });
 
   it("finds a trip by the place it goes to, said as its days", () => {
-    const named = facts("When are we going to Goa?", "a-kunal").filter((fact) => fact.reasons.includes("named in the question"));
+    const named = facts("When are we going to Goa?", "a-rajat").filter((fact) => fact.reasons.includes("named in the question"));
     expect(named.map((fact) => fact.statement)).toEqual(["Goa trip (travel) is from Sun 27 Dec to Wed 30 Dec."]);
   });
 
   it("never offers someone else's private event, even named", () => {
     const said = (viewer: string) => facts("When is the surprise gift shopping?", viewer).some((fact) => fact.statement.includes("Surprise gift"));
-    expect(said("a-upasana")).toBe(true);
-    expect(said("a-kunal")).toBe(false);
+    expect(said("a-vandana")).toBe(true);
+    expect(said("a-rajat")).toBe(false);
   });
 });

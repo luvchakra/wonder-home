@@ -32,7 +32,7 @@ export const DecisionOperationSchema = z.object({
   /** For update/attach: the record it is about, by an id handed to the model. Never invented. */
   ref: z.string().trim().max(80).nullable(),
   fields: z.record(z.string(), z.unknown()),
-  /** Who it is for, exactly as written ("Asmi", "Class 5B") — resolved by WonderHome, never an id. */
+  /** Who it is for, exactly as written ("Avni", "Class 5B") — resolved by WonderHome, never an id. */
   forPerson: z.string().trim().max(80).nullable(),
   evidence: z.array(EvidenceSchema).max(20),
   confidence: z.number().min(0).max(1),
@@ -353,7 +353,7 @@ function keepHealthPrivate(decision: HomeSendDecision, operations: DecisionOpera
   });
 }
 
-/** "Asmi's review with Dr. Mehra for Asmi" without the name: "Review with Dr. Mehra". */
+/** "Avni's review with Dr. Mehra for Avni" without the name: "Review with Dr. Mehra". */
 function withoutName(text: string, name: string): string {
   const escaped = name.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   if (!escaped) return text;

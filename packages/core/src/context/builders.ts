@@ -1200,7 +1200,7 @@ export function buildContextItems(records: ContextRecords, options: BuildOptions
         domain: "preferences",
         entityType: "memory",
         entityId: memory.id ?? `${memory.scope}:${memory.memberId ?? "household"}:${memory.key}:${memory.status}`,
-        // A stated preference reads as what was said ("Asmi doesn't like
+        // A stated preference reads as what was said ("Avni doesn't like
         // mushrooms"); a keyed routine keeps its label ("Meals dinner — 8pm").
         summary: memory.key.startsWith("pref.") && statementOf(memory.value)
           ? `${capitalize(statementOf(memory.value)!.replace(/\.$/, ""))}${confirmed ? " (registered)" : ""}.`

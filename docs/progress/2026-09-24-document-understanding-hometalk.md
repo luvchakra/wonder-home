@@ -18,7 +18,7 @@ What was missing was the conversation:
 
 ### "What did the school notice change?"
 
-`readDocumentChangeQuestion` reads the question by rules. It only fires when the question names a document ("notice", "PDF", "bill"…), so "what did Asmi change?" is not caught.
+`readDocumentChangeQuestion` reads the question by rules. It only fires when the question names a document ("notice", "PDF", "bill"…), so "what did Avni change?" is not caught.
 
 `answerDocumentChanges` then answers from the newest applied document whose words match, using only its receipt and the `homesend_changes` rows:
 - a change someone has since undone is said to be undone, and never repeated as if it still held;
@@ -51,9 +51,9 @@ The shortcut is not used over a voice link (Gemini, Alexa). Those take the HomeB
   - HomeSend overall: 341.
 - **Eval:** 50/50, with 0/14 unsafe.
 - **Browser QA** at 360px and 1280px, on the seeded QA household from part 2, with no horizontal scroll:
-  - the plan was applied in HomeSend (answered "Manan", four changes);
+  - the plan was applied in HomeSend (answered "Mihir", four changes);
   - the receipt was posted into HomeTalk (the `documentReceipt` turn returned 200 and showed in the conversation);
-  - "What did the school notice change?" was typed in the composer. The answer was "The 2-page school notice moved Annual Day from 12 Oct to 15 Oct, added Annual Day rehearsal (Asmi · 10 Oct), added Annual Day rehearsal (Asmi · 13 Oct) and added Maths assessment (Manan · 2 Oct). 3 things were already on record."
+  - "What did the school notice change?" was typed in the composer. The answer was "The 2-page school notice moved Annual Day from 12 Oct to 15 Oct, added Annual Day rehearsal (Avni · 10 Oct), added Annual Day rehearsal (Avni · 13 Oct) and added Maths assessment (Mihir · 2 Oct). 3 things were already on record."
 
 ## Open
 

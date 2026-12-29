@@ -9,7 +9,7 @@ The owner, from a phone screenshot of `/notifications`: "too many things going o
 - **Sections by what the reader decides** (rule 17): **Overdue** (its record's date or the reminder's latest time has passed), **Waiting for your OK** (HomeSend items, approval notices, and a child's or helper's requests with their own Approve and Decline), and **Today** (everything else that is due). Each heading shows its count once. I chose this over Today / This week / Later because everything on the "now" list is already due today. The decision a person makes differs between something late, something waiting for a yes, and the rest. Coming up (by day) and Done this week stay as they were, with alike rows grouped.
 - **Urgent** only for open, high-priority money or health (bills, appointments), stated in words.
 - **Filters**: one horizontally scrolling line at any width, "All" by default. A chip appears only for a category with something open.
-- **Intro**: "Kunal, 5 things need you today." It counts rows, not stored reminders.
+- **Intro**: "Rajat, 5 things need you today." It counts rows, not stored reminders.
 - **Snooze / Not needed on a group** apply to each reminder in it. The server actions now take repeated `notificationId` fields (1–50, uuid), and each still goes through the person's own session and the recipient guard, one by one. The done action (the shared `markObligationPaid` flow, school, pets, check-in) is unchanged and is only offered on a single-record row.
 
 ## Stale items

@@ -23,6 +23,24 @@ alter table auth.users add column if not exists email_confirmed_at timestamptz;
 alter table auth.users add column if not exists phone text unique;
 alter table auth.users add column if not exists phone_confirmed_at timestamptz;
 alter table auth.users add column if not exists last_sign_in_at timestamptz;
+alter table auth.users add column if not exists banned_until timestamptz;
+alter table auth.users add column if not exists deleted_at timestamptz;
+
+-- How an account signs in, and where it is signed in now: only the columns a migration reads.
+create table if not exists auth.identities (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  provider text not null
+);
+create index if not exists identities_user_id_idx on auth.identities (user_id);
+create table if not exists auth.sessions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz default now(),
+  refreshed_at timestamp,
+  not_after timestamptz
+);
+create index if not exists sessions_user_id_idx on auth.sessions (user_id);
 
 -- Supabase derives auth.uid() from the request's JWT claims. Tests set the same
 -- GUC, so the policies under test see exactly what they would in production.
@@ -61,6 +79,12 @@ begin
   end;
   begin
     create role service_role nologin noinherit bypassrls;
+  exception when duplicate_object or unique_violation then null;
+  end;
+  -- The WonderApps portal's read-only role: made by hand on the live project, and
+  -- here so that the migrations give it what they give it there.
+  begin
+    create role wonderapps_dashboard nologin noinherit;
   exception when duplicate_object or unique_violation then null;
   end;
 end $$;

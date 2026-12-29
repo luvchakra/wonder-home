@@ -1,7 +1,7 @@
 # AI for every decision, phase 2: knowing instead of asking (2026-12-12)
 
 ## What and why
-Phase 2 of the plan Kunal chose on 2026-12-12 (Claude Doc: https://claude.ai/artifact/TuZS7Uy85rGPy4pN94v6X6): the household's model makes the judgement calls in HomeSend's endings and gap filling first, and the rule decides only when there is no model, a refusal or an unsure answer. He said "keep going, don't ask" for the remaining phases.
+Phase 2 of the plan the owner chose on 2026-12-12 (Claude Doc: https://claude.ai/artifact/TuZS7Uy85rGPy4pN94v6X6): the household's model makes the judgement calls in HomeSend's endings and gap filling first, and the rule decides only when there is no model, a refusal or an unsure answer. He said "keep going, don't ask" for the remaining phases.
 
 - S14/S10, household information or not: `intake/household-information.ts` `judgeHouseholdInformation`. The deadlines pass asks it about an item it couldn't read or place (`needs-you-run.ts`), and `deadlines.ts` `endingFor` takes its verdict (`notHousehold`) over the web-sign rule. A reading that found something is never set aside. Items kept for want of a model are not asked.
 - S6/S15, filling a blank: `homebrain/gap-judge.ts` `fillWithJudge`, used by the review (`home-send-review.ts`). A bill's or receipt's missing payee is picked from the payees on record; a place written in the family's words ("nani's") from the saved places. What the rules and learned rules would pick is shown to the model as fenced data (`JudgeQuestion.examples`), not obeyed. A payee filled this way is recorded Checking and its "Why?" says AI matched it. The model's "none" leaves the gap blank. The model is looked up only when such a gap exists.

@@ -555,7 +555,7 @@ export const householdDe: AreaCatalog<typeof householdEn> = {
   "review.add": "WonderHome etwas sagen",
   "review.addLede": "Eine Tatsache, eine Vorliebe, eine Hausregel — sag es klar, und es ist sofort erfasst, weil dein Haushalt es sagt.",
   "review.addClaim": "Was stimmt?",
-  "review.addClaimPlaceholder": "Wir essen am liebsten um 8 zu Abend. Oma hat eine Erdnussallergie. Rekha hat sonntags frei.",
+  "review.addClaimPlaceholder": "Wir essen am liebsten um 8 zu Abend. Oma hat eine Erdnussallergie. Lekha hat sonntags frei.",
   "review.addCategory": "Kategorie",
   "review.addSubmit": "Hinzufügen",
   "review.bulk.select": "Auswählen",

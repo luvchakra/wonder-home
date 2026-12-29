@@ -1,8 +1,8 @@
-# Hosting moved to the Kunal Vercel account
+# Hosting moved to the owner's Vercel account
 
 ## What changed
-WonderHome's Vercel hosting now lives in the **Kunal** account (team
-`kunals-projects-9f64757f`, `team_nGnxn1FrUI78kVpMm12R7FIF`, Hobby plan). This
+WonderHome's Vercel hosting now lives in the owner's account (team
+`team_nGnxn1FrUI78kVpMm12R7FIF`, Hobby plan). This
 is the account the session's Vercel connector is signed in to, so production
 deployments, settings and runtime logs are readable from a session again.
 Earlier notes named `wonder-team4` (where the app ran) and
@@ -22,7 +22,7 @@ The database did not move: Supabase project `wonderhome`
 (`kqxndableyysxqhxiorz`, ap-south-1).
 
 ## Verified
-- `get_auth_user`: the connector is the Kunal account, default team
+- `get_auth_user`: the connector is the owner's account, default team
   `team_nGnxn1FrUI78kVpMm12R7FIF`.
 - `list_projects` lists both projects; `get_project` returns their domains.
 - `list_deployments` for `wonderhome`: latest production deployment `READY` on
@@ -36,7 +36,7 @@ The database did not move: Supabase project `wonderhome`
 - **Connector scope.** Calls that name the team (`teamId` or `slug`) are refused
   with 403 "re-authenticate to this scope"; calls without one work, because the
   team is the account's default. Re-authorizing the Vercel connector in
-  claude.ai for `kunals-projects` removes the limitation. Until then, sessions
+  claude.ai for that team removes the limitation. Until then, sessions
   leave the team out (recorded in `CLAUDE.md`, *Where it is hosted*).
 - **One project per repository.** Confirm in Vercel (`wonder-apps` → Settings →
   Git) that `wonder-apps` is not also linked to `luvchakra/wonder-home`; if it

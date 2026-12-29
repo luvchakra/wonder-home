@@ -21,15 +21,15 @@ describe("every WonderHome email is a complete, signed-off message", () => {
 
   it("greets a notification's reader by name and links to the settings that control it", () => {
     const mail = notificationMail(
-      { title: "Electricity", body: "Due tomorrow · ₹3,100. Pay by 24 Oct.", url: "/bills", priority: "normal", tag: "n1", emailWords: { open: "Open in WonderHome", why: "Email is on.", hello: "Hi Kunal,", settings: "Notification settings", privacy: "Privacy", off: "Turn email off" }, emailOff: "https://home.wonderapps.biz/email-off?t=x" },
-      "kunal@example.com",
+      { title: "Electricity", body: "Due tomorrow · ₹3,100. Pay by 24 Oct.", url: "/bills", priority: "normal", tag: "n1", emailWords: { open: "Open in WonderHome", why: "Email is on.", hello: "Hi Rajat,", settings: "Notification settings", privacy: "Privacy", off: "Turn email off" }, emailOff: "https://home.wonderapps.biz/email-off?t=x" },
+      "rajat@example.com",
       origin,
     );
     expect(mail.subject).toBe("Electricity");
-    expect(mail.html).toContain("Hi Kunal,");
+    expect(mail.html).toContain("Hi Rajat,");
     expect(mail.html).toContain('href="https://home.wonderapps.biz/bills"');
     expect(mail.html).toContain('href="https://home.wonderapps.biz/settings/notifications"');
-    expect(mail.text.startsWith("Hi Kunal,\n\nElectricity\n\nDue tomorrow")).toBe(true);
+    expect(mail.text.startsWith("Hi Rajat,\n\nElectricity\n\nDue tomorrow")).toBe(true);
     expect(mail.headers?.["List-Unsubscribe"]).toBe("<https://home.wonderapps.biz/email-off?t=x>");
   });
 
@@ -41,7 +41,7 @@ describe("every WonderHome email is a complete, signed-off message", () => {
   });
 
   it("frames an invitation the same way, the link written out for a mail app that strips buttons", () => {
-    const mail = inviteEmail({ to: "a@example.com", link: "https://home.wonderapps.biz/invite/abc", subject: "Join the Fills", greeting: "Hi Asha,", message: "Kunal invited you.", action: "Join", expiry: "The link works for 7 days.", footer: "Ignore this if you weren't expecting it.", privacy: "Privacy", lang: "en" });
+    const mail = inviteEmail({ to: "a@example.com", link: "https://home.wonderapps.biz/invite/abc", subject: "Join the Fills", greeting: "Hi Asha,", message: "Rajat invited you.", action: "Join", expiry: "The link works for 7 days.", footer: "Ignore this if you weren't expecting it.", privacy: "Privacy", lang: "en" });
     expect(mail.html).toContain('<meta charset="utf-8">');
     expect(mail.html).toContain(">https://home.wonderapps.biz/invite/abc</a>");
     expect(mail.text).toContain("Join: https://home.wonderapps.biz/invite/abc");
@@ -49,7 +49,7 @@ describe("every WonderHome email is a complete, signed-off message", () => {
   });
 
   it("greets by first name only, and not at all without one", () => {
-    expect(firstName("Kunal Chakrabarty")).toBe("Kunal");
+    expect(firstName("Rajat Sengupta")).toBe("Rajat");
     expect(firstName("  ")).toBeNull();
     expect(firstName(null)).toBeNull();
   });
